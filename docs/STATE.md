@@ -50,5 +50,6 @@ Re-read at the start of every session.
   `/home/claude/bin/final_repro` (inventory, RCAEval manifest, `reproduce_all --overhead`, then
   `--check`, lint, typecheck, test, smoke); write the replication and H5 text, resolve every
   `%TB-VERIFY`, `claims --check`, `fill_docs`, builds and `make -C paper pages`, fresh-clone gates,
-  merges in order (#7, #8, #9), tag v0.1.0. Rebase the stacked branches with
+  make the paper length check blocking again (`.github/workflows/paper.yml`, drop
+  `continue-on-error`), merges in order (#7, #8, #9), tag v0.1.0. Rebase the stacked branches with
   `/home/claude/bin/restack` (it rebases only each branch's own commits).
