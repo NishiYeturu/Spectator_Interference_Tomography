@@ -929,6 +929,34 @@ def _export_paired(nums: Numbers, blk: pd.DataFrame, ds: str, rule: str) -> None
         nums.add(pre + "LeadBoth", str(int(r["lead_n_both"])), src)
 
 
+def lead_order(
+    ep: pd.DataFrame, ds: str, rule: str, a: str = "sit-forecast", b: str = "sit-level"
+) -> tuple[int, int, int] | None:
+    """On eligible episodes both detect early (seed 0): (a earlier, b earlier, same lead)."""
+    sub = ep[
+        (ep["dataset"] == ds)
+        & (ep["rule"] == rule)
+        & np.isclose(ep["alpha"], PRIMARY_ALPHA)
+        & (ep["seed"] == 0)
+        & ep["eligible"].astype(bool)
+        & ep["early"].astype(bool)
+        & ep["method"].isin([a, b])
+    ]
+    if sub.empty:
+        return None
+    lead = sub.pivot_table(
+        index=["run_id", "onset"], columns="method", values="lead_s", aggfunc="first"
+    )
+    if a not in lead or b not in lead:
+        return None
+    both = lead.dropna(subset=[a, b])
+    return (
+        int((both[a] > both[b]).sum()),
+        int((both[a] < both[b]).sum()),
+        int((both[a] == both[b]).sum()),
+    )
+
+
 def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.DataFrame]]) -> None:
     tb = _load(results / "testbed")
     if tb is None:
@@ -945,6 +973,12 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     nums.add("TBNumRuns", str(len(summ)), src)
     nums.add("TBNumRequests", num(float(summ["requests"].fillna(0).sum())), src)
     nums.add("TBNumInjected", str(int(summ["injected_episodes"].sum())), src)
+    test_ids = set(meta.get("splits", {}).get("test", []))
+    rep_ids = set(meta.get("replication_splits", []))
+    for tag, ids in (("TBConv", test_ids), ("TBRep", rep_ids), ("TBPool", test_ids | rep_ids)):
+        if ids and (tag != "TBPool" or rep_ids):
+            sel = summ[summ["run_id"].isin(ids)]
+            nums.add(f"{tag}Injected", str(int(sel["injected_episodes"].sum())), src)
     nums.add("TBNumTimeouts", num(float(summ["timeouts"].fillna(0).sum())), src)
     nums.add("TBNumErrors", num(float(summ["errors"].fillna(0).sum())), src)
     nums.add("TBSLOconv", f"{meta['slo_conv_s']:.2f}", src)
@@ -980,6 +1014,13 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
             if len(blk):
                 acc["paired"].append(blk)
                 _export_paired(nums, blk, ds, rule)
+            order = lead_order(ep, ds, rule)
+            if order is not None:
+                lsrc = f"results/testbed/episodes.csv {ds}/{rule}"
+                pre = f"{DS_TAG[ds]}{R_TAG[rule]}VsSITLevelLead"
+                nums.add(pre + "Earlier", str(order[0]), lsrc)
+                nums.add(pre + "Later", str(order[1]), lsrc)
+                nums.add(pre + "Same", str(order[2]), lsrc)
     (gen / "tab_main.tex").write_text(
         table_main(
             pool,
@@ -2066,6 +2107,14 @@ def _forecast_weights(results: Path, nums: Numbers) -> None:
             continue
         nums.add(f"{tag}SpreadWeightShare", pct(float(g["spread_share_sq"].iloc[0])), src)
         nums.add(f"{tag}LevelSpreadCorr", fixed(float(g["corr_level_spread"].iloc[0])), src)
+        # Sign of the spread weights: their sum (a sustained widening moves every spread feature
+        # the same way) and the EWMA term's, the largest.
+        sp = g[g["feature"].astype(str).str.startswith("spread")]
+        if len(sp):
+            nums.add(f"{tag}SpreadWeightSum", signed(float(sp["coef"].sum()), 2), src)
+            ew = sp[sp["feature"] == "spread_ewma"]
+            if len(ew):
+                nums.add(f"{tag}SpreadEWMAWeight", signed(float(ew["coef"].iloc[0]), 2), src)
 
 
 def build(results: Path = RESULTS, gen: Path = GEN) -> Numbers:
