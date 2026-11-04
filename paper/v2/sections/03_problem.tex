@@ -1,0 +1,37 @@
+\section{Problem formulation}
+\label{sec:problem}
+
+\paragraph{Windows and the SLO.}
+A serving endpoint completes requests continuously. We divide time into windows
+$t = 1, 2, \dots$ of length $\Delta$ and let $L_t$ be the multiset of latencies that became
+observable during window~$t$, at the measurement point of the dataset. For TTFT that is the
+moment the first token arrived; for end-to-end latency, the moment the response completed; a
+testbed request that never produced a token counts at the client timeout with the timeout as its
+latency. Let $\hat q_t(p)$ be the empirical $p$-quantile of $L_t$ (linear interpolation between
+order statistics) and $n_t = |L_t|$. A window is \emph{determined} if $n_t \ge n_{\min}$. The
+objective is ``p95 latency at most $T$'', and a determined window is \emph{in breach} when
+$\beta_t = \mathbf{1}\{\hat q_t(0.95) > T\}$. Because a window's quantiles use only latencies
+observed before it closed, everything a detector sees at the end of window $t$ is available at
+that moment (\cref{app:repro} lists the automated checks).
+
+\paragraph{Early warning.}
+At the end of window $t$ a detector computes a score $s_t$ from windows $1, \dots, t$ only and
+raises an alarm $A_t = \mathbf{1}\{s_t > \tau_t\}$. Fix a horizon of $H$ windows. Window $t$ is
+\emph{normal} if it is determined, not in breach, and windows $t+1, \dots, t+H$ are all
+determined and not in breach; \emph{pre-breach} if it is determined, not in breach, and some
+window in $t+1, \dots, t+H$ is in breach; and \emph{in breach} if $\beta_t = 1$. Remaining
+windows are unlabeled and excluded from all metrics. A \emph{false alarm} is an alarm on a
+normal window. Runs of breach windows separated by fewer than $H$ non-breach windows form one
+\emph{episode}. An episode with onset $o$ is \emph{eligible} when windows $o-H, \dots, o-1$ are
+determined and not in breach, and it is \emph{detected early} if an alarm fires on one of those
+windows. Its \emph{lead time} is $\Delta \cdot (o - a)$, where $a$ is the first such alarm, so
+lead time is at most $H\Delta$. The \emph{early recall} of a detector is the fraction of eligible
+episodes it detects early.
+
+Labels come from the measured latencies alone, never from detector internals or interference
+logs. Whether a window is normal depends on the next $H$ windows, so its label is known only $H$
+windows later. An operator wants high early recall at a false-alarm rate on normal windows chosen
+in advance. Any detector can trade recall for false alarms through its threshold, so we compare
+detectors \emph{under the same calibration} and report the realized false-alarm rate next to
+every recall. With $H = 4$, the warning horizon is one minute on the testbed ($\Delta = 15$~s)
+and twenty minutes on the production traces ($\Delta = 300$~s).

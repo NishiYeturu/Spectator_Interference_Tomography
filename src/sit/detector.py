@@ -8,16 +8,19 @@ calibrator, which is what makes guarantee G3 hold online without any external la
 
 from __future__ import annotations
 
+import logging
 import math
 from collections import deque
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from sit.calibrate import Calibrator
 from sit.models import ScoreModel, ScoreStream
 from sit.windows import WindowSeries, WindowSummary
 
-__all__ = ["Decision", "Detector"]
+__all__ = ["Decision", "Detector", "DetectorStats"]
+
+log = logging.getLogger("sit.detector")
 
 
 @dataclass(frozen=True)
@@ -28,6 +31,24 @@ class Decision:
     threshold: float
     alarm: bool
     in_breach: bool
+
+
+@dataclass
+class DetectorStats:
+    """Counters for monitoring the monitor (exported by :meth:`Detector.stats`)."""
+
+    windows: int = 0
+    undetermined: int = 0
+    in_breach: int = 0
+    nonfinite_scores: int = 0
+    alarms: int = 0
+    alerts_opened: int = 0  #: alarm after a non-alarm window: the start of an alert
+    feedback_normal: int = 0  #: delayed labels that updated the calibrator
+    feedback_other: int = 0  #: delayed labels of non-normal windows (no update)
+    false_alarms_applied: int = 0  #: alarmed windows later labelled normal
+
+    def as_dict(self) -> dict[str, int]:
+        return asdict(self)
 
 
 class Detector:
@@ -65,6 +86,12 @@ class Detector:
         self._stream: ScoreStream = model.stream()
         # (alarm, determined, breach) for the last horizon+1 windows, oldest first.
         self._pending: deque[tuple[bool, bool, bool]] = deque()
+        self._stats = DetectorStats()
+        self._last_alarm = False
+
+    @property
+    def stats(self) -> DetectorStats:
+        return self._stats
 
     def _status(self, w: WindowSummary) -> tuple[bool, bool]:
         p = w.quantile(self.p_level)
@@ -90,7 +117,30 @@ class Detector:
             horizon_ok = all(dd and not bb for _, dd, bb in self._pending)
             is_normal = d and not b and horizon_ok
             self.calibrator.feedback(a, is_normal)
+            st = self._stats
+            if is_normal:
+                st.feedback_normal += 1
+                st.false_alarms_applied += int(a)
+            else:
+                st.feedback_other += 1
+        self._count(decision, determined, score)
         return decision
+
+    def _count(self, d: Decision, determined: bool, score: float) -> None:
+        st = self._stats
+        st.windows += 1
+        st.undetermined += int(not determined)
+        st.in_breach += int(d.in_breach)
+        st.nonfinite_scores += int(not math.isfinite(score))
+        st.alarms += int(d.alarm)
+        if d.alarm and not self._last_alarm:
+            st.alerts_opened += 1
+            if log.isEnabledFor(logging.INFO):
+                log.info("alert opened at window %d (score %.4g > %.4g)", d.index, d.score,
+                         d.threshold)  # fmt: skip
+        elif self._last_alarm and not d.alarm and log.isEnabledFor(logging.INFO):
+            log.info("alert closed at window %d", d.index)
+        self._last_alarm = d.alarm
 
     def run(self, series: WindowSeries) -> Iterator[Decision]:
         for w in series.summaries():

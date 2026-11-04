@@ -32,6 +32,30 @@ The evaluation was pre-registered (`docs/PROTOCOL.md`, with every later change d
 2. **RCAEval RE2**, a public microservice fault benchmark (Online Boutique, Train Ticket).
 3. **Labeled synthetic streams**, only to check the guarantees where their assumptions hold.
 
+## v0.2: production traces, a powered testbed campaign, sharper theory
+
+v0.2 (`paper/v2/`, `docs/RESULTS_V2.md`) adds measured production latency and fixes what limited
+v0.1. Each source is labelled by its evidence class (`docs/DATASETS.md`); v0.1's manuscript and
+results are kept unchanged.
+
+| Source | Evidence class | Latency | Main result |
+|---|---|---|---|
+| FreeInference agentic trace, 1.22M requests (`PROTOCOL_P.md`, registered) | Production-measured | TTFT at the gateway | Spread gain in early recall at most 9.6 points (95% bound, 107 episodes); a plain p95 threshold does as well as learned forecasters; tracking within 0.7 points of every target on the dense stream |
+| BurstGPT v2.0 file 3, 5.3M requests (`PROTOCOL_P2.md`, registered) | Production-measured | End to end (1 s) | Underpowered (24 episodes), level-only ahead; tracking within 1.6 points while fixed thresholds reached 68% at a 5% target |
+| CPU testbed, Campaign B (`PROTOCOL_B.md`, registered) | Controlled testbed | TTFT | Running: 23 runs, about 56 eligible TEST episodes planned |
+| GenTD26 diffusion serving | Production-measured, exploratory | End to end, inference, loading, queue | Cold-start latency has a different shape from steady-state inference; telemetry question not answerable from one day |
+| GPU study (`docs/GPU_EXPERIMENT.md`) | -- | -- | Implemented and dry-run tested; **not executed** |
+
+Theory (`docs/PROOFS_V2.md`): the tracking guarantee re-derived from the code, with a tighter
+constant, variable delays, a localized version, and bounds on adaptation speed and alarm storms
+(at most 57 windows). Exact mixture quantiles show when a spread can lead the p95 at all: body
+stretch under a slow tail, with about 1,000 requests per window.
+
+Engineering: checkpoint and restore with bit-exact replay (`sit.checkpoint`), validated
+configuration (`sit.config`), monitoring counters, one request-record format with integrity
+checks (`sit.records`), a benchmark suite (`experiments/bench.py`) and fault injection
+(`experiments/reliability.py`).
+
 ## Results
 
 The results, tables and figures are generated from `results/` by `experiments/make_tables.py`

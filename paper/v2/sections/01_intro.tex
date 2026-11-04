@@ -1,0 +1,101 @@
+\section{Introduction}
+\label{sec:intro}
+
+Interactive LLM services promise a tail-latency objective, typically on the 95th percentile of
+time to first token (TTFT) over short windows. An alert on that percentile fires when the
+objective is already broken. Operators would rather be warned a few minutes earlier, while load
+can still be shed, rerouted or scaled. A natural intuition says such a warning should be
+visible in the shape of the latency distribution: contention first stretches the body of the
+distribution, and only later lifts the tail. If so, the gap between upper-middle quantiles,
+the p90--p75 \emph{spread}, should move before the p95 crosses the objective.
+
+This paper tests that intuition under the constraints a monitor actually works with. The
+false-alarm rate on breach-free windows is fixed in advance. Whether a window was breach-free is
+known only after the following warning horizon has passed. Traffic, models and providers change.
+We therefore compare detectors that differ only in what they look at, a forecaster that sees the
+p95 level and the spread against the same forecaster without the spread, under the same
+calibration of their alarm thresholds. The calibration is delayed-feedback quantile tracking. We
+re-derive its guarantee from the implementation and extend it.
+
+\paragraph{What we did.}
+\begin{itemize}
+  \item \textbf{A calibration layer with checked guarantees} (\cref{sec:theory},
+    \cref{app:proofs}). The tracker's long-run false-alarm rate is within $(B/\eta + H + 1)/K$ of
+    its target for every sequence of scores and labels, including labels chosen by an adversary.
+    We tighten the delay term to $(H+1)\max(\alpha, 1-\alpha)$, allow variable and out-of-order
+    delays, show that the $B/\eta$ term is attained, and extend the bound to every block of
+    consecutive updates. We also bound how slowly the threshold can move (at least 1{,}000
+    updates to cross its range downward) and how long an alarm storm can last (57 windows).
+    Property-based adversarial tests check every statement.
+  \item \textbf{Pre-registered tests on four kinds of evidence} (\cref{tab:evidence}). Two
+    campaigns on a contention testbed, where the cause of every disturbance is known.
+    Production-measured TTFT from a public trace of \res{FIRequests} agentic LLM requests
+    \citep{nixon2026requests}, and production-measured end-to-end latency from BurstGPT
+    \citep{wang2025burstgpt}, each registered before its held-out period was read. An
+    exploratory cross-workload study of a diffusion-serving trace \citep{lin2025diffusion}.
+  \item \textbf{A condition for when a spread can lead at all} (\cref{sec:spread-theory}).
+    Exact quantiles of latency mixtures, and simulations at realistic window sizes.
+\end{itemize}
+
+\paragraph{What we found.}
+\begin{itemize}
+  \item \textbf{On production TTFT the spread adds no practically meaningful early warning.} Of
+    \res{FIEligible} eligible breach episodes, \res{FIOnlyForecast} were detected early only by
+    the forecaster with the spread and \res{FIOnlyLevel} only by the level-only one (McNemar
+    $p = \res{FIMcNemarP}$). The 95\% upper bound on the gain is \res{FIUpper} points of early
+    recall, below the registered 10-point margin. A threshold on the p95 itself did as well.
+  \item \textbf{On end-to-end latency the test was underpowered} (fewer episodes than the margin
+    requires), and the level-only forecaster was ahead.
+  \item \textbf{Calibration holds where the theorem says it can.} On the densest production
+    stream, \res{FIDenseNormal} normal windows, tracking kept all ten detectors within
+    \res{FIDenseMaxErr} points of every target from 1\% to 20\%. Fixed thresholds calibrated
+    on the preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\% target. On sparse
+    streams (\res{FISparseNormalMin}--\res{FISparseNormalMax} normal windows) the bound is
+    uninformative, and so were the realized rates.
+  \item \textbf{Theory predicts the null result.} A spread leads the p95 only when degradation
+    stretches the body under a slow subpopulation that holds the tail. Even then, with 50
+    requests per window the p95 crosses its own threshold first in \res{THPFirstFifty}\% of
+    simulated ramps. The production windows held 20 to about 150 requests.
+\end{itemize}
+
+\paragraph{Limitations, stated up front.}
+The production traces are observational: they show how detectors behave on real latency
+streams, but no result attributes a slowdown to a cause. They release only completed requests
+and a filtered subset of sessions, and their timestamps and providers are anonymized. Their
+sparse traffic forced 5-minute windows instead of the testbed's 15 seconds, a registered
+deviation. The testbed is a small model on a CPU host with synthetic interference. Its first
+campaign had too few breach episodes to answer its own question; the second campaign fixes that.
+No GPU experiment was run: the GPU study is implemented and dry-run only
+(\cref{app:gpu}). The guarantee is long-run only, says nothing about recall, and is vacuous
+below about $B/\eta = 50$ normal windows. Configuration selection was nearly vacuous in sparse
+strata. Each of these limits appears again where it matters.
+
+\begin{table}[t]
+\centering
+\caption{The evidence of this paper. Every result names its source; latencies from different
+classes are never pooled into one statistic.}
+\label{tab:evidence}
+\small
+\begin{tabular}{p{2.6cm}p{2.9cm}p{2.3cm}p{2.5cm}p{3.1cm}}
+\toprule
+Source & Evidence class & Latency & Measured at & Role \\
+\midrule
+CPU testbed, Campaign A & Controlled testbed, production arrivals replayed & TTFT & Client & v0.1, pre-registered; unchanged \\
+CPU testbed, Campaign B & Controlled testbed & TTFT & Client & Pre-registered, powered for the main test \\
+FreeInference & Production-measured & TTFT & Gateway & Pre-registered (P) \\
+BurstGPT (file 3) & Production-measured & End to end (1 s) & Service logs & Pre-registered (P2) \\
+GenTD26 & Production-measured, diffusion & End to end, inference, queue & Containers & Exploratory \\
+RCAEval RE2 & Fault-injection benchmark & End to end & Entry spans & v0.1, exploratory \\
+GPU study & -- & -- & -- & Specified, not executed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Contributions.} (1) A pre-registered, multi-source answer to whether latency
+distribution shape gives earlier warning of p95 SLO breaches than the p95 level: on production
+TTFT, no gain of 10 points or more. (2) A delayed-feedback calibration layer with re-derived and
+extended guarantees, and evidence of when the guarantee is and is not operationally useful.
+(3) Sufficient conditions under which a spread can lead, with the window sizes they need.
+(4) An open artifact: a streaming library with checkpointing and fault injection, adapters for
+three public production traces, the protocols with their timestamps, and the GPU study's
+harness (\repourl).

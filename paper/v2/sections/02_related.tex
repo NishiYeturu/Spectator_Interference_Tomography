@@ -1,0 +1,65 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Tail latency, interference and SLO alerting.}
+Tail latency dominates user-perceived performance in large services \citep{dean2013tail,li2014tales}.
+SLO alerts compare an error-budget burn rate or a percentile against a hand-tuned threshold
+\citep{beyer2016sre,thurgood2018alerting} and fire once the objective is already being missed;
+percentiles come from histogram buckets \citep{prometheus_histograms} or mergeable sketches
+\citep{masson2019ddsketch,dunning2021tdigest,karnin2016kll}. Prior work detects or predicts
+interference between co-located workloads
+\citep{mars2011bubbleup,yang2013bubbleflux,zhang2013cpi2,novakovic2013deepdive} and manages it by
+placement or partitioning
+\citep{delimitrou2013paragon,delimitrou2014quasar,lo2015heracles,chen2019parties,patel2020clite};
+SIT only warns, and can sit beside such systems.
+
+\paragraph{Predicting performance anomalies and SLO violations.}
+Earlier work forecasts anomalies with lead time from system metrics
+\citep{gu2009online,tan2012prepare,dean2012ubl}; Seer and Sinan predict QoS violations in
+microservices with learned models \citep{gan2019seer,zhang2021sinan}, and FIRM uses the
+per-instance p99/p50 ratio, a shape signal, to localize SLO violations rather than to warn
+\citep{qiu2020firm}. Their alarm thresholds are chosen empirically. Sequential tests with
+controlled false detections exist for canary analysis of latency \citep{lindon2022rapid}, and a
+recent survey notes that calibration remains under-addressed in SLO-violation prediction
+\citep{yu2026tracingslo}.
+
+\paragraph{LLM serving under latency objectives.}
+Serving engines batch requests continuously and page the key--value cache
+\citep{yu2022orca,kwon2023vllm}, or split and schedule prefill and decode to protect latency
+objectives \citep{agrawal2024sarathi,zhong2024distserve,patel2024splitwise,sun2024llumnix}.
+Recent systems act on predicted latency: QUARTZ routes and admits requests using conservative
+per-request cost quantiles for TTFT tail objectives \citep{liu2026quartz}, and Cascade schedules
+by an SLO-aware budget, the objective minus the predicted remaining service time
+\citep{adnan2026cascade}. LatencyPrism alerts on latency anomalies in production LLM inference
+with a learned latency model and a control chart on its residuals \citep{du2026latencyprism},
+CoTail measures how host-CPU co-location amplifies tail latency \citep{cheng2026cotail}, and
+\citet{darzi2025predictable} control noisy-neighbor interference on shared GPUs once p99 has
+crossed a threshold. None of these forecasts a window-level breach with a controlled false-alarm
+rate, and none tests whether distribution shape leads the tail.
+
+\paragraph{Production traces.}
+Public LLM traces mostly release arrivals and token counts
+\citep{azurellmtrace,patel2024splitwise,qin2025mooncake,xiang2025servegen}. Three releases carry
+measured latency, and we use all three. The FreeInference agentic trace records gateway-side TTFT
+for 16 weeks of agent sessions \citep{nixon2026requests}. BurstGPT's v2.0 release adds end-to-end
+elapsed time \citep{wang2025burstgpt}. GenTD26 records container-level latency and resource
+telemetry of diffusion-model serving \citep{lin2025diffusion}. A one-year serverless trace with
+request-level TTFT has been announced but not released \citep{nixon2026year}.
+
+\paragraph{Conformal and sequential monitoring.}
+Conformal prediction gives distribution-free guarantees under exchangeability
+\citep{vovk2005alrw,lei2018distribution,angelopoulos2023gentle}; conformal p-values control false
+alarms in outlier detection \citep{laxhammar2015icad,bates2023outliers}, and training-conditional
+versions hold with high probability over the calibration set
+\citep{vovk2012conditional,bian2023training,tong2018npumbrella}. Under distribution shift,
+adaptive conformal inference and online quantile tracking give long-run guarantees for arbitrary
+sequences \citep{gibbs2021aci,zaffran2022agaci,gibbs2024dtaci,angelopoulos2023pid,bhatnagar2023saocp},
+also with delayed feedback \citep{szabadvary2024multistep,elhalabi2026delayedaci} and with
+intermittent feedback that arrives at random \citep{wang2025mirror}; online learning with delays
+has a long history \citep{weinberger2002delayed,joulani2013delayed}. Conformal test martingales
+detect changes in exchangeability \citep{volkhonskiy2017icm,vovk2021testing,prinster2025watch}.
+CUSUM, Page--Hinkley and EWMA charts remain the standard change detectors
+\citep{page1954cusum,hinkley1971inference,roberts1959ewma,basseville1993detection}. Our
+calibration rule is online quantile tracking. What is new is narrow: the windows that update
+the threshold are selected by the detector's own delayed breach labels. \Cref{app:proofs-new}
+separates the established parts of the analysis from the new ones.

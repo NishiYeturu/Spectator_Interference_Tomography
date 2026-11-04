@@ -1,0 +1,83 @@
+\section{Additional results}
+\label{app:results}
+
+\subsection{BurstGPT}
+
+\begin{table}[h]
+\centering
+\caption{BurstGPT TEST days 77--109 per registered stratum (end-to-end latency, whole seconds);
+columns as in \cref{tab:fi-strata}.}
+\small
+\restabvtwo{v2_burstgpt_strata}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{BurstGPT: SIT-forecast against every detector, as in \cref{tab:fi-hp3}. Underpowered
+(fewer than 29 eligible episodes).}
+\small
+\restabvtwo{v2_burstgpt_hp3}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{BurstGPT: primary comparison and registered sensitivity analyses, as in
+\cref{tab:fi-sens}.}
+\small
+\restabvtwo{v2_burstgpt_sensitivity}
+\end{table}
+
+\subsection{False-alarm rates by calibration rule}
+
+\begin{table}[h]
+\centering
+\caption{Realized false-alarm rate on normal TEST windows at a 5\% target: the range over the ten
+detectors, for each calibration rule and stratum. Native, split-conformal and PAC thresholds are
+fixed after calibration; tracking adapts, per run or chained.}
+\label{tab:rules}
+\small
+\restabvtwo{v2_rules}
+\end{table}
+
+\subsection{Campaign B}
+
+\begin{table}[h]
+\centering
+\caption{Campaign B (pre-registered): SIT-forecast against every detector on eligible TEST
+episodes, as in \cref{tab:fi-hp3}.}
+\small
+\restabvtwo{v2_tbb_hp3}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Campaign B, HB4: after each injected disturbance with four clean windows before it, which
+statistic first exceeds its own normal 95th percentile; all disturbances and by ramp duration.
+Sign test over the disturbances where one was first.}
+\small
+\restabvtwo{v2_tbb_hb4}
+\end{table}
+
+\subsection{Fault injection}
+
+\begin{table}[h]
+\centering
+\caption{Operational faults on synthetic streams (five seeds, 2 h each, 15 s windows): false-alarm
+rate on normal windows, early recall, and the quantity each fault concerns, averaged over seeds.
+Source: \texttt{experiments/reliability.py}.}
+\label{tab:faults}
+\small
+\restabvtwo{v2_reliability}
+\end{table}
+
+\subsection{Benchmarks}
+
+\begin{table}[h]
+\centering
+\caption{Cost of the streaming path on the 2-vCPU host, idle: one detector update (SIT-forecast
+with tracking) and one request insertion into a DDSketch window, percentiles per repeat. Source:
+\texttt{experiments/bench.py}.}
+\label{tab:bench}
+\small
+\restabvtwo{v2_bench}
+\end{table}

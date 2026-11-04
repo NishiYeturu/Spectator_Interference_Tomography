@@ -4,10 +4,12 @@
 #   make arxiv      flattened source bundle    -> build/sit-arxiv.tar.gz (compiles stand-alone)
 #   make workshop   4-page workshop version    -> build/sit-workshop.pdf
 #   make pages      where each built version's main text ends, against its length limit
+#   make v2         v0.2 anonymous TMLR submission -> build/sit-v2-tmlr.pdf
+#   make v2-preprint v0.2 named preprint          -> build/sit-v2-preprint.pdf
 LATEXMK ?= latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error
 BUILD := build
 
-.PHONY: all tmlr preprint arxiv workshop pages clean
+.PHONY: all tmlr preprint arxiv workshop pages clean v2 v2-preprint
 all: tmlr
 
 $(BUILD):
@@ -33,10 +35,21 @@ workshop: | $(BUILD)
 	cd workshop && $(LATEXMK) -jobname=main main.tex
 	cp workshop/main.pdf $(BUILD)/sit-workshop.pdf
 
+v2: | $(BUILD)
+	rm -f v2/preprint.flag
+	cd v2 && $(LATEXMK) -jobname=main main.tex
+	cp v2/main.pdf $(BUILD)/sit-v2-tmlr.pdf
+
+v2-preprint: | $(BUILD)
+	touch v2/preprint.flag
+	cd v2 && $(LATEXMK) -jobname=main-preprint main.tex; status=$$?; rm -f preprint.flag; exit $$status
+	cp v2/main-preprint.pdf $(BUILD)/sit-v2-preprint.pdf
+
 pages:
 	python3 check_pages.py
 
 clean:
 	cd tmlr && latexmk -C -jobname=main main.tex; latexmk -C -jobname=main-preprint main.tex; true
 	cd workshop 2>/dev/null && latexmk -C -jobname=main main.tex; true
+	cd v2 2>/dev/null && latexmk -C -jobname=main main.tex; latexmk -C -jobname=main-preprint main.tex; true
 	rm -rf $(BUILD)

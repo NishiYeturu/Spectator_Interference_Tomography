@@ -1,0 +1,34 @@
+\section{The GPU study: specified, implemented, not executed}
+\label{app:gpu}
+
+No GPU measurement exists in this paper. The study below is implemented in the repository and
+exercised end to end on a CPU with a stand-in engine, so it can be run as specified. Its results
+would replace nothing above; they would add a fifth kind of evidence.
+
+\paragraph{Design.} Two engines, vLLM 0.33.0 and SGLang 0.5.23, and two models,
+Qwen2.5-1.5B-Instruct and Qwen2.5-7B-Instruct at pinned Hugging Face revisions, give four blocks.
+A block is one engine process with one model. Block order follows a balanced Latin square across
+machines. Each block holds two kinds of runs:
+\begin{itemize}
+  \item \emph{27 characterization runs}: nine cells with three replicates each, in seeded
+    random order. Each cell changes one factor from 70\% of measured capacity: steady load at 60
+    and 80\%, a sinusoidal rate, production-arrival replay from BurstGPT, 120\% overload for five
+    minutes then recovery, four-times longer prompts or outputs, a batch limit of 32, and half
+    the KV-cache budget.
+  \item \emph{14 detection runs}: the SIT protocol, with seeded CPU, memory-bandwidth, GPU
+    compute (a co-located training job) and GPU memory-bandwidth interference, split by time
+    into TRAIN 4, CAL-A 2, CAL-B 2 and TEST 6.
+\end{itemize}
+The matrix is 164 runs, about 68 GPU-hours on one 80 GB GPU. A 24 GB GPU runs only the small
+model: the plan refuses configurations whose weights and a 4 GiB KV cache do not fit in the
+engine's share of memory.
+
+\paragraph{Measurement boundaries.} TTFT, inter-token latency (per streamed chunk), time per output
+token and end-to-end latency are taken on the client clock, preferably on a separate host. Queue
+length and KV-cache use come from the engine's own gauges (server-internal). GPU utilization and
+memory come from \texttt{nvidia-smi}. The two kinds of time are never combined in one statistic.
+
+\paragraph{Status.} The dry run, plan generation and replay construction are tested
+(\texttt{tests/test\_gpu\_harness.py}). The exact commands, hardware requirements and a
+parametric cost estimate are in \texttt{docs/GPU\_EXPERIMENT.md}. The flags of the pinned engines
+must be checked against their own help output before the pilot.

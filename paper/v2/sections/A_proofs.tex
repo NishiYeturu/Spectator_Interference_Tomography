@@ -1,0 +1,99 @@
+\section{Proofs}
+\label{app:proofs}
+
+\begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
+\label{prop:split}
+If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
+then the split-conformal threshold (with $\tau = +\infty$ if $k > n$) satisfies
+$\Pr[S_{n+1} > \tau] \le \alpha$.
+\end{proposition}
+
+\begin{proposition}[G2, training-conditional; \citealt{vovk2012conditional,tong2018npumbrella}]
+\label{prop:pac}
+If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability at
+least $1-\delta$ over the calibration set,
+$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$.
+\end{proposition}
+
+Both are standard (the rank of an exchangeable test score is uniform; the false-alarm probability
+of $S_{(k)}$ exceeds $\alpha$ exactly when $\mathrm{Bin}(n, 1-\alpha) \ge k$); the v0.1 appendix
+gives the arguments in full.
+
+\paragraph{Theorem~\ref{thm:track} (G3).}
+Shift scores so that $[\mathit{lo},\mathit{hi}] = [0,B]$ and write $\tau_t$ for the threshold
+used to decide window $t$. \Cref{alg:sit} first decides $A_t = \mathbf{1}\{c_t > \tau_t\}$ with
+$c_t \in [0,B]$, then applies the update of window $u = t-H$ if $u$ is normal. Each step
+changes $\tau$ by $-\eta\alpha$, $0$ or $+\eta(1-\alpha)$.
+
+\emph{Range lemma, upper side.} Suppose $\tau_t > B$, and let $s < t$ be the last step with
+$\tau_s \le B$. For $s < r < t$ we have $\tau_r > B \ge c_r$, so $A_r = 0$. The increment
+applied at step $r$ concerns window $r - H$ and is positive only if $A_{r-H} = 1$, which needs
+$r - H \le s$. So among steps $s, \dots, t-1$, at most $H+1$ (those with $r \le s+H$) apply a
+positive increment, and $\tau_t \le \tau_s + (H+1)\eta(1-\alpha) \le B + \eta(1-\alpha)(H+1)$.
+
+\emph{Range lemma, lower side.} While $\tau < 0$, every decision alarms, because
+$c \ge 0 > \tau$. So only windows decided before the threshold fell below 0 can apply a decrease,
+at most $H+1$ of them, and $\tau \ge -\eta\alpha(H+1)$. NaN scores map to 0 and alarm only
+while $\tau < 0$; infinite scores are clipped.
+
+\emph{Long-run frequency.} After the updates of the first $K$ normal windows $u_1, \dots, u_K$,
+the threshold equals $\tau_1 + \eta\sum_{k}(A_{u_k} - \alpha)$, lies in the range above, and
+$\tau_1 \in [0,B]$, so
+\[
+  -\frac{B}{\eta} - \alpha(H+1) \;\le\; \sum_{k=1}^{K}(A_{u_k}-\alpha) \;\le\;
+  \frac{B}{\eta} + (1-\alpha)(H+1).
+\]
+Dividing by $K$ gives \eqref{eq:bound}. No property of the score or label sequences was used, so
+the bound holds for labels chosen adversarially after seeing every alarm. In the evaluation, a
+window is normal only if its whole horizon lies inside its run. So every normal window's update
+is applied before the run ends, and $K$ equals the number of normal windows. \qed
+
+\subsection{Results new in v0.2}
+\label{app:proofs-new}
+
+\paragraph{\Cref{prop:delay} (delays).} The range argument uses only one fact: a positive increment
+applied at or after step $s$ comes from a window decided at or before $s$ and applied within $D$
+steps of its decision. At most $D+1$ windows qualify ($s-D, \dots, s$), whatever the order in
+which their labels arrive and however many arrive at once. Labels that never arrive remove terms
+from the telescoping sum and leave the range unchanged. \qed
+
+\paragraph{\Cref{prop:tight} (tightness and localization).} \emph{Tightness}: start at $\tau_1 = 0$
+and give every window the score $B$ and a normal label. Every window alarms until the threshold
+exceeds $B$, which takes $B/(\eta(1-\alpha))$ applied updates; over that prefix,
+$K(\bar A_K - \alpha) = K(1-\alpha) \ge B/\eta - (1-\alpha)$. \emph{Localization}: the telescoping
+identity holds between any two steps, $\tau_{\mathrm{end}} - \tau_{\mathrm{start}} =
+\eta\sum_{\mathrm{block}}(A - \alpha)$, and both thresholds lie in the range of width
+$B + \eta(H+1)$; dividing by $\eta K$ gives the block bound. The localization is immediate from
+boundedness and not claimed as new; strongly adaptive methods target such guarantees
+explicitly \citep{gibbs2024dtaci,bhatnagar2023saocp}. \qed
+
+\paragraph{\Cref{prop:speed} (adaptation speed and alarm storms).} Each applied update moves the
+threshold down by at most $\eta\alpha$ and up by at most $\eta(1-\alpha)$, which gives the two
+counts. \emph{Storms}: let a run of consecutive alarms on normal windows start at window $t_1$.
+The decisions at $t_1, \dots, t_1 + H$ precede the storm's first update. The decision at
+$t_1 + H + j$ has $j$ storm increments of $\eta(1-\alpha)$ applied on top of a threshold that the
+range lemma keeps at or above $-\eta\alpha(H+1)$. It can alarm only while its threshold is
+below $B$, that is, only while $j < (B/\eta + \alpha(H+1))/(1-\alpha)$. \qed
+
+All three propositions, \cref{thm:track} on every prefix and the block bound are checked by
+property-based tests (\texttt{tests/test\_tracker\_adversarial.py}). The tests use scores with
+NaN and infinite values, four label policies (including ``normal only when the window
+alarmed''), variable and out-of-order delays, and up to 400 windows per case.
+
+\paragraph{The efficiency comparison.} For i.i.d.\ samples from a density positive at its
+quantiles, $\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ with covariance
+$p_1(1-p_2)/(f(q(p_1)) f(q(p_2)))$ for $p_1 < p_2$
+\citep{bahadur1966note,serfling1980approximation}. Under a change of scale, the best linear
+combination of level and spread has $\mathrm{SNR}^2 = m^\top\Sigma^{-1}m$, against
+$m_1^2/\Sigma_{11}$ for the level alone. \Cref{tab:efficiency} reports the gain in effective
+sample size.
+
+\restab{tab_efficiency}
+
+\paragraph{Mixture quantiles (\cref{tab:mixture}).} For a fast class (share $1-\pi$, distribution
+$F_f$) and a slow class (share $\pi$, $F_s$), the mixture quantile at $p$ solves
+$(1-\pi)F_f(x) + \pi F_s(x) = p$. \texttt{experiments/mixture.py} computes it by root finding,
+and \texttt{tests/test\_mixture.py} checks it against the closed forms. If the slow class lies
+entirely above the fast one, $x = Q_f(p/(1-\pi))$ for $p < 1-\pi$. A scale change of $Q_f$ then
+moves every quantile below $1-\pi$ in proportion and leaves the quantiles above it unchanged.
+This is the statement of \cref{sec:spread-theory}.

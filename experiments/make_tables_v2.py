@@ -1,0 +1,410 @@
+"""Numbers and tables of the v0.2 manuscript, generated from committed results only.
+
+    python -m experiments.make_tables_v2
+
+Writes ``paper/generated/numbers_v2.tex`` (one macro per number, used as ``\\res{Name}``) and
+``paper/generated/v2_*.tex`` (tables). A result that does not exist yet (Campaign B before its
+last run, benchmarks before they are run) leaves its macros undefined, so the PDF shows a visible
+"NOT YET RUN" marker instead of a number. Nothing here is typed by hand.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from experiments.data import REPO
+
+RES = REPO / "results"
+GEN = REPO / "paper" / "generated"
+PROD = RES / "production"
+macros: dict[str, str] = {}
+
+
+def m(name: str, value: Any) -> None:
+    if not name.isalpha():
+        raise ValueError(f"macro names must be letters only: {name}")
+    macros[name] = str(value)
+
+
+def num(x: float, d: int = 1) -> str:
+    if x is None or (isinstance(x, float) and math.isnan(x)):
+        return "--"
+    return f"{x:,.{d}f}".replace(",", "{,}")
+
+
+def integer(x: float) -> str:
+    return f"{round(float(x)):,}".replace(",", "{,}")
+
+
+def pct(x: float, d: int = 1) -> str:
+    return num(100.0 * x, d)
+
+
+def pval(p: float) -> str:
+    if p < 0.001:
+        return "<0.001"
+    return f"{p:.3f}" if p < 0.01 else f"{p:.2f}"
+
+
+def load_json(p: Path) -> Any:
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def eq_macros(prefix: str, eq: dict[str, Any]) -> None:
+    m(prefix + "Eligible", integer(eq["n"]))
+    m(prefix + "OnlyForecast", integer(eq["only_forecast"]))
+    m(prefix + "OnlyLevel", integer(eq["only_level"]))
+    m(prefix + "Both", integer(eq["both"]))
+    m(prefix + "RecallForecast", pct(eq["recall_forecast"]))
+    m(prefix + "RecallLevel", pct(eq["recall_level"]))
+    m(prefix + "McNemarP", pval(eq["mcnemar_p"]))
+    m(prefix + "Upper", pct(eq["upper95_p_only_forecast"]))
+    m(prefix + "EquivalenceShown", "shown" if eq["equivalence_shown"] else "not shown")
+
+
+def calib_summary(cal: pd.DataFrame) -> pd.DataFrame:
+    ch = cal[cal["rule"] == "track-chain"].copy()
+    ch["err"] = (ch["fa_rate"] - ch["alpha"]).abs()
+    return (
+        ch.groupby("dataset")
+        .agg(n_normal=("n_normal", "max"), max_err=("err", "max"))
+        .reset_index()
+    )
+
+
+def production(name: str, prefix: str) -> None:
+    root = PROD / name / "test"
+    if not (root / "equivalence.json").exists():
+        return
+    eq = load_json(root / "equivalence.json")
+    eq_macros(prefix, eq["pooled"])
+    f = eq["first_episode_per_day"]
+    m(prefix + "FirstN", integer(f["n"]))
+    m(prefix + "FirstUpper", pct(f["upper95_p_only_forecast"]))
+    paired = pd.read_csv(root / "paired.csv")
+    pooled = paired[paired["scope"] == "pooled"].set_index("other")
+    if "sit-level" in pooled.index:
+        r = pooled.loc["sit-level"]
+        m(prefix + "Diff", pct(r["recall_diff"]))
+        m(prefix + "DiffLo", pct(r["diff_lo"]))
+        m(prefix + "DiffHi", pct(r["diff_hi"]))
+        m(prefix + "LeadBoth", integer(r["lead_n_both"]))
+        m(prefix + "LeadP", pval(r["wilcoxon_p"]))
+    if "static" in pooled.index:
+        m(prefix + "StaticRecall", pct(pooled.loc["static", "recall_other"]))
+        m(prefix + "StaticP", pval(pooled.loc["static", "mcnemar_p_holm"]))
+    cal = pd.read_csv(root / "calibration.csv")
+    cs = calib_summary(cal)
+    dense = cs.sort_values("n_normal").iloc[-1]
+    m(prefix + "DenseNormal", integer(dense["n_normal"]))
+    m(prefix + "DenseMaxErr", num(100 * dense["max_err"], 2))
+    if len(cs) > 1:
+        sparse = cs.sort_values("n_normal").iloc[:-1]
+        m(prefix + "SparseNormalMin", integer(sparse["n_normal"].min()))
+        m(prefix + "SparseNormalMax", integer(sparse["n_normal"].max()))
+        m(prefix + "SparseMaxErr", num(100 * sparse["max_err"].max(), 0))
+    # Fixed thresholds at alpha = 0.05: the largest rate anywhere, and the split-conformal range
+    # over detectors in the densest stratum.
+    fx = cal[(cal["alpha"] == 0.05) & cal["rule"].isin(["split", "pac", "native"])]
+    m(prefix + "FixedFAMax", pct(fx["fa_rate"].max(), 0))
+    sp = fx[(fx["rule"] == "split") & (fx["dataset"] == dense["dataset"])]
+    m(prefix + "DenseSplitFAMin", pct(sp["fa_rate"].min(), 1))
+    m(prefix + "DenseSplitFAMax", pct(sp["fa_rate"].max(), 1))
+    rows = []
+    for d in sorted(p for p in root.iterdir() if (p / "meta.json").exists()):
+        meta = load_json(d / "meta.json")
+        c = meta["counts"]["test"]
+        st = eq["per_stratum"].get(d.name, {})
+        cd = cs.set_index("dataset").loc[d.name] if d.name in set(cs["dataset"]) else None
+        rows.append({
+            "Stratum": " / ".join(str(v) for v in meta.get("stratum", {"name": d.name}).values()),
+            "Days": c["days"], "Determined": integer(c["determined"]), "Requests": integer(c["requests"]),
+            "SLO (s)": num(meta["slo_s"], 1),
+            "Normal": integer(cd["n_normal"]) if cd is not None else "--",
+            "Max chained error (pts)": num(100 * cd["max_err"], 1) if cd is not None else "--",
+            "Eligible": integer(st.get("n", 0)),
+        })  # fmt: skip
+    table(f"v2_{name}_strata", pd.DataFrame(rows), "l" + "r" * 7)
+    ord_ = [
+        "sit-level",
+        "static",
+        "gbt",
+        "ewma",
+        "zscore",
+        "page-hinkley",
+        "holt",
+        "sit-spread",
+        "cusum",
+    ]
+    rows = []
+    for o in ord_:
+        if o in pooled.index:
+            r = pooled.loc[o]
+            rows.append({"Detector": o, "Early recall (\\%)": pct(r["recall_other"]),
+                         "SIT-forecast minus it (pts, 95\\% CI)": f"{pct(r['recall_diff'])} [{pct(r['diff_lo'])}, {pct(r['diff_hi'])}]",
+                         "Only SIT-forecast / only it": f"{int(r['mcnemar_only_a'])} / {int(r['mcnemar_only_b'])}",
+                         "McNemar $p$ (Holm)": pval(r["mcnemar_p_holm"])})  # fmt: skip
+    table(f"v2_{name}_hp3", pd.DataFrame(rows), "lrrrr")
+    sens = []
+    for sub, label in (("test", "Primary"), ("test-w900", "900 s windows"), ("test-w60", "60 s windows"),
+                       ("test-q0.8", "SLO quantile 0.8"), ("test-q0.95", "SLO quantile 0.95")):  # fmt: skip
+        e = load_json(PROD / name / sub / "equivalence.json")
+        if not e:
+            continue
+        p = e["pooled"]
+        if not p.get("n"):
+            continue
+        sens.append({"Run": label, "Eligible": integer(p["n"]),
+                     "Only SIT-forecast / only SIT-level": f"{p['only_forecast']} / {p['only_level']}",
+                     "McNemar $p$": pval(p["mcnemar_p"]),
+                     "Recall SIT-forecast / SIT-level (\\%)": f"{pct(p['recall_forecast'])} / {pct(p['recall_level'])}",
+                     "Upper bound (pts)": pct(p["upper95_p_only_forecast"]) + (" (shown)" if p["equivalence_shown"] else "")})  # fmt: skip
+    table(f"v2_{name}_sensitivity", pd.DataFrame(sens), "lrrrrr")
+
+
+def table(name: str, df: pd.DataFrame, cols: str) -> None:
+    lines = [
+        f"\\begin{{tabular}}{{{cols}}}",
+        "\\toprule",
+        " & ".join(df.columns) + " \\\\",
+        "\\midrule",
+    ]
+    for _, r in df.iterrows():
+        lines.append(" & ".join(str(v) for v in r.to_numpy()) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (GEN / f"{name}.tex").write_text("\n".join(lines) + "\n")
+
+
+def gentd26() -> None:
+    s = load_json(PROD / "gentd26" / "summary.json")
+    if not s:
+        return
+    sh = s["shape"]
+    m("GTLoadRatio", num(sh["load"]["p95_over_p50"], 1))
+    m("GTInferenceRatio", num(sh["inference"]["p95_over_p50"], 1))
+    m("GTEtwoeRatio", num(sh["e2e"]["p95_over_p50"], 1))
+    m("GTLoadSpread", num(sh["load"]["spread_over_p50"], 2))
+    m("GTInferenceSpread", num(sh["inference"]["spread_over_p50"], 2))
+    m("GTWindows", integer(s["windows"]))
+    m("GTSLO", num(s["slo_s"], 1))
+    ev = pd.read_csv(PROD / "gentd26" / "event_study.csv").set_index("signal")
+    m("GTOnsets", integer(ev["onsets"].iloc[0]))
+    for sig, mac in (("e2e_p95", "GTPBefore"), ("e2e_spread", "GTSpreadBefore"), ("gpu_mem", "GTGpuMemBefore"),
+                     ("queue_rt_p95", "GTQueueBefore")):  # fmt: skip
+        m(mac, integer(ev.loc[sig, "exceeded_before_onset"]))
+
+
+def theory() -> None:
+    s = RES / "theory" / "mixture_summary.csv"
+    if not s.exists():
+        return
+    df = pd.read_csv(s).set_index("scenario")
+    m("THBodySpreadT", num(df.loc["body_with_slow_tail", "t_spread_up_25pct"], 3))
+    m("THBodyPT", num(df.loc["body_with_slow_tail", "t_p95_up_25pct"], 3))
+    fc = pd.read_csv(RES / "theory" / "mixture_first_crossing.csv")
+    b = fc[fc["scenario"] == "body_with_slow_tail"].set_index("n")
+    m("THSpreadFirstFifty", pct(b.loc[50, "spread_first"], 0))
+    m("THPFirstFifty", pct(b.loc[50, "p95_first"], 0))
+    m("THSpreadFirstThousand", pct(b.loc[1000, "spread_first"], 0))
+    rows = []
+    names = {"body_with_slow_tail": "Body stretch, slow class holds the top 8\\%",
+             "body_only": "Body stretch, no slow class", "tail_growth": "Slow share 1\\% to 10\\%"}  # fmt: skip
+    for sc, label in names.items():
+        g = fc[fc["scenario"] == sc].set_index("n")
+        rows.append({"Stress": label,
+                     "Spread +25\\% at $t$": num(df.loc[sc, "t_spread_up_25pct"], 3),
+                     "p95 +25\\% at $t$": num(df.loc[sc, "t_p95_up_25pct"], 3),
+                     "Spread first (n = 50 / 200 / 1000)": " / ".join(pct(g.loc[n, "spread_first"], 0) for n in (50, 200, 1000)),
+                     "p95 first": " / ".join(pct(g.loc[n, "p95_first"], 0) for n in (50, 200, 1000))})  # fmt: skip
+    table("v2_mixture", pd.DataFrame(rows), "lrrrr")
+
+
+def campaign_b() -> None:
+    root = RES / "testbed-b"
+    meta = load_json(root / "meta.json")
+    if not meta:
+        return
+    m("TBBSLO", num(meta["slo_conv_s"], 2))
+    eq = load_json(root / "equivalence.json")
+    if eq:
+        eq_macros("TBB", eq["pooled"])
+        f = eq["first_episode_per_run"]
+        m("TBBFirstN", integer(f["n"]))
+        m("TBBFirstUpper", pct(f["upper95_p_only_forecast"]))
+    cal = root / "calibration.csv"
+    if cal.exists():
+        cs = calib_summary(pd.read_csv(cal))
+        m("TBBChainMaxErr", num(100 * cs["max_err"].max(), 1))
+        m("TBBChainNormal", integer(cs["n_normal"].max()))
+    h4 = load_json(root / "hb4.json")
+    if h4:
+        a = h4["all"]
+        m("TBBInjections", integer(a["injections"]))
+        m("TBBSpreadFirst", integer(a["spread_first"]))
+        m("TBBPFirst", integer(a["p95_first"]))
+        m("TBBSignP", pval(a["sign_test_p"]) if a["sign_test_p"] == a["sign_test_p"] else "--")
+    h5 = load_json(root / "hb5.json")
+    if h5:
+        m("TBBSketchDiff", num(100 * h5["share"], 2))
+
+
+def bench() -> None:
+    p = RES / "bench" / "window_update.csv"
+    if not p.exists():
+        return
+    wu = pd.read_csv(p)
+    m("BenchUpdatePfifty", num(wu["p50_us"].median(), 0))
+    m("BenchUpdatePninetynine", num(wu["p99_us"].median(), 0))
+    m("BenchUpdateMax", num(wu["max_us"].max(), 0))
+    ms = pd.read_csv(RES / "bench" / "many_streams.csv")
+    big = ms.sort_values("streams").iloc[-1]
+    m("BenchStreams", integer(big["streams"]))
+    m("BenchStreamKiB", num(big["rss_added_kib_per_stream"], 1))
+    m("BenchRoundMs", num(big["round_ms_median"], 0))
+    sk = RES / "bench" / "sketch_agreement.csv"
+    if sk.exists():
+        s = pd.read_csv(sk).set_index("method")
+        m("BenchSketchDiffMax", num(100 * s["share"].max(), 2))
+
+
+def rules_table() -> None:
+    """False-alarm range over detectors at alpha 0.05, per calibration rule and stratum."""
+    frames = []
+    for name, root in (("FreeInference", PROD / "freeinference" / "test"),
+                       ("BurstGPT", PROD / "burstgpt" / "test"),
+                       ("Campaign B", RES / "testbed-b")):  # fmt: skip
+        p = root / "calibration.csv"
+        if p.exists():
+            frames.append(pd.read_csv(p).assign(source=name))
+    if not frames:
+        return
+    cal = pd.concat(frames, ignore_index=True)
+    cal = cal[cal["alpha"] == 0.05]
+    order = ["native", "split", "pac", "track", "track-chain"]
+    rows = []
+    for (src, ds), g in cal.groupby(["source", "dataset"], sort=False):
+        row = {
+            "Source": src,
+            "Stratum": str(ds).split("-", 1)[-1],
+            "Normal": integer(g["n_normal"].max()),
+        }
+        for rule in order:
+            x = g[g["rule"] == rule]["fa_rate"]
+            row[rule] = f"{pct(x.min(), 1)}--{pct(x.max(), 1)}" if len(x) else "--"
+        rows.append(row)
+    table("v2_rules", pd.DataFrame(rows), "llr" + "r" * len(order))
+
+
+def campaign_b_tables() -> None:
+    root = RES / "testbed-b"
+    p = root / "paired.csv"
+    if p.exists():
+        pooled = pd.read_csv(p).set_index("other")
+        rows = []
+        for o in pooled.index:
+            r = pooled.loc[o]
+            rows.append({"Detector": o, "Early recall (\\%)": pct(r["recall_other"]),
+                         "SIT-forecast minus it (pts, 95\\% CI)": f"{pct(r['recall_diff'])} [{pct(r['diff_lo'])}, {pct(r['diff_hi'])}]",
+                         "Only SIT-forecast / only it": f"{int(r['mcnemar_only_a'])} / {int(r['mcnemar_only_b'])}",
+                         "McNemar $p$ (Holm)": pval(r["mcnemar_p_holm"])})  # fmt: skip
+        table("v2_tbb_hp3", pd.DataFrame(rows), "lrrrr")
+    h4 = load_json(root / "hb4.json")
+    if h4:
+        rows = []
+        for key, label in (
+            ("all", "All"),
+            ("ramp_0_15", "Ramp 0--15 s"),
+            ("ramp_30_60", "Ramp 30--60 s"),
+        ):
+            a = h4[key]
+            sp = a["sign_test_p"]
+            rows.append({"Disturbances": label, "Used": integer(a["injections"]),
+                         "Spread first": integer(a["spread_first"]), "p95 first": integer(a["p95_first"]),
+                         "Same window": integer(a["same_window"]), "Neither": integer(a["neither"]),
+                         "Sign test $p$": pval(sp) if sp == sp else "--"})  # fmt: skip
+        table("v2_tbb_hb4", pd.DataFrame(rows), "lrrrrrr")
+
+
+def reliability_table() -> None:
+    p = RES / "reliability" / "summary.csv"
+    if not p.exists():
+        return
+    s = pd.read_csv(p).set_index("scenario")
+    labels = {"baseline": "No fault", "surge": "Rate x3 for 10 min", "missing": "30\\% of windows empty",
+              "late": "Requests up to 30 s late", "skew": "Half the clocks 7 s ahead",
+              "timeouts": "Latency censored at 2T", "restart-checkpoint": "Restart every 30 min, checkpoint",
+              "restart-cold": "Restart every 30 min, cold", "storm": "Scores above range, 20 min",
+              "quiet": "Scores below range, 2 h"}  # fmt: skip
+    rows = []
+    for k, lab in labels.items():
+        if k not in s.index:
+            continue
+        r = s.loc[k]
+
+        def g(c: str, d: int = 1, scale: float = 100.0, r: pd.Series = r) -> str:
+            v = r.get(c, float("nan"))
+            return "--" if v != v else num(scale * float(v), d)
+
+        extra = {"missing": f"{g('windows_lost', 0)}\\% lost", "late": f"{g('requests_dropped_late', 2)}\\% dropped",
+                 "timeouts": f"{g('censored_share', 2)}\\% censored",
+                 "storm": f"longest run {g('longest_alarm_run', 0, 1)} (bound {g('prop6_bound', 0, 1)})",
+                 "quiet": f"FA after {g('fa_rate_after', 1)}\\%"}.get(k, "")  # fmt: skip
+        rows.append({"Fault": lab, "FA rate (\\%)": g("fa_rate"), "Early recall (\\%)": g("early_recall"),
+                     "Fault measure": extra})  # fmt: skip
+    table("v2_reliability", pd.DataFrame(rows), "lrrl")
+
+
+def bench_table() -> None:
+    p = RES / "bench" / "window_update.csv"
+    if not p.exists():
+        return
+    rows = []
+    for name, f in (("Detector update", "window_update.csv"), ("Request insert", "ingestion.csv")):
+        d = pd.read_csv(RES / "bench" / f)
+        rows.append({"Operation": name, "Repeats": integer(len(d)),
+                     "p50 (\\textmu s)": num(d["p50_us"].median(), 1), "p95": num(d["p95_us"].median(), 1),
+                     "p99": num(d["p99_us"].median(), 1), "p99.9": num(d["p99.9_us"].median(), 1),
+                     "max": num(d["max_us"].max(), 0)})  # fmt: skip
+    table("v2_bench", pd.DataFrame(rows), "lrrrrrr")
+
+
+def counts() -> None:
+    c = load_json(PROD / "freeinference" / "counts.json")
+    if c:
+        m("FIRequests", integer(c["requests"]))
+        m("FISessions", integer(c["sessions"]))
+        m("FIModels", integer(c["models"]))
+        m("FIProviders", integer(len(c["providers"])))
+    b = load_json(PROD / "burstgpt" / "counts.json")
+    if b:
+        m("BGRows", integer(b["rows"]))
+        m("BGFailures", integer(b["failures"]))
+        m("BGZeroShare", pct(b["zero_elapsed_share_of_successes"], 0))
+
+
+def main() -> None:
+    GEN.mkdir(parents=True, exist_ok=True)
+    counts()
+    production("freeinference", "FI")
+    production("burstgpt", "BG")
+    gentd26()
+    theory()
+    campaign_b()
+    campaign_b_tables()
+    bench()
+    bench_table()
+    rules_table()
+    reliability_table()
+    lines = ["% Generated by experiments/make_tables_v2.py from results/. Do not edit."]
+    lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(macros.items())]
+    (GEN / "numbers_v2.tex").write_text("\n".join(lines) + "\n")
+    print(f"{len(macros)} macros")
+
+
+if __name__ == "__main__":
+    main()

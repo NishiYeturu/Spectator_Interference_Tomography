@@ -24,6 +24,17 @@ OUT = REPO / "results" / "production" / "burstgpt"
 def main() -> None:
     raw_all = bg.read()
     t0 = float(raw_all.attrs["t0"])
+    ok_all = raw_all["Response tokens"] > 0
+    counts = {
+        "rows": len(raw_all),
+        "failures": int((~ok_all).sum()),
+        "days": int(raw_all["day"].max() + 1),
+        "zero_elapsed_share_of_successes": float((raw_all.loc[ok_all, "Elapsed time"] == 0).mean()),
+        "models": raw_all["Model"].value_counts().to_dict(),
+        "log_types": raw_all["Log Type"].value_counts().to_dict(),
+    }
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "counts.json").write_text(json.dumps(counts, indent=1, default=int))
     test_counts = {}
     test = raw_all[raw_all["day"] >= bg.TEST_DAYS.start]
     for (m, lt), g in test.groupby(["Model", "Log Type"]):

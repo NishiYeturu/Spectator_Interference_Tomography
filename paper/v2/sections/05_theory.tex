@@ -1,0 +1,118 @@
+\section{What is guaranteed, and when a spread can help}
+\label{sec:theory}
+
+\subsection{Calibration guarantees}
+\label{sec:guarantees}
+
+Split conformal (G1) keeps the false-alarm probability at most $\alpha$ when calibration and test
+normal-window scores are exchangeable, and the PAC threshold (G2) keeps it at most $\alpha$ with
+probability $1-\delta$ over the calibration set when they are i.i.d.\ ($\tau = +\infty$ when the
+rank rule has no solution, so PAC needs $n \ge 45$ normal windows at $\alpha = 0.05$,
+$\delta = 0.1$). Latency windows are autocorrelated and drift, so we never claim G1 or G2 on real
+streams; we measure their false-alarm rates instead. The guarantee we claim needs no assumption
+on the data. All statements below are for \cref{alg:sit} as implemented, with scores shifted so
+that $[\mathit{lo}, \mathit{hi}] = [0, B]$; proofs are in \cref{app:proofs}.
+
+\begin{theorem}[G3, delayed-feedback tracking]
+\label{thm:track}
+For \emph{every} sequence of scores and breach labels, including labels chosen by an adversary who
+sees every threshold and alarm, the threshold of \cref{alg:sit} always lies in
+$[-\eta\alpha(H+1),\ B + \eta(1-\alpha)(H+1)]$ (the range lemma). Once the labels of the first
+$K$ normal windows have been applied,
+\begin{equation}
+  -\frac{B/\eta + \alpha(H+1)}{K} \;\le\;
+  \frac{1}{K}\sum_{k=1}^{K} A_{(k)} - \alpha
+  \;\le\; \frac{B/\eta + (1-\alpha)(H+1)}{K},
+  \label{eq:bound}
+\end{equation}
+so $|\bar A_K - \alpha| \le (B/\eta + (H+1)\max(\alpha, 1-\alpha))/K$, where $A_{(k)}$ is the
+alarm on the $k$-th normal window.
+\end{theorem}
+
+The v0.1 statement had $H+1$ in place of $(H+1)\max(\alpha,1-\alpha)$; the gain is small because
+$B/\eta = 50$ dominates. Four corollaries turn the long-run statement into operational ones.
+
+\begin{proposition}[delays]
+\label{prop:delay}
+If each label arrives after at most $D$ windows, in any order, and some never arrive, the range
+lemma and \eqref{eq:bound} hold with $H$ replaced by $D$.
+\end{proposition}
+
+\begin{proposition}[tightness and localization]
+\label{prop:tight}
+The $B/\eta$ term cannot be improved for this rule: a sequence exists with
+$K(\bar A_K - \alpha) \ge B/\eta - 1$. Conversely, the bound holds over \emph{every} block of $K$
+consecutive applied updates, not only from the start: $|\bar A_{\mathrm{block}} - \alpha| \le
+(B/\eta + H + 1)/K$.
+\end{proposition}
+
+\begin{proposition}[adaptation speed and alarm storms]
+\label{prop:speed}
+Lowering the threshold by $\Delta$ takes at least $\Delta/(\eta\alpha)$ normal updates, and
+raising it at least $\Delta/(\eta(1-\alpha))$. A run of consecutive alarms on normal windows lasts
+at most $H + 1 + \lfloor (B/\eta + \alpha(H+1))/(1-\alpha) \rfloor$ windows.
+\end{proposition}
+
+With the registered $\eta = 0.02B$, $\alpha = 0.05$ and $H = 4$: crossing the range downward
+takes at least 1{,}000 normal windows (4.2 hours of 15-second windows, 83 hours of 5-minute
+windows) and upward 52.6. After a shift that makes a detector quieter, it under-alarms for a long
+time, which is the mechanism behind v0.1's upward-biased chained rates. An alarm storm lasts at
+most 57 windows.
+
+\paragraph{What the guarantee does not say.}
+It bounds a long-run average, not a short stretch and not any single window. It says nothing
+about recall: a score of pure noise satisfies it and warns early for $1 - (1-\alpha)^H \approx
+18.5\%$ of episodes at $\alpha = 0.05$. Its right side is $55/K$: vacuous below $K \approx 58$
+normal windows, 45.8 points at $K = 120$, and below 5 points only beyond $K = 1{,}100$. The
+production results confirm this split exactly (\cref{sec:results-calibration}).
+\emph{Established vs.\ new}: the update and the telescoping argument are online quantile tracking
+\citep{gibbs2021aci,angelopoulos2023pid}. Selective feedback, chosen by the detector's own
+delayed labels, and the delayed range lemma that handles it are new here, as are the sharper
+constant and \cref{prop:delay,prop:tight,prop:speed}. All are modest
+(\cref{app:proofs-new}).
+
+\subsection{When can the spread carry information the p95 lacks?}
+\label{sec:spread-theory}
+
+\paragraph{One-factor changes: almost nothing.} If the window's latency distribution
+$F_\theta$ has a one-dimensional parameter and $q_{0.95}(\theta)$ is strictly monotone, the exact
+spread is a deterministic function of the exact p95, so it carries no information about $\theta$,
+or about any future breach that depends on the past only through $\theta$. With empirical
+quantiles it can only reduce noise, and the Bahadur representation
+\citep{bahadur1966note,serfling1980approximation} bounds that gain. In all \res{EffNumModels}
+location--scale latency models of v0.1, the best linear combination of level and spread has an
+effective sample size only \res{EffGainMin}--\res{EffGainMax}\% larger than the level alone.
+Heavy-traffic queueing slowdowns are of this kind: waiting times are approximately exponential
+with a mean that grows like $1/(1-\rho)$ \citep{kingman1961heavy}, a scale family, so the spread
+and the p95 move in proportion.
+
+\paragraph{Two factors: the spread can lead.} Let a window mix a fast class (share $1-\pi$,
+quantile function $Q_f$) with a slow class above it (share $\pi$). Below level $1-\pi$, the
+mixture quantile is $Q_f(p/(1-\pi))$. If $\pi \ge 0.05$, the slow class holds the p95 while the
+p75 and p90 lie in the fast class. Contention that stretches the fast class then moves the spread
+while the p95 stays put, until the stretched body overtakes the slow class. If instead $\pi$
+grows (tail growth), or the stretch hits every request alike, the p95 moves first or together
+with the spread. \Cref{tab:mixture} computes the three cases exactly and simulates them with
+finite windows. In exact quantiles the spread leads only under body stretch with a slow tail
+(25\% up at $t = \res{THBodySpreadT}$ against $t = \res{THBodyPT}$ for the p95). In finite windows
+the lead mostly disappears: with 50 requests per window, the p95 crosses its own threshold first
+in \res{THPFirstFifty}\% of ramps, because a few extra slow requests in a window push the
+empirical p90 into the slow class and inflate the spread's noise. The spread leads in a majority
+of ramps (\res{THSpreadFirstThousand}\%) only at 1{,}000 requests per window.
+
+\begin{table}[t]
+\centering
+\caption{When does the spread move first? A fast log-normal class (median $\sigma$) mixed with a
+slow class (median 8, both of shape 0.5), under three stresses over a ramp $t\in[0,1]$. Left:
+exact quantiles, the first $t$ at which each statistic is 25\% above its starting value. Right:
+40-window ramps simulated at $n$ requests per window; the share of ramps in which each statistic
+first exceeds its own pre-ramp 95th percentile (the rest: same window or neither). Synthetic.
+Source: \texttt{experiments/mixture.py}.}
+\label{tab:mixture}
+\small
+\restabvtwo{v2_mixture}
+\end{table}
+
+So, within these models, the spread can add early warning only when degradation stretches the
+body under a slow subpopulation \emph{and} windows are large. The production windows of this
+paper hold 20 to about 150 requests.

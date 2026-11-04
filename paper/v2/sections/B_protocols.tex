@@ -1,0 +1,59 @@
+\section{Protocols, deviations and hyperparameters}
+\label{app:protocols}
+
+The complete protocols are in the repository (\texttt{docs/PROTOCOL.md},
+\texttt{docs/PROTOCOL\_B.md}, \texttt{docs/PROTOCOL\_P.md}, \texttt{docs/PROTOCOL\_P2.md}). Their
+commit history records when each choice was made. This appendix summarizes the choices and every
+deviation.
+
+\paragraph{Campaign A (v0.1).} Registered before the campaign. Seven deviations (D1--D7,
+\texttt{docs/DEVIATIONS.md}) are reported in v0.1. The one that matters here is D7. Heavy commands
+on the host during two TRAIN runs raised the SLO to \res{TBSLOconv}~s, so the test held too few
+episodes.
+
+\paragraph{Campaign B.} The design was committed as a draft during one excluded pilot run. A
+decision rule for the SLO, committed 38 seconds before the pilot ended and before its windows
+were read, kept Campaign A's rule (90th percentile of determined TRAIN-window p95) if the pilot
+yielded at least three eligible episodes. It yielded four of five, with every disturbance
+producing its own episode. From that yield alone, TEST was extended from 12 to 14 runs. The aim
+was to place the projected 56 eligible episodes where one discordant episode still allows the
+equivalence conclusion. Exact precision and power were computed before any study run:
+
+\begin{itemize}
+  \item With $n$ eligible episodes, the 10-point margin is reachable only if at most $k$ are
+    detected by SIT-forecast alone: $k=0$ for $n = 29$--$45$, $1$ for $46$--$60$, $2$ for
+    $61$--$75$, $3$ for $76$--$88$. Correction C1 fixed the band boundaries, which were first
+    computed on even $n$ only.
+  \item Power of the exact McNemar test against a 10-point gain with no losses is 0.21, 0.38,
+    0.56 and 0.82 at $n = 40, 50, 60, 80$.
+\end{itemize}
+
+The registered hypotheses are HB1 (chained calibration within 3 points), HB2 with its
+equivalence co-primary, HB2-lead, HB3, HB4 (injection-aligned first crossing, stratified by ramp)
+and HB5 (sketch decisions). No CPU-heavy command ran during any run; the activity log is
+committed with the data.
+
+\paragraph{Production TTFT (P).} Registered at 15:07:25 after schema validation, all-week traffic
+counts and development-week latency; the TEST weeks were read seven seconds later by the
+registered script. Design choices made on development data:
+\begin{itemize}
+  \item \emph{Windows}: 300 s, because 15 s windows are infeasible.
+  \item \emph{Strata}: at least 200 determined TRAIN windows and 50 each in CAL-A and CAL-B,
+    plus 200 determined TEST windows judged from request start times alone (traffic, not
+    outcomes).
+  \item \emph{SLO}: the original rule, applied per stratum.
+\end{itemize}
+One deviation: at the 0.8 SLO quantile, one stratum had no normal CAL-B window and was not
+evaluable. The development numbers behind each choice are in \texttt{docs/PROTOCOL\_P.md}
+section 4.
+
+\paragraph{Production end-to-end latency (P2).} Registered at 15:49:28 with the same design rules.
+The day boundaries of the splits were fixed in code before the development summary was first
+computed, in the same working session, and were not committed separately. The registration says
+so.
+
+\paragraph{Hyperparameters.} Every study uses the same detectors and grids
+(\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC
+$\delta = 0.1$) and the same labels ($H = 4$, $n_{\min} = 20$).
+
+\restab{tab_grids}

@@ -1,0 +1,83 @@
+\section{Evidence and protocols}
+\label{sec:evidence}
+
+Each source answers a different part of the question (\cref{tab:evidence}). Every confirmatory
+analysis was fixed in a protocol committed before its held-out data were read
+(\cref{tab:registration}); \cref{app:protocols} reproduces the protocols and their deviation logs.
+
+\paragraph{Controlled testbed (Campaigns A and B).} A llama.cpp server runs SmolLM2-360M-Instruct
+(Q8\_0, 8 slots, 2 threads) on a 2-vCPU VM. It is driven open-loop at 2.5 requests per second
+with arrival times and token counts of the Azure LLM conversation trace \citep{azurellmtrace}.
+Lengths are divided by 32 and prompts are random tokens with end-of-sequence ignored, so the
+latencies are this server's, not Azure's. A seeded noisy neighbor injects CPU and
+memory-bandwidth contention with ramps of 0--60 s, and logs its actual start and end times, so
+the cause of every disturbance is known. Each run lasts 20 minutes, with 15 s windows,
+$n_{\min} = 20$ and $H = 4$. Campaign A (v0.1, 28 runs) answered its calibration question but had
+only \res{TBConvEligible} eligible TEST episodes for the main one, too few to resolve any
+difference. Its SLO, \res{TBSLOconv}~s, was raised by build activity on the host during two
+TRAIN runs (v0.1, deviation D7). Campaign B keeps the testbed and the question and changes only
+what limited the answer. It uses a denser interference schedule (about five disturbances per
+run, plateaus of 15--45 s, intensities 0.6--1.0) and 23 runs: TRAIN 4, CAL-A 3, CAL-B 2 and
+TEST 14. It also follows a strict rule: no CPU-heavy command on the host while a run is active.
+One excluded pilot run selected the SLO rule by a decision rule committed before the pilot was
+read (\cref{app:protocols}).
+
+\paragraph{Production TTFT (FreeInference).} The trace holds \res{FIRequests} requests in
+\res{FISessions} sessions of coding and assistant agents, sent to \res{FIModels} models through a
+gateway over 16 weeks \citep{nixon2026requests}. TTFT is recorded at the gateway and includes
+network and provider queueing. A request becomes observable at its start plus its TTFT.
+\begin{itemize}
+  \item \emph{Release.} Only completed requests are released, and sessions whose agent harness
+    could not be identified (1{,}729) were removed by the publisher.
+  \item \emph{Windows.} The original 15 s windows are infeasible: only 78 and 114 windows of the
+    two busiest strata ever reach 20 requests. We therefore registered 300 s windows, with 900 s
+    as a sensitivity analysis, and kept $n_{\min} = 20$ and $H = 4$.
+  \item \emph{Strata.} Models and anonymized providers are kept apart. Four (model, provider)
+    strata pass a traffic rule fixed on development data, and each gets its own SLO by the
+    original rule.
+  \item \emph{Splits.} By release week: TRAIN weeks 1--10, CAL-A 11, CAL-B 12, TEST 13--16. No
+    session crosses a week. Runs are UTC days.
+\end{itemize}
+
+\paragraph{Production end-to-end latency (BurstGPT).} File 3 of BurstGPT v2.0 holds
+\res{BGRows} requests to ChatGPT and GPT-4 over 110 days, with end-to-end elapsed time in whole
+seconds \citep{wang2025burstgpt}. \res{BGZeroShare}\% of successful requests record 0~s: these are
+short responses truncated to the second, not missing values. End-to-end latency grows with
+response length, so a window's p95 mixes service speed with response mix. Two API-log strata pass
+the same traffic rule. The splits are by day: TRAIN 0--54, CAL-A 55--65, CAL-B 66--76 and TEST
+77--109.
+
+\paragraph{Cross-workload, exploratory (GenTD26).} About 23 hours of container-level metrics
+from a production diffusion-model service \citep{lin2025diffusion}: end-to-end pipeline latency,
+pure inference latency, model-loading latency, queue time and size, GPU duty cycle and memory.
+The files share an anonymized clock and container identifiers. The user-side request trace shares
+neither and cannot be joined to them. Its samples are container reports, not requests, and
+nothing here is confirmatory.
+
+\paragraph{Statistics.} Exact two-sided McNemar tests compare paired early detections, and
+Wilcoxon signed-rank tests compare leads on episodes both detectors catch. Holm's method corrects
+within each family. Episodes from one run are dependent, so every pooled test is repeated on
+each run's first eligible episode, and recall differences carry run-cluster bootstrap intervals
+(2000 resamples). The co-primary equivalence analysis bounds the spread's gain directly. The
+gain in early recall is at most $P(\text{only SIT-forecast detects})$. A one-sided 95\%
+Clopper--Pearson bound on that probability below 10 points therefore excludes a gain of 10 points
+or more. The margin can be reached from 29 eligible episodes onward. False-alarm rates carry
+run-cluster bootstrap intervals.
+
+\begin{table}[t]
+\centering
+\caption{When each analysis was fixed and when its held-out data were first read. Times are MST
+commit times on 2026-11-04, pushed to the public repository as they were made.}
+\label{tab:registration}
+\small
+\begin{tabular}{llll}
+\toprule
+Study & Protocol committed & Held-out data first read & Held-out set \\
+\midrule
+Campaign A & 00:13 (\texttt{bda2f26}) & after its last run & 8 TEST runs \\
+Campaign B & 14:46 (\texttt{548f77d}) & after its last run & 14 TEST runs (first run 16:00) \\
+FreeInference (P) & 15:07:25 (\texttt{5241b58}) & 15:07:32 & weeks 13--16 \\
+BurstGPT (P2) & 15:49:28 (\texttt{29902ec}) & 15:49:45 & days 77--109 \\
+\bottomrule
+\end{tabular}
+\end{table}

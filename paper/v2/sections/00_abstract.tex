@@ -1,0 +1,25 @@
+\begin{abstract}
+An alert on the 95th-percentile latency of an LLM service fires only once its service-level
+objective (SLO) is broken. A common intuition holds that degradation first widens the latency
+distribution, so the gap between upper-middle quantiles (the p90--p75 \emph{spread}) should warn
+before the tail crosses the objective. We test this intuition under an operator's constraints:
+a false-alarm rate fixed in advance, labels that arrive late, and shifting traffic. Every
+detector's threshold is set by delayed-feedback quantile tracking. We re-derive its long-run
+false-alarm bound from the code, sharpen it, and bound its adaptation speed and alarm storms.
+The evidence comes from three sources: a contention testbed with two pre-registered campaigns,
+a public production trace of \res{FIRequests} agentic LLM requests with gateway-measured time to
+first token (TTFT), and a public production trace of measured end-to-end latency. On
+\res{FIEligible} eligible production TTFT breach episodes, the forecaster that sees the spread
+warned early for \res{FIRecallForecast}\% and the level-only forecaster for
+\res{FIRecallLevel}\% (exact McNemar $p = \res{FIMcNemarP}$). The 95\% upper bound on the
+spread's gain is \res{FIUpper} points, so the registered 10-point margin is excluded, and a
+plain p95 threshold did as well as both forecasters. On the end-to-end trace the test was
+underpowered, with the level-only forecaster ahead. Tracking held every detector within
+\res{FIDenseMaxErr} points of every target on the busiest production stream. Fixed thresholds
+calibrated on the preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\% target. On
+sparse streams (120 normal windows or fewer) the bound exceeds 45 points and says nothing. An analysis of
+latency mixtures explains the null result. A spread can lead only when degradation stretches the
+body of the distribution under a slow subpopulation; even then, the p95 crosses first in
+\res{THPFirstFifty}\% of simulated ramps at 50 requests per window. We release the data
+adapters, the protocols, the streaming library and an executable but unexecuted GPU study.
+\end{abstract}

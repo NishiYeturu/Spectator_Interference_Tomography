@@ -1,0 +1,144 @@
+\section{Results}
+\label{sec:results}
+
+Results are grouped by evidence class and never pooled across classes. Unless stated otherwise,
+early recall is under per-run tracking at $\alpha = 0.05$, the registered primary setting.
+
+\subsection{Controlled testbed}
+\label{sec:results-testbed}
+
+\paragraph{Campaign A (v0.1, unchanged).} Chained tracking held ten detectors at
+\res{TBConvChainFAMin}--\res{TBConvChainFAMax}\% false alarms for a 5\% target, while fixed
+thresholds reached \res{TBConvSplitFAMax}\%. Both forecasters detected all \res{TBConvEligible}
+eligible TEST episodes early, so the main comparison could not discriminate. Even with no
+discordant episode, 6 episodes leave the gain's one-sided 95\% bound at 39.3 points.
+
+\paragraph{Campaign B (pre-registered, powered for the main test).} At the registered SLO
+(\res{TBBSLO}~s), the 14 TEST runs held \res{TBBEligible} eligible episodes. SIT-forecast warned
+early for \res{TBBRecallForecast}\% and SIT-level for \res{TBBRecallLevel}\%, with
+\res{TBBOnlyForecast} and \res{TBBOnlyLevel} discordant episodes (McNemar
+$p = \res{TBBMcNemarP}$). The one-sided bound on the gain is \res{TBBUpper} points, so equivalence
+is \res{TBBEquivalenceShown}. On each run's first episode alone, the \res{TBBFirstN} episodes give
+a bound of \res{TBBFirstUpper} points. Chained tracking kept every detector within
+\res{TBBChainMaxErr} points of every target (HB1). After the \res{TBBInjections} injected
+disturbances with a clean approach, the spread exceeded its normal 95th percentile first after
+\res{TBBSpreadFirst} and the p95 first after \res{TBBPFirst} (sign test
+$p = \res{TBBSignP}$, HB4). Replaying TEST with sketch quantiles changed \res{TBBSketchDiff}\% of
+alarm decisions (HB5, registered limit 1\%).
+
+\subsection{Production TTFT: FreeInference}
+\label{sec:results-fi}
+
+\begin{table}[t]
+\centering
+\caption{FreeInference TEST weeks (2026-08-09 to 09-05) per registered stratum: UTC days with a
+determined window, determined 300 s windows, requests, SLO from TRAIN, normal windows, the largest
+error of chained tracking over all ten detectors and all five targets (percentage points), and
+eligible episodes.}
+\label{tab:fi-strata}
+\small
+\restabvtwo{v2_freeinference_strata}
+\end{table}
+
+\Cref{tab:fi-strata} shows how unequal the strata are. One provider's stream holds most of the
+traffic and almost all eligible episodes. The others are sparse enough that few windows have
+four determined predecessors.
+
+\paragraph{The spread adds no practically meaningful early warning.} Of \res{FIEligible} eligible
+episodes, the forecasters both detected \res{FIBoth} early, SIT-forecast alone
+\res{FIOnlyForecast} and SIT-level alone \res{FIOnlyLevel}. Early recall was
+\res{FIRecallForecast}\% against \res{FIRecallLevel}\% (McNemar $p = \res{FIMcNemarP}$). The
+difference is \res{FIDiff} points, with a 95\% day-bootstrap interval of
+[\res{FIDiffLo}, \res{FIDiffHi}]. The co-primary bound on the gain is \res{FIUpper} points, below
+the registered 10-point margin: a gain of 10 points or more is excluded. The first-episode-per-day
+analysis has \res{FIFirstN} episodes, and its bound of \res{FIFirstUpper} points is uninformative.
+On episodes both detected, leads did not differ (\res{FILeadBoth} episodes, Wilcoxon
+$p = \res{FILeadP}$). Every registered sensitivity analysis points the same way
+(\cref{tab:fi-sens}): SIT-forecast is a few points ahead, never significantly. The margin is
+reached at the 0.8 SLO quantile and missed with fewer episodes (900 s windows, 0.95 quantile).
+
+\begin{table}[t]
+\centering
+\caption{FreeInference: the primary comparison and its registered sensitivity analyses. Upper
+bound: one-sided 95\% Clopper--Pearson bound on P(only SIT-forecast detects), in points of early
+recall; ``shown'' marks those below the 10-point margin.}
+\label{tab:fi-sens}
+\small
+\restabvtwo{v2_freeinference_sensitivity}
+\end{table}
+
+\paragraph{A plain p95 threshold does as well.} Against all detectors (\cref{tab:fi-hp3}), the
+static p95 threshold reached \res{FIStaticRecall}\% early recall (Holm $p = \res{FIStaticP}$
+against SIT-forecast). The spread alone, CUSUM, Page--Hinkley and Holt were clearly worse. Under
+chained tracking, which holds every detector at the same 5\% false-alarm rate in the dense
+stratum, the static threshold detected the most episodes. On this trace, breaches arrive as
+excursions of the p95 itself, which the current window shows directly; the forecasters smooth
+over several windows and were trained on ten sparse TRAIN days. This explains the observation;
+it does not establish a cause.
+
+\begin{table}[t]
+\centering
+\caption{FreeInference, pooled eligible TEST episodes: SIT-forecast against every other detector
+under per-run tracking at $\alpha = 0.05$. CI: day-cluster bootstrap. McNemar $p$ values are
+exact and Holm-corrected over the nine comparisons.}
+\label{tab:fi-hp3}
+\small
+\restabvtwo{v2_freeinference_hp3}
+\end{table}
+
+\subsection{Production end-to-end latency: BurstGPT}
+\label{sec:results-bg}
+
+The two API-log strata held \res{BGEligible} eligible TEST episodes, fewer than the 29 the
+margin needs, so the registered test is underpowered. SIT-forecast detected
+\res{BGRecallForecast}\% early and SIT-level \res{BGRecallLevel}\%. The discordant episodes split
+\res{BGOnlyForecast} to \res{BGOnlyLevel} in favour of the level-only model (McNemar
+$p = \res{BGMcNemarP}$), and the sensitivity analyses agree in direction (\cref{app:results}).
+End-to-end latency is driven by response length, which makes a window's tail a mix of slow and
+long responses. A shape feature has even less reason to lead here.
+
+\subsection{Calibration under production shift}
+\label{sec:results-calibration}
+
+Tracking does what \cref{thm:track} says, and no more. On the densest production stream
+(\res{FIDenseNormal} normal windows) the chained rate of every detector stayed within
+\res{FIDenseMaxErr} points of every target from 1\% to 20\%. The same held within
+\res{BGDenseMaxErr} points on BurstGPT's densest stream (\res{BGDenseNormal} normal windows). On
+the sparse FreeInference strata (\res{FISparseNormalMin}--\res{FISparseNormalMax} normal windows)
+the errors reached \res{FISparseMaxErr} points. The bound is uninformative there (above 45
+points), and the realized rates were uninformative too. Fixed thresholds calibrated on the days
+just before TEST failed in both directions under the shift between those days and TEST. On
+FreeInference, traffic per day doubled and the window p95 became less noisy. In the dense
+stratum, split-conformal thresholds gave only \res{FIDenseSplitFAMin}--\res{FIDenseSplitFAMax}\%
+false alarms at a 5\% target, and detected less. On BurstGPT, CAL-B was a low-traffic period, and
+fixed thresholds reached \res{BGFixedFAMax}\%.
+For a monitor running for weeks, the practical value of the guarantee is that it removes this
+second failure. The first failure, conservative thresholds, it also removes, but only at the slow
+downward pace of \cref{prop:speed}.
+
+\subsection{Cross-workload, exploratory: diffusion serving}
+\label{sec:results-gentd}
+
+The latency of each stage has its own shape. Model loading (cold starts) is far wider than
+steady-state inference: p95/p50 is \res{GTLoadRatio} against \res{GTInferenceRatio}, and
+(p90$-$p75)/p50 is \res{GTLoadSpread} against \res{GTInferenceSpread}. End-to-end latency, which
+includes loading, has p95/p50 \res{GTEtwoeRatio}. Around the \res{GTOnsets} breach onsets of the
+end-to-end p95 (300 s windows), the p95 itself exceeded its normal 95th percentile within the
+four preceding windows before \res{GTPBefore} onsets, the spread before \res{GTSpreadBefore}, and
+GPU memory in use before \res{GTGpuMemBefore}. Queue time did so before \res{GTQueueBefore}.
+With one day of data, these are descriptions of a single stretch, not tests. Whether telemetry
+adds warning beyond latency (RQ4) cannot be answered from 14 held-out windows.
+
+\subsection{Systems: cost, sketch and faults}
+\label{sec:results-systems}
+
+On an idle 2-vCPU host, one detector update of SIT-forecast with tracking took a median of
+\res{BenchUpdatePfifty}~\textmu s (p99 \res{BenchUpdatePninetynine}~\textmu s, maximum
+\res{BenchUpdateMax}~\textmu s over five repeats of 20{,}000 windows). With
+\res{BenchStreams} independent streams, each stream added \res{BenchStreamKiB}~KiB of resident
+memory, and a round updating all of them took \res{BenchRoundMs}~ms. Replaying the dense
+FreeInference stratum with DDSketch windows changed at most \res{BenchSketchDiffMax}\% of alarm
+decisions. Fault injection (\cref{app:results}) covers traffic surges, telemetry gaps, late and
+out-of-order requests, clock skew, timeouts, restarts from checkpoints and cold, alarm storms and
+long quiet periods. Restoring a checkpoint reproduced the uninterrupted decisions exactly.
+Measured storms stayed within \cref{prop:speed}'s bound.

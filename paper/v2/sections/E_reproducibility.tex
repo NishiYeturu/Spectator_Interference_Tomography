@@ -1,0 +1,54 @@
+\section{Reproducibility and provenance}
+\label{app:repro}
+
+\paragraph{Data.} Testbed campaigns are committed raw: requests, interference logs, schedules and
+system monitor. Production traces are downloaded at pinned revisions by
+\texttt{scripts/data/download\_production.py}, checked against the publishers' SHA-256 digests,
+and recorded in \texttt{data/production/*/files.sha256}.
+\begin{itemize}
+  \item FreeInference: Hugging Face revision \texttt{bb26cf7}, fifteen request columns fetched by
+    HTTP range reads.
+  \item BurstGPT: GitHub release v2.0.
+  \item GenTD26: the cluster-data repository at commit \texttt{3858992}.
+\end{itemize}
+Raw production files are not redistributed (git-ignored); derived results are committed.
+
+\paragraph{Automated checks.} Every adapter produces one request-record format, and checks run on
+every load:
+\begin{itemize}
+  \item \emph{Fatal}: missing columns, mixed latency types, unknown statuses, duplicate request
+    ids, rows observed before they started, and invalid latencies on successful requests.
+  \item \emph{Counted}: missing timestamps, latencies above an hour, mismatches between
+    observation time and start plus latency, errors and timeouts.
+  \item \emph{Splits}: assignment by observation time, with a count of sessions that cross a
+    split.
+\end{itemize}
+Windows place each request at the time its latency became observable. The detector applies a
+label only after its horizon has been observed, which property tests confirm.
+
+\paragraph{Regenerating every number.} \texttt{python -m experiments.reproduce\_all --check}
+regenerates the v0.1 results and compares them byte for byte with \texttt{results/MANIFEST.sha256}.
+The v0.2 studies use these commands:
+\begin{itemize}
+  \item \texttt{python -m experiments.campaign\_b} for Campaign B;
+  \item \texttt{python -m experiments.production.run freeinference --test} and
+    \texttt{\dots\ burstgpt --test}, then \texttt{experiments.production.analyze}, for the
+    production traces;
+  \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
+    \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
+\end{itemize}
+\texttt{python -m experiments.make\_tables\_v2} rebuilds every number and table of this paper.
+A second FreeInference run reproduced all of its outputs byte for byte. Wall-clock timings are
+machine-specific and excluded from the manifests.
+
+\paragraph{Checklist.}
+\begin{itemize}
+  \item Code, data and protocols with their commit history: \repourl.
+  \item Hardware: 2-vCPU VM (testbed and benchmarks); exact versions in each run's manifest.
+  \item Seeds: fixed per run and recorded; the learned detectors are deterministic given their
+    seed (GBT over 10 seeds).
+  \item Statistical tests and their unit of independence: \cref{sec:evidence}.
+  \item Negative and null results: all reported, with the analyses that could not reject.
+  \item What was not run: the GPU study (\cref{app:gpu}); BurstGPT replay through a server
+    (implemented, \texttt{scripts/gpu\_experiment/replay\_plan.py}).
+\end{itemize}
