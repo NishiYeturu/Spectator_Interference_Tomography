@@ -6,12 +6,12 @@ The statements below are those of the artifact's \texttt{docs/GUARANTEE.md}; pro
 
 Split conformal (G1) keeps the false-alarm probability at most $\alpha$ when calibration and test
 normal-window scores are exchangeable, and the PAC threshold (G2) keeps it at most $\alpha$ with
-probability $1 - \delta$ over the calibration set when they are i.i.d.\ (\cref{prop:split,prop:pac}
-in \cref{app:proofs}, with $\tau = +\infty$ when the rank rule has no solution; PAC needs
-$n \ge 45$ normal windows at $\alpha = 0.05$, $\delta = 0.1$). Neither assumption holds for latency streams: consecutive windows are autocorrelated, and load
-and interference drift. We therefore never claim G1 or G2 on real traces; we measure their
-false-alarm rates instead (\cref{sec:results}). The guarantee we do claim on real traffic needs
-no assumption on the data at all.
+probability $1 - \delta$ over the calibration set when they are i.i.d.\
+(\cref{prop:split,prop:pac}; $\tau = +\infty$ when the rank rule has no solution, so PAC needs
+$n \ge 45$ normal windows at $\alpha = 0.05$, $\delta = 0.1$). Neither assumption holds for
+latency streams, whose windows are autocorrelated and drift with load and interference, so we
+never claim G1 or G2 on real traces and measure their false-alarm rates instead. The guarantee
+we do claim needs no assumption on the data at all.
 
 \begin{theorem}[G3, delayed-feedback tracking]
 \label{thm:track}
@@ -60,19 +60,15 @@ requests in the window, is
       - \tfrac{0.15}{f(z_{0.75}) f(z_{0.90})},
   \label{eq:snr}
 \end{equation}
-where $z_p$ and $f$ are the standardized quantile function and density.
-\Cref{tab:efficiency} evaluates (\ref{eq:snr}) for common latency models. In all
-\res{EffNumModels} models the p95 level has the higher signal-to-noise ratio, by a factor of
+where $z_p$ and $f$ are the standardized quantile function and density. In all
+\res{EffNumModels} common latency models we evaluate (\cref{tab:efficiency} in
+\cref{app:proofs}) the p95 level has the higher signal-to-noise ratio, by a factor of
 \res{EffSNRRatioMin} to \res{EffSNRRatioMax}: alone, the spread needs \res{EffSampleRatioMin}
-to \res{EffSampleRatioMax} times as many requests per window to see the same slowdown. H2 asks a
-different question, what the spread adds to a model that already sees the level, and the same
-joint covariance of the sample quantiles answers its single-window analogue: in these
-\res{EffNumModels} models the best linear combination of level and spread has an effective
-sample size only \res{EffGainMin}--\res{EffGainMax}\% larger than the level alone (last column;
-up to \res{EffGainMaxPFifty}\% with the p90--p50 spread). Under a change of scale, then, the
+to \res{EffSampleRatioMax} times as many requests per window to see the same slowdown. H2 asks
+what the spread adds to a model that already sees the level, and the same joint covariance
+answers its single-window analogue: the best linear combination of level and spread has an
+effective sample size only \res{EffGainMin}--\res{EffGainMax}\% larger than the level alone (up
+to \res{EffGainMaxPFifty}\% with the p90--p50 spread). Under a change of scale, then, the
 p90--p75 spread carries almost no information the level lacks, and the pre-tail hypothesis can
-only pay off if contention changes the \emph{shape} of the distribution in a way these families
-do not capture, for example by delaying a subset of requests. Whether it does on real serving
-traffic is hypothesis H2.
-
-\restab{tab_efficiency}
+only pay off if contention changes the \emph{shape} of the distribution, for example by delaying
+a subset of requests. Whether it does on real serving traffic is hypothesis H2.

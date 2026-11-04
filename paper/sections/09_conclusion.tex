@@ -1,17 +1,14 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-We asked whether the latency distribution widens before it breaks, in the sense that matters to
-an operator: whether the pre-tail spread warns of a p95 breach earlier than the p95 itself at a
+We asked whether the pre-tail spread warns of a p95 breach earlier than the p95 itself at a
 false-alarm rate fixed in advance. Separating the score from the threshold, and giving every
-score the same delayed-feedback tracking threshold, made the comparison fair; carried across
-runs, the tracker kept realized false-alarm rates near their targets on the TEST runs of both
-datasets, while on the testbed fixed thresholds missed them by up to
-\res{TBConvSplitMaxDevAll} points. With calibration held fixed, the spread added no measurable
-early warning on the LLM-serving testbed or on the public benchmark. After contention starts the
-spread sometimes becomes unusual a window before the tail, but the tail itself becomes unusual
-within the warning horizon, so a level detector warns in time; under a pure change of scale the
-efficiency of sample quantiles leaves the spread almost nothing to add. Our testbed produced few
-breaches at the pre-registered threshold, so the clearest next step is a larger campaign, ideally
-on GPU serving with real co-tenants, that reuses the calibration layer and the protocol released
-here.
+score the same delayed-feedback tracking threshold, made the comparison fair: carried across runs,
+the tracker kept realized false-alarm rates near their targets on the TEST runs of both datasets,
+while on the testbed fixed thresholds missed them by up to \res{TBConvSplitMaxDevAll} points. With
+calibration held fixed, the spread added no measurable early warning on the LLM-serving testbed
+or on the public benchmark: the tail itself became unusual within the warning horizon, and under
+a pure change of scale the efficiency of sample quantiles leaves the spread almost nothing to add.
+Our testbed produced few breaches at the pre-registered threshold, so the clearest next step is a
+larger campaign, ideally on GPU serving with real co-tenants, that reuses the calibration layer
+and the protocol released here.

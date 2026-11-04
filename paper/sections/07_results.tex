@@ -6,18 +6,17 @@ The \res{TBNumRuns} testbed runs served \res{TBNumRequests} requests; \res{TBNum
 the 120\,s client timeout, all in \res{TBTimeoutRuns}, one of the two TRAIN runs that the build %TB-VERIFY after the replication runs
 machine disturbed (D7), and \res{TBNumErrors} failed; the noisy neighbor executed
 \res{TBNumInjected} episodes (\cref{tab:runs}). The pre-registered SLO rule gave
-$T = \res{TBSLOconv}$\,s. The build machine's activity in two TRAIN runs may have raised it:
-without every TRAIN window that overlaps logged activity the rule gives \res{TBSLOHarnessFree}\,s,
-but without only those outside injected episodes \res{TBSLOHarnessFreeOutside}\,s
-(\cref{app:protocol}). At \res{TBSLOconv}\,s only severe contention breaches the SLO: the eight
-TEST runs contain \res{TBConvEpisodes} breach episodes, \res{TBConvEligible} of them eligible
-(\res{TBConvEligibleInjected} during or just after an injected episode), among \res{TBConvNormal}
+$T = \res{TBSLOconv}$\,s, which the build machine's activity may have raised: without every TRAIN
+window that overlaps logged activity the rule gives \res{TBSLOHarnessFree}\,s, without only those
+outside injected episodes \res{TBSLOHarnessFreeOutside}\,s (\cref{app:protocol}). At
+\res{TBSLOconv}\,s only severe contention breaches the SLO: the eight TEST runs contain
+\res{TBConvEpisodes} breach episodes, \res{TBConvEligible} of them eligible (all
+\res{TBConvEligibleInjected} during or just after an injected episode), among \res{TBConvNormal}
 normal windows (\res{TBConvNormalHours} hours). The two CAL-A runs contain no eligible episode, so
 every configuration tied and every detector ran with the first configuration of its grid
-(\cref{tab:grids}; D3). On RCAEval the SLO rule gives $T = \res{RCOBSLO}$\,s (Online Boutique) and
-\res{RCTTSLO}\,s (Train Ticket); the \res{RCOBTestCases} TEST cases of each application hold
-\res{RCOBEligible} and \res{RCTTEligible} eligible episodes and \res{RCOBNormal} and
-\res{RCTTNormal} normal windows.
+(\cref{tab:grids}; D3). On RCAEval the rule gives $T = \res{RCOBSLO}$\,s (Online Boutique) and
+\res{RCTTSLO}\,s (Train Ticket), with \res{RCOBEligible} and \res{RCTTEligible} eligible episodes
+in the TEST cases.
 
 \subsection{False-alarm control (H1; chained variant D1)}
 \label{sec:res-h1}
@@ -25,25 +24,22 @@ every configuration tied and every detector ran with the first configuration of 
 Carried across the eight testbed TEST runs in time order (\res{TBConvChainK} normal windows), the
 tracker kept the ten detectors between \res{TBConvChainFAMin}\% and \res{TBConvChainFAMax}\% false
 alarms at $\alpha = 5\%$, above the target for every detector but within
-\res{TBConvChainMaxDevAll} percentage points of it at each of the five values of $\alpha$
+\res{TBConvChainMaxDevAll} points of it at each of the five values of $\alpha$
 (\cref{fig:calibration,tab:alpha-testbed}). Restarted at each run, as pre-registered, the tracker
 sees only \res{TBConvTrackKMin}--\res{TBConvTrackKMax} normal windows per run, so H1 holds but is
-uninformative, and it realized \res{TBConvTrackFAMin}--\res{TBConvTrackFAMax}\%; thresholds fixed
-after calibration realized \res{TBConvSplitFAMin}--\res{TBConvSplitFAMax}\% (split conformal) and
+uninformative; it realized \res{TBConvTrackFAMin}--\res{TBConvTrackFAMax}\%, thresholds fixed
+after calibration \res{TBConvSplitFAMin}--\res{TBConvSplitFAMax}\% (split conformal) and
 \res{TBConvPACFAMin}--\res{TBConvPACFAMax}\% (PAC), and native thresholds, which target no
 $\alpha$, \res{TBConvNativeFAMin}--\res{TBConvNativeFAMax}\% (\cref{tab:rules-fa}). The largest
 departures came from change detectors that accumulate evidence: CUSUM realized
 \res{TBConvCUSUMSplitFA}\% with split conformal and \res{TBConvCUSUMTrackFA}\% with per-run
-tracking, but \res{TBConvCUSUMChainFA}\% chained (\cref{fig:rolling} follows SIT-forecast through
+tracking, but \res{TBConvCUSUMChainFA}\% chained (\cref{fig:rolling} follows one detector along
 the chain). On the three short transfer runs the chained tracker was not near target
-(\cref{sec:res-more}).
-
-On RCAEval, chained across each application's TEST cases, the tracker held every detector within
-\res{RCOBChainMaxDevAll} (Online Boutique) and \res{RCTTChainMaxDevAll} (Train Ticket) points of
-the target at all five values of $\alpha$; restarted at every case it did no better than the
-fixed thresholds, which stayed closer to target than on the testbed (\cref{app:rcaeval}). As it
-must, the bound of \cref{thm:track} held in every tracking cell (\cref{tab:h1}); that checks the
-implementation, not the data.
+(\cref{sec:res-more}). On RCAEval, chained across each application's TEST cases, it held every
+detector within \res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} points of the target at all
+five values of $\alpha$; restarted at every case it did no better than the fixed thresholds
+(\cref{app:rcaeval}). As it must, the bound of \cref{thm:track} held in every tracking cell
+(\cref{tab:h1}); that checks the implementation, not the data.
 
 \input{../sections/fig_calibration.tex}
 
@@ -63,50 +59,51 @@ remained the spread did not help either: SIT-forecast warned earlier than SIT-le
 \res{TBConvTrackVsSITLevelLeadEarlier} episodes and later on \res{TBConvTrackVsSITLevelLeadLater}
 (Wilcoxon $p = \res{TBConvTrackVsSITLevelLeadP}$), and its threshold-free AUROC minus SIT-level's
 is \res{TBConvSITLevelAUROCDiff} [\res{TBConvSITLevelAUROCDiffLo}, \res{TBConvSITLevelAUROCDiffHi}]
-(\cref{tab:auroc}). Lower thresholds define milder breaches, a different question rather than
-more power for this one. At the pre-registered 80th-percentile SLO
-($T = \res{TBSLOconvEighty}$\,s, \res{TBSLOEightyEligible} eligible episodes) SIT-level alone
-detected \res{TBSLOEightyTrackVsSITLevelOnlyOther} episode and SIT-forecast alone
-\res{TBSLOEightyTrackVsSITLevelOnlyRef}, and at the post-hoc harness-free SLO
+(\cref{tab:auroc}). Lower thresholds define milder breaches, a different question rather than more
+power for this one. At the pre-registered 80th-percentile SLO ($T = \res{TBSLOconvEighty}$\,s,
+\res{TBSLOEightyEligible} eligible episodes) SIT-level alone detected
+\res{TBSLOEightyTrackVsSITLevelOnlyOther} episode and SIT-forecast alone
+\res{TBSLOEightyTrackVsSITLevelOnlyRef}; at the post-hoc harness-free SLO
 ($T = \res{TBSLOHarnessFree}$\,s, \res{TBSLOHarnessFreeEligible} episodes)
 \res{TBSLOHarnessFreeTrackVsSITLevelOnlyOther} and \res{TBSLOHarnessFreeTrackVsSITLevelOnlyRef}
-(\cref{tab:slo-sensitivity}); these counts still allow discordant shares of up to
+(\cref{tab:slo-sensitivity}). These counts still allow discordant shares of up to
 \res{TBSLOEightyTrackVsSITLevelDiscordHi}\% and \res{TBSLOHarnessFreeTrackVsSITLevelDiscordHi}\%.
 
-On RCAEval (exploratory), under per-case tracking, the two made the same decision on all
-\res{RCTrackVsSITLevelEpisodes} eligible episodes (upper bound on the discordant share
-\res{RCTrackVsSITLevelDiscordHi}\% if episodes are independent, \res{RCTrackVsSITLevelDiscordFirstHi}\%
-counting only each case's first episode) and chained on all but \res{RCChainVsSITLevelDiscord};
-their AUROCs differed by \res{RCOBSITLevelAUROCDiff} and \res{RCTTSITLevelAUROCDiff}, and the
-injection-based measure of the RCAEval addendum agrees (\cref{tab:rcaeval-injection}). The
-forecaster does use the spread: on the testbed's TRAIN runs, where level and spread features
+On RCAEval (exploratory) the two made the same decision on all \res{RCTrackVsSITLevelEpisodes}
+eligible episodes under per-case tracking (upper bound on the discordant share
+\res{RCTrackVsSITLevelDiscordHi}\% if episodes are independent,
+\res{RCTrackVsSITLevelDiscordFirstHi}\% on each case's first episode) and on all but
+\res{RCChainVsSITLevelDiscord} chained; their AUROCs differed by \res{RCOBSITLevelAUROCDiff} and
+\res{RCTTSITLevelAUROCDiff}, and the injection-based measure agrees (\cref{tab:rcaeval-injection}).
+The forecaster does use the spread: on the testbed's TRAIN runs, where level and spread features
 correlate at \res{TBConvLevelSpreadCorr}, it puts \res{TBConvSpreadWeightShare}\% of its squared
 standardized weight on spread features, mostly on a negative EWMA term
 (\res{TBConvSpreadEWMAWeight}; the spread weights sum to \res{TBConvSpreadWeightSum};
 exploratory), and on the TEST episodes that weight never made a warning earlier.
 
-The measured latencies show what limits the spread, without any detector
-(\cref{fig:event-study}; exploratory). Aligned on breach onsets, both statistics jump in the same
-window, three windows before onset (the median TEST episode's p95 to \res{TBConvEvPRatioMThree}
-and its spread to \res{TBConvEvSRatioMThree} times its run's normal level); the p95 then keeps
-rising, to \res{TBConvEvPRatioMOne} times one window before onset, while the spread levels off at
-\res{TBConvEvSRatioMOne} times. Because an onset is defined by the p95, the closer test aligns on
-the start of each injected disturbance and asks which statistic first exceeds its own 95th
+The measured latencies show what limits the spread (\cref{fig:event-study}; exploratory).
+Aligned on breach onsets, both statistics jump in the same window, three before onset (the
+median TEST episode's p95 to \res{TBConvEvPRatioMThree} and its spread to
+\res{TBConvEvSRatioMThree} times its run's normal level); the p95 then keeps rising, to
+\res{TBConvEvPRatioMOne} times one window before onset, while the spread levels off
+(\res{TBConvEvSRatioMOne} times). Because an onset is defined by the p95, the closer test aligns
+on the start of each injected disturbance and asks which statistic first exceeds its own 95th
 percentile over the run's normal windows (D3 item 12, specified before any testbed result). Of
 the \res{TBConvInjected} injections in the TEST runs, \res{TBConvInjN} followed a determined,
 breach-free minute; after these the spread was unusual first \res{TBConvInjSpreadFirst} times and
 the p95 \res{TBConvInjPFirst} times (same window \res{TBConvInjSame}, neither within two minutes
 \res{TBConvInjNeither}; sign test $p = \res{TBConvInjSignP}$), and after
 \res{TBConvInjSpreadFirstPNever} of the spread-first ones the p95 never became unusual. Where both
-did (\res{TBConvInjBothN} injections), the median lag was \res{TBConvInjPairedLag} window. On
+did (\res{TBConvInjBothN} injections) the median lag was \res{TBConvInjPairedLag} window; on
 RCAEval the p95 was first more often (\res{RCOBInjPFirst} to \res{RCOBInjSpreadFirst} and
 \res{RCTTInjPFirst} to \res{RCTTInjSpreadFirst}). The view is inconclusive about the shape but
 clear about timing: after each of the \res{TBConvInjBreachN} injections that were followed by an
 eligible breach (the spread first after \res{TBConvInjBreachSpreadFirst} of them), the p95 became
 unusual \res{TBConvInjBreachPLeadMin}--\res{TBConvInjBreachPLeadMax} windows before the onset,
-inside the warning horizon, so a detector of the level could warn in time. A pure change of scale would predict the same null (\cref{sec:efficiency}), but it would
-also make the higher-SNR p95 the first to become unusual, which it was not on the testbed; there
-the null is better explained by the p95 crossing within the warning horizon.
+inside the warning horizon, so a detector of the level could warn in time. A pure change of
+scale would predict the same null (\cref{sec:efficiency}) but would also make the higher-SNR p95
+the first to become unusual, which it was not on the testbed; there the null is better explained
+by the p95 crossing within the warning horizon.
 
 \input{../sections/fig_event_study.tex}
 
@@ -115,47 +112,44 @@ the null is better explained by the p95 crossing within the warning horizon.
 
 \Cref{tab:summary} lists the early recall and realized false-alarm rate of every detector on
 every dataset; a pure-noise score tracked the same way would warn for about \res{ChanceRecall}\%
-of episodes (\cref{sec:guarantees}). On the testbed's TEST runs SIT-forecast, SIT-level and the
-static p95 detector warned early for all \res{TBConvEligible} eligible episodes and the
-gradient-boosted forecaster for \res{TBConvGBTTrackRecall}\%. CUSUM and EWMA
-(\res{TBConvCUSUMTrackRecall}\% and \res{TBConvEWMATrackRecall}\%) were below the chance level of
-their own realized rates (\res{TBConvCUSUMTrackChanceRecall}\% and
-\res{TBConvEWMATrackChanceRecall}\%), and the spread alone (\res{TBConvSITSpreadTrackRecall}\%,
-AUROC \res{TBConvSITSpreadAUROC}) was at chance. All ran with the first configuration of their
-grids (for the spread alone, its heaviest smoothing), so these numbers describe default
-configurations, not tuned ones. With \res{TBConvEligible} episodes no H3 comparison could reach
-significance after Holm correction: the smallest attainable adjusted $p$ is
-\res{TBConvTrackMinHolmP} (\cref{tab:paired-TBConv-Track,tab:paired-TBConv-Chain}). Under per-run
-tracking the static detector was never more than \res{TBSLOStaticMaxGapTrack} episode behind the
-best detector at any of the four SLO thresholds (at the 80th percentile it warned for
-\res{TBSLOEightyStaticDetected} of \res{TBSLOEightyEligible} episodes against
+of episodes. On the testbed's TEST runs SIT-forecast, SIT-level and the static p95 detector
+warned early for all \res{TBConvEligible} eligible episodes and the gradient-boosted forecaster
+for \res{TBConvGBTTrackRecall}\%. CUSUM and EWMA (\res{TBConvCUSUMTrackRecall}\% and
+\res{TBConvEWMATrackRecall}\%) were below the chance level of their own realized rates
+(\res{TBConvCUSUMTrackChanceRecall}\% and \res{TBConvEWMATrackChanceRecall}\%), and the spread
+alone (\res{TBConvSITSpreadTrackRecall}\%, AUROC \res{TBConvSITSpreadAUROC}) was at chance. All
+ran with the first configuration of their grids (for the spread alone, its heaviest smoothing),
+so these numbers describe default configurations, not tuned ones. With \res{TBConvEligible}
+episodes no H3 comparison could reach significance after Holm correction (the smallest attainable
+adjusted $p$ is \res{TBConvTrackMinHolmP}; \cref{tab:paired-TBConv-Track,tab:paired-TBConv-Chain}).
+Under per-run tracking the static detector was never more than \res{TBSLOStaticMaxGapTrack}
+episode behind the best detector at any of the four SLO thresholds (at the 80th percentile it
+warned for \res{TBSLOEightyStaticDetected} of \res{TBSLOEightyEligible} episodes against
 \res{TBSLOEightySITForecastDetected} for SIT-forecast); chained, at that threshold, it fell
 \res{TBSLOEightyChainStaticGap} behind (\res{TBSLOEightyStaticChainDetected} against
 \res{TBSLOEightySITForecastChainDetected} for SIT-forecast and
-\res{TBSLOEightySITLevelChainDetected} for SIT-level; \cref{tab:slo-sensitivity}).
+\res{TBSLOEightySITLevelChainDetected} for SIT-level; \cref{tab:slo-sensitivity}). On RCAEval
+(exploratory) the static detector warned most often on Train Ticket (\res{RCTTStaticTrackRecall}\%
+against \res{RCTTSITForecastTrackRecall}\% for SIT-forecast; $p_{\text{Holm}} =
+\res{RCTTTrackVsStaticPHolm}$ per case and \res{RCTTChainVsStaticPHolm} chained), while on Online
+Boutique the order of the two reverses between per-case and chained tracking
+(\cref{app:rcaeval}).
 
 \restab{tab_summary}
-
-On RCAEval (exploratory) the static detector warned most often on Train Ticket
-(\res{RCTTStaticTrackRecall}\% against \res{RCTTSITForecastTrackRecall}\% for SIT-forecast;
-$p_{\text{Holm}} = \res{RCTTTrackVsStaticPHolm}$ per case, pre-registered rule, and
-\res{RCTTChainVsStaticPHolm} chained), while on Online Boutique the order of the two reverses
-between per-case and chained tracking; \cref{app:rcaeval} gives the details, the
-injection-based measure and recall on first episodes.
 
 \subsection{Transfer, replication and overhead (H4, H5)}
 \label{sec:res-more}
 
-\paragraph{Transfer to a second model (H4).} With the second model the SHIFT-CAL run set
+\paragraph{Transfer to a second model (H4).} With the second model SHIFT-CAL set
 $T = \res{TBSLOshift}$\,s: in at least a tenth of its windows the slowest twentieth of requests
-waited more than a minute for their first token. The three SHIFT-TEST runs contain
-\res{TBShiftEpisodes} breach episode and no eligible one, so the recall comparisons of H4 cannot
-be evaluated. On their \res{TBShiftNormal} normal windows the chained tracker realized
+waited more than a minute for their first token. The three SHIFT-TEST runs contain \res{TBShiftEpisodes}
+breach episode and no eligible one, so H4's recall comparisons cannot be evaluated. On their
+\res{TBShiftNormal} normal windows the chained tracker realized
 \res{TBShiftChainFAMin}--\res{TBShiftChainFAMax}\% false alarms, within its bound but not near
 target at this $K$, against \res{TBShiftSplitFAMin}--\res{TBShiftSplitFAMax}\% for split
-conformal; PAC thresholds were infinite at every $\alpha \le \res{TBShiftPACInfMaxAlpha}\%$,
-because SHIFT-CAL holds fewer normal windows than the rank rule needs (\cref{prop:pac}), and so
-never alarmed (\cref{tab:shift,tab:alpha-shift,fig:calibration-shift}).
+conformal; PAC thresholds were infinite, and so never alarmed, at every
+$\alpha \le \res{TBShiftPACInfMaxAlpha}\%$, because SHIFT-CAL holds fewer normal windows than the
+rank rule needs (\cref{prop:pac,tab:shift,tab:alpha-shift,fig:calibration-shift}).
 
 %TB-REPLICATION
 
