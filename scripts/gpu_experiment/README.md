@@ -7,8 +7,9 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
 
 ## Hardware and software
 
-- One NVIDIA GPU with at least 24 GB of memory (a 24 GB inference card is enough for a 7B model
-  at 60% of memory; the remaining 40% hosts the neighbor). Ubuntu 22.04 or later, CUDA drivers.
+- **Superseded by `docs/GPU_EXPERIMENT.md` (v0.2).** This v0.1 runbook said a 24 GB card at 60%
+  of memory was enough for a 7B model; it is not (14.2 GiB of bf16 weights in a 14.4 GiB share,
+  audit A21). Use at least 40 GB for the 7B model. Ubuntu 22.04 or later, CUDA drivers.
 - `python -m pip install vllm httpx numpy pandas` (record the vLLM version in
   `docs/DEVIATIONS.md`), then `python -m pip install -e ".[eval]"` in this repository.
 - Model: `Qwen/Qwen2.5-7B-Instruct` (Apache-2.0). For a 16 GB card use

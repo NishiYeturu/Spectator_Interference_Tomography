@@ -91,10 +91,16 @@ def main() -> None:
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--t-load-start", type=float, required=True)
     ap.add_argument("--duration", type=float, required=True)
-    ap.add_argument("--schedule-out", required=True)
+    ap.add_argument("--schedule-out", help="draw a schedule from the seed and save it here")
+    ap.add_argument("--schedule", help="run this saved schedule instead (run_cell.py)")
     ap.add_argument("--log", required=True)
     a = ap.parse_args()
-    sched = build_schedule(a.seed, a.duration, Path(a.schedule_out))
+    if a.schedule:
+        sched = [Episode(**e) for e in json.loads(Path(a.schedule).read_text())]
+    elif a.schedule_out:
+        sched = build_schedule(a.seed, a.duration, Path(a.schedule_out))
+    else:
+        ap.error("one of --schedule or --schedule-out is required")
     run(sched, a.t_load_start, a.duration, Path(a.log))
 
 

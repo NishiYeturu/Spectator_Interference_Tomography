@@ -1,0 +1,50 @@
+{
+ "n": 2,
+ "only_forecast": 0,
+ "only_level": 0,
+ "both": 2,
+ "neither": 0,
+ "mcnemar_p": 1.0,
+ "recall_forecast": 1.0,
+ "recall_level": 1.0,
+ "upper95_p_only_forecast": 0.776393202250021,
+ "margin": 0.1,
+ "equivalence_shown": false,
+ "discordant": 0,
+ "binom_p": 1.0
+}
+{
+ "n": 2,
+ "only_forecast": 0,
+ "only_level": 0,
+ "both": 2,
+ "neither": 0,
+ "mcnemar_p": 1.0,
+ "recall_forecast": 1.0,
+ "recall_level": 1.0,
+ "upper95_p_only_forecast": 0.776393202250021,
+ "margin": 0.1,
+ "equivalence_shown": false
+}
+alpha                         0.05
+dataset        method             
+bg-ChatGPT-API cusum         0.044
+               ewma          0.050
+               gbt           0.049
+               holt          0.049
+               page-hinkley  0.050
+               sit-forecast  0.049
+               sit-level     0.049
+               sit-spread    0.047
+               static        0.048
+               zscore        0.042
+bg-GPT-4-API   cusum         0.063
+               ewma          0.054
+               gbt           0.051
+               holt          0.053
+               page-hinkley  0.043
+               sit-forecast  0.052
+               sit-level     0.053
+               sit-spread    0.048
+               static        0.053
+               zscore        0.051

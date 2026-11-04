@@ -1,0 +1,13 @@
+dataset,method,auroc,n_pre_breach,n_normal
+fi-deepseek-v4-flash-A,sit-forecast,0.7194714394775202,1158,2846
+fi-deepseek-v4-flash-A,sit-level,0.7175665145882413,1158,2846
+fi-deepseek-v4-flash-A,sit-spread,0.6502059673486529,1158,2846
+fi-deepseek-v4-flash-A,static,0.6437256422673643,1158,2846
+fi-glm-5.1-B,sit-forecast,0.6145833333333334,24,12
+fi-glm-5.1-B,sit-level,0.5416666666666666,24,12
+fi-glm-5.1-B,sit-spread,0.6840277777777778,24,12
+fi-glm-5.1-B,static,0.5416666666666666,24,12
+fi-glm-5.2-B,sit-forecast,0.7330239374694675,89,92
+fi-glm-5.2-B,sit-level,0.7424279433317049,89,92
+fi-glm-5.2-B,sit-spread,0.6576697606253054,89,92
+fi-glm-5.2-B,static,0.6755007327796776,89,92

@@ -1,0 +1,70 @@
+{
+ "n": 56,
+ "only_forecast": 3,
+ "only_level": 1,
+ "both": 3,
+ "neither": 49,
+ "mcnemar_p": 0.625,
+ "recall_forecast": 0.10714285714285714,
+ "recall_level": 0.07142857142857142,
+ "upper95_p_only_forecast": 0.1326783213021311,
+ "margin": 0.1,
+ "equivalence_shown": false,
+ "discordant": 4,
+ "binom_p": 0.625
+}
+{
+ "n": 25,
+ "only_forecast": 1,
+ "only_level": 0,
+ "both": 1,
+ "neither": 23,
+ "mcnemar_p": 1.0,
+ "recall_forecast": 0.08,
+ "recall_level": 0.04,
+ "upper95_p_only_forecast": 0.176120710604518,
+ "margin": 0.1,
+ "equivalence_shown": false
+}
+alpha                                 0.05
+dataset                method             
+fi-deepseek-v4-flash-A cusum         0.040
+                       ewma          0.042
+                       gbt           0.047
+                       holt          0.047
+                       page-hinkley  0.043
+                       sit-forecast  0.045
+                       sit-level     0.045
+                       sit-spread    0.046
+                       static        0.047
+                       zscore        0.050
+fi-glm-5.1-B           cusum         0.265
+                       ewma          0.082
+                       gbt           0.122
+                       holt          0.061
+                       page-hinkley  0.163
+                       sit-forecast  0.082
+                       sit-level     0.082
+                       sit-spread    0.102
+                       static        0.102
+                       zscore        0.122
+fi-glm-5.2-B           cusum         0.082
+                       ewma          0.036
+                       gbt           0.039
+                       holt          0.036
+                       page-hinkley  0.050
+                       sit-forecast  0.039
+                       sit-level     0.039
+                       sit-spread    0.025
+                       static        0.043
+                       zscore        0.043
+fi-minimax-m3-C        cusum         0.091
+                       ewma          0.091
+                       gbt           0.000
+                       holt          0.091
+                       page-hinkley  0.091
+                       sit-forecast  0.023
+                       sit-level     0.000
+                       sit-spread    0.091
+                       static        0.000
+                       zscore        0.068

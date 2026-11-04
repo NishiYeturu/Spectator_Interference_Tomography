@@ -1,0 +1,56 @@
+{
+ "windows": 274,
+ "determined_windows": 182,
+ "slo_s": 68.765835,
+ "shape": {
+  "load": {
+   "n": 36046,
+   "p50_s": 8.454,
+   "p95_s": 39.528,
+   "p99_s": 54.28465000000001,
+   "p95_over_p50": 4.675656493967352,
+   "spread_over_p50": 1.5674976342559734
+  },
+  "inference": {
+   "n": 6254,
+   "p50_s": 35.049499999999995,
+   "p95_s": 79.35139999999998,
+   "p99_s": 98.04656000000007,
+   "p95_over_p50": 2.263980941240246,
+   "spread_over_p50": 0.3034365682820012
+  },
+  "e2e": {
+   "n": 34421,
+   "p50_s": 15.132,
+   "p95_s": 35.457,
+   "p99_s": 70.55580000000002,
+   "p95_over_p50": 2.3431800158604283,
+   "spread_over_p50": 0.47878667724028556
+  }
+ },
+ "auroc_latency_only": {
+  "auroc": 0.6041666666666666,
+  "n_pos": 8,
+  "n_neg": 6
+ },
+ "auroc_latency_plus_telemetry": {
+  "auroc": 0.625,
+  "n_pos": 8,
+  "n_neg": 6
+ },
+ "auroc_telemetry_only": {
+  "auroc": 0.6875,
+  "n_pos": 8,
+  "n_neg": 6
+ },
+ "request_trace": {
+  "requests": 26790,
+  "failed": 398,
+  "days": 24,
+  "width_s": 3600.0,
+  "slo_s": 79.37499999999999,
+  "cal_normal_windows": 6,
+  "test_normal_windows": 5,
+  "chained_fa_rate": 0.0
+ }
+}

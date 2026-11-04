@@ -1,0 +1,70 @@
+{
+ "n": 71,
+ "only_forecast": 6,
+ "only_level": 2,
+ "both": 15,
+ "neither": 48,
+ "mcnemar_p": 0.2890625,
+ "recall_forecast": 0.29577464788732394,
+ "recall_level": 0.23943661971830985,
+ "upper95_p_only_forecast": 0.15998877895744107,
+ "margin": 0.1,
+ "equivalence_shown": false,
+ "discordant": 8,
+ "binom_p": 0.2890625
+}
+{
+ "n": 17,
+ "only_forecast": 3,
+ "only_level": 1,
+ "both": 3,
+ "neither": 10,
+ "mcnemar_p": 0.625,
+ "recall_forecast": 0.35294117647058826,
+ "recall_level": 0.23529411764705882,
+ "upper95_p_only_forecast": 0.3956414334448209,
+ "margin": 0.1,
+ "equivalence_shown": false
+}
+alpha                                 0.05
+dataset                method             
+fi-deepseek-v4-flash-A cusum         0.046
+                       ewma          0.049
+                       gbt           0.049
+                       holt          0.049
+                       page-hinkley  0.048
+                       sit-forecast  0.050
+                       sit-level     0.050
+                       sit-spread    0.050
+                       static        0.050
+                       zscore        0.051
+fi-glm-5.1-B           cusum         0.000
+                       ewma          0.286
+                       gbt           0.286
+                       holt          0.214
+                       page-hinkley  0.286
+                       sit-forecast  0.143
+                       sit-level     0.286
+                       sit-spread    0.286
+                       static        0.143
+                       zscore        0.143
+fi-glm-5.2-B           cusum         0.128
+                       ewma          0.053
+                       gbt           0.000
+                       holt          0.008
+                       page-hinkley  0.008
+                       sit-forecast  0.030
+                       sit-level     0.038
+                       sit-spread    0.075
+                       static        0.053
+                       zscore        0.030
+fi-minimax-m3-C        cusum         0.278
+                       ewma          0.000
+                       gbt           0.000
+                       holt          0.000
+                       page-hinkley  0.056
+                       sit-forecast  0.111
+                       sit-level     0.000
+                       sit-spread    0.278
+                       static        0.056
+                       zscore        0.000

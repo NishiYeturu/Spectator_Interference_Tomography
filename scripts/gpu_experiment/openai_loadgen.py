@@ -4,6 +4,15 @@ Same request plan and output schema as ``scripts/cpu_testbed/loadgen.py``, so th
 runs unchanged on GPU results. Prompts are token-id lists (``/v1/completions`` accepts them),
 generation ignores end-of-sequence and is capped at the planned number of tokens, and the first
 streamed token gives TTFT.
+
+Measurement boundary: every time is taken in this client process (``time.time()`` when the
+request is sent, when the first text chunk arrives, when each later chunk arrives, and when the
+stream ends), so TTFT, inter-token latency (ITL), time per output token (TPOT) and end-to-end
+latency all include the network path and the client's own scheduling. They are client-observed,
+not server-internal, times. Per request the file stores the TTFT, the last-token time and ITL
+percentiles over the gaps between consecutive text chunks. TPOT is
+``(t_last - t_first) / (n_chunks - 1)``. Engines may pack several tokens into one chunk, so ITL is
+per chunk.
 """
 
 from __future__ import annotations
@@ -30,6 +39,11 @@ FIELDS = [
     "status",
     "prompt_ms",
     "predicted_ms",
+    "t_last",
+    "n_chunks",
+    "itl_p50_ms",
+    "itl_p95_ms",
+    "itl_max_ms",
 ]
 
 
@@ -56,6 +70,7 @@ async def _one(
     }
     t_send = time.time()
     t_first = float("nan")
+    chunk_times: list[float] = []
     n_out = 0
     status = "ok"
     try:
@@ -75,12 +90,16 @@ async def _one(
                         if usage:
                             n_out = int(usage.get("completion_tokens", n_out))
                         choices = chunk.get("choices") or []
-                        if choices and choices[0].get("text") is not None and t_first != t_first:
-                            t_first = time.time()
+                        if choices and choices[0].get("text") is not None:
+                            now = time.time()
+                            chunk_times.append(now)
+                            if t_first != t_first:
+                                t_first = now
     except TimeoutError:
         status = "timeout"
     except httpx.HTTPError as exc:
         status = f"error_{type(exc).__name__}"
+    gaps = np.diff(chunk_times) * 1000.0 if len(chunk_times) > 1 else np.zeros(0)
     writer.writerow(
         {
             "rid": req["rid"],
@@ -94,6 +113,11 @@ async def _one(
             "status": status,
             "prompt_ms": "",
             "predicted_ms": "",
+            "t_last": chunk_times[-1] if chunk_times else float("nan"),
+            "n_chunks": len(chunk_times),
+            "itl_p50_ms": float(np.percentile(gaps, 50)) if gaps.size else float("nan"),
+            "itl_p95_ms": float(np.percentile(gaps, 95)) if gaps.size else float("nan"),
+            "itl_max_ms": float(gaps.max()) if gaps.size else float("nan"),
         }
     )
     fh.flush()
