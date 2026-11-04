@@ -10,7 +10,7 @@ with the stance of a skeptical TMLR referee who wants to reject:
   protocol appendix, discussion, captions, statements). The reviewer only read files and looked up
   citations; it ran nothing, because the testbed campaign was measuring latency on the same
   machine. Its full report is reproduced at the end of this file.
-- **Pass B** (after the testbed evaluation): the testbed results, the abstract, introduction,
+- **Pass B** (2026-11-04, about 09:40-10:05 MST, after the testbed TEST evaluation): the testbed results, the abstract, introduction,
   discussion and conclusion that depend on them, and a re-check of pass A's fixes.
 
 Each finding has a disposition: **fixed** (where), **analysis** (answered by a new or existing
@@ -83,9 +83,48 @@ concern inference and wording.
 | 7.7 | nit | Theorem numbering differs between docs and paper | **fixed** (note in B; GUARANTEE names both) |
 | 7.8 | nit | SIT expansion; "operator"; "30 and 30" | **fixed** in 01, 06, 07 |
 
-## Pass B
+## Pass B: dispositions
 
-Not yet run.
+Pass B ran on 2026-11-04 from about 09:40 to 10:05 MST, on the testbed TEST results (the
+REPLICATION runs and the overhead measurement did not exist yet; their placeholders were out of
+scope). The reviewer again ran nothing and read sources, CSVs and figures as text and images. It
+found every macro defined and every cross-reference resolved, and the campaign totals, H1 numbers
+and efficiency table correct by hand. Its findings concern what six episodes can show, a
+selection step that did nothing, claims stated more generally than the data allow, and
+presentation. Dispositions, applied at about 10:10-10:45 MST:
+
+| # | Sev. | Finding | Disposition |
+|---|---|---|---|
+| top 1, F1 | major | The pre-registered H2 and H3 tests could not have rejected (SIT-level at 6/6; McNemar rejects only at 6-0; smallest Holm p 0.25); "+0.0 [+0.0, +0.0]" reads as a precise zero; the discordance bounds of the lower SLOs and the AUROC difference unused | **fixed**: 07 H2 says the test could not have come out otherwise, with the 45.9% bound, the lead-time order (`*LeadEarlier/Later`, Wilcoxon p) and the AUROC difference; 07 H3 gives the smallest attainable Holm p (`TBConvTrackMinHolmP`); 08 "Not a well-powered test" gives the bounds of all three testbed settings (`TBSLO*DiscordHi`) against the benchmark's; abstract and intro say the spread "could not change a decision"; `table_paired` prints "--" when no episode is discordant |
+| top 2, F2 | major | CAL-A held no eligible episode, so every configuration tied and the first in grid order was kept (also at the 95th and harness-free SLOs); not disclosed | **fixed**: DEVIATIONS D3 item 13 (existing stable-sort behavior, recorded now; at the 95th-percentile SLO one CUSUM configuration did win on false alarms, so 9 of 10 grids tied there); 06 (tie order), 07 campaign paragraph, H3 ("default configurations, not tuned ones"; SIT-spread at its heaviest smoothing), 08 bullets; `tab_grids` caption generated from `selection.csv` (`selection_ties`); `tab_slo_sensitivity` gains CAL-A eligible episodes and tied grids per threshold |
+| top 3, F3 | major | "Three findings hold in every setting" false (transfer runs; Train Ticket; 80th-percentile SLO) | **fixed** in 08 ("Three findings stand out", TEST runs vs the transfer runs, the static detector ahead on Train Ticket), 09 ("TEST runs of both datasets"), 01 ("On the testbed's TEST runs") |
+| top 4, F4 | major | Injection-aligned view over-read (10 vs 5, p = 0.30; 3 spread-first cases where the p95 never rose; RCAEval the reverse); pure scale predicts the p95 first, so 5.1 does not explain the testbed null; the horizon does | **fixed**: 07, 08, 09, 01, abstract and workshop now say the view is inconclusive about the shape and that the p95 crossed inside the warning horizon; new analysis (D3 item 14) counts the spread-first cases where the p95 never rose, the paired lag over injections where both crossed, and the injections followed by an eligible breach with the p95's lead before onset (`TBConvInjBreach*`); 07 states that a pure scale change would predict the p95 first |
+| top 5, F5 | major | "Within one episode of the best" holds only per run; chained cells at the 80th SLO reverse it and are in no table | **fixed**: `tab_slo_sensitivity` has a chained panel; the claim is "under per-run tracking ... never more than `TBSLOStaticMaxGapTrack` episode behind" (abstract, 01, 08, workshop) and 07 gives the chained counts (`TBSLOEighty*ChainDetected`, `TBSLOEightyChainStaticGap`) |
+| F6 | major | SLO inflation and the transfer runs' lack of episodes attributed to the build machine too firmly | **fixed** in 07 (both harness-free values, "may have raised it"), 08 (transfer T from SHIFT-CAL), workshop |
+| F7 | minor | Event-study and summary captions describe the replication before it exists | **fixed**: the testbed panel titles name the runs pooled (`make_figures._testbed_set`); `tab_summary` caption mentions TEST + REP. and the transfer column only when they exist |
+| F8 | minor | Workshop misstates what the protocol fixed | **fixed** (16 + 4 runs; D4/D5 as logged deviations; H1-H3 defined) |
+| F9 | minor | 21 vs 26 injections | **fixed** in 07 (`TBConvInjected` and the clean-approach count) and the workshop |
+| F10 | minor | Breach-aligned claim picks the favorable offset | **fixed** in 07 (both jump at -3; macros at -3 and -2) |
+| F11 | minor | "Tens of points"; native thresholds have no target | **fixed** in 08 (`TBConvSplitNumOffTen`, `TBConvTrackNumOffTen`) and 09 ("up to `TBConvSplitMaxDevAll` points") |
+| F12 | minor | Tracker qualifier missing ("at most one decision"; 54 of 56 chained) | **fixed** in abstract, 01, workshop; 07 adds the chained count (`RCChainVsSITLevelDiscord`) |
+| F13 | minor | Efficiency result stated too generally | **fixed** ("in `EffNumModels` common latency models"; caption "single-window analogue of what H2 tests") |
+| F14 | minor | Abstract realism | **fixed** (constraints an operator faces; arrival times and token counts) in abstract, 01, 06, workshop |
+| F15 | minor | D1 window counts | **fixed** (`TBConvTrackKMin`-`KMax`, `TBConvTrackBoundMin`-`Max`) |
+| F16 | minor | Pass-A items 3.6, 3.9, 3.12, 3.13, 1.5(d) missing | **fixed** in 07 (SIT-spread AUROC, K range, Train Ticket z-score below chance, injection-measure counts and pre-injection rates, RCAEval PAC ranges) |
+| F17 | minor | D3 item ranges | **fixed** ("items 8-12" in 08 and B) |
+| F18 | minor | Sign of the spread weight | **fixed** in 07 (`TBConvSpreadEWMAWeight`, `TBConvSpreadWeightSum`; "never made a warning earlier" on TEST) |
+| F19 | minor | SIT-spread at chance; CUSUM and EWMA below chance for their rates | **fixed** in 07 (`*TrackChanceRecall` at each detector's realized rate) |
+| F20 | minor | Lower SLOs are different questions | **fixed** in 07 and the abstract ("milder breaches"; pre-registered vs post hoc) |
+| F21 | minor | "Exploratory" labels; captions vs first-crossing counts | **fixed** (labels in abstract-level claims, 01, 08; both captions explain the first-crossing counts; workshop caption no longer claims a lead) |
+| F22 | minor | Harness check removed nothing from TEST | **fixed** in 08 and the generated `tab_harness` caption |
+| F23 | nit | H1 labelling | **fixed** (heading "(H1; chained variant D1)", 06 adds SHIFT-TEST, "H1 holds but is uninformative") |
+| F24 | nit | Chained rates above target; Wilson ignores dependence | **fixed** (07 "above the target for every detector"; 06, 08 and the main-table captions on Wilson intervals) |
+| F25 | nit | Workshop wording | **fixed** (bound shrinking as 1/K; "each of five α"; `\max_{1 \le h \le H}` also in the pipeline figure; H1-H3 and "eligible" defined) |
+| F26 | nit | Tables: dagger collisions and explanations, first-episode seed, "0 to 1", SHIFT AUROC on 2 windows, bootstrap on 4 runs | **fixed**: harness-free column marked with a double dagger; seed note in every table with a dagger; first-episode table without one; 07 and workshop say who detected what; `tab_auroc` omits datasets with fewer than ten pre-breach windows; paired captions give the runs the bootstrap rests on |
+| F27 | nit | Figure overlaps; fractional ticks; unreferenced floats | **fixed** in `make_figures.py` (timeline legend and spacing, trade-off panels and labels, integer ticks); C introduces every appendix float and 07 cites the rolling figure |
+| F28 | nit | "Answerable"; medians over different injections; AI-use sentence | **fixed** ("made the comparison fair"; paired lag `TBConvInjPairedLag`; sentence restructured) |
+| B 1-13 | -- | Claims that depend on the REPLICATION runs and H5 | **testbed**: written after chunk 6; the campaign paragraph no longer counts runs it lists; D5 no longer promises power the design may not deliver |
+| C | -- | `%TB-VERIFY` sentences already wrong | **fixed**: timeouts sentence uses `TBTimeoutRuns`; "within one episode" scoped to per-run tracking; PAC on the transfer runs "infinite at every α ≤ `TBShiftPACInfMaxAlpha`%" with the reason |
 
 ---
 
@@ -815,3 +854,620 @@ who follows Appendix B to `docs/DEVIATIONS.md` sees a different number. Align th
   breaches and never tracks interference.
 - 06:41: "a different system, kind of fault and operator" — "operator" is unclear.
 - 07:14: "their 30 and 30 TEST cases" should read "their 30 TEST cases each".
+
+---
+
+## Pass B: the reviewer's report (verbatim)
+
+# Review 2, pass B: skeptical TMLR referee (testbed results and dependent text)
+
+Scope: `paper/tmlr/main.tex` (all sections), `paper/workshop/ws_body.tex`, every generated table and figure that
+carries a testbed number, and a re-check of the pass-A dispositions in `docs/REVIEW_2.md`. Branch `phase-6/paper`,
+files as of 2026-11-04 ~09:40 MST.
+
+Method: read-only. I ran nothing CPU-heavy: no python, LaTeX or PDF tools. I read sources, CSVs and JSON as text and
+looked at the PNGs. Hand calculations are marked "(hand)". Line numbers refer to the files as they are now. Generated
+captions (`paper/generated/tab_*.tex`) have to be fixed in `experiments/make_tables.py`.
+
+Not reported as findings: `%TB-REPLICATION`, `%TB-H5` and the four `%TB-VERIFY` lines. Where a `%TB-VERIFY` sentence
+is already wrong on the current data, for reasons that have nothing to do with the replication runs, I say so in
+section C. Section B lists claims that depend on results that do not exist yet.
+
+---
+
+## Top 5
+
+1. **(major) The pre-registered testbed tests could not have rejected, and the paper understates this.** SIT-level
+   warned for all 6 eligible episodes, so the spread could not add any recall. With 6 episodes an exact two-sided
+   McNemar test rejects only at 6–0. The Holm-adjusted H3 p is at least 8 × 0.03125 = 0.25 by construction. Yet the
+   paper says "Six episodes cannot reveal a small effect" and "The testbed rules out large effects of the spread". In
+   fact 0 of 6 discordant is compatible with up to 45.9% discordance (the macro exists but is unused). → F1
+2. **(major) Hyperparameter selection did nothing on the testbed, and the paper does not say so.** CAL-A held **zero
+   eligible episodes** at the pre-registered SLO. Every configuration of every detector tied (recall 0, lead 0, FA 5).
+   The stable sort then kept the **first grid entry** for all ten detectors, and the same happened at the 95th and
+   harness-free SLOs. `tab_grids` calls these "selected on CAL-A". One effect: SIT-spread ran with the heaviest
+   smoothing in its grid (EWMA weight 0.1). → F2
+3. **(major) "Three findings hold in every setting we tested" is false for two of the three.**
+   - Finding 1: on SHIFT-TEST the chained tracker realized 0.0–14.7% (07 itself says "not near target").
+   - Finding 3 ("the learned forecasters matched [the static p95]"): on Train Ticket the static detector beat
+     SIT-forecast by 20–29 points (p_Holm 0.016, chained). At the 80th-percentile SLO it beat every forecaster.
+   - The conclusion repeats "near their targets on both datasets". → F3
+4. **(major) The injection-aligned inference is overstated, and the efficiency "explanation" conflicts with the
+   paper's own testbed data.**
+   - "The intuition is right about the shape" rests on 10 vs 5 injections, sign test p = 0.30. The spread was first
+     in fewer than half of the 21 injections. In 3 of its 10 "firsts" the p95 never rose. RCAEval shows the reverse.
+   - Under a pure scale change, the higher-SNR p95 should become unusual first. On the testbed the spread did (10:5;
+     4:1 for the six breach-causing injections, by hand).
+   - So §5.1 does not "explain" the testbed null. The horizon does: the p95 rises within 60 s and SIT-level is
+     already at 6/6. → F4
+5. **(major) "A tracked threshold on the p95 ... was within one episode of the best detector in every testbed
+   setting" holds only for per-run tracking.** With the chained tracker at the 80th-percentile SLO, static warned for
+   9/20 against 11/20 for SIT-forecast and SIT-level. That reverses the per-run order (12 vs 10). These cells appear
+   in no table. The claim is in the abstract, the workshop paper (unmarked) and 07. → F5
+
+---
+
+## A. Numbered findings
+
+### F1 (major) Power: the pre-registered H2 and H3 tests on the testbed were incapable of a positive result, and several sentences overstate what 6, 14 or 20 episodes show
+
+- **Location:**
+  - 07_results.tex:59-61
+  - 07_results.tex:110-111
+  - 08_discussion.tex:9-11 and 21-25
+  - 00_abstract.tex:13-15
+  - generated `tab_paired_TBConv_Track.tex`:11 and `tab_paired_TBConv_Chain.tex`:11
+- **Problem:**
+  - "Six episodes cannot reveal a small effect, but the settings with more episodes agree." (07:60-61)
+  - "no comparison is significant after Holm correction" (07:110-111), presented as a result.
+  - "The testbed rules out large effects of the spread, not small ones." (08:24-25)
+  - "the discordance counts ... bound how large a missed effect could be" (08:10-11)
+  - The H2 row shows "+0.0 [+0.0, +0.0]", which reads as a precise zero.
+- **Evidence:**
+  - `TBConvTrackVsSITLevelBoth` = 6, `...Neither` = 0: SIT-level was at ceiling, so no recall gain was possible.
+  - Exact McNemar with n = 6 rejects at 0.05 only at 6–0 (p = 0.03125). H3: 8 × 0.03125 = 0.25 > 0.05, so no H3
+    comparison could have been significant. The REVIEW_1 #7 safeguard (show the bootstrap interval so that a null is
+    not read as "no effect") fails: the interval is degenerate.
+  - Two-sided 95% Clopper–Pearson upper bounds on the discordant share:
+    - 0/6: **45.9%** (`TBConvTrackVsSITLevelDiscordHi`, computed but unused)
+    - 0/4 first episodes: **60.2%** (`...DiscordFirstHi`)
+    - 1/20 (80th SLO): about **25%** (hand)
+    - 1/14 (harness-free): about **34%** (hand)
+  - The paper reports the RCAEval bounds (6.4%, 13.7%) but not these.
+  - Lead time, the only margin left: SIT-forecast was never earlier and was later on 2 of 6 (15 s vs 30 s;
+    `episodes.csv`, conv-09 onset 13 and conv-14 onset 11; Wilcoxon `TBConvTrackVsSITLevelLeadP` = 0.157).
+  - Testbed AUROC difference `TBConvSITLevelAUROCDiff` = −0.003 [−0.022, +0.007] on 24 pre-breach windows. This is
+    the most informative H2-related number, and it is unused.
+- **Fix:**
+  - 07:60-61: "The test could not have come out otherwise: SIT-level already warned for all six, so no gain in recall
+    was possible, and with six episodes an exact McNemar test rejects only if every episode is discordant. Zero
+    discordant episodes of six is compatible with a discordant share of up to \res{TBConvTrackVsSITLevelDiscordHi}\%.
+    The spread did not help on the margin that remained: SIT-forecast warned no earlier than SIT-level on any episode
+    (later on two; Wilcoxon $p = \res{TBConvTrackVsSITLevelLeadP}$), and their AUROCs differ by
+    \res{TBConvSITLevelAUROCDiff} [\res{TBConvSITLevelAUROCDiffLo}, \res{TBConvSITLevelAUROCDiffHi}]."
+  - 07:110-111: "...and with six episodes no H3 comparison could reach significance after Holm correction (the smallest
+    attainable adjusted $p$ is 0.25)."
+  - 08:24-25: "No testbed setting rules out a large effect: 0 of 6, 1 of 20 and 1 of 14 discordant episodes are
+    compatible with discordant shares up to 46%, 25% and 34%; only the exploratory benchmark bounds it more tightly
+    (6.4%, or 13.7% on first episodes)."
+  - 08:9: change "did not add early warning" to "did not add measurable early warning".
+  - Abstract:13-14: "In the pre-registered test both forecasters warned early for all 6 eligible test episodes, so the
+    spread could not change a decision; ..."
+  - `make_tables.py`: print "--" (or "n/a: no discordant episode") instead of "+0.0 [+0.0, +0.0]" when both
+    discordance counts are 0.
+
+### F2 (major) CAL-A selection was vacuous at the pre-registered SLO: every detector ran with the first configuration of its grid
+
+- **Location:**
+  - 06_setup.tex:73-76
+  - generated `tab_grids.tex`:3
+  - 04_method.tex:43-48 ("selected on calibration data")
+  - 08_discussion.tex:31-33 ("under the same tuning budget") and 49 ("all choices use TRAIN and calibration runs")
+- **Problem:**
+  - "the configuration with the highest early recall on CAL-A at α = 0.05 is selected (... ties go to the longer
+    median lead time, then fewer false alarms)"
+  - Caption: "the configuration selected on CAL-A of the testbed".
+- **Evidence:**
+  - In `results/testbed/selection.csv`, every row for every detector reads `recall 0.0, eligible 0, lead_median 0.0,
+    fa 5`. The FA count is about α·n under split conformal by construction, so it cannot break ties either.
+  - `experiments/evaluate.py:185-187` sorts stably, so the first grid entry wins. This is not a pre-registered rule
+    (PROTOCOL §4 stops at "fewer false alarms").
+  - The chosen configurations in `results/testbed/meta.json` are exactly the first entries of the PROTOCOL §4 grids:
+    ridge 0.1/EWMA 0.3, SIT-spread EWMA 0.1 with p75, z window 4, EWMA λ 0.1, CUSUM k 0.25, PH (0.05, 0.95), Holt
+    (0.2, 0.05), GBT (3, 0.05, 100).
+  - The same holds in `testbed-harnessfree/selection.csv` and `testbed-slo95/selection.csv` (eligible 0). Only
+    `testbed-slo80` had 2 eligible episodes.
+  - For context, RCAEval OB CAL-A had 2 eligible episodes, and all 8 SIT-forecast configurations tied.
+  - `features.py:99`: ewma = λ·v + (1−λ)·ewma. SIT-spread's λ = 0.1 therefore has a memory of about 10 windows
+    (2.5 min), longer than the 1-min horizon. Its 16.7% recall and AUROC 0.531 ([0.388, 0.696], at chance) may
+    reflect that default, not the information in the spread.
+  - The H2 ablation itself is unaffected, because both models got the same configuration.
+- **Fix:**
+  - Add to 06 after the selection sentence: "At the pre-registered SLO the two CAL-A runs held no eligible episode, so
+    all configurations of every detector tied and the first configuration of each grid was kept (likewise at the 95th
+    percentile and harness-free SLOs; at the 80th, CAL-A held two). In effect every detector ran with a configuration
+    fixed in advance by grid order; for SIT-spread this is its heaviest smoothing."
+  - Log the stable-sort fallback as a D3 clarification.
+  - `tab_grids` caption: "the configuration used on the testbed (CAL-A held no eligible episode, so all
+    configurations tied and the first in grid order was kept)".
+  - 08:33: "...under the same tuning budget, which on the testbed reduced to the first configuration of each grid".
+  - In 07 H3, qualify the SIT-spread result accordingly.
+
+### F3 (major) "Three findings hold in every setting we tested" is contradicted by the paper's own results
+
+- **Location:** 08_discussion.tex:4-12; 09_conclusion.tex:7-9; 01_intro.tex:55-56.
+- **Problem:**
+  - "Three findings hold in every setting we tested. First, ... carried across runs, delayed-feedback tracking kept
+    every detector near its target on both datasets ... Third, a tracked threshold on the window's own p95 is a
+    baseline that the learned forecasters matched but did not clearly beat."
+  - Conclusion: "the tracker kept realized false-alarm rates near their targets on both datasets".
+  - Intro: "On the testbed, tracking carried across runs held every detector within \res{TBConvChainMaxDevAll}
+    points".
+- **Evidence:**
+  - Finding 1 fails on the testbed's own transfer runs: `TBShiftChainFAMin`–`Max` = 0.0–14.7% at 5%,
+    `TBShiftChainMaxDevAll` = 13.1 points, and 07:146 says "not near target at this K".
+  - Finding 1 is also loose at the 95th-percentile SLO, where chained CUSUM is at 10.2% (`slo_sensitivity.csv`).
+  - Finding 3 fails on Train Ticket: static 57.1% vs SIT-forecast 37.1% per case, and 60.0% vs 31.4% chained, with
+    p_Holm = 0.016 (`RCTT*`). GBT was at 51.4%.
+  - Finding 3 also fails at the 80th-percentile SLO per run: static 12/20 vs SIT-forecast 10, SIT-level 11, GBT 11.
+- **Fix:**
+  - 08:4-12: "Three findings stand out. First, ... carried across runs, the tracker kept every detector within 2.9
+    points of its target on the testbed's TEST runs and within 0.4 points on RCAEval, though not on the three short
+    transfer runs (0.0–14.7% at 5%, K = 116) ... Third, no learned forecaster clearly beat a tracked threshold on the
+    window's own p95: on the testbed it was never more than one episode behind the best detector under per-run
+    tracking, and on Train Ticket it was clearly ahead of SIT-forecast."
+  - Conclusion: "...near their targets on the TEST runs of both datasets".
+  - Intro: "On the testbed's TEST runs, ...".
+
+### F4 (major) The injection-aligned analysis is over-read, and the efficiency argument is offered as the explanation although the testbed data contradict its premise
+
+- **Location:** 08_discussion.tex:13-15; 09_conclusion.tex:11-13; 07_results.tex:92-97; 01_intro.tex:60-64;
+  00_abstract.tex:18-21; ws_body.tex:66-70 and 82-84.
+- **Problem:**
+  - "the distribution does sometimes widen a window before the tail rises, so the intuition is right about the shape"
+    (08)
+  - "the efficiency of sample quantiles explains why the spread adds so little" (09)
+  - "This is what \cref{sec:efficiency} predicts when contention scales latency" (07:95-96)
+  - "The latencies show why" (01:60)
+- **Evidence** (`results/testbed/injection_first.csv`, recomputed by hand):
+  - Spread first 10, p95 first 5, same 1, neither 5. Two-sided sign test p = 0.302, not significant. 10/21 is fewer
+    than half, which misses D3.12's own reading ("Under the pre-tail hypothesis the spread would become unusual first
+    in most injections").
+  - In 3 of the 10 spread-first injections the p95 **never** became unusual within two minutes (conv-10@46,
+    conv-15@30, conv-16@5), so there the distribution did not "widen before the tail rises". Over the 12 injections
+    where both crossed: spread first 7, p95 first 4, tie 1 (sign test p ≈ 0.55).
+  - RCAEval goes the other way: p95 first 6:3 and 9:4.
+  - Under a pure scale change both log-statistics shift equally. The p95 has 1.5–2.5× the SNR (§5.1), so it should
+    usually cross its own 95th percentile first, which is what RCAEval shows. The testbed shows the opposite: 10:5
+    overall, and 4:1 (with 1 tie) for the six injections that preceded eligible breaches.
+  - Hand mapping of breach onsets to injections from `episodes.csv` and `injection_first.csv`:
+
+    | Run | Onset | Injection | Offset | Spread / p95 first crossing |
+    |---|---|---|---|---|
+    | conv-09 | 13 | 8 | 5 | 2 / 3 |
+    | conv-09 | 29 | 24 | 5 | 2 / 2 |
+    | conv-10 | 36 | 33 | 3 | 0 / 1 |
+    | conv-11 | 34 | 30 | 4 | 1 / 2 |
+    | conv-11 | 49 | 46 | 3 | 6 / 1 |
+    | conv-14 | 11 | 8 | 3 | 0 / 1 |
+
+  - So the testbed's own data do not support a pure-scale premise, and the null there is better explained by the
+    horizon: the p95 crossed 2–3 windows before onset, and SIT-level warned for 6/6 with 30–45 s leads.
+- **Fix:**
+  - 08:13-15: "The injection-aligned view (exploratory) is inconclusive about the shape: on the testbed the spread
+    became unusual first after 10 of 21 injections and the p95 after 5 (p = 0.30), on the benchmark the p95 led more
+    often; where the spread did lead, by about a window, the p95 still crossed within the warning horizon, so the lead
+    never became an earlier warning."
+  - 09:12-13: replace "explains why" with "is consistent with this under a pure change of scale, but on the testbed
+    the closer explanation is that the p95 itself rises within the warning horizon".
+  - 07:95-97: "Under a pure change of scale §5.1 predicts the same null, but it would also make the higher-SNR p95 the
+    first to become unusual, which it was not on the testbed; there the null is better explained by the p95 crossing
+    within the warning horizon."
+  - Optionally report the six-breach subset: "after the six injections that preceded an eligible breach, the spread
+    was unusual first in four, by one window; SIT-forecast still warned no earlier than SIT-level".
+
+### F5 (major) The "within one episode of the best" claim for the static detector holds only under per-run tracking, and the chained cells are not reported
+
+- **Location:**
+  - 00_abstract.tex:21-22 (`%TB-VERIFY`)
+  - ws_body.tex:73-74 (not marked)
+  - 07_results.tex:111-115
+  - 01_intro.tex:64-65 (`%TB-VERIFY`)
+  - 01_intro.tex:51-52 ("We report every cell")
+- **Problem:**
+  - "A tracked threshold on the p95 itself was within one episode of the best detector in every testbed setting."
+  - "the static detector stays within one episode of the best".
+- **Evidence:**
+  - `results/summary/slo_sensitivity.csv`, q0.8, track-chain: static 0.45 (9/20), SIT-forecast 0.55 (11/20),
+    SIT-level 0.55 (11/20), z-score 0.50, GBT 0.45. Static is two episodes behind the best. Its order against
+    SIT-forecast reverses between per-run (12 vs 10) and chained (9 vs 11).
+  - This is the same kind of reversal pass A made the authors report for Online Boutique.
+  - `tab_slo_sensitivity` shows only per-run FA and recall; the chained cells, and the split, PAC and native cells in
+    `results/testbed-slo*/runs.csv`, appear in no table.
+  - The workshop sentence also cites `tab:summary`, which contains none of the SLO-sensitivity settings.
+- **Fix:**
+  - Abstract: "Under the pre-registered per-run tracker, a tracked threshold on the p95 itself was never more than one
+    episode behind the best detector in any testbed setting." Do the same in ws_body:73 and 07:111.
+  - Add after 07:115: "(chained: 9 of 20 against 11 for SIT-forecast and SIT-level at the 80th-percentile SLO)".
+  - Add chained FA and recall columns to `tab_slo_sensitivity`, or drop "We report every cell".
+
+### F6 (major) The high SLO, and the transfer runs' lack of episodes, are attributed to the build machine more firmly than the evidence allows
+
+- **Location:** 07_results.tex:8-10; 08_discussion.tex:21-23; ws_body.tex:59-60.
+- **Problem:**
+  - "a threshold the disturbance inflated: without the TRAIN windows it may have affected, the rule gives 5.70 s" (07)
+  - "The SLO rule, applied to TRAIN runs that the build machine disturbed (D7), set $T$ so high that the TEST runs
+    hold only 6 eligible episodes and the transfer runs none" (08)
+  - "The SLO rule, applied to TRAIN runs disturbed by the build machine, set T = 13.49 s" (workshop)
+- **Evidence:**
+  - `results/testbed/harness_train.csv`: `slo_unmarked_outside_s` = 12.68 s. 30 of the 46 marked windows lie inside
+    injected episodes (17 of 31 in conv-01 and 13 of 15 in conv-02).
+  - So the harness-only windows move T from 13.49 to 12.68 s. The drop to 5.70 s comes mostly from windows where the
+    harness and injected contention coincide, and Appendix B D7 itself says these cannot be told apart.
+  - The transfer threshold (71.09 s) was set from SHIFT-CAL (06:63-64, 07:141). The harness never touched that run
+    (D7: no heavy command during a run from conv-03 on). So "and the transfer runs none" is not caused by the D7
+    disturbance.
+- **Fix:**
+  - 07:8-10: "The pre-registered SLO rule gave T = 13.49 s. Build-machine activity in two TRAIN runs (D7) may have
+    raised it: without every TRAIN window that overlaps logged activity the rule gives 5.70 s, but without only those
+    outside injected episodes 12.68 s (\cref{app:protocol})."
+  - 08:21-23: "The SLO rule set T = 13.49 s (5.70 s or 12.68 s without the TRAIN windows the build machine may have
+    affected, D7), so the TEST runs hold only 6 eligible episodes; the transfer runs, whose T (71.09 s) came from
+    SHIFT-CAL, hold none."
+  - Workshop: "The pre-registered SLO rule set T = 13.49 s, leaving 6 eligible TEST episodes."
+
+### F7 (minor) The event-study figure caption and the summary-table caption describe data that do not exist yet
+
+- **Location:** fig_event_study.tex:10; generated `tab_summary.tex`:3.
+- **Problem:**
+  - "Testbed: TEST and REPLICATION runs"
+  - "TEST + REP.: the eight TEST and eight REPLICATION runs pooled (deviation D5)"
+- **Evidence:** The panels read "Testbed (6 episodes)" and "Testbed (21 injections)", which are TEST only (07:86).
+  `tab_summary` has no TEST + REP. column, and no `TBRep*` or `TBPool*` macro exists.
+- **Fix:** Make both strings conditional on the data in `make_figures.py` and `make_tables.py`, or say "TEST runs"
+  until the replication results exist. See section B for the full list.
+
+### F8 (minor) The workshop paper misstates what the protocol pre-registered
+
+- **Location:** ws_body.tex:44-46.
+- **Problem:** "A pre-registered protocol fixes \res{TBNumRuns} runs of 20 minutes split by time into TRAIN, CAL-A
+  (selection), CAL-B (calibration), TEST, a model-shift set and a replication set."
+- **Evidence:**
+  - PROTOCOL §3.1 fixes 16 conversation runs plus 4 code-trace transfer runs.
+  - The model-shift set is deviation D4, and the replication set is D5 (8 more runs, 28 in total). The 20 runs in
+    `meta.json` do not include the replication set.
+- **Fix:** "A protocol committed before the campaign fixes 16 runs of 20 minutes split by time into TRAIN, CAL-A
+  (selection), CAL-B (calibration) and TEST, plus four transfer runs; logged deviations moved the transfer to a second
+  model and added eight REPLICATION runs."
+
+### F9 (minor) Injection count: the text says 21 injections in the TEST runs; there were 26
+
+- **Location:** 07_results.tex:86; ws_body.tex:67-68.
+- **Problem:** "Of the \res{TBConvInjN} injections in the testbed's TEST runs" (21).
+- **Evidence:** `tab_runs` and `meta.json` give 3+3+4+3+3+3+3+4 = 26 injected episodes in TEST. D3.12 keeps only
+  injections "whose preceding four windows are determined and not in breach". The figure caption says this, the text
+  does not.
+- **Fix:** "Of the \res{TBConvInjN} injections in the TEST runs whose preceding minute was determined and
+  breach-free".
+
+### F10 (minor) The breach-aligned claim "the level does the warning" picks the offset that favors it
+
+- **Location:** 07_results.tex:79-81.
+- **Problem:** "Aligned on breach onsets, the level does the warning: one window before onset the median ... p95 was
+  17.64 times ... and its spread 5.05 times".
+- **Evidence** (`results/summary/event_study.csv`, testbed-conv):
+  - At k = −4: p95 log-ratio 0.29, spread −0.08.
+  - At k = −3: p95 1.48 (4.4×), spread 1.67 (5.3×). Spread above p95 in 3 of 6 episodes.
+  - Both statistics jump in the same window, three windows (45 s) before onset. The p95 pulls ahead only at −2.
+  - SIT-forecast's leads were 15–45 s, so −3 to −1 is the relevant range.
+- **Fix:** "Aligned on breach onsets, both statistics jump in the same window, three windows before onset; the p95
+  then keeps rising (17.64 times its run's normal level one window before onset) while the spread levels off (5.05
+  times)."
+
+### F11 (minor) "Tens of points for some detectors" overstates; fixed thresholds do not "drift"; native thresholds have no target
+
+- **Location:** 08_discussion.tex:7-8; 09_conclusion.tex:9.
+- **Problem:**
+  - "native thresholds, thresholds fixed after calibration and tracking restarted at every run were off by tens of
+    points for some detectors"
+  - "fixed thresholds drifted by tens of points for some detectors"
+- **Evidence:**
+  - At any α, only CUSUM is 20 or more points off (`tab_alpha_testbed`): split 35.1, PAC 23.8 and per-run 24.0 at 5%.
+  - At 5%, split is more than 10 points off for four detectors: CUSUM, EWMA 14.8, SIT-spread 11.6, PH 11.1.
+  - 07:34 says native thresholds "target no α", so they cannot be "off".
+- **Fix:**
+  - 08: "thresholds fixed after calibration and tracking restarted at every run missed the target by more than ten
+    points for up to four detectors (by 24–35 for CUSUM)".
+  - 09: "while fixed thresholds missed it by up to 35 points".
+
+### F12 (minor) "At most one decision per setting" and "agreed on all 56" need the tracker qualifier (pass A 3.4 not applied to the abstract)
+
+- **Location:** 00_abstract.tex:16-18; 01_intro.tex:59-60; ws_body.tex:65-66.
+- **Evidence:** Chained RCAEval: OB 1–0 and TT 0–1 (`RCOBChainVsSITLevelOnlyRef` = 1, `RCTTChainVsSITLevelOnlyOther`
+  = 1), so 54 of 56 agree. The abstract counts the 56 episodes as one "setting".
+- **Fix:** Add "under the pre-registered per-run tracker" (abstract, intro). In the workshop: "and agreed on all 56
+  RCAEval episodes under per-case tracking (54 chained)".
+
+### F13 (minor) The efficiency result is stated more generally than shown
+
+- **Location:** 00_abstract.tex:19-21; 01_intro.tex:76-78; 07_results.tex:96-97; ws_body.tex:11-12, 70-71; generated
+  `tab_efficiency.tex`:3.
+- **Problem:**
+  - "the Bahadur representation ... shows that under a change of scale the spread adds at most 3.7%"
+  - Caption: "Gain: ... which is what the ablation H2 measures".
+- **Evidence:**
+  - 3.7% is the maximum over five chosen models with i.i.d. requests per window. The p90–p50 spread already gives
+    25.2% (`EffGainMaxPFifty`).
+  - H2 measures early recall of a lagged ridge forecaster at a fixed FA target, not a single-window effective sample
+    size.
+  - I re-derived the Normal and shifted-exponential rows by hand (SNR 0.778/0.420, gain 1.24%; 0.687/0.374, gain
+    0.04%). The table is correct.
+- **Fix:**
+  - Text: "... adds at most 3.7% in five common latency models".
+  - Caption: "the single-window analogue of what the ablation H2 tests".
+
+### F14 (minor) The abstract reintroduces the realism overclaim (pass A 2.4)
+
+- **Location:** 00_abstract.tex:6 and 10.
+- **Problem:** "We test this under the conditions an operator faces." and "replaying a production trace".
+- **Evidence:** A 2-vCPU VM, a 360M model, seeded random-token prompts, lengths divided by 32, a stress-generator
+  neighbor and a client on the same host (06, 08 "Not production GPU serving").
+- **Fix:**
+  - "We test this under the constraints an operator faces: a false-alarm rate fixed in advance, labels that arrive
+    late and non-stationary traffic."
+  - "replaying the arrival times and token counts of a production trace".
+
+### F15 (minor) Appendix B D1 cites window counts the data contradict
+
+- **Location:** B_protocol.tex:16-18.
+- **Problem:** "Each 20-minute run contains only about 50–70 normal windows, so per run the bound ... (55/K ...,
+  0.8–1.1 here) is vacuous".
+- **Evidence:** `tab_h1`: testbed TEST K = 39–66 per run, bound 0.83–1.41 (`TBConvTrackKMin`/`Max`); SHIFT-TEST
+  24–55; RCAEval 40–88.
+- **Fix:** "Each 20-minute TEST run contained \res{TBConvTrackKMin}–\res{TBConvTrackKMax} normal windows, so per run
+  the bound ($55/K$, 0.83–1.41) is vacuous".
+
+### F16 (minor) Several pass-A dispositions marked "fixed" are absent from the current text
+
+- **Location:** 07_results.tex:39-49, 66-73, 104-136.
+- **Evidence:**
+  - 3.13 says "fixed in 07 (H2 paragraph; macros *InjAlarmed, *InjPreRate)". No such macro is used. The text only
+    says "the injection-based measure ... agrees", and the numbers pass A asked for are gone: static 25/30 and 28/30,
+    SIT-forecast 16/30 and 20/30, SIT-spread 20/30 and 27/30 with 0.0% and 1.8% pre-injection alarms.
+  - 1.5(d) said "07 (PAC ranges)". The RCAEval PAC sentence (`RCOBPACFAMin`/`Max` 4.0–7.2%, TT 1.0–4.7%) is not in
+    07.
+  - 3.9 said "with the range; macros *KMin, *KMax". No range is given.
+  - 3.6: the SIT-spread AUROC sentence is gone.
+  - 3.12: "z-score compared with [chance]" is absent (TT z-score 8.6% against 18.5% chance).
+- **Fix:** Restore each sentence (pass A gave the wording), or change the dispositions in `docs/REVIEW_2.md`.
+
+### F17 (minor) Inconsistent D3 item ranges between the Discussion and Appendix B
+
+- **Location:** 08_discussion.tex:51-52; B_protocol.tex:11 and 51-52.
+- **Problem:**
+  - 08: "exploratory analyses (D3 items 9--12) were written after its primary results"
+  - B: "five exploratory analyses (D3, items 8–12) were added or extended after its results were known"
+  - B D6: "before the exploratory analyses of D3 items 9–12 were written"
+- **Evidence:** DEVIATIONS D3.8 was added at 02:30 MST, after the code review (02:10–02:25), and extended to RCAEval
+  at 04:40 MST, after the RCAEval results.
+- **Fix:** Use "items 8–12" in 08 and in B D6.
+
+### F18 (minor) "The forecaster does use the spread" omits the sign of the weight, which matters to the argument
+
+- **Location:** 07_results.tex:73-76.
+- **Evidence:** `results/summary/forecast_weights.csv` (testbed):
+  - spread_ewma −0.555; spread lags +0.065, +0.050, +0.195; slope +0.009. The sum is −0.236, so a sustained widening
+    lowers the forecast (ridge on correlated features, corr 0.79; read with care).
+  - This fits the lead times: on the only two episodes where SIT-forecast and SIT-level differed, the spread was
+    unusual three windows before onset, yet SIT-forecast warned later (F1).
+- **Fix:** "... it puts 13.1% of its squared standardized weight on spread features, mostly on a negative EWMA term
+  (exploratory), and that weight never made a warning earlier".
+
+### F19 (minor) The pre-tail-only score is at chance on the testbed, and the text does not say so
+
+- **Location:** 07_results.tex:107-110.
+- **Problem:** "the spread alone (16.7%) warned less often at higher false-alarm rates".
+- **Evidence:**
+  - SIT-spread AUROC 0.531 [0.388, 0.696] (`TBConvSITSpreadAUROC`). Recall 1/6 is below the 18.5% chance level at α,
+    let alone at its realized 11.1%.
+  - CUSUM (33.3% at 29.0% FA) and EWMA (33.3% at 14.5%) are also below the chance level for their realized rates
+    (about 75% and 47%, hand). Their AUROCs are 0.450 and 0.523.
+  - Read this together with F2: these are first-grid-entry configurations.
+- **Fix:** Add: "the spread alone was at chance (AUROC \res{TBConvSITSpreadAUROC}) with its default, most-smoothed
+  configuration (F2)". Say the same for CUSUM and EWMA.
+
+### F20 (minor) The lower-SLO settings are presented as "more episodes" for the same test
+
+- **Location:** 07_results.tex:14-16 and 60-61, and 111 ("With more episodes the order at the top changes");
+  00_abstract.tex:15-16.
+- **Evidence:** T = 2.42 s and 5.70 s define milder breaches, with detectors refitted and recalibrated (D7 addendum,
+  D3.4). They are different questions, not added power for the primary test. Also, 14 of the abstract's "20 and 14
+  episodes" are post hoc.
+- **Fix:**
+  - "At lower thresholds, which define milder breaches (the pre-registered 80th percentile, 20 eligible episodes, and
+    the post-hoc harness-free SLO, 14), the two forecasters also disagreed on at most one episode."
+  - Abstract: "(20 episodes, pre-registered; 14, post hoc)".
+
+### F21 (minor) The injection-aligned claims lose their "exploratory" label outside 07, and the figure does not show what the text counts
+
+- **Location:** 00_abstract.tex:18-19; 01_intro.tex:60-62; 08_discussion.tex:13; 09_conclusion.tex:11; ws_body.tex:82-84.
+- **Problem:** Workshop caption: "The spread (orange) sometimes leads after an injection, but the p95 (blue) is far
+  above normal before a breach."
+- **Evidence:**
+  - In `fig_event_study.png` (bottom left, testbed) the median spread curve is **below** the p95 curve at every offset
+    after the injection.
+  - The "first unusual" counts use each statistic's own 95th percentile over normal windows, which the median curves
+    do not show. A referee will see a contradiction.
+- **Fix:**
+  - Add "(exploratory)" at each place.
+  - Add to both captions: "The text's first-crossing counts compare each statistic with its own 95th percentile over
+    normal windows, which these medians do not show."
+  - Workshop caption: drop "The spread (orange) sometimes leads after an injection".
+
+### F22 (minor) The harness check on TEST removed nothing, but the text implies it did
+
+- **Location:** 08_discussion.tex:55-56; generated `tab_harness.tex`:3.
+- **Problem:** "post hoc we remove the windows that overlap logged activity (\cref{tab:harness})".
+- **Evidence:** `results/testbed/harness_sensitivity.csv`: `overlap_windows` = 0 of 560 and `overlap_episodes` = 0,
+  so every column pair is identical.
+- **Fix:** "no TEST window overlapped logged activity (0 of 560; \cref{tab:harness}); removing the TRAIN windows that
+  did changes the SLO, and we repeat the primary analysis at that SLO (\cref{tab:slo-sensitivity})". Add "(no TEST
+  window overlapped)" to the caption.
+
+### F23 (nit) H1 labelling and wording
+
+- **Location:** 07_results.tex:21, 28; 06_setup.tex:8-10.
+- **Problems:**
+  - The heading "Tracking carried across runs controls the false-alarm rate (H1)" puts the H1 label on D1's chained
+    variant.
+  - 06's H1 omits SHIFT-TEST, which PROTOCOL §5 includes ("on the TEST and SHIFT-TEST runs").
+  - "Every other rule failed for some detector": "failed" is undefined. Per-run tracking satisfies the pre-registered
+    H1 criterion (760/760).
+- **Fix:**
+  - Heading: "... (H1; chained variant D1)".
+  - 06: "on TEST and SHIFT-TEST runs".
+  - 07:28: "Every other rule missed the target by more than 20 points for CUSUM."
+
+### F24 (nit) The chained rates sit above target for every detector
+
+- **Location:** 07_results.tex:24-28; 09_conclusion.tex:8.
+- **Evidence** (`tab_alpha_testbed`, Chain rows):
+  - All ten detectors are above α at 1%, 2.5% and 5%: 5.1–7.6% at 5%, and 1.2–3.9% at 1%, up to 3.9× the target.
+  - Wilson intervals such as 6.0 [4.1, 8.6] treat 434 autocorrelated windows as independent (D3.3), and no caption
+    says so.
+- **Fix:**
+  - Add: "slightly above target for every detector (an upward bias the delayed update makes plausible)".
+  - Captions: "Wilson intervals ignore dependence between windows".
+
+### F25 (nit) Workshop wording
+
+- **Location and fix:**
+  - ws_body.tex:21-23: "that rule keeps the long-run false-alarm rate near the target on non-stationary traffic". The
+    guarantee at K = 434 is ±12.7 points; say "within a bound that shrinks as 1/K".
+  - ws_body.tex:54: "at every α from 1% to 20%": say "at each of five α from 1% to 20%".
+  - ws_body.tex:30 and fig_pipeline.tex:14: `\max_{h \le H}` should be `\max_{1 \le h \le H}`.
+  - H1–H3 and "eligible" are used without definition in the workshop paper.
+
+### F26 (nit) Tables
+
+- `tab_slo_sensitivity`: † marks both the harness-free column (caption) and the "GBT forecaster$^\dagger$" row
+  (unexplained there).
+- `tab_rules_fa`, `tab_rules_recall`, `tab_alpha_testbed` and `tab_first_episode` use † with no explanation.
+  `tab_first_episode` is seed 0, not the mean.
+- 07:62-66 "the two split 0 to 1" and ws_body:62-64 "0–1" read as a range. Say "(SIT-level alone detected one,
+  SIT-forecast alone none)".
+- `tab_auroc` reports a SHIFT-TEST column computed on 2 pre-breach windows (`auroc.csv` n_pre = 2). Drop it or mark
+  it as not meaningful.
+- The run-level bootstrap in `tab_paired_TBConv_*` rests on 4 runs with episodes (conv-09, 10, 11, 14). Say so in the
+  caption or the threats paragraph.
+
+### F27 (nit) Figures
+
+- `fig_tradeoff` and `fig_tradeoff_chain`: the "best baseline: ..." labels collide across panels; the "RCAEval Online
+  Boutique" and "RCAEval Train Ticket" titles overlap; the empty SHIFT-TEST panel (no eligible episode) still names a
+  "best baseline".
+- `fig_timeline`: the "p95" and "median" legend entries overlap; the "Alarms (G3 tracking, α = 0.05)" label covers the
+  orange pre-breach ticks; the title runs wider than the axes.
+- `fig_event_study`: fractional x ticks (−7.5, −2.5, 2.5) on an integer window axis.
+- `fig:rolling` and `fig:timeline`, the testbed's only rolling-FA and time-series views, are never referenced in the
+  text. So are `tab:main-chain`, `tab:rules-recall`, `tab:paired-TBConv-Chain`, `tab:alpha-shift` and the four
+  `tab:paired-RC*` tables.
+
+### F28 (nit) Wording that slightly overclaims
+
+- 09_conclusion.tex:7: "made the question answerable". At the pre-registered SLO it did not (F1); say "made the
+  comparison fair".
+- 07_results.tex:89-90: "at a median of 2.0 against 3.0 windows". These medians are over different injections (15
+  and 13). The paired median over the 12 injections where both crossed is 1 window (hand). Say so, or report the
+  paired value.
+- ai_use.tex:3-5: "..., the code review and the second manuscript review as separate agents that had not written what
+  they reviewed, and drafted ..." does not parse. Put the clause in parentheses or dashes.
+
+---
+
+## B. Claims that depend on results that do not exist yet (replication D5, overhead H5)
+
+1. fig_event_study.tex:10, "Testbed: TEST and REPLICATION runs" (false now; F7). D3.12 also pre-specifies REPLICATION
+   injections, so the counts in 07:86 will change.
+2. Generated `tab_summary.tex`:3, "TEST + REP. ..." (no such column; F7).
+3. 06_setup.tex:36-43: "The campaign has \res{TBNumRuns} [20] runs" and then lists 4+2+2+8+4+8 = 28. The REPLICATION
+   set is "evaluated with the TEST analysis's detectors and calibration, alone and pooled with TEST", which has not
+   happened.
+4. ws_body.tex:44-46: "fixes 20 runs ... and a replication set" (also F8).
+5. 07_results.tex:16: "and the REPLICATION runs (\cref{sec:res-more}) add more". sec:res-more has no replication
+   text.
+6. 07_results.tex:138: heading "Transfer, replication and overhead (H4, H5)". Only H4 is there.
+7. 08_discussion.tex:23-24: "the lower thresholds and the REPLICATION runs add episodes".
+8. B_protocol.tex:47-49 (D5): "were added ..., evaluated with ...".
+9. 01_intro.tex:51-52: "We report every cell of the evaluation". The replication, pooled and H5 cells are missing, and
+   so are the non-per-run SLO-sensitivity cells (F5).
+10. C_results.tex:51-55 and 89: `\restab{tab_replication}`, `tab_pooled`, `tab_paired_TBPool_Track` and
+    `tab_overhead` will render "[NOT YET RUN]" boxes.
+11. TBNumRuns and TBNumRequests in the abstract, the intro contribution "56,640 logged requests" and 07:5 will change
+    if the generator counts the replication runs. Decide whether "20 runs" means the evaluated runs or the campaign.
+12. Planning note, not a finding: D5 says the pooled TEST+REP analysis gives "the paired tests more power". With
+    SIT-level at 6/6 on TEST, pooling adds H2 power only if SIT-level misses replication episodes. Do not promise
+    power the design cannot deliver.
+13. `paper/CLAIMS.md` is stale: it lists testbed macros as "NOT YET RUN" with contexts that no longer exist. Regenerate
+    it (`experiments.claims --check`, already in STATE next actions).
+
+## C. Notes on the `%TB-VERIFY` sentences (not counted as findings; these issues do not depend on the replication)
+
+- 00_abstract.tex:21-22: "within one episode ... in every testbed setting" is already false under chained tracking at
+  the 80th SLO (F5). "at most one decision per setting" holds for RCAEval only per application (chained 1 + 1; F12).
+- 01_intro.tex:64-65: "as good as the learned forecasters, within one episode". At the 80th SLO per run, static beat
+  SIT-forecast by two (12 vs 10), so "within one episode" as |Δ| ≤ 1 is false. Chained, it trailed by two (F5).
+- 07_results.tex:6: "in the TRAIN run that the build machine disturbed". Two TRAIN runs were disturbed (08:53). Say
+  "in conv-02, one of the two TRAIN runs that the build machine disturbed (D7)".
+- 07_results.tex:147-148: "PAC thresholds never alarmed" holds only at α ≤ 5%. In `tab_alpha_shift`, PAC realized
+  33.6–35.3% at α = 10% for several detectors. Add "at α = 5%". The likely reason is that PAC needs n ≥ 45 at
+  α = 0.05 but only n ≥ 22 at α = 0.1; I could not check SHIFT-CAL's normal-window count from the saved files.
+
+## D. Re-check of pass A's "fixed" dispositions
+
+- **Efficiency §5.1 and the gain column: verified.**
+  - Text, eq. (snr), `tab_efficiency` and `results/theory/efficiency.csv` agree.
+  - Hand checks of two rows match: Normal SNR 0.778/0.420, gain +1.24%, corr 0.439; shifted exponential 0.687/0.374,
+    gain +0.04%, corr 0.562.
+  - The A_proofs gain derivation is correct.
+  - Remaining issues: the generality in the abstract and caption (F13), and the use of the result as the testbed
+    explanation (F4).
+- **Appendix B deviation record: mostly fixed.**
+  - Correct: Addendum A, D3 items 5–12 with their timing, "before any detector was run on testbed data", D6 as an AI
+    agent, D7's exclusion rule and both thresholds.
+  - Still wrong: D1's window counts (F15) and the item ranges 9–12 vs 8–12 (F17).
+- **The 06 hypotheses paragraph: present and accurate.** Minor gap: SHIFT-TEST is missing from H1 (F23).
+- **Confirmed fixed in the current text:** 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 2.1, 2.3, 3.5, 3.8, 3.10,
+  3.11, 3.14, 3.16, 4.3 (except the item range), 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 5.4 (the clause was removed), 5.5,
+  6.1, 6.2, 6.4, 6.5, 6.6, 6.8, 7.1, 7.2, 7.3, 7.5, 7.7, 7.8.
+- **Regressed or partial:**
+  - 1.1: the conclusion's "explains why" is back (F4).
+  - 2.4: the abstract's "conditions an operator faces" (F14).
+  - 3.4: abstract qualifier (F12).
+  - 3.6, 3.9, 3.12, 3.13 and 1.5(d): sentences or macros missing (F16).
+  - 6.3: the caption mentions TEST + REP. (F7).
+  - 6.7: several tables and figures are still unreferenced (F27).
+
+## E. Checked and correct
+
+- **Macros and cross-references.**
+  - All 138 macros used in `sections/*.tex` and `ws_body.tex` are defined in `numbers.tex`.
+  - Every `\cref`/`\ref` target has a `\label`.
+- **Campaign totals** (`meta.json`): 20 runs; 16 × 3,000 + 4 × 2,160 = 56,640 requests; 79 timeouts, all in conv-02;
+  3 errors; 69 injected episodes; 434 normal windows = 1.81 h.
+- **H1 numbers.**
+  - Chained FA 5.1–7.6% at 5%; maximum deviation 2.9 points (CUSUM at α = 1%).
+  - Split 3.0–40.1% (dev 35.1), PAC 1.8–28.8%, per-run 3.2–29.0%, native 0.0–64.1%.
+  - CUSUM 40.1 / 29.0 / 7.6; per-run median K 54 (39–66); chained K 434, bound 0.127.
+  - 760/760 and 95/95 cells.
+- **Table agreement.** `tab_summary` matches `tab_main` and `tab_shift` cell by cell. Lead medians and IQRs re-derived
+  from `episodes.csv` (30 (19–41), 30 (30–41), 30 (19–30)). Wilson 6/6 lower bound 61.0. F1 0.51.
+- **Paired tests.** Holm-adjusted p (0.500, 0.875, 1.000 ...) re-derived. The H2 McNemar counts match at every SLO and
+  for both trackers (`slo_sensitivity.csv`: chained 0/0 everywhere).
+- **Event study.** Ratios exp(2.870) = 17.64 and exp(1.619) = 5.05; RCAEval 10/21 and 19/35, OB 6.17×.
+- **Injection-aligned counts** (re-tallied row by row): 10/5/1/5; sign test p = 4944/32768 × 2 = 0.302; medians 2 and
+  3; RCAEval 3/6 and 4/9.
+- **SLO sensitivity:** 2.42, 13.49, 32.38 and 5.70 s; eligible 20/6/2/14; 80th SLO 12/10/11/11 of 20 per run;
+  harness-free 10/11/10 of 14.
+- **Other:** forecaster weights (13.1%, 0.79); `ChanceRecall` 18.5%; PAC n ≥ 45 at (0.05, 0.1); 55/K < 0.05 for
+  K > 1,100 (4.6 h).
