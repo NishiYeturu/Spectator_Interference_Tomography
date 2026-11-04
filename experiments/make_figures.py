@@ -510,7 +510,7 @@ def fig_event_study(results: Path, out: Path) -> bool:
         return False
     ncol = max(len(p) for _, p in rows)
     fig, axes = plt.subplots(
-        len(rows), ncol, figsize=(FULL_W, 2.0 * len(rows)), sharey="row", squeeze=False
+        len(rows), ncol, figsize=(FULL_W, 1.8 * len(rows)), sharey="row", squeeze=False
     )
     styles = [
         ("q50", MUTED, ":", "median"),
