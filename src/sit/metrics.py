@@ -73,6 +73,8 @@ class RunMetrics:
     fa_hi: float
     fa_per_hour: float
     early_detected: int
+    alarms_pre_breach: int
+    alarms_evaluable: int
     early_recall: float
     recall_lo: float
     recall_hi: float
@@ -153,6 +155,8 @@ def evaluate_alarms(
         fa_hi=fa_hi,
         fa_per_hour=fa_per_hour,
         early_detected=detected,
+        alarms_pre_breach=tp_windows,
+        alarms_evaluable=denom,
         early_recall=recall,
         recall_lo=r_lo,
         recall_hi=r_hi,
