@@ -330,3 +330,69 @@ def test_injection_measure_macros() -> None:
         "RCTTStaticInjDelay": "22",
         "RCTTStaticInjPreRate": "10.0",
     }
+
+
+def _paired_row(other: str, only_a: int, only_b: int) -> dict[str, object]:
+    return {
+        "other": other,
+        "mcnemar_only_a": only_a,
+        "mcnemar_only_b": only_b,
+        "recall_diff": (only_a - only_b) / 6,
+        "diff_lo": -0.1,
+        "diff_hi": 0.2,
+        "mcnemar_p": 1.0,
+        "mcnemar_p_holm": 1.0,
+        "lead_median_diff_s": 0.0,
+        "lead_n_both": 6,
+    }
+
+
+def test_paired_table_prints_no_difference_without_discordant_episodes() -> None:
+    from experiments.make_tables import table_paired
+
+    df = pd.DataFrame([_paired_row("sit-level", 0, 0), _paired_row("static", 1, 0)])
+    tex = table_paired(df, "tab:x", "caption")
+    level = next(line for line in tex.splitlines() if line.startswith("SIT-level"))
+    static = next(line for line in tex.splitlines() if line.startswith("Static"))
+    assert " & -- & " in level and "[" not in level  # no degenerate "+0.0 [+0.0, +0.0]"
+    assert "+16.7 [-10.0, +20.0]" in static
+
+
+def test_selection_ties_and_lead_order() -> None:
+    from experiments.make_tables import lead_order, selection_ties
+
+    sel = pd.DataFrame(
+        {
+            "dataset": ["d"] * 4,
+            "method": ["a", "a", "b", "b"],
+            "recall": [0.0, 0.0, 0.0, 0.0],
+            "eligible": [0, 0, 0, 0],
+            "lead_median": [0.0, 0.0, 0.0, 0.0],
+            "fa": [5, 5, 5, 1],  # b's second configuration raises fewer false alarms
+        }
+    )
+    assert selection_ties(sel, "d") == (0, 1, 2)
+    ep = pd.DataFrame(
+        [
+            {
+                "dataset": "d",
+                "rule": "track",
+                "alpha": 0.05,
+                "seed": 0,
+                "run_id": run,
+                "onset": 10,
+                "eligible": True,
+                "early": True,
+                "method": m,
+                "lead_s": lead,
+            }
+            for run, m, lead in (
+                ("r1", "sit-forecast", 15.0),
+                ("r1", "sit-level", 30.0),
+                ("r2", "sit-forecast", 45.0),
+                ("r2", "sit-level", 45.0),
+            )
+        ]
+    )
+    assert lead_order(ep, "d", "track") == (0, 1, 1)
+    assert lead_order(ep, "d", "track-chain") is None
