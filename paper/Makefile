@@ -3,10 +3,11 @@
 #   make preprint   named preprint (arXiv)     -> build/sit-preprint.pdf
 #   make arxiv      flattened source bundle    -> build/sit-arxiv.tar.gz (compiles stand-alone)
 #   make workshop   4-page workshop version    -> build/sit-workshop.pdf
+#   make pages      where each built version's main text ends, against its length limit
 LATEXMK ?= latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error
 BUILD := build
 
-.PHONY: all tmlr preprint arxiv workshop clean
+.PHONY: all tmlr preprint arxiv workshop pages clean
 all: tmlr
 
 $(BUILD):
@@ -31,6 +32,9 @@ arxiv: | $(BUILD)
 workshop: | $(BUILD)
 	cd workshop && $(LATEXMK) -jobname=main main.tex
 	cp workshop/main.pdf $(BUILD)/sit-workshop.pdf
+
+pages:
+	python3 check_pages.py
 
 clean:
 	cd tmlr && latexmk -C -jobname=main main.tex; latexmk -C -jobname=main-preprint main.tex; true
