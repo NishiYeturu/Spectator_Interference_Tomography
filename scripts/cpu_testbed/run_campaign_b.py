@@ -44,13 +44,14 @@ SCHEDULE = {
     "intensity": (0.6, 1.0),
 }
 
-#: (run_id, seed, rate req/s, split). One pilot (excluded from every analysis) sizes nothing
-#: after the protocol is committed; it ran before, to check that the schedule is feasible.
+#: (run_id, seed, rate req/s, split). CAL-A selects configurations and CAL-B calibrates thresholds,
+#: as in the first campaign. The pilot ran before the protocol was committed, only to check that the
+#: schedule is feasible; it is excluded from every analysis.
 RUNS: list[tuple[str, int, float, str]] = (
     [("b-pilot", 299, 2.5, "pilot")]
     + [(f"b-{i:02d}", 200 + i, 2.5, "train") for i in range(1, 5)]
-    + [(f"b-{i:02d}", 200 + i, 2.5, "val") for i in range(5, 8)]
-    + [(f"b-{i:02d}", 200 + i, 2.5, "cal") for i in range(8, 10)]
+    + [(f"b-{i:02d}", 200 + i, 2.5, "cal_a") for i in range(5, 8)]
+    + [(f"b-{i:02d}", 200 + i, 2.5, "cal_b") for i in range(8, 10)]
     + [(f"b-{i:02d}", 200 + i, 2.5, "test") for i in range(10, 22)]
 )
 
