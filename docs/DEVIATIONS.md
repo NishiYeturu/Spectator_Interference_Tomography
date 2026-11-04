@@ -48,3 +48,29 @@ raised it to about 7 s.
 
 **Unchanged:** run list, seeds, splits, durations, windowing, SLO rule, methods, tuning budget,
 calibration rules and statistics. The code-trace rate stays at 2.2 req/s.
+
+## D3 (2026-11-04) — analysis details the protocol left open (clarifications, not changes)
+
+Decided while writing `experiments/make_tables.py`, before any TEST result was computed.
+
+1. **Which tracking rule carries H2 and H3.** The pre-registered per-run rule (`track`) is the
+   primary rule for the H2 and H3 tests; the chained rule from D1 is reported beside it as a
+   secondary analysis.
+2. **GBT in paired tests.** McNemar and Wilcoxon need one detection per episode; for the GBT
+   forecaster they use training seed 0. Its metrics in the tables are the mean and range over the
+   ten seeds, as pre-registered.
+3. **Pooling.** False-alarm rate = total false alarms / total normal windows over the TEST runs;
+   early recall = total early-detected / total eligible episodes; precision = total alarmed
+   pre-breach windows / total alarmed labeled windows. Wilson intervals use the pooled counts and
+   do not account for dependence between windows of one run; the run-level bootstrap in the H3
+   effect sizes does.
+4. **SLO sensitivity** (protocol section 2) is run at the primary `alpha = 0.05` only, with all
+   methods and rules.
+5. **RCAEval injection measure** (addendum A): a decision is time-stamped at the end of its
+   window; "alarm after injection" means a decision time after the logged injection time; the
+   delay is measured from the injection to that decision.
+6. **Build-harness activity** (post hoc). The campaign shares its 2-vCPU VM with the build
+   session that wrote the analysis code. CPU-heavy commands during the campaign were wrapped to
+   log their start and end times; `experiments/harness_sensitivity.py` repeats the primary
+   metrics without windows that overlap those intervals (plus 60 s). This is a sensitivity
+   analysis, labeled as post hoc wherever it is reported.
