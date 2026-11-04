@@ -3,7 +3,7 @@
 
 \paragraph{The campaign.}
 The \res{TBNumRuns} testbed runs served \res{TBNumRequests} requests; \res{TBNumTimeouts} reached
-the 120\,s client timeout, all in \res{TBTimeoutRuns}, one of the two TRAIN runs that the build %TB-VERIFY after the replication runs
+the 120\,s client timeout, all in \res{TBTimeoutRuns}, one of the two TRAIN runs that the build
 machine disturbed (D7), and \res{TBNumErrors} failed; the noisy neighbor executed
 \res{TBNumInjected} episodes (\cref{tab:runs}). The pre-registered SLO rule gave
 $T = \res{TBSLOconv}$\,s, which the build machine's activity may have raised: without every TRAIN
@@ -80,29 +80,30 @@ standardized weight on spread features, mostly on a negative EWMA term
 (\res{TBConvSpreadEWMAWeight}; the spread weights sum to \res{TBConvSpreadWeightSum};
 exploratory), and on the TEST episodes that weight never made a warning earlier.
 
-The measured latencies show what limits the spread (\cref{fig:event-study}; exploratory).
-Aligned on breach onsets, both statistics jump in the same window, three before onset (the
-median TEST episode's p95 to \res{TBConvEvPRatioMThree} and its spread to
-\res{TBConvEvSRatioMThree} times its run's normal level); the p95 then keeps rising, to
-\res{TBConvEvPRatioMOne} times one window before onset, while the spread levels off
-(\res{TBConvEvSRatioMOne} times). Because an onset is defined by the p95, the closer test aligns
-on the start of each injected disturbance and asks which statistic first exceeds its own 95th
-percentile over the run's normal windows (D3 item 12, specified before any testbed result). Of
-the \res{TBConvInjected} injections in the TEST runs, \res{TBConvInjN} followed a determined,
-breach-free minute; after these the spread was unusual first \res{TBConvInjSpreadFirst} times and
-the p95 \res{TBConvInjPFirst} times (same window \res{TBConvInjSame}, neither within two minutes
-\res{TBConvInjNeither}; sign test $p = \res{TBConvInjSignP}$), and after
-\res{TBConvInjSpreadFirstPNever} of the spread-first ones the p95 never became unusual. Where both
-did (\res{TBConvInjBothN} injections) the median lag was \res{TBConvInjPairedLag} window; on
-RCAEval the p95 was first more often (\res{RCOBInjPFirst} to \res{RCOBInjSpreadFirst} and
-\res{RCTTInjPFirst} to \res{RCTTInjSpreadFirst}). The view is inconclusive about the shape but
-clear about timing: after each of the \res{TBConvInjBreachN} injections that were followed by an
-eligible breach (the spread first after \res{TBConvInjBreachSpreadFirst} of them), the p95 became
-unusual \res{TBConvInjBreachPLeadMin}--\res{TBConvInjBreachPLeadMax} windows before the onset,
-inside the warning horizon, so a detector of the level could warn in time. A pure change of
-scale would predict the same null (\cref{sec:efficiency}) but would also make the higher-SNR p95
-the first to become unusual, which it was not on the testbed; there the null is better explained
-by the p95 crossing within the warning horizon.
+The measured latencies show what limits the spread (\cref{fig:event-study}; exploratory; testbed
+TEST and REPLICATION runs, as specified in D3 items 8 and 12). Aligned on the
+\res{TBPoolEvEpisodes} eligible breach onsets, both statistics jump in the same window, three
+before onset (median p95 \res{TBPoolEvPRatioMThree} and spread \res{TBPoolEvSRatioMThree} times
+their run's normal level); the p95 then keeps rising, to \res{TBPoolEvPRatioMOne} times one window
+before onset, while the spread levels off (\res{TBPoolEvSRatioMOne} times). Because an onset is
+defined by the p95, the closer test aligns on the start of each injected disturbance and asks
+which statistic first exceeds its own 95th percentile over the run's normal windows (specified
+before any testbed result). Of the \res{TBPoolInjected} injections, \res{TBPoolInjN} followed a
+determined, breach-free minute; after these the spread was unusual first \res{TBPoolInjSpreadFirst}
+times and the p95 \res{TBPoolInjPFirst} times (same window \res{TBPoolInjSame}, neither within two
+minutes \res{TBPoolInjNeither}; sign test $p = \res{TBPoolInjSignP}$; TEST runs alone
+\res{TBConvInjSpreadFirst} and \res{TBConvInjPFirst}), and after \res{TBPoolInjSpreadFirstPNever}
+of the spread-first ones the p95 never became unusual. Where both did (\res{TBPoolInjBothN}
+injections) the median lag was \res{TBPoolInjPairedLag} window; on RCAEval the p95 was first more
+often (\res{RCOBInjPFirst} to \res{RCOBInjSpreadFirst} and \res{RCTTInjPFirst} to
+\res{RCTTInjSpreadFirst}). The view is inconclusive about the shape but clear about timing: after
+each of the \res{TBPoolInjBreachN} injections that were followed by an eligible breach (the spread
+first after \res{TBPoolInjBreachSpreadFirst} of them), the p95 became unusual
+\res{TBPoolInjBreachPLeadMin}--\res{TBPoolInjBreachPLeadMax} windows before the onset, inside the
+warning horizon, so a detector of the level could warn in time. A pure change of scale would
+predict the same null (\cref{sec:efficiency}) but would also make the higher-SNR p95 the first to
+become unusual, which it was not on the testbed; there the null is better explained by the p95
+crossing within the warning horizon.
 
 \input{../sections/fig_event_study.tex}
 
@@ -150,6 +151,19 @@ conformal; PAC thresholds were infinite, and so never alarmed, at every
 $\alpha \le \res{TBShiftPACInfMaxAlpha}\%$, because SHIFT-CAL holds fewer normal windows than the
 rank rule needs (\cref{prop:pac,tab:shift,tab:alpha-shift,fig:calibration-shift}).
 
-%TB-REPLICATION
+\paragraph{Replication (D5).} Evaluated once with the TEST analysis's fitted detectors,
+configurations and calibration, the eight REPLICATION runs held \res{TBRepEpisodes} breach
+episode, which eight of the ten detectors warned of (all but the z-score and CUSUM), among
+\res{TBRepNormal} normal windows. The calibration result replicates: chained, the tracker realized
+\res{TBRepChainFAMin}--\res{TBRepChainFAMax}\% false alarms at $\alpha = 5\%$ and stayed within
+\res{TBRepChainMaxDevAll} points of the target at every $\alpha$ (\cref{tab:replication}). The
+spread test gains almost nothing: pooled with TEST, none of the \res{TBPoolEligible} eligible
+episodes is discordant (a share up to \res{TBPoolTrackVsSITLevelDiscordHi}\% remains possible),
+and SIT-forecast warned later than SIT-level on \res{TBPoolTrackVsSITLevelLeadLater} of them and
+earlier on \res{TBPoolTrackVsSITLevelLeadEarlier} (Wilcoxon $p = \res{TBPoolTrackVsSITLevelLeadP}$;
+\cref{tab:pooled,tab:paired-TBPool-Track}).
 
-%TB-H5
+\paragraph{Overhead (H5).} On the testbed VM, one window update of the streaming SIT-forecast
+detector took a median of \res{OverheadSITus}\,$\mu$s with \res{OverheadSITbytes} bytes of state
+per stream, and the quantile sketch \res{SketchUsPerAdd}\,$\mu$s per request, with relative
+quantile errors of at most \res{SketchMaxRelErr}\% (\cref{tab:overhead}).
