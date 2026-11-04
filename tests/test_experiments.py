@@ -349,6 +349,13 @@ def test_injection_aligned_first_crossings() -> None:
     assert (s["same_window"], s["neither"]) == (0, 1)
     assert s["sign_test_p"] == pytest.approx(1.0)
     assert (s["median_first_q95"], s["median_first_spread"]) == (2.0, 1.0)
+    # The breach at window 10 is two windows after the first injection and follows no other.
+    assert f.loc[8, "breach_k"] == 2 and math.isnan(f.loc[16, "breach_k"])
+    assert (s["both"], s["both_spread_first"], s["median_paired_lag"]) == (1, 1, 1.0)
+    assert s["spread_first_p95_never"] == 0
+    assert (s["breach"], s["breach_spread_first"], s["breach_p95_first"]) == (1, 1, 0)
+    assert s["breach_p95_before_onset"] == 1  # the p95 crossed in the onset window itself
+    assert (s["breach_p95_lead_min"], s["breach_p95_lead_max"]) == (0.0, 0.0)
 
 
 def test_forecast_weights_shares() -> None:

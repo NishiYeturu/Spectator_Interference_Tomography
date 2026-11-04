@@ -134,7 +134,9 @@ def injection_profiles(
     ``before`` preceding windows are determined and not in breach. Curves are log-ratios to the
     run's normal median, as in :func:`episode_profiles`. For ``k >= 0`` the first window in which
     the p95, and the p90 - p75 spread, exceed their own ``UNUSUAL_Q`` quantile over the run's
-    normal windows is recorded (missing if neither does within ``after`` windows).
+    normal windows is recorded (missing if neither does within ``after`` windows), and so is the
+    offset of the first eligible breach onset within ``after`` windows of the injection
+    (``breach_k``, missing if none), to single out the injections that led to a breach.
     """
     prof: list[dict[str, Any]] = []
     first_rows: list[dict[str, Any]] = []
@@ -154,6 +156,7 @@ def injection_profiles(
             "spread": float(np.nanquantile(spread[normal], UNUSUAL_Q)),
         }
         n_win = len(r.series)
+        onsets = sorted(ep.onset for ep in lab.episodes if ep.eligible)
         for e in r.episodes:
             k0 = int(np.floor(float(e["start"]) / WIDTH_S))
             if k0 - before < 0 or k0 >= n_win:
@@ -180,6 +183,7 @@ def injection_profiles(
                     for c, val in (("q95", float(q[0.95][t])), ("spread", sv)):
                         if np.isnan(first[c]) and np.isfinite(val) and val > thr[c]:
                             first[c] = float(k)
+            after_onsets = [o - k0 for o in onsets if 0 <= o - k0 <= after]
             first_rows.append(
                 {
                     "run_id": r.run_id,
@@ -187,30 +191,73 @@ def injection_profiles(
                     "kind": str(e.get("kind", "")),
                     "first_q95": first["q95"],
                     "first_spread": first["spread"],
+                    "breach_k": float(after_onsets[0]) if after_onsets else np.nan,
                 }
             )
     cols = ["run_id", "onset", "k", *CURVES, "floored"]
-    first_cols = ["run_id", "onset", "kind", "first_q95", "first_spread"]
+    first_cols = ["run_id", "onset", "kind", "first_q95", "first_spread", "breach_k"]
     return pd.DataFrame(prof, columns=cols), pd.DataFrame(first_rows, columns=first_cols)
 
 
-def first_summary(first: pd.DataFrame, dataset: str) -> dict[str, Any]:
-    """Which statistic became unusual first after the injections of one dataset."""
-    a, b = first["first_spread"], first["first_q95"]
+def _order_counts(a: pd.Series, b: pd.Series) -> tuple[int, int, int, float]:
+    """Spread first, p95 first, same window, and the two-sided sign test on the decided ones."""
     spread_first = int(((a < b) | (a.notna() & b.isna())).sum())
     p95_first = int(((b < a) | (b.notna() & a.isna())).sum())
     decided = spread_first + p95_first
-    return {
+    p = float(binomtest(spread_first, decided).pvalue) if decided else np.nan
+    return spread_first, p95_first, int((a == b).sum()), p
+
+
+def first_summary(first: pd.DataFrame, dataset: str) -> dict[str, Any]:
+    """Which statistic became unusual first after the injections of one dataset.
+
+    Besides the counts over all injections: the same counts over the injections after which
+    both statistics became unusual, with the median paired lag (p95's first window minus the
+    spread's; positive: the spread was first); the spread-first injections after which the p95
+    never became unusual; and, over the injections followed by an eligible breach onset within
+    the view (``breach_k``), the counts and how many windows before that onset the p95 became
+    unusual.
+    """
+    a, b = first["first_spread"], first["first_q95"]
+    spread_first, p95_first, same, p = _order_counts(a, b)
+    both = a.notna() & b.notna()
+    b_sf, b_pf, b_same, b_p = _order_counts(a[both], b[both])
+    lag = (b - a)[both]
+    out: dict[str, Any] = {
         "dataset": dataset,
         "injections": len(first),
         "spread_first": spread_first,
         "p95_first": p95_first,
-        "same_window": int((a == b).sum()),
+        "same_window": same,
         "neither": int((a.isna() & b.isna()).sum()),
-        "sign_test_p": float(binomtest(spread_first, decided).pvalue) if decided else np.nan,
+        "sign_test_p": p,
         "median_first_q95": float(b.median()) if b.notna().any() else np.nan,
         "median_first_spread": float(a.median()) if a.notna().any() else np.nan,
+        "both": int(both.sum()),
+        "both_spread_first": b_sf,
+        "both_p95_first": b_pf,
+        "both_same": b_same,
+        "both_sign_test_p": b_p,
+        "median_paired_lag": float(lag.median()) if len(lag) else np.nan,
+        "spread_first_p95_never": int((a.notna() & b.isna()).sum()),
     }
+    if "breach_k" in first:
+        br = first[first["breach_k"].notna()]
+        ba, bb = br["first_spread"], br["first_q95"]
+        r_sf, r_pf, r_same, _ = _order_counts(ba, bb)
+        lead = (br["breach_k"] - bb)[bb.notna() & (bb <= br["breach_k"])]
+        out.update(
+            {
+                "breach": len(br),
+                "breach_spread_first": r_sf,
+                "breach_p95_first": r_pf,
+                "breach_same": r_same,
+                "breach_p95_before_onset": len(lead),
+                "breach_p95_lead_min": float(lead.min()) if len(lead) else np.nan,
+                "breach_p95_lead_max": float(lead.max()) if len(lead) else np.nan,
+            }
+        )
+    return out
 
 
 def summarize(df: pd.DataFrame, dataset: str) -> pd.DataFrame:
