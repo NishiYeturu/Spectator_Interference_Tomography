@@ -8,7 +8,7 @@
 widen *before* its 95th percentile breaks the service-level objective? And can a monitor use that
 to warn a minute ahead, at a false-alarm rate fixed in advance, on real traffic that drifts?
 
-SIT is an observe-only monitor that answers this cleanly. It separates **what looks alarming**
+SIT is an observe-only monitor built to test this fairly. It separates **what looks alarming**
 (a score) from **when to alarm** (a threshold):
 
 - **Score.** SIT-forecast predicts the peak p95 level over the next minute from causal features
@@ -135,6 +135,11 @@ with vLLM and a co-located training job; it has **not** been run for this releas
   evaluations and are quarantined in `docs/V1_AUDIT.md`; none of them appears in the paper.
 - **What the guarantee covers.** Only the long-run false-alarm rate on breach-free windows; it
   says nothing about recall or lead time, which are measured.
+- **The testbed's primary test had little power.** At the pre-registered SLO the TEST runs hold
+  only a handful of eligible breach episodes and the no-spread forecaster warned for all of them,
+  so the spread could not have shown a gain there; the CAL-A runs held none, so hyperparameter
+  selection fell back to grid order. The paper reports how large an effect each setting still
+  allows.
 - **What the evidence does not show** is listed in the paper's discussion section: no GPU
   serving, no real co-tenants, one host.
 
