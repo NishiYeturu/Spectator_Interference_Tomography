@@ -8,14 +8,16 @@ Every dataset the analysis reads, where it comes from, its license, and how to v
 measurements); the code that produced them is Apache-2.0. The logs contain no personal data:
 prompts are random token ids and outputs are discarded.
 
-**What it is.** 20 runs of 20 minutes executed back to back on one 2-vCPU cloud VM (Intel Xeon
+**What it is.** 28 runs of 20 minutes executed in order on one 2-vCPU cloud VM (Intel Xeon
 @ 2.10 GHz, Linux 6.18, no GPU). Each run starts a fresh llama.cpp `llama-server`
 (commit `bee23322f1baa3d2dd16b8339bed6aff4a8eb663`, 2 threads, 8 slots, continuous batching,
 host prompt cache off), replays its own segment of the Azure conversation trace open-loop at an
 exact mean rate, and runs a seeded noisy-neighbor schedule (CPU or memory-bandwidth contention).
-Runs `conv-01`-`conv-16` serve SmolLM2-360M-Instruct (Q8_0) at 2.5 req/s; `shift-01`-`shift-04`
-serve Qwen2.5-0.5B-Instruct (Q4_K_M) at 1.8 req/s (deviation D4). Splits are in
-`docs/PROTOCOL.md` section 3.1 and `campaign.json`.
+Runs `conv-01`-`conv-16` and the replication runs `conv-17`-`conv-24` (deviation D5) serve
+SmolLM2-360M-Instruct (Q8_0) at 2.5 req/s; `shift-01`-`shift-04` serve Qwen2.5-0.5B-Instruct
+(Q4_K_M) at 1.8 req/s (deviation D4). Splits are in `docs/PROTOCOL.md` section 3.1 and
+`campaign.json`. The runs were executed in chunks of at most five, with CPU-heavy build work only
+in the gaps between chunks from `conv-03` on (deviation D7).
 
 **Files per run** (`<run_id>/`):
 
@@ -35,9 +37,12 @@ All times are Unix seconds from the VM's clock. The latency metric (TTFT) is
 **Build-harness activity.** The analysis code was written on the same VM while the campaign
 ran. CPU-heavy commands were run at the lowest scheduling priority and their start and end times
 are logged in `harness_activity.log` (one `start <unix> <command>` / `end <unix> rc=<code>` pair
-per command). Light commands (editing, git, linting; each well under a second of CPU) were not
-logged. `experiments/harness_sensitivity.py` repeats the primary analysis without the windows that
-overlap a logged interval (post hoc; results in the paper's appendix).
+per command; `--- gap ...` lines mark the gaps between chunks). Light commands (editing, git,
+linting; each well under a second of CPU) were not logged. Low priority did not prevent long
+commands from disturbing two TRAIN runs (deviation D7), so from `conv-03` on heavy commands ran
+only between chunks. `experiments/harness_sensitivity.py` repeats the primary analysis without
+the windows that overlap a logged interval and recomputes the SLO without the affected TRAIN
+windows (post hoc; results in the paper's appendix).
 
 **Earlier attempts (kept, never analyzed).** `campaign-2026-11-aborted/` (deviation D2: the
 first run was killed by the out-of-memory killer) and `campaign-2026-11-attempt2/` (deviation

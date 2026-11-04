@@ -37,9 +37,12 @@ python scripts/cpu_testbed/run_campaign.py --model smollm2-360m-instruct-q8_0.gg
   --shift-model qwen2.5-0.5b-instruct-q4_k_m.gguf --server-bin ... --llama-dir ...
 ```
 
-20 runs of 20 minutes, executed in order (about 7 hours on a 2-vCPU VM): 16 runs serving
+28 runs of 20 minutes, executed in order (about 10 hours on a 2-vCPU VM): 16 runs serving
 SmolLM2-360M at 2.5 req/s, then 4 transfer runs serving Qwen2.5-0.5B at 1.8 req/s (deviation
-D4). Every run's mean arrival rate equals its target exactly. Splits and parameters
+D4), then 8 replication runs like the first 16 (deviation D5). Every run's mean arrival rate
+equals its target exactly. Run nothing CPU-heavy on the same machine while a run is active,
+even at low priority (deviation D7); `--only <run ids>` runs a subset, so long campaigns can be
+split into chunks with the heavy work in between. Splits and parameters
 are fixed in `run_campaign.py` and `docs/PROTOCOL.md`. Rates were sized for a 2-vCPU host
 (about 60-70% CPU busy without interference; see `docs/DEVIATIONS.md`, D2); on a different machine, re-size `--rate` with a short
 pilot so quiet utilization is similar, and record it as a deviation.
