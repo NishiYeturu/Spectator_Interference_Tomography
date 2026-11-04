@@ -133,3 +133,27 @@ The GBT forecaster is trained with 10 seeds; its metrics are reported as mean an
 
 Splits: `scripts/cpu_testbed/run_campaign.py`. Windowing, labels and metrics: `src/sit/`.
 Analysis: `experiments/` (written after this protocol, implementing exactly sections 2-5).
+
+---
+
+## Addendum A (2026-11-04) — RCAEval RE2 windowing and splits
+
+Fixed before any detector was run on RCAEval data (only trace schemas and root-span operation
+names of two cases were inspected to write this rule).
+
+- **Cases:** RE2 Online Boutique (90) and RE2 Train Ticket (90), the two systems with
+  per-request traces. Sock Shop has no traces and is excluded. Each case is one run of about
+  24 minutes with one fault (cpu, mem, disk, socket, delay or loss) injected at a logged time
+  and left on until the end.
+- **Latency:** end-to-end latency of user-facing requests: root spans (no parent) whose operation
+  is `frontend` (Online Boutique) or starts with an HTTP method `GET `, `POST `, `PUT ` or
+  `DELETE ` (Train Ticket). Each is placed in the window containing its end time.
+- **Windows:** `Δ = 15 s`, `H = 4`, `n_min = 20`, merge gap `H`; the first 60 s of each case are
+  dropped and a trailing partial window is discarded.
+- **SLO threshold:** per system, the 90th percentile of determined-window p95 over all windows of
+  its TRAIN cases.
+- **Splits (per system):** repetition 1 → TRAIN; repetition 2 → CAL-A if the case's position in
+  alphabetical case order is even, otherwise CAL-B; repetition 3 → TEST.
+- **Methods, selection, calibration, metrics and tests:** identical to sections 4-5. As a
+  secondary, injection-based measure we also report, per test case, whether an alarm occurs after
+  the injection and the delay from injection to the first alarm.
