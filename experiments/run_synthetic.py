@@ -71,6 +71,9 @@ def _series(cfg: SyntheticConfig, seed: int):  # type: ignore[no-untyped-def]
     )
 
 
+S2_ALPHA = 0.05  # target false-alarm rate of the drift check
+
+
 def s2(seed: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
     base = SyntheticConfig(duration_s=3600.0, rate=6.0, episodes_per_hour=8.0)
     drift = SyntheticConfig(
@@ -95,8 +98,8 @@ def s2(seed: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
         b, d = breach_indicator(test.quantile(0.95), test.n, slo, N_MIN)
         cls = window_classes(b, d, HORIZON)
         for name, calib in (
-            ("split", SplitConformal(0.05)),
-            ("track", DelayedQuantileTracker(0.05)),
+            ("split", SplitConformal(S2_ALPHA)),
+            ("track", DelayedQuantileTracker(S2_ALPHA)),
         ):
             calib.fit(cal_scores)
             det = Detector(model, calib, slo=slo, n_min=N_MIN, horizon=HORIZON)
@@ -114,6 +117,7 @@ def s2(seed: int = 0) -> tuple[pd.DataFrame, pd.DataFrame]:
                 {
                     "rep": rep,
                     "rule": name,
+                    "alpha": S2_ALPHA,
                     "normal_windows": k,
                     "false_alarms": fa,
                     "fa_rate": fa / k if k else float("nan"),

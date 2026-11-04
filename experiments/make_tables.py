@@ -10,9 +10,10 @@ per-run and per-episode outcomes, so every number in the paper traces back to a 
 ``results/`` and, through ``experiments/run_eval.py``, to the raw data.
 
 Aggregation (docs/PROTOCOL.md section 5): false-alarm rates pool normal windows over the TEST
-runs, early recall pools eligible episodes, precision pools alarmed windows. Deterministic
-methods get 95% Wilson intervals; the GBT forecaster (10 training seeds) is reported as the mean
-over seeds with the min-max range.
+runs, early recall pools eligible episodes, precision pools alarmed windows. Every method gets
+95% Wilson intervals (the GBT forecaster's from its first training seed); the GBT forecaster's
+point values are the mean over its 10 seeds, and its range over seeds is kept in
+``results/summary/pooled.csv`` and reported in the captions and ``GBTSeedRangeMax``.
 """
 
 from __future__ import annotations
@@ -20,12 +21,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+from scipy.stats import beta as beta_dist
 
 from experiments.data import HORIZON, REPO, WIDTH_S
 from experiments.registry import ALPHAS, METHODS, PRIMARY_ALPHA
@@ -122,7 +125,7 @@ class Numbers:
         self._seen: set[str] = set()
 
     def add(self, name: str, value: str, source: str) -> None:
-        if not name.isalpha():
+        if not re.fullmatch(r"[A-Za-z]+", name):
             raise ValueError(f"macro names must be letters only: {name!r}")
         if name in self._seen:
             raise ValueError(f"duplicate macro {name!r}")
@@ -145,6 +148,16 @@ def pct(x: float, digits: int = 1) -> str:
 
 def num(x: float, digits: int = 0) -> str:
     return "--" if not math.isfinite(x) else f"{x:,.{digits}f}".replace(",", "{,}")
+
+
+def fixed(x: float, digits: int = 2) -> str:
+    """Fixed-point text for a macro, ``--`` for a missing value (never the literal "nan")."""
+    return "--" if not math.isfinite(x) else f"{x:.{digits}f}"
+
+
+def signed(x: float, digits: int = 1) -> str:
+    """Signed fixed-point text (``+1.0``), ``--`` for a missing value."""
+    return "--" if not math.isfinite(x) else f"{x:+.{digits}f}"
 
 
 def pval(p: float) -> str:
@@ -224,22 +237,47 @@ def pooled(runs: pd.DataFrame, episodes: pd.DataFrame) -> pd.DataFrame:
             "lead_q75_s",
         ):
             row[col] = float(g[col].mean())
-        if len(g) > 1:
-            row.update(
-                interval="seed-range",
-                fa_lo=float(g["fa_rate"].min()),
-                fa_hi=float(g["fa_rate"].max()),
-                recall_lo=float(g["recall"].min()),
-                recall_hi=float(g["recall"].max()),
-            )
-        else:
-            fa_lo, fa_hi = wilson_interval(int(first["fa"]), int(first["normal"]))
-            r_lo, r_hi = wilson_interval(int(first["det"]), int(first["elig"]))
-            row.update(
-                interval="wilson95", fa_lo=fa_lo, fa_hi=fa_hi, recall_lo=r_lo, recall_hi=r_hi
-            )
+        # Wilson intervals from the first (lowest) seed for every method, so stochastic methods
+        # get a sampling interval like the others; their spread over seeds is kept separately.
+        fa_lo, fa_hi = wilson_interval(int(first["fa"]), int(first["normal"]))
+        r_lo, r_hi = wilson_interval(int(first["det"]), int(first["elig"]))
+        row.update(
+            interval="wilson95",
+            fa_lo=fa_lo,
+            fa_hi=fa_hi,
+            recall_lo=r_lo,
+            recall_hi=r_hi,
+            fa_seed_min=float(g["fa_rate"].min()),
+            fa_seed_max=float(g["fa_rate"].max()),
+            recall_seed_min=float(g["recall"].min()),
+            recall_seed_max=float(g["recall"].max()),
+        )
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def seed_range(pool: pd.DataFrame) -> float:
+    """Largest spread over training seeds of any stochastic method's FA rate or recall."""
+    sub = pool[pool["method"].isin(STOCHASTIC)]
+    if sub.empty or "fa_seed_max" not in sub:
+        return math.nan
+    fa = (sub["fa_seed_max"] - sub["fa_seed_min"]).abs()
+    rec = (sub["recall_seed_max"] - sub["recall_seed_min"]).abs()
+    return float(np.nanmax(np.concatenate([fa.to_numpy(), rec.to_numpy()])))
+
+
+def seed_note(pool: pd.DataFrame) -> str:
+    """Caption sentence about the GBT forecaster's training seeds, from the data."""
+    r = seed_range(pool)
+    head = r"$^\dagger$Mean over ten training seeds (interval from the first seed); "
+    if not math.isfinite(r):
+        return head + "range over seeds not available."
+    if r == 0.0:
+        return head + (
+            "the seeds gave identical results here (range zero), as expected at this data "
+            "size (deviation D6)."
+        )
+    return head + f"the largest range over seeds is {pct(r)} percentage points."
 
 
 def cell(
@@ -467,11 +505,11 @@ def table_paired(df: pd.DataFrame, label: str, caption: str) -> str:
     for _, r in df.iterrows():
         holm = "(H2)" if r["other"] == "sit-level" else pval(r["mcnemar_p_holm"])
         no_lead = not math.isfinite(r["lead_median_diff_s"]) or r["lead_n_both"] == 0
-        lead = "--" if no_lead else f"{r['lead_median_diff_s']:+.0f}"
+        lead = "--" if no_lead else signed(float(r["lead_median_diff_s"]), 0)
         lines.append(
             f"{LABEL[r['other']]} & {int(r['mcnemar_only_a'])} & {int(r['mcnemar_only_b'])} & "
-            f"{100 * r['recall_diff']:+.1f} [{100 * r['diff_lo']:+.1f}, "
-            f"{100 * r['diff_hi']:+.1f}] & {pval(r['mcnemar_p'])} & {holm} & {lead} \\\\"
+            f"{signed(100 * r['recall_diff'])} [{signed(100 * r['diff_lo'])}, "
+            f"{signed(100 * r['diff_hi'])}] & {pval(r['mcnemar_p'])} & {holm} & {lead} \\\\"
         )
         if r["other"] == "sit-level":
             lines.append(r"\midrule")
@@ -765,6 +803,19 @@ def _export_cells(nums: Numbers, pool: pd.DataFrame, ds: str) -> None:
             f1 = "--" if not math.isfinite(c["f1"]) else f"{c['f1']:.2f}"
             nums.add(base + "Fone", f1, src)
             nums.add(base + "Lead", num(c["lead_median_s"]), src)
+    # Ranges over the ten detectors, for the text: realized FA at the primary alpha per rule,
+    # and the largest |FA - alpha| over detectors and all five alpha per calibrated rule.
+    for rule in ("native", *CAL_RULES):
+        sub = pool[(pool["dataset"] == ds) & (pool["rule"] == rule)]
+        prim = sub[np.isclose(sub["alpha"], PRIMARY_ALPHA)]
+        if prim.empty:
+            continue
+        src = f"results/summary/pooled.csv {ds}/{rule}"
+        nums.add(f"{tag}{R_TAG[rule]}FAMin", pct(float(prim["fa_rate"].min())), src)
+        nums.add(f"{tag}{R_TAG[rule]}FAMax", pct(float(prim["fa_rate"].max())), src)
+        if rule != "native":
+            dev = float((sub["fa_rate"] - sub["alpha"]).abs().max())
+            nums.add(f"{tag}{R_TAG[rule]}MaxDevAll", pct(dev), src)
     ref = cell(pool, ds, "sit-forecast", "track")
     if ref is not None:
         src = f"results/summary/pooled.csv {ds}"
@@ -785,9 +836,9 @@ def _export_paired(nums: Numbers, blk: pd.DataFrame, ds: str, rule: str) -> None
         nums.add(pre + "OnlyOther", str(int(r["mcnemar_only_b"])), src)
         nums.add(pre + "Both", str(int(r["mcnemar_both"])), src)
         nums.add(pre + "Neither", str(int(r["mcnemar_neither"])), src)
-        nums.add(pre + "Diff", f"{100 * r['recall_diff']:+.1f}", src)
-        nums.add(pre + "DiffLo", f"{100 * r['diff_lo']:+.1f}", src)
-        nums.add(pre + "DiffHi", f"{100 * r['diff_hi']:+.1f}", src)
+        nums.add(pre + "Diff", signed(100 * r["recall_diff"]), src)
+        nums.add(pre + "DiffLo", signed(100 * r["diff_lo"]), src)
+        nums.add(pre + "DiffHi", signed(100 * r["diff_hi"]), src)
         nums.add(pre + "LeadDiff", num(r["lead_median_diff_s"]), src)
         nums.add(pre + "LeadP", pval(r["wilcoxon_p"]), src)
         nums.add(pre + "LeadBoth", str(int(r["lead_n_both"])), src)
@@ -801,6 +852,8 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     pool = pooled(runs, ep)
     acc["pools"].append(pool)
     acc["h1"].append(h1_bound(runs))
+    if len(ep):
+        acc["first"].append(first_episode_recall(ep))
     summ = pd.DataFrame(meta["run_summary"])
     src = "results/testbed/meta.json"
     nums.add("TBNumRuns", str(len(summ)), src)
@@ -853,7 +906,7 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
             r"$\alpha = 5\%$. FA: alarms on normal windows (\%); recall: eligible breach episodes "
             r"warned 15--60\,s before onset (\%); Prec.: share of alarms on normal or "
             r"pre-breach windows that fell on pre-breach windows (\%); lead: median (IQR) seconds from first early alarm to onset. "
-            r"$^\dagger$Mean over ten training seeds; brackets give the range. Source: "
+            r"Brackets: Wilson 95\% intervals. " + seed_note(pool) + r" Source: "
             r"\texttt{results/testbed/}.",
         )
     )
@@ -953,6 +1006,8 @@ def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     pool = pooled(runs, ep)
     acc["pools"].append(pool)
     acc["h1"].append(h1_bound(runs))
+    if len(ep):
+        acc["first"].append(first_episode_recall(ep))
     for system in ("ob", "tt"):
         ds = f"rcaeval-{system}"
         if system not in meta or not (pool["dataset"] == ds).any():
@@ -999,12 +1054,175 @@ def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
             )
 
 
+SUMMARY_DS = [
+    ("testbed-conv", "Testbed TEST"),
+    ("testbed-pooled", "TEST + REP."),
+    ("testbed-shift", "Transfer"),
+    ("rcaeval-ob", "RCAEval OB"),
+    ("rcaeval-tt", "RCAEval TT"),
+]
+
+
+def table_summary(pool: pd.DataFrame, label: str, caption: str, rule: str = "track") -> str:
+    """Early recall (realized FA) of every detector on every dataset at the primary alpha."""
+    present = [(ds, name) for ds, name in SUMMARY_DS if (pool["dataset"] == ds).any()]
+    lines = _begin(caption, label, "l" + "r" * len(present), sep="4pt")
+    lines.append("Detector & " + " & ".join(name for _, name in present) + r" \\")
+    counts = []
+    for ds, _ in present:
+        c = cell(pool, ds, "sit-forecast", rule)
+        counts.append(f"$n = {int(c['eligible'])}$" if c is not None else "")
+    lines += [" & " + " & ".join(counts) + r" \\", r"\midrule"]
+    best: dict[str, float] = {}
+    for ds, _ in present:
+        rec = [float(c["recall"]) for m in ORDER if (c := cell(pool, ds, m, rule)) is not None]
+        best[ds] = max(rec) if rec else math.nan
+    for m in ORDER:
+        row = [_name(m)]
+        for ds, _ in present:
+            c = cell(pool, ds, m, rule)
+            if c is None:
+                row.append("--")
+                continue
+            r = pct(c["recall"])
+            if math.isfinite(best[ds]) and float(c["recall"]) == best[ds]:
+                r = rf"\textbf{{{r}}}"
+            row.append(f"{r} ({pct(c['fa_rate'])})")
+        lines.append(" & ".join(row) + r" \\")
+    lines += _end()
+    return "\n".join(lines) + "\n"
+
+
+def first_episode_recall(ep: pd.DataFrame, alpha: float = PRIMARY_ALPHA) -> pd.DataFrame:
+    """Early recall on the first eligible episode of each run or case (exploratory, D3 item 10).
+
+    Later episodes of a run can be repeated breaches during one ongoing disturbance (RCAEval's
+    faults stay on until a case ends), so episodes within a run are not independent and a level
+    threshold may catch a repeat simply because the level is still high. Seed 0.
+    """
+    sub = ep[
+        ep["eligible"].astype(bool)
+        & np.isclose(ep["alpha"], alpha)
+        & (ep["seed"] == 0)
+        & ep["rule"].isin(["track", "track-chain"])
+    ]
+    rows = []
+    for (ds, method, rule), g in sub.groupby(["dataset", "method", "rule"], sort=False):
+        first = g.sort_values("onset", kind="stable").groupby("run_id", sort=False).head(1)
+        rows.append(
+            {
+                "dataset": ds,
+                "method": method,
+                "rule": rule,
+                "episodes": len(g),
+                "first_episodes": len(first),
+                "recall_all": float(g["early"].astype(bool).mean()),
+                "recall_first": float(first["early"].astype(bool).mean()),
+                "detected_first": int(first["early"].astype(bool).sum()),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def table_first(fe: pd.DataFrame, label: str, caption: str, rule: str = "track") -> str:
+    present = [
+        (ds, name)
+        for ds, name in SUMMARY_DS
+        if ((fe["dataset"] == ds) & (fe["rule"] == rule)).any()
+    ]
+    lines = _begin(caption, label, "l" + "r" * len(present), sep="4pt")
+    lines.append("Detector & " + " & ".join(name for _, name in present) + r" \\")
+    counts = []
+    for ds, _ in present:
+        g = fe[(fe["dataset"] == ds) & (fe["rule"] == rule)]
+        counts.append(f"$n = {int(g['first_episodes'].iloc[0])}$")
+    lines += [" & " + " & ".join(counts) + r" \\", r"\midrule"]
+    for m in ORDER:
+        row = [_name(m)]
+        for ds, _ in present:
+            g = fe[(fe["dataset"] == ds) & (fe["rule"] == rule) & (fe["method"] == m)]
+            row.append("--" if g.empty else pct(float(g["recall_first"].iloc[0])))
+        lines.append(" & ".join(row) + r" \\")
+    lines += _end()
+    return "\n".join(lines) + "\n"
+
+
+def clopper_pearson_hi(k: int, n: int, level: float = 0.95) -> float:
+    """Upper end of the two-sided Clopper-Pearson interval for ``k`` successes in ``n``."""
+    if n == 0:
+        return math.nan
+    if k >= n:
+        return 1.0
+    return float(beta_dist.ppf(1 - (1 - level) / 2, k + 1, n - k))
+
+
+def _discordance(nums: Numbers, allp: pd.DataFrame) -> None:
+    """How often could SIT-forecast and SIT-level disagree? (exploratory, D3 item 11)."""
+    src = "results/summary/paired.csv"
+    sub = allp[(allp["other"] == "sit-level") & (allp["rule"] == "track")]
+    for _, r in sub.iterrows():
+        tag = DS_TAG.get(str(r["dataset"]))
+        if tag is None:
+            continue
+        k = int(r["mcnemar_only_a"] + r["mcnemar_only_b"])
+        n = int(r["n_episodes"])
+        nums.add(f"{tag}TrackVsSITLevelDiscord", str(k), src)
+        nums.add(f"{tag}TrackVsSITLevelDiscordHi", pct(clopper_pearson_hi(k, n)), src)
+    rc = sub[sub["dataset"].isin(["rcaeval-ob", "rcaeval-tt"])]
+    if len(rc) == 2:
+        k = int((rc["mcnemar_only_a"] + rc["mcnemar_only_b"]).sum())
+        n = int(rc["n_episodes"].sum())
+        nums.add("RCTrackVsSITLevelDiscord", str(k), src)
+        nums.add("RCTrackVsSITLevelEpisodes", str(n), src)
+        nums.add("RCTrackVsSITLevelDiscordHi", pct(clopper_pearson_hi(k, n)), src)
+
+
 def _h1_and_paired(
     results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.DataFrame]]
 ) -> None:
     summary = results / "summary"
     if acc["pools"]:
-        pd.concat(acc["pools"], ignore_index=True).to_csv(summary / "pooled.csv", index=False)
+        allpool = pd.concat(acc["pools"], ignore_index=True)
+        allpool.to_csv(summary / "pooled.csv", index=False)
+        sr = seed_range(allpool)
+        nums.add("GBTSeedRangeMax", pct(sr), "results/summary/pooled.csv")
+        (gen / "tab_summary.tex").write_text(
+            table_summary(
+                allpool,
+                "tab:summary",
+                r"Early recall (\%) of every detector on every dataset at matched calibration "
+                r"(G3 tracking restarted at each run or case, $\alpha = 5\%$), with the "
+                r"realized false-alarm rate (\%) in parentheses; $n$: eligible episodes. Best "
+                r"recall per column in bold. TEST + REP.: the eight TEST and eight REPLICATION "
+                r"runs pooled (deviation D5); Transfer: the SHIFT-TEST runs (H4). "
+                + seed_note(allpool)
+                + r" Source: \texttt{results/summary/pooled.csv}.",
+            )
+        )
+    if acc["first"]:
+        fe = pd.concat(acc["first"], ignore_index=True)
+        fe.to_csv(summary / "first_episode.csv", index=False)
+        if len(fe):
+            (gen / "tab_first_episode.tex").write_text(
+                table_first(
+                    fe,
+                    "tab:first-episode",
+                    r"Early recall (\%) on the first eligible episode of each run or case only "
+                    r"(exploratory; G3 tracking, $\alpha = 5\%$, seed 0); $n$: runs or cases "
+                    r"with an eligible episode. Later episodes of a run can be repeated breaches "
+                    r"during one ongoing disturbance, so they are not independent. Source: "
+                    r"\texttt{results/summary/first\_episode.csv}.",
+                )
+            )
+            src = "results/summary/first_episode.csv"
+            for _, r in fe.iterrows():
+                tag = DS_TAG.get(str(r["dataset"]))
+                if tag is None:
+                    continue
+                base = f"{tag}{M_TAG[str(r['method'])]}{R_TAG[str(r['rule'])]}"
+                nums.add(base + "RecallFirst", pct(float(r["recall_first"])), src)
+                if r["method"] == "sit-forecast" and r["rule"] == "track":
+                    nums.add(f"{tag}FirstEpisodes", str(int(r["first_episodes"])), src)
     if acc["h1"]:
         h1 = pd.concat(acc["h1"], ignore_index=True)
         h1.to_csv(summary / "h1_bound.csv", index=False)
@@ -1063,14 +1281,15 @@ def _h1_and_paired(
             src = "results/summary/auroc.csv"
             for _, r in au.iterrows():
                 tag = f"{DS_TAG[str(r['dataset'])]}{M_TAG[str(r['method'])]}"
-                nums.add(tag + "AUROC", f"{r['auroc']:.3f}", src)
+                nums.add(tag + "AUROC", fixed(float(r["auroc"]), 3), src)
                 if r["method"] != "sit-forecast":
-                    nums.add(tag + "AUROCDiff", f"{r['diff_vs_ref']:+.3f}", src)
-                    nums.add(tag + "AUROCDiffLo", f"{r['diff_lo']:+.3f}", src)
-                    nums.add(tag + "AUROCDiffHi", f"{r['diff_hi']:+.3f}", src)
+                    nums.add(tag + "AUROCDiff", signed(float(r["diff_vs_ref"]), 3), src)
+                    nums.add(tag + "AUROCDiffLo", signed(float(r["diff_lo"]), 3), src)
+                    nums.add(tag + "AUROCDiffHi", signed(float(r["diff_hi"]), 3), src)
     if acc["paired"]:
         allp = pd.concat(acc["paired"], ignore_index=True)
         allp.to_csv(summary / "paired.csv", index=False)
+        _discordance(nums, allp)
         for (ds, rule), blk in allp.groupby(["dataset", "rule"], sort=False):
             name = f"tab_paired_{DS_TAG[str(ds)]}_{R_TAG[str(rule)]}"
             (gen / f"{name}.tex").write_text(
@@ -1104,7 +1323,8 @@ def _synthetic(results: Path, gen: Path, nums: Numbers) -> None:
         r"probability exceeds $\alpha$ (target at most $\delta = 0.1$), over 20{,}000 "
         r"independent calibration draws of exchangeable scores. Right (G3): six-hour synthetic "
         r"streams with slow drift, fixed split threshold versus delayed-feedback tracking, at "
-        r"$\alpha = 5\%$; Bound is the mean of \cref{thm:track}'s per-stream bound. "
+        r"$\alpha = 5\%$; Bound holds: streams whose own $|\mathrm{FA}-\alpha|$ is within "
+        r"\cref{thm:track}'s bound for that stream. "
         r"Source: \texttt{results/synthetic/}.}",
         r"\label{tab:synthetic}",
         r"\small",
@@ -1122,17 +1342,22 @@ def _synthetic(results: Path, gen: Path, nums: Numbers) -> None:
             r"\quad",
             r"\begin{tabular}{lrrr}",
             r"\toprule",
-            r"Rule & FA (range over streams) & max $|\mathrm{FA}-\alpha|$ & Bound \\",
+            r"Rule & FA (range over streams) & max $|\mathrm{FA}-\alpha|$ & Bound holds \\",
             r"\midrule",
         ]
         s2src = "results/synthetic/s2_drift.csv"
-        alpha = PRIMARY_ALPHA
         for rule, g in s2.groupby("rule", sort=False):
-            b = float(g["bound"].mean()) if "bound" in g else math.nan
-            bs = "--" if not math.isfinite(b) else f"{b:.3f}"
+            alpha = float(g["alpha"].iloc[0]) if "alpha" in g else PRIMARY_ALPHA
             label = RULE_LABEL.get(str(rule), str(rule))
             fa = g["fa_rate"].astype(float)
             dev = float((fa - alpha).abs().max())
+            # Theorem 1 is a per-stream statement: count the streams within their own bound.
+            bnd = g["bound"].astype(float) if "bound" in g else pd.Series(np.nan, index=g.index)
+            if bnd.notna().any():
+                holds = int(((fa - alpha).abs() <= bnd).sum())
+                bs = f"{holds}/{len(g)}"
+            else:
+                bs = "--"
             lines.append(
                 f"{label} & {fa.mean():.3f} ({fa.min():.3f}--{fa.max():.3f}) & {dev:.3f} & "
                 f"{bs} \\\\"
@@ -1203,7 +1428,12 @@ def _harness(results: Path, gen: Path, nums: Numbers) -> None:
         nums.add("HarnessTrainWindows", str(int(t["windows"].sum())), tsrc)
         nums.add("HarnessTrainRunsMarked", str(int((t["marked"] > 0).sum())), tsrc)
         nums.add("HarnessTrainRuns", str(len(t)), tsrc)
-        nums.add("TBSLOHarnessFree", f"{float(t['slo_unmarked_s'].iloc[0]):.2f}", tsrc)
+        nums.add("TBSLOHarnessFree", fixed(float(t["slo_unmarked_s"].iloc[0])), tsrc)
+        if "slo_unmarked_outside_s" in t:
+            nums.add(
+                "TBSLOHarnessFreeOutside", fixed(float(t["slo_unmarked_outside_s"].iloc[0])), tsrc
+            )
+            nums.add("HarnessTrainMarkedInjected", str(int(t["marked_in_injected"].sum())), tsrc)
     hs = results / "testbed" / "harness_sensitivity.csv"
     if not hs.exists():
         return
@@ -1212,15 +1442,17 @@ def _harness(results: Path, gen: Path, nums: Numbers) -> None:
     if h.empty:
         return
     h = h.set_index("method").reindex([m for m in ORDER if m in set(h["method"])]).reset_index()
+    margin = f"{float(h['margin_s'].iloc[0]):.0f}" if "margin_s" in h else "--"
     lines = [
         r"\begin{table}[h]",
         r"\centering",
         r"\caption{Sensitivity to build-harness activity on the testbed VM during the campaign "
         r"(post hoc, not pre-registered): pooled TEST metrics (G3 tracking, $\alpha = 5\%$, "
         r"seed 0) with all windows, and with every normal window and episode that overlaps a "
-        r"logged harness interval removed (each interval extended to 60\,s after its end or "
-        r"until the server's deferred-request queue drained, whichever is later). Source: "
-        r"\texttt{results/testbed/harness\_sensitivity.csv}.}",
+        r"logged harness interval removed (each interval extended to "
+        + margin
+        + r"\,s after its end or until the server's deferred-request queue drained, whichever "
+        r"is later). Source: \texttt{results/testbed/harness\_sensitivity.csv}.}",
         r"\label{tab:harness}",
         r"\small",
         r"\begin{tabular}{llrrrr}",
@@ -1357,11 +1589,60 @@ def _theory(results: Path, nums: Numbers) -> None:
     nums.add("EffNumModels", str(len(e)), src)
 
 
+def _event_study(results: Path, nums: Numbers) -> None:
+    """Macros from the descriptive event study (``experiments/event_study.py``)."""
+    path = results / "summary" / "event_study.csv"
+    if not path.exists():
+        return
+    ev = pd.read_csv(path)
+    src = "results/summary/event_study.csv"
+    for ds, g in ev.groupby("dataset", sort=False):
+        tag = DS_TAG.get(str(ds))
+        if tag is None:
+            continue
+        g = g.set_index("k")
+        nums.add(f"{tag}EvEpisodes", str(int(g["episodes"].iloc[0])), src)
+        for k, word in ((-4, "MFour"), (-1, "MOne"), (0, "Zero")):
+            if k not in g.index:
+                continue
+            r = g.loc[k]
+            # exp of the median log-ratio is the median ratio (exp is monotone).
+            nums.add(f"{tag}EvPRatio{word}", fixed(math.exp(float(r["q95_median"]))), src)
+            nums.add(f"{tag}EvSRatio{word}", fixed(math.exp(float(r["spread_median"]))), src)
+            nums.add(f"{tag}EvSpreadFaster{word}", pct(float(r["spread_gt_p95_share"])), src)
+            nums.add(
+                f"{tag}EvSpreadFasterN{word}",
+                f"{int(r['spread_gt_p95'])}/{int(r['n_both'])}",
+                src,
+            )
+
+
+def _forecast_weights(results: Path, nums: Numbers) -> None:
+    """Macros from ``experiments/forecast_weights.py`` (exploratory)."""
+    path = results / "summary" / "forecast_weights.csv"
+    if not path.exists():
+        return
+    fw = pd.read_csv(path)
+    src = "results/summary/forecast_weights.csv"
+    for ds, g in fw.groupby("dataset", sort=False):
+        tag = DS_TAG.get(str(ds))
+        if tag is None:
+            continue
+        nums.add(f"{tag}SpreadWeightShare", pct(float(g["spread_share_sq"].iloc[0])), src)
+        nums.add(f"{tag}LevelSpreadCorr", fixed(float(g["corr_level_spread"].iloc[0])), src)
+
+
 def build(results: Path = RESULTS, gen: Path = GEN) -> Numbers:
     nums = Numbers()
     gen.mkdir(parents=True, exist_ok=True)
     (results / "summary").mkdir(parents=True, exist_ok=True)
-    acc: dict[str, list[pd.DataFrame]] = {"pools": [], "paired": [], "h1": [], "auroc": []}
+    acc: dict[str, list[pd.DataFrame]] = {
+        "pools": [],
+        "paired": [],
+        "h1": [],
+        "auroc": [],
+        "first": [],
+    }
     _testbed(results, gen, nums, acc)
     _rcaeval(results, gen, nums, acc)
     _h1_and_paired(results, gen, nums, acc)
@@ -1370,6 +1651,8 @@ def build(results: Path = RESULTS, gen: Path = GEN) -> Numbers:
     _overhead(results, gen, nums)
     _harness(results, gen, nums)
     _slo_sensitivity(results, gen, nums)
+    _event_study(results, nums)
+    _forecast_weights(results, nums)
     nums.write(gen, results / "summary")
     return nums
 
