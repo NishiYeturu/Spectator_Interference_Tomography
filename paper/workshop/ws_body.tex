@@ -1,1 +1,48 @@
-% Workshop body: written from the journal sections after the evaluation.
+\begin{abstract}
+%WS-ABSTRACT
+\end{abstract}
+
+\section{Introduction}
+A provider of an interactive LLM service promises that 95\% of requests in every 15-second
+window receive their first token within $T$ seconds. On shared machines, co-located jobs slow the
+service down without any change to its configuration, and a standard SLO alert fires only once
+the promise is broken. A common intuition holds that contention first \emph{widens} the latency
+distribution---the gap between p90 and p75, the \emph{pre-tail spread}, grows---before the p95
+crosses $T$. We test this intuition fairly: every detector's alarm threshold is set by the same
+calibration rule, so detectors are compared at matched false-alarm rates, and that rule keeps the
+long-run false-alarm rate near a chosen $\alpha$ on non-stationary traffic.
+
+%WS-FINDINGS
+
+\section{Method}
+\textbf{Labels.} A window is in breach if its p95 exceeds $T$; it is \emph{normal} if it and the
+next $H = 4$ windows are determined ($\ge 20$ requests) and not in breach. A breach episode is
+detected early if an alarm fires in the $H$ windows before its onset. Labels use measured
+latencies only.
+\textbf{Scores.} SIT-forecast is a ridge forecast of $\max_{h \le H} \log(\hat q_{t+h}(0.95)/T)$
+from causal features of the level $\log(\hat q_t(0.95)/T)$ and the spread
+$\log((\hat q_t(0.9) - \hat q_t(0.75))/T)$; SIT-level drops the spread.
+\textbf{Calibration.} The threshold starts at the split-conformal quantile of calibration scores
+and, $H$ windows after each window that turns out to be normal, moves by
+$\eta(A - \alpha)$, where $A$ is that window's alarm. With scores clipped to a range of width
+$B$, for every data sequence the false-alarm rate over the first $K$ normal windows satisfies
+$|\widehat{\mathrm{FA}}_K - \alpha| \le (B/\eta + H + 1)/K$, an adaptation of delayed-feedback
+adaptive conformal inference \citep{gibbs2021aci,angelopoulos2023pid,elhalabi2026delayedaci}.
+
+\section{Experiment}
+llama.cpp \citep{llamacpp} serves SmolLM2-360M \citep{allal2025smollm2} on a 2-vCPU VM; an
+open-loop client replays the Azure LLM inference trace \citep{azurellmtrace}; a seeded noisy
+neighbor injects CPU and memory-bandwidth contention. A pre-registered protocol fixes
+\res{TBNumRuns} runs of 20 minutes split by time into TRAIN, CAL-A (selection), CAL-B
+(calibration), TEST, a model-shift set and a replication set. Ten detectors (SIT-forecast,
+SIT-level, the pure spread score, a static p95 level, z-score, EWMA, CUSUM, Page--Hinkley, Holt,
+gradient boosting) get at most eight configurations each. RCAEval RE2
+\citep{pham2025rcaeval} serves as a second, independent benchmark.
+
+\section{Results}
+%WS-RESULTS
+
+\section{Limitations}
+CPU-only testbed with small models and synthetic neighbors; a GPU replication is scripted but
+not run. The guarantee covers only the long-run false-alarm rate; recall and lead time are
+measured on a few dozen episodes per setting. One window length and horizon.
