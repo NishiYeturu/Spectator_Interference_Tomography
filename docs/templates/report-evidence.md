@@ -3,8 +3,9 @@ full statements with intervals, and `paper/CLAIMS.md` traces each to its file.
 
 - **The campaign ran as planned after two restarts.** {TBNumRuns} runs, {TBNumRequests} requests,
   {TBNumTimeouts} client timeouts, {TBNumErrors} errors, {TBNumInjected} injected episodes. SLO from
-  the pre-registered rule: {TBSLOconv} s (main runs); without the TRAIN windows disturbed by build
-  activity it would have been {TBSLOHarnessFree} s (deviation D7).
+  the pre-registered rule: {TBSLOconv} s (main runs); without every TRAIN window that overlaps
+  logged build activity it would have been {TBSLOHarnessFree} s, without only those outside
+  injected episodes {TBSLOHarnessFreeOutside} s (deviation D7).
 - **H1 is supported**, as it must be: the bound of Theorem 1 holds by construction and held in
   every tracking cell. The informative part is how close the realized rates came: with the
   tracker carried across test runs, all ten detectors stayed between {TBConvChainFAMin}% and
