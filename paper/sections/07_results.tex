@@ -60,9 +60,23 @@ that of SIT-level is \res{RCOBSITLevelAUROCDiff} [\res{RCOBSITLevelAUROCDiffLo},
 [\res{RCTTSITLevelAUROCDiffLo}, \res{RCTTSITLevelAUROCDiffHi}] on Train Ticket (run-bootstrap
 95\% intervals; \cref{tab:auroc}). The spread on its own is a weaker score than the forecast
 that also sees the level (AUROC \res{RCOBSITSpreadAUROC} and \res{RCTTSITSpreadAUROC}, against
-\res{RCOBSITForecastAUROC} and \res{RCTTSITForecastAUROC}).
+\res{RCOBSITForecastAUROC} and \res{RCTTSITForecastAUROC}). The forecaster does give the spread
+weight where the two are collinear: on Online Boutique, where the current level and spread
+features correlate at \res{RCOBLevelSpreadCorr} on TRAIN, the ridge puts
+\res{RCOBSpreadWeightShare}\% of its squared standardized weight on spread features, yet its
+decisions match the level-only model's on every episode; on Train Ticket (correlation
+\res{RCTTLevelSpreadCorr}) it puts \res{RCTTSpreadWeightShare}\% there (exploratory).
 
 %TB-EVENT
+
+The measured latencies show why, without any detector (\cref{fig:event-study}; exploratory). In
+the window just before an eligible onset, the median Online Boutique episode's p95 was
+\res{RCOBEvPRatioMOne} times its run's normal level and its spread \res{RCOBEvSRatioMOne} times; on
+Train Ticket the factors were \res{RCTTEvPRatioMOne} and \res{RCTTEvSRatioMOne}. The spread had
+risen by more than the p95 (in log ratio) in \res{RCOBEvSpreadFasterNMOne} and
+\res{RCTTEvSpreadFasterNMOne} of the episodes---about half, as a proportional slowdown predicts,
+rather than the large majority the pre-tail hypothesis needs; four windows before the onset the
+counts were \res{RCOBEvSpreadFasterNMFour} and \res{RCTTEvSpreadFasterNMFour}.
 
 \input{../sections/fig_event_study.tex}
 
