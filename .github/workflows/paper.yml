@@ -37,6 +37,7 @@ jobs:
             echo "undefined references or citations"; exit 1
           fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: paper-pdfs
           path: paper/build/*.pdf
