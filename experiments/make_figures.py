@@ -326,7 +326,7 @@ def fig_tradeoff(pool: pd.DataFrame, rule: str, name: str, out: Path) -> bool:
 
 
 def fig_rolling(results: Path, out: Path, ds: str = "testbed-conv") -> bool:
-    """Cumulative false-alarm rate of the chained tracker over normal windows, with Theorem 3."""
+    """Cumulative false-alarm rate of the chained tracker over normal windows, with the G3 bound."""
     win_path = results / "testbed" / "windows.parquet"
     meta_path = results / "testbed" / "meta.json"
     if not (win_path.exists() and meta_path.exists()):
@@ -379,7 +379,7 @@ def fig_rolling(results: Path, out: Path, ds: str = "testbed-conv") -> bool:
             color=INK2,
             ls="-.",
             lw=0.8,
-            label=r"$\alpha$ + Theorem 3 bound (tracker)",
+            label=r"$\alpha$ + G3 bound (tracker)",
         )
         lower = PRIMARY_ALPHA - bound
         if (lower > 0).any():

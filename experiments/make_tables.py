@@ -250,7 +250,7 @@ def cell(
 
 
 def h1_bound(runs: pd.DataFrame) -> pd.DataFrame:
-    """Check Theorem 3, ``|FA/K - alpha| <= (B/eta + H + 1)/K``, for every tracking cell.
+    """Check the G3 bound ``|FA/K - alpha| <= (B/eta + H + 1)/K`` for every tracking cell.
 
     Per-run tracking restarts each TEST run, so each run is one unit; the chained tracker runs
     once over all TEST runs in time order, so the chain is one unit. ``K`` counts the windows
@@ -888,7 +888,7 @@ def _h1_and_paired(
                 table_h1(
                     h1,
                     "tab:h1",
-                    r"H1: Theorem~3 checked on real traffic for every tracking cell (all "
+                    r"H1: \cref{thm:track} checked on real traffic for every tracking cell (all "
                     r"detectors, all five $\alpha$, all GBT seeds). $K$: windows whose delayed "
                     r"label was normal. With the pre-registered step $\eta = 0.02B$, "
                     r"$B/\eta = 50$. Units: one per TEST run for per-run tracking, one chain for "
@@ -1043,12 +1043,17 @@ def _harness(results: Path, gen: Path, nums: Numbers) -> None:
     if not hs.exists():
         return
     h = pd.read_csv(hs)
+    h = h[(h["dataset"] == "testbed-conv") & (h["rule"] == "track")]
+    if h.empty:
+        return
+    h = h.set_index("method").reindex([m for m in ORDER if m in set(h["method"])]).reset_index()
     lines = [
         r"\begin{table}[h]",
         r"\centering",
         r"\caption{Sensitivity to build-harness activity on the testbed VM during the campaign "
-        r"(post hoc, not pre-registered): pooled TEST metrics with all windows, and with every "
-        r"normal window and episode that overlaps a logged harness interval removed. Source: "
+        r"(post hoc, not pre-registered): pooled TEST metrics (G3 tracking, $\alpha = 5\%$, "
+        r"seed 0) with all windows, and with every normal window and episode that overlaps a "
+        r"logged harness interval (plus 60\,s) removed. Source: "
         r"\texttt{results/testbed/harness\_sensitivity.csv}.}",
         r"\label{tab:harness}",
         r"\small",
