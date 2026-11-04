@@ -92,6 +92,8 @@ def test_metrics_always_and_never_alarm() -> None:
     assert m_all.precision == pytest.approx(n_pre / (n_pre + n_norm))
     assert m_all.fa_rate == 1.0
     assert m_all.lead_median_s == 30.0
+    assert m_all.alarms_pre_breach == n_pre
+    assert m_all.alarms_evaluable == n_pre + n_norm
     m_none, res = evaluate_alarms(np.zeros(len(P95), dtype=bool), cls, eps, 3, 10.0)
     assert m_none.early_recall == 0.0 and m_none.fa_count == 0 and m_none.fa_rate == 0.0
     assert math.isnan(m_none.precision) and math.isnan(m_none.lead_median_s)

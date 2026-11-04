@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Paired per-episode comparison of early detection on RCAEval RE2 Train Ticket, rule Track, chained, $\alpha = 5\%$ (GBT: seed 0), over 35 eligible episodes. Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole cases (the 15 cases with an eligible episode); --: no discordant episode, so nothing to estimate. $p$: exact two-sided McNemar, which treats episodes as independent. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
+\label{tab:paired-RCTT-Chain}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+SIT-forecast vs & Only SIT-fc. & Only other & $\Delta$ recall [95\% CI] & $p$ & $p_{\mathrm{Holm}}$ & $\Delta$ lead, s \\
+\midrule
+SIT-level (no spread) & 0 & 1 & -2.9 [-8.6, +0.0] & 1.000 & (H2) & +0 \\
+\midrule
+SIT-spread (pre-tail only) & 4 & 7 & -8.6 [-32.4, +21.4] & 0.549 & 1.000 & +0 \\
+Static p95 level & 0 & 10 & -28.6 [-50.0, -4.5] & 0.002 & 0.016 & +0 \\
+Rolling z-score & 11 & 4 & +20.0 [+0.0, +41.3] & 0.118 & 0.766 & -- \\
+EWMA chart & 1 & 2 & -2.9 [-11.1, +6.9] & 1.000 & 1.000 & +0 \\
+CUSUM & 3 & 9 & -17.1 [-30.0, -3.0] & 0.146 & 0.766 & +0 \\
+Page--Hinkley & 2 & 8 & -17.1 [-37.0, +0.0] & 0.109 & 0.766 & +0 \\
+Holt forecast & 1 & 2 & -2.9 [-11.1, +6.9] & 1.000 & 1.000 & +0 \\
+GBT forecaster & 0 & 4 & -11.4 [-20.9, +0.0] & 0.125 & 0.766 & +0 \\
+\bottomrule
+\end{tabular}
+\end{table}

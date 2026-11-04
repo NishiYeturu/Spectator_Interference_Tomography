@@ -1,0 +1,5 @@
+dataset,injections,spread_first,p95_first,same_window,neither,sign_test_p,median_first_q95,median_first_spread,both,both_spread_first,both_p95_first,both_same,both_sign_test_p,median_paired_lag,spread_first_p95_never,breach,breach_spread_first,breach_p95_first,breach_same,breach_p95_before_onset,breach_p95_lead_min,breach_p95_lead_max
+testbed-conv,21,10,5,1,5,0.30175781249999994,3.0,2.0,12,7,4,1,0.548828125,1.0,3,6,4,1,1,6,2.0,3.0
+testbed-pooled,47,17,10,3,17,0.24778856337070465,3.0,3.0,22,11,8,3,0.6476058959960938,0.5,6,7,4,2,1,7,2.0,3.0
+rcaeval-ob,30,3,6,11,10,0.5078125,2.0,2.0,17,2,4,11,0.6875,0.0,1,7,1,3,3,7,0.0,5.0
+rcaeval-tt,30,4,9,11,6,0.266845703125,3.0,3.0,18,2,5,11,0.453125,0.0,2,9,0,4,5,9,0.0,4.0

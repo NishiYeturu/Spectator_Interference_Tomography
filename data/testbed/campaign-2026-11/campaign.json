@@ -1,0 +1,233 @@
+{
+ "runs": [
+  {
+   "run_id": "conv-01",
+   "seed": 1,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-02",
+   "seed": 2,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-03",
+   "seed": 3,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-04",
+   "seed": 4,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-05",
+   "seed": 5,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_a",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-06",
+   "seed": 6,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_a",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-07",
+   "seed": 7,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_b",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-08",
+   "seed": 8,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_b",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-09",
+   "seed": 9,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-10",
+   "seed": 10,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-11",
+   "seed": 11,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-12",
+   "seed": 12,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-13",
+   "seed": 13,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-14",
+   "seed": 14,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-15",
+   "seed": 15,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-16",
+   "seed": 16,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "shift-01",
+   "seed": 101,
+   "trace": "conv",
+   "rate": 1.8,
+   "split": "shift_cal",
+   "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+  },
+  {
+   "run_id": "shift-02",
+   "seed": 102,
+   "trace": "conv",
+   "rate": 1.8,
+   "split": "shift_test",
+   "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+  },
+  {
+   "run_id": "shift-03",
+   "seed": 103,
+   "trace": "conv",
+   "rate": 1.8,
+   "split": "shift_test",
+   "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+  },
+  {
+   "run_id": "shift-04",
+   "seed": 104,
+   "trace": "conv",
+   "rate": 1.8,
+   "split": "shift_test",
+   "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+  },
+  {
+   "run_id": "conv-17",
+   "seed": 17,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-18",
+   "seed": 18,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-19",
+   "seed": 19,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-20",
+   "seed": 20,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-21",
+   "seed": 21,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-22",
+   "seed": 22,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-23",
+   "seed": 23,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  },
+  {
+   "run_id": "conv-24",
+   "seed": 24,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "replication",
+   "model": "smollm2-360m-instruct-q8_0.gguf"
+  }
+ ],
+ "duration": 1200,
+ "length_scale": 32,
+ "parallel": 8,
+ "threads": 2,
+ "workers": 1
+}

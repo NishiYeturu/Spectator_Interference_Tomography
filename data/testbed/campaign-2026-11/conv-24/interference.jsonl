@@ -1,0 +1,6 @@
+{"event": "start", "episode": 0, "wall": 1793818745.2493663, "rel": 199.5953598022461, "kind": "membw", "start_s": 199.5, "ramp_s": 15.0, "plateau_s": 60.2, "intensity": 0.654}
+{"event": "end", "episode": 0, "wall": 1793818835.3965652, "rel": 289.74255871772766, "kind": "membw", "start_s": 199.5, "ramp_s": 15.0, "plateau_s": 60.2, "intensity": 0.654}
+{"event": "start", "episode": 1, "wall": 1793818997.970772, "rel": 452.3167655467987, "kind": "membw", "start_s": 452.2, "ramp_s": 30.0, "plateau_s": 81.2, "intensity": 0.361}
+{"event": "end", "episode": 1, "wall": 1793819139.2607024, "rel": 593.6066958904266, "kind": "membw", "start_s": 452.2, "ramp_s": 30.0, "plateau_s": 81.2, "intensity": 0.361}
+{"event": "start", "episode": 2, "wall": 1793819292.8657331, "rel": 747.2117266654968, "kind": "cpu", "start_s": 747.1, "ramp_s": 60.0, "plateau_s": 69.9, "intensity": 0.587}
+{"event": "end", "episode": 2, "wall": 1793819482.7873366, "rel": 937.1333301067352, "kind": "cpu", "start_s": 747.1, "ramp_s": 60.0, "plateau_s": 69.9, "intensity": 0.587}

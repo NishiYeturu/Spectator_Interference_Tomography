@@ -185,6 +185,7 @@ def main() -> None:
                 check=True,
             )
             t_end = time.time()
+            server_status = server.poll()  # None: still running when the load ended
             interf.wait(timeout=60)
             sysmon.wait(timeout=60)
         finally:
@@ -205,6 +206,8 @@ def main() -> None:
         "t_end": t_end,
         "interference": not a.no_interference,
         "n_episodes": len(sched),
+        "server_exited_early": server_status is not None,
+        "server_returncode": server_status,
         "server_cmd": server_cmd,
         "model_file": Path(a.model).name,
         "model_sha256": _sha256(Path(a.model)),

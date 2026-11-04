@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Realized false-alarm rate (\%) on normal windows at nominal $\alpha = 5\%$, by threshold rule. Nat.: each detector's own uncalibrated threshold. Split and PAC are fixed after calibration on CAL-B (or SHIFT-CAL). Track adapts online (G3), restarting at each run; Chain carries it across runs. $^\dagger$Mean over ten training seeds; the seeds gave identical results here (range zero), as expected at this data size (deviation D6). Source: \texttt{results/testbed/}.}
+\label{tab:rules-fa}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{5}{c}{Testbed TEST} & \multicolumn{5}{c}{Testbed SHIFT-TEST} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Detector & Nat. & Split & PAC & Track & Chain & Nat. & Split & PAC & Track & Chain \\
+\midrule
+SIT-forecast & 0.0 & 5.8 & 5.1 & 5.3 & 6.0 & 26.7 & 33.6 & 0.0 & 14.7 & 7.8 \\
+SIT-level (no spread) & 0.0 & 5.5 & 5.3 & 5.5 & 6.0 & 1.7 & 35.3 & 0.0 & 10.3 & 6.9 \\
+SIT-spread (pre-tail only) & 0.0 & 16.6 & 13.6 & 11.1 & 6.2 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Static p95 level & 0.2 & 6.7 & 5.1 & 5.5 & 6.0 & 9.5 & 35.3 & 0.0 & 11.2 & 6.0 \\
+Rolling z-score & 9.4 & 6.2 & 5.8 & 6.0 & 5.1 & 9.5 & 11.2 & 0.0 & 10.3 & 8.6 \\
+EWMA chart & 31.1 & 19.8 & 16.1 & 14.5 & 6.7 & 34.5 & 27.6 & 0.0 & 26.7 & 12.9 \\
+CUSUM & 64.1 & 40.1 & 28.8 & 29.0 & 7.6 & 44.0 & 19.8 & 0.0 & 19.0 & 12.9 \\
+Page--Hinkley & 0.0 & 16.1 & 12.0 & 14.1 & 7.1 & 13.8 & 13.8 & 0.0 & 14.7 & 14.7 \\
+Holt forecast & 0.2 & 11.1 & 9.9 & 9.2 & 6.7 & 20.7 & 27.6 & 0.0 & 19.8 & 9.5 \\
+GBT forecaster$^\dagger$ & 0.2 & 3.0 & 1.8 & 3.2 & 5.8 & 0.0 & 28.4 & 0.0 & 14.7 & 9.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

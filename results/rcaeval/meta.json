@@ -1,0 +1,158 @@
+{
+ "ob": {
+  "slo_s": 2.06195744,
+  "chosen": {
+   "sit-forecast": {
+    "ridge": 0.1,
+    "ewma": 0.3
+   },
+   "sit-level": {
+    "ridge": 0.1,
+    "ewma": 0.3
+   },
+   "sit-spread": {
+    "ewma": 0.1,
+    "p_lo": 0.75
+   },
+   "static": {},
+   "zscore": {
+    "window": 4
+   },
+   "ewma": {
+    "lam": 0.1
+   },
+   "cusum": {
+    "k": 0.25
+   },
+   "page-hinkley": {
+    "delta": 0.05,
+    "fading": 0.95
+   },
+   "holt": {
+    "a": 0.2,
+    "b": 0.05
+   },
+   "gbt": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "max_iter": 100
+   }
+  },
+  "n_cases": {
+   "train": 30,
+   "cal_a": 15,
+   "cal_b": 15,
+   "test": 30
+  },
+  "inject_rel_s": {
+   "re2ob_productcatalogservice_cpu_3": 659.9472200870514,
+   "re2ob_productcatalogservice_mem_3": 659.9625189304352,
+   "re2ob_productcatalogservice_socket_3": 659.8804399967194,
+   "re2ob_productcatalogservice_delay_3": 659.9677000045776,
+   "re2ob_recommendationservice_cpu_3": 659.9514801502228,
+   "re2ob_recommendationservice_mem_3": 659.9096620082855,
+   "re2ob_recommendationservice_disk_3": 659.8100609779358,
+   "re2ob_recommendationservice_socket_3": 659.9131071567535,
+   "re2ob_recommendationservice_delay_3": 659.9150609970093,
+   "re2ob_emailservice_cpu_3": 659.8772349357605,
+   "re2ob_emailservice_mem_3": 659.8744351863861,
+   "re2ob_checkoutservice_cpu_3": 659.9225587844849,
+   "re2ob_checkoutservice_mem_3": 659.9855859279633,
+   "re2ob_checkoutservice_socket_3": 659.919303894043,
+   "re2ob_checkoutservice_delay_3": 659.9240560531616,
+   "re2ob_currencyservice_cpu_3": 659.9800128936768,
+   "re2ob_currencyservice_mem_3": 659.9710638523102,
+   "re2ob_currencyservice_disk_3": 659.9617550373077,
+   "re2ob_currencyservice_socket_3": 659.9678869247437,
+   "re2ob_currencyservice_delay_3": 659.8995540142059,
+   "re2ob_currencyservice_loss_3": 659.726322889328,
+   "re2ob_productcatalogservice_loss_3": 659.9253921508789,
+   "re2ob_emailservice_disk_3": 659.9136390686035,
+   "re2ob_emailservice_socket_3": 659.7863049507141,
+   "re2ob_emailservice_delay_3": 659.9856269359589,
+   "re2ob_emailservice_loss_3": 659.871335029602,
+   "re2ob_recommendationservice_loss_3": 659.7559270858765,
+   "re2ob_checkoutservice_disk_3": 659.7811861038208,
+   "re2ob_productcatalogservice_disk_3": 659.7587449550629,
+   "re2ob_checkoutservice_loss_3": 659.9239311218262
+  }
+ },
+ "tt": {
+  "slo_s": 1.8541914849999992,
+  "chosen": {
+   "sit-forecast": {
+    "ridge": 100.0,
+    "ewma": 0.6
+   },
+   "sit-level": {
+    "ridge": 10.0,
+    "ewma": 0.6
+   },
+   "sit-spread": {
+    "ewma": 1.0,
+    "p_lo": 0.5
+   },
+   "static": {},
+   "zscore": {
+    "window": 4
+   },
+   "ewma": {
+    "lam": 0.5
+   },
+   "cusum": {
+    "k": 1.0
+   },
+   "page-hinkley": {
+    "delta": 0.05,
+    "fading": 0.95
+   },
+   "holt": {
+    "a": 0.5,
+    "b": 0.05
+   },
+   "gbt": {
+    "max_depth": 5,
+    "learning_rate": 0.05,
+    "max_iter": 300
+   }
+  },
+  "n_cases": {
+   "train": 30,
+   "cal_a": 15,
+   "cal_b": 15,
+   "test": 30
+  },
+  "inject_rel_s": {
+   "re2tt_ts-auth-service_cpu_3": 659.663045167923,
+   "re2tt_ts-auth-service_disk_3": 659.3366951942444,
+   "re2tt_ts-auth-service_socket_3": 659.5801720619202,
+   "re2tt_ts-auth-service_loss_3": 659.7004568576813,
+   "re2tt_ts-order-service_cpu_3": 659.7411541938782,
+   "re2tt_ts-order-service_disk_3": 659.6773838996887,
+   "re2tt_ts-order-service_delay_3": 659.5158131122589,
+   "re2tt_ts-order-service_loss_3": 659.5625720024109,
+   "re2tt_ts-route-service_cpu_3": 659.5479350090027,
+   "re2tt_ts-route-service_mem_3": 659.6733860969543,
+   "re2tt_ts-route-service_socket_3": 659.0560948848724,
+   "re2tt_ts-route-service_delay_3": 659.4456100463867,
+   "re2tt_ts-route-service_loss_3": 659.2184669971466,
+   "re2tt_ts-train-service_cpu_3": 659.4681749343872,
+   "re2tt_ts-train-service_mem_3": 659.6133968830109,
+   "re2tt_ts-train-service_disk_3": 659.5625441074371,
+   "re2tt_ts-train-service_socket_3": 659.7283971309662,
+   "re2tt_ts-train-service_delay_3": 659.7115290164948,
+   "re2tt_ts-train-service_loss_3": 659.6902577877045,
+   "re2tt_ts-travel-service_cpu_3": 659.6526989936829,
+   "re2tt_ts-travel-service_disk_3": 658.9756100177765,
+   "re2tt_ts-travel-service_socket_3": 659.6471118927002,
+   "re2tt_ts-travel-service_delay_3": 658.945004940033,
+   "re2tt_ts-route-service_disk_3": 658.9848518371582,
+   "re2tt_ts-order-service_mem_3": 659.4125008583069,
+   "re2tt_ts-travel-service_mem_3": 659.2863438129425,
+   "re2tt_ts-travel-service_loss_3": 659.5933678150177,
+   "re2tt_ts-auth-service_mem_3": 659.6475360393524,
+   "re2tt_ts-order-service_socket_3": 659.4804329872131,
+   "re2tt_ts-auth-service_delay_3": 659.2063040733337
+  }
+ }
+}

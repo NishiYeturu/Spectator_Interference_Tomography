@@ -1,0 +1,23 @@
+[
+ {
+  "kind": "membw",
+  "start_s": 280.5,
+  "ramp_s": 15.0,
+  "plateau_s": 62.2,
+  "intensity": 0.844
+ },
+ {
+  "kind": "membw",
+  "start_s": 510.9,
+  "ramp_s": 60.0,
+  "plateau_s": 80.2,
+  "intensity": 0.943
+ },
+ {
+  "kind": "membw",
+  "start_s": 802.4,
+  "ramp_s": 15.0,
+  "plateau_s": 53.9,
+  "intensity": 0.346
+ }
+]

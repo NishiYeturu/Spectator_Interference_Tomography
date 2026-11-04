@@ -1,0 +1,4 @@
+{"event": "start", "episode": 0, "wall": 1793782183.3710604, "rel": 162.9773826599121, "kind": "cpu", "start_s": 162.8, "ramp_s": 0.0, "plateau_s": 76.1, "intensity": 0.708}
+{"event": "end", "episode": 0, "wall": 1793782259.2974825, "rel": 238.90380477905273, "kind": "cpu", "start_s": 162.8, "ramp_s": 0.0, "plateau_s": 76.1, "intensity": 0.708}
+{"event": "start", "episode": 1, "wall": 1793782370.0199573, "rel": 349.62627959251404, "kind": "cpu", "start_s": 349.5, "ramp_s": 15.0, "plateau_s": 53.5, "intensity": 0.412}
+{"event": "end", "episode": 1, "wall": 1793782453.4446168, "rel": 433.05093908309937, "kind": "cpu", "start_s": 349.5, "ramp_s": 15.0, "plateau_s": 53.5, "intensity": 0.412}

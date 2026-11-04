@@ -1,0 +1,8 @@
+{
+ "python": "3.13.18",
+ "machine": "x86_64",
+ "processor": "x86_64",
+ "repeats": 5,
+ "test_windows": 560,
+ "note": "wall-clock per update on the testbed VM after the campaign"
+}

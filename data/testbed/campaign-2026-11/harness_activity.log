@@ -1,0 +1,146 @@
+start 1793777722.103078134 python3 -m experiments.theory
+end 1793777724.606857847 rc=0
+start 1793779706.870400490 python3 /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/try_harness.py
+end 1793779707.106213548 rc=1
+start 1793779710.576811785 python3 /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/try_harness.py
+end 1793779714.714128967 rc=0
+start 1793779764.910043801 python3 -m pytest -q tests/test_experiments.py -p no:cacheprovider
+end 1793779768.336045727 rc=1
+start 1793779800.583782736 python3 -m pytest -q tests/test_experiments.py -p no:cacheprovider
+end 1793779803.470609724 rc=0
+start 1793779818.950459999 python3 -m experiments.smoke
+end 1793779820.632235033 rc=0
+start 1793779912.480783862 python3 /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fake_results.py /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fake_results/testbed
+end 1793780526.621965367 rc=killed (fake_results stopped)
+start 1793780547.362522460 python3 -m pytest -q tests/test_detector_metrics.py -p no:cacheprovider
+end 1793780549.097229134 rc=0
+start 1793781362.430126507 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider -x
+end 1793781369.210343988 rc=0
+start 1793781377.590082319 python3 -
+end 1793781383.075202867 rc=0
+start 1793781542.293412564 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider -x
+end 1793781553.083732535 rc=1
+start 1793781553.088914849 python3 -m experiments.make_figures --out /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/figs_check
+end 1793781554.946306614 rc=0
+start 1793781562.785518038 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider -x
+end 1793781574.740503973 rc=0
+start 1793781582.926070782 python3 -
+end 1793781591.186904714 rc=0
+start 1793781617.401890401 python3 -m experiments.make_figures --results /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fixture_check/results --out /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fixture_check/figs
+end 1793781620.279980518 rc=0
+start 1793781844.749869858 python3 -m experiments.reproduce_all --only tables,figures
+end 1793781847.908252261 rc=0
+start 1793781852.822681182 python3 -m pytest -q -p no:cacheprovider -x
+end 1793781877.023406609 rc=0
+start 1793782094.097899890 make tmlr
+end 1793782098.530343354 rc=0
+start 1793782129.018734551 make tmlr
+end 1793782130.050338412 rc=0
+start 1793782293.102693838 python3 -
+end 1793782293.515618537 rc=0
+start 1793782607.846609452 python3 -m pytest -q tests/test_testbed_workload.py -p no:cacheprovider
+end 1793782611.720884147 rc=0
+start 1793782919.144995047 python3 -m pytest -q -p no:cacheprovider tests/test_make_tables.py tests/test_experiments.py tests/test_testbed_workload.py
+end 1793782936.953405309 rc=0
+--- campaign attempt 3 begins 1793783008.735263662
+start 1793783386.2025473 (approximate) mypy src/sit + pytest tests/test_package.py, not wrapped
+end 1793783411.202547272 rc=0
+start 1793783438.598305911 python3 -m pytest -q tests/test_readme.py -p no:cacheprovider
+end 1793783440.314537858 rc=0
+start 1793783720.631537918 python3 -m pytest -q tests/test_experiments.py -p no:cacheprovider
+end 1793783723.763224422 rc=0
+start 1793783804.944618845 make tmlr
+end 1793783806.330198287 rc=2
+start 1793783818.197336470 make tmlr
+end 1793783821.298162946 rc=0
+start 1793784013.926060626 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider
+end 1793784026.264387864 rc=0
+start 1793784033.981975578 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider
+end 1793784051.181459155 rc=0
+start 1793784155.087514581 python3 -m pytest -q tests/test_calibrate.py -p no:cacheprovider
+end 1793784159.027430554 rc=0
+start 1793784263.6184413 (approximate) GBT seed check (nice 19), not wrapped
+end 1793784424.322106647 rc=0 (GBT seed check)
+start 1793784424.372745651 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_calibrate.py
+end 1793784444.782217178 rc=0
+start 1793784741.714035234 python3 -
+end 1793784744.000899929 rc=0
+--- gap after chunk 1 (no campaign run active) begins 1793789308.965678772
+start 1793789308.971831475 python3 -m experiments.run_synthetic
+end 1793789315.582865519 rc=0
+start 1793789319.199117505 python3 -m experiments.run_eval rcaeval
+end 1793790095.527173891 rc=143
+start 1793790104.678136555 python3 -m experiments.run_eval rcaeval
+end 1793790373.475013945 rc=0
+start 1793790381.770531953 python3 -m experiments.make_tables
+end 1793790441.520810377 rc=0
+start 1793790453.595574825 python3 -m experiments.make_figures
+end 1793790457.056044904 rc=0
+start 1793790461.243932504 python3 -m pytest -q -p no:cacheprovider tests/test_make_tables.py tests/test_harness_sensitivity.py
+end 1793790477.546555919 rc=0
+--- gap after chunk 1 ends 1793790508.499303602
+--- gap after chunk 2 begins 1793796670.730910177
+start 1793796670.736359227 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_harness_sensitivity.py
+end 1793796696.530881620 rc=0
+start 1793796696.536662583 python3 -m experiments.run_synthetic
+end 1793796703.583642794 rc=0
+start 1793796703.589753564 python3 -m experiments.event_study
+end 1793796710.586025970 rc=0
+start 1793796710.592859776 python3 -m experiments.forecast_weights
+end 1793796718.747321006 rc=0
+start 1793796718.757646107 python3 -m experiments.make_tables
+end 1793796794.433272407 rc=0
+start 1793796794.439399055 python3 -m experiments.make_figures
+end 1793796799.199955367 rc=0
+--- gap after chunk 2 ends 1793796799.203080774
+--- gap after chunk 4 begins 1793809243.233571667
+start 1793809243.246231171 python3 -m experiments.theory
+end 1793809245.461732148 rc=0
+start 1793809245.471017726 python3 -m experiments.run_eval testbed
+end 1793809271.784480622 rc=0
+start 1793809271.794582276 python3 -m experiments.run_eval testbed --slo-q 0.8 --primary-alpha-only
+end 1793809294.840763115 rc=0
+start 1793809294.850204321 python3 -m experiments.run_eval testbed --slo-q 0.95 --primary-alpha-only
+end 1793809318.068823808 rc=0
+start 1793809318.077814415 python3 -m experiments.harness_sensitivity --log /home/claude/campaign-logs/harness_activity.log
+end 1793809319.861958590 rc=0
+start 1793809319.871862234 python3 -m experiments.run_eval testbed --slo-harness-free --primary-alpha-only
+end 1793809337.608900168 rc=0
+start 1793809337.621902067 python3 -m experiments.event_study
+end 1793809344.622298410 rc=0
+start 1793809344.630534672 python3 -m experiments.forecast_weights
+end 1793809352.762824517 rc=0
+start 1793809352.773644289 python3 -m experiments.make_tables
+end 1793809529.044827556 rc=0
+start 1793809529.053888559 python3 -m experiments.make_figures
+end 1793809536.926938445 rc=0
+start 1793809536.938108225 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_harness_sensitivity.py tests/test_theory.py
+end 1793809574.588552454 rc=0
+--- gap after chunk 4 ends 1793809574.592641632
+--- gap after chunk 5 begins 1793815767.000662040
+start 1793815767.006897121 python3 -m experiments.theory
+end 1793815768.702524478 rc=0
+start 1793815768.713171189 python3 -m experiments.event_study
+end 1793815774.737450379 rc=0
+start 1793815774.747064295 python3 -m experiments.make_tables
+end 1793815920.458485672 rc=0
+start 1793815920.467435595 python3 -m experiments.make_figures
+end 1793815926.647087313 rc=0
+start 1793815926.655291702 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_theory.py tests/test_harness_sensitivity.py
+end 1793815957.489865957 rc=1
+start 1793815957.497732867 python3 -m mypy
+end 1793815958.665962818 rc=0
+start 1793815971.180264492 python3 -m pytest -q -p no:cacheprovider tests/test_make_tables.py
+end 1793815997.182869218 rc=0
+start 1793816045.837609574 make -C paper tmlr
+end 1793816050.586904946 rc=0
+start 1793816050.594914074 make -C paper workshop
+end 1793816052.931979185 rc=0
+start 1793816052.940018040 make -C paper pages
+end 1793816052.971065526 rc=2
+start 1793816052.978896295 python3 -m experiments.claims
+end 1793816053.358194018 rc=0
+start 1793816053.365947318 python3 -m experiments.claims --check
+end 1793816053.745373177 rc=1
+--- gap after chunk 5 ends 1793816053.750064609
+--- campaign complete; post-campaign work begins 1793819776.306651661

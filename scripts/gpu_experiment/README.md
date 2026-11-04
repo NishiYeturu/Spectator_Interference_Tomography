@@ -24,6 +24,11 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
    ```
    Repeat with other `--rate` values; read utilisation from `gpu.csv` and TTFT from
    `requests.csv`. Pick the conversation-trace rate and, separately, the code-trace rate.
+   Check the code trace before committing to it: on the CPU testbed it had to be replaced by
+   a second model (deviation D4) because, at CPU-scale rates, more than half of its 15 s
+   windows held fewer than 20 requests while its bursts overloaded the server. On a GPU, use
+   it only if at the chosen rate fewer than 10% of windows fall below 20 requests and the
+   pilot shows no sustained queue; otherwise run the shift runs with a second model.
 2. **Record the rates** as a dated entry in `docs/DEVIATIONS.md` and commit it **before** the
    campaign (this keeps the pre-registration honest).
 3. **Minimum viable campaign** (6 runs, about 2.5 GPU-hours):
@@ -31,6 +36,9 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
    python scripts/gpu_experiment/run_gpu_campaign.py --rate-conv R1 --rate-code R2 --minimum
    ```
    **Full campaign** (20 runs, about 8 GPU-hours): drop `--minimum`.
+   Keep the host otherwise idle while a run is active: no builds, tests or analyses on the same
+   machine, not even at low priority (on the CPU testbed such commands disturbed two runs,
+   deviation D7). Analyse after the campaign or on another machine.
 4. **Analyse**: point `experiments/data.py:TESTBED_DIR` at `data/testbed/gpu-campaign` (or pass
    the directory through the environment variable `SIT_TESTBED_DIR`) and run
    `python -m experiments.run_eval testbed`.

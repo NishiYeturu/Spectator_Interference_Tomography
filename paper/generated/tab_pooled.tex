@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{As \cref{tab:main}, on the TEST and REPLICATION runs pooled (16 runs): same fitted detectors, configurations and calibration data. Source: \texttt{results/testbed/}.}
+\label{tab:pooled}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Native threshold} & \multicolumn{5}{c}{Track (G3), $\alpha = 0.05$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-8}
+Detector & FA & Recall & FA [95\% CI] & Recall [95\% CI] & Prec. & F1 & Lead, s \\
+\midrule
+SIT-forecast & 0.0 & 14.3 & 4.4 [3.3, 5.9] & 100.0 [64.6, 100.0] & 26.8 & 0.42 & 30 (22--45) \\
+SIT-level (no spread) & 0.0 & 14.3 & 5.2 [3.9, 6.8] & 100.0 [64.6, 100.0] & 27.3 & 0.43 & 30 (30--45) \\
+SIT-spread (pre-tail only) & 0.0 & 0.0 & 7.9 [6.4, 9.9] & 28.6 [8.2, 64.1] & 3.9 & 0.07 & 22 (19--26) \\
+Static p95 level & 0.1 & 57.1 & 4.6 [3.4, 6.2] & 100.0 [64.6, 100.0] & 23.2 & 0.38 & 30 (22--30) \\
+Rolling z-score & 9.5 & 100.0 & 6.3 [4.9, 8.1] & 42.9 [15.8, 75.0] & 4.8 & 0.09 & 45 (38--52) \\
+EWMA chart & 21.3 & 57.1 & 9.3 [7.6, 11.4] & 42.9 [15.8, 75.0] & 3.3 & 0.06 & 15 (15--15) \\
+CUSUM & 49.6 & 100.0 & 16.6 [14.4, 19.2] & 28.6 [8.2, 64.1] & 3.1 & 0.06 & 38 (26--49) \\
+Page--Hinkley & 0.0 & 0.0 & 10.6 [8.8, 12.8] & 57.1 [25.0, 84.2] & 5.7 & 0.10 & 22 (15--30) \\
+Holt forecast & 0.1 & 0.0 & 6.8 [5.3, 8.6] & 57.1 [25.0, 84.2] & 7.4 & 0.13 & 15 (15--19) \\
+GBT forecaster$^\dagger$ & 0.2 & 14.3 & 3.2 [2.3, 4.6] & 85.7 [48.7, 97.4] & 28.6 & 0.43 & 30 (30--41) \\
+\bottomrule
+\end{tabular}
+\end{table}

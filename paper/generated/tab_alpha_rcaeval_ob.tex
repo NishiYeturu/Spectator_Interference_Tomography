@@ -1,0 +1,65 @@
+\begin{table}[t]
+\centering
+\caption{Every calibrated cell of the RCAEval Online Boutique TEST evaluation: false-alarm rate and early recall (\%) for each detector, calibration rule and nominal $\alpha$. $^\dagger$Mean over ten training seeds; the seeds gave identical results here (range zero), as expected at this data size (deviation D6). Source: \texttt{results/summary/pooled.csv}.}
+\label{tab:alpha-rcaeval-ob}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{$\alpha = 0.01$} & \multicolumn{2}{c}{$\alpha = 0.025$} & \multicolumn{2}{c}{$\alpha = 0.05$} & \multicolumn{2}{c}{$\alpha = 0.1$} & \multicolumn{2}{c}{$\alpha = 0.2$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Detector & Rule & FA & Rec. & FA & Rec. & FA & Rec. & FA & Rec. & FA & Rec. \\
+\midrule
+SIT-forecast & Split & 0.9 & 28.6 & 6.4 & 61.9 & 7.0 & 61.9 & 12.4 & 66.7 & 21.4 & 90.5 \\
+ & PAC & 0.5 & 28.6 & 5.1 & 57.1 & 6.8 & 61.9 & 11.8 & 66.7 & 19.7 & 90.5 \\
+ & Track & 0.6 & 33.3 & 2.3 & 47.6 & 3.7 & 52.4 & 9.2 & 71.4 & 23.2 & 71.4 \\
+ & Chain & 0.9 & 19.0 & 2.5 & 47.6 & 4.9 & 57.1 & 9.9 & 61.9 & 20.0 & 81.0 \\
+\addlinespace[2pt]
+SIT-level (no spread) & Split & 0.4 & 19.0 & 6.5 & 61.9 & 7.0 & 61.9 & 12.5 & 66.7 & 21.6 & 90.5 \\
+ & PAC & 0.4 & 19.0 & 5.3 & 57.1 & 6.8 & 61.9 & 10.0 & 66.7 & 19.9 & 90.5 \\
+ & Track & 0.4 & 19.0 & 2.3 & 47.6 & 3.8 & 52.4 & 8.9 & 66.7 & 22.8 & 90.5 \\
+ & Chain & 0.8 & 19.0 & 2.5 & 42.9 & 4.9 & 52.4 & 10.0 & 61.9 & 20.1 & 85.7 \\
+\addlinespace[2pt]
+SIT-spread (pre-tail only) & Split & 4.6 & 47.6 & 5.3 & 47.6 & 7.9 & 57.1 & 11.8 & 71.4 & 24.6 & 81.0 \\
+ & PAC & 4.4 & 47.6 & 5.0 & 47.6 & 5.9 & 47.6 & 11.4 & 66.7 & 22.0 & 76.2 \\
+ & Track & 1.6 & 33.3 & 2.1 & 33.3 & 4.1 & 47.6 & 13.2 & 47.6 & 23.2 & 71.4 \\
+ & Chain & 1.2 & 19.0 & 2.3 & 33.3 & 5.0 & 47.6 & 10.0 & 52.4 & 20.1 & 76.2 \\
+\addlinespace[2pt]
+Static p95 level & Split & 0.6 & 52.4 & 5.1 & 71.4 & 7.6 & 76.2 & 11.6 & 85.7 & 22.5 & 95.2 \\
+ & PAC & 0.5 & 47.6 & 3.8 & 66.7 & 7.1 & 76.2 & 10.9 & 85.7 & 20.8 & 90.5 \\
+ & Track & 0.4 & 23.8 & 2.2 & 42.9 & 4.6 & 66.7 & 8.9 & 81.0 & 22.2 & 90.5 \\
+ & Chain & 0.8 & 9.5 & 2.5 & 42.9 & 5.0 & 52.4 & 10.0 & 76.2 & 20.1 & 85.7 \\
+\addlinespace[2pt]
+Rolling z-score & Split & 0.8 & 4.8 & 2.4 & 14.3 & 4.9 & 38.1 & 9.0 & 42.9 & 20.5 & 76.2 \\
+ & PAC & 0.5 & 0.0 & 1.8 & 14.3 & 4.0 & 23.8 & 8.8 & 42.9 & 18.5 & 76.2 \\
+ & Track & 0.7 & 0.0 & 2.5 & 19.0 & 5.3 & 23.8 & 10.6 & 33.3 & 20.4 & 52.4 \\
+ & Chain & 0.9 & 4.8 & 2.5 & 19.0 & 5.0 & 23.8 & 10.0 & 38.1 & 20.0 & 52.4 \\
+\addlinespace[2pt]
+EWMA chart & Split & 0.9 & 28.6 & 5.2 & 57.1 & 7.1 & 57.1 & 13.2 & 61.9 & 22.1 & 71.4 \\
+ & PAC & 0.3 & 19.0 & 5.1 & 57.1 & 5.7 & 57.1 & 11.8 & 61.9 & 20.4 & 61.9 \\
+ & Track & 0.7 & 14.3 & 2.2 & 42.9 & 3.7 & 52.4 & 10.6 & 61.9 & 22.4 & 71.4 \\
+ & Chain & 0.9 & 9.5 & 2.4 & 42.9 & 4.9 & 47.6 & 10.0 & 42.9 & 20.0 & 76.2 \\
+\addlinespace[2pt]
+CUSUM & Split & 1.6 & 33.3 & 4.5 & 57.1 & 6.7 & 61.9 & 10.2 & 76.2 & 14.8 & 85.7 \\
+ & PAC & 1.2 & 33.3 & 4.0 & 52.4 & 5.9 & 61.9 & 9.8 & 76.2 & 14.8 & 85.7 \\
+ & Track & 1.3 & 33.3 & 3.0 & 57.1 & 9.6 & 61.9 & 14.9 & 66.7 & 24.8 & 66.7 \\
+ & Chain & 1.1 & 28.6 & 2.4 & 52.4 & 5.0 & 52.4 & 10.0 & 47.6 & 20.2 & 85.7 \\
+\addlinespace[2pt]
+Page--Hinkley & Split & 0.3 & 19.0 & 5.0 & 61.9 & 6.7 & 61.9 & 12.9 & 61.9 & 23.7 & 85.7 \\
+ & PAC & 0.3 & 19.0 & 4.4 & 61.9 & 6.2 & 61.9 & 10.9 & 61.9 & 21.9 & 81.0 \\
+ & Track & 0.4 & 14.3 & 2.4 & 47.6 & 4.3 & 47.6 & 10.8 & 71.4 & 24.2 & 76.2 \\
+ & Chain & 0.9 & 23.8 & 2.5 & 42.9 & 4.9 & 47.6 & 10.1 & 57.1 & 20.2 & 66.7 \\
+\addlinespace[2pt]
+Holt forecast & Split & 0.3 & 23.8 & 6.0 & 61.9 & 7.0 & 61.9 & 12.5 & 61.9 & 21.4 & 90.5 \\
+ & PAC & 0.3 & 9.5 & 5.0 & 57.1 & 6.8 & 61.9 & 10.9 & 61.9 & 20.1 & 90.5 \\
+ & Track & 0.5 & 23.8 & 2.4 & 47.6 & 4.2 & 47.6 & 9.7 & 66.7 & 23.0 & 76.2 \\
+ & Chain & 0.9 & 19.0 & 2.5 & 33.3 & 5.0 & 47.6 & 10.0 & 47.6 & 20.1 & 61.9 \\
+\addlinespace[2pt]
+GBT forecaster$^\dagger$ & Split & 0.6 & 23.8 & 5.9 & 71.4 & 7.4 & 71.4 & 12.1 & 76.2 & 21.4 & 90.5 \\
+ & PAC & 0.6 & 23.8 & 4.9 & 71.4 & 7.2 & 71.4 & 12.1 & 76.2 & 20.4 & 90.5 \\
+ & Track & 0.6 & 19.0 & 2.5 & 57.1 & 4.1 & 61.9 & 8.8 & 66.7 & 24.8 & 81.0 \\
+ & Chain & 0.8 & 14.3 & 2.4 & 28.6 & 4.9 & 42.9 & 9.9 & 52.4 & 20.1 & 81.0 \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}

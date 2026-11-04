@@ -1,0 +1,40 @@
+\begin{table}[h]
+\centering
+\caption{Testbed runs in campaign order: requests issued, requests that hit the 120\,s client timeout, HTTP errors, injected noisy-neighbor episodes, and breach episodes (eligible / all) on the runs where detectors are evaluated. Source: \texttt{results/testbed/meta.json}, \texttt{episodes.csv}.}
+\label{tab:runs}
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+Run & Split & Requests & Timeouts & Errors & Injected & Breach episodes \\
+\midrule
+conv-01 & TRAIN & 3{,}000 & 0 & 0 & 4 & -- \\
+conv-02 & TRAIN & 3{,}000 & 79 & 0 & 4 & -- \\
+conv-03 & TRAIN & 3{,}000 & 0 & 0 & 4 & -- \\
+conv-04 & TRAIN & 3{,}000 & 0 & 0 & 3 & -- \\
+conv-05 & CAL-A & 3{,}000 & 0 & 0 & 3 & -- \\
+conv-06 & CAL-A & 3{,}000 & 0 & 1 & 3 & -- \\
+conv-07 & CAL-B & 3{,}000 & 0 & 0 & 4 & -- \\
+conv-08 & CAL-B & 3{,}000 & 0 & 0 & 5 & -- \\
+conv-09 & TEST & 3{,}000 & 0 & 1 & 3 & 2 / 2 \\
+conv-10 & TEST & 3{,}000 & 0 & 0 & 3 & 1 / 1 \\
+conv-11 & TEST & 3{,}000 & 0 & 0 & 4 & 2 / 2 \\
+conv-12 & TEST & 3{,}000 & 0 & 0 & 3 & 0 / 0 \\
+conv-13 & TEST & 3{,}000 & 0 & 0 & 3 & 0 / 0 \\
+conv-14 & TEST & 3{,}000 & 0 & 1 & 3 & 1 / 1 \\
+conv-15 & TEST & 3{,}000 & 0 & 0 & 3 & 0 / 0 \\
+conv-16 & TEST & 3{,}000 & 0 & 0 & 4 & 0 / 0 \\
+shift-01 & SHIFT-CAL & 2{,}160 & 0 & 0 & 3 & -- \\
+shift-02 & SHIFT-TEST & 2{,}160 & 0 & 0 & 3 & 0 / 1 \\
+shift-03 & SHIFT-TEST & 2{,}160 & 0 & 0 & 4 & 0 / 0 \\
+shift-04 & SHIFT-TEST & 2{,}160 & 0 & 0 & 3 & 0 / 0 \\
+conv-17 & REPLICATION & 3{,}000 & 0 & 0 & 4 & 0 / 0 \\
+conv-18 & REPLICATION & 3{,}000 & 0 & 0 & 4 & 1 / 1 \\
+conv-19 & REPLICATION & 3{,}000 & 0 & 0 & 3 & 0 / 0 \\
+conv-20 & REPLICATION & 3{,}000 & 0 & 0 & 5 & 0 / 0 \\
+conv-21 & REPLICATION & 3{,}000 & 0 & 0 & 2 & 0 / 0 \\
+conv-22 & REPLICATION & 3{,}000 & 0 & 0 & 4 & 0 / 0 \\
+conv-23 & REPLICATION & 3{,}000 & 0 & 0 & 4 & 0 / 0 \\
+conv-24 & REPLICATION & 3{,}000 & 0 & 0 & 3 & 0 / 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

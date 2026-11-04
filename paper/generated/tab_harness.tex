@@ -1,0 +1,22 @@
+\begin{table}[h]
+\centering
+\caption{Sensitivity to build-harness activity on the testbed VM during the campaign (post hoc, not pre-registered): pooled TEST metrics (G3 tracking, $\alpha = 5\%$, seed 0) with all windows, and with every normal window and episode that overlaps a logged harness interval removed (each interval extended to 60\,s after its end or until the server's deferred-request queue drained, whichever is later). No TEST window or episode overlapped a logged interval (0 of 560 windows), so each pair of columns coincides; the TRAIN windows that did overlap change the SLO instead (\cref{tab:slo-sensitivity}). Source: \texttt{results/testbed/harness\_sensitivity.csv}.}
+\label{tab:harness}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Detector & Rule & FA, all & FA, excl. & Recall, all & Recall, excl. \\
+\midrule
+SIT-forecast & Track & 5.3 & 5.3 & 100.0 & 100.0 \\
+SIT-level (no spread) & Track & 5.5 & 5.5 & 100.0 & 100.0 \\
+SIT-spread (pre-tail only) & Track & 11.1 & 11.1 & 16.7 & 16.7 \\
+Static p95 level & Track & 5.5 & 5.5 & 100.0 & 100.0 \\
+Rolling z-score & Track & 6.0 & 6.0 & 50.0 & 50.0 \\
+EWMA chart & Track & 14.5 & 14.5 & 33.3 & 33.3 \\
+CUSUM & Track & 29.0 & 29.0 & 33.3 & 33.3 \\
+Page--Hinkley & Track & 14.1 & 14.1 & 50.0 & 50.0 \\
+Holt forecast & Track & 9.2 & 9.2 & 50.0 & 50.0 \\
+GBT forecaster & Track & 3.2 & 3.2 & 83.3 & 83.3 \\
+\bottomrule
+\end{tabular}
+\end{table}

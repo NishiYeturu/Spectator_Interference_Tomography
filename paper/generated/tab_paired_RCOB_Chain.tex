@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Paired per-episode comparison of early detection on RCAEval RE2 Online Boutique, rule Track, chained, $\alpha = 5\%$ (GBT: seed 0), over 21 eligible episodes. Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole cases (the 10 cases with an eligible episode); --: no discordant episode, so nothing to estimate. $p$: exact two-sided McNemar, which treats episodes as independent. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
+\label{tab:paired-RCOB-Chain}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+SIT-forecast vs & Only SIT-fc. & Only other & $\Delta$ recall [95\% CI] & $p$ & $p_{\mathrm{Holm}}$ & $\Delta$ lead, s \\
+\midrule
+SIT-level (no spread) & 1 & 0 & +4.8 [+0.0, +11.5] & 1.000 & (H2) & +0 \\
+\midrule
+SIT-spread (pre-tail only) & 2 & 0 & +9.5 [+0.0, +20.0] & 0.500 & 1.000 & +0 \\
+Static p95 level & 3 & 2 & +4.8 [-22.2, +25.0] & 1.000 & 1.000 & +0 \\
+Rolling z-score & 10 & 3 & +33.3 [-11.8, +65.4] & 0.092 & 0.738 & +15 \\
+EWMA chart & 3 & 1 & +9.5 [-8.7, +24.0] & 0.625 & 1.000 & +0 \\
+CUSUM & 4 & 3 & +4.8 [-27.8, +30.0] & 1.000 & 1.000 & +0 \\
+Page--Hinkley & 2 & 0 & +9.5 [+0.0, +18.2] & 0.500 & 1.000 & +0 \\
+Holt forecast & 2 & 0 & +9.5 [+0.0, +23.1] & 0.500 & 1.000 & +0 \\
+GBT forecaster & 4 & 1 & +14.3 [-12.5, +37.5] & 0.375 & 1.000 & +0 \\
+\bottomrule
+\end{tabular}
+\end{table}
