@@ -31,15 +31,15 @@ lock:
 	  --extra dev --extra eval --extra testbed -o requirements-lock.txt
 
 lint:
-	ruff check src tests experiments scripts
-	ruff format --check src tests experiments scripts
+	$(PYTHON) -m ruff check src tests experiments scripts
+	$(PYTHON) -m ruff format --check src tests experiments scripts
 
 format:
-	ruff format src tests experiments scripts
-	ruff check --fix src tests experiments scripts
+	$(PYTHON) -m ruff format src tests experiments scripts
+	$(PYTHON) -m ruff check --fix src tests experiments scripts
 
 typecheck:
-	mypy
+	$(PYTHON) -m mypy
 
 test:
 	$(PYTHON) -m pytest -m "not slow" --cov=sit --cov-report=term --cov-fail-under=$(COV_MIN)
