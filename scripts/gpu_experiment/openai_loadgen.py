@@ -1,0 +1,152 @@
+"""Open-loop load generator for OpenAI-compatible completion servers (vLLM, SGLang, llama.cpp).
+
+Same request plan and output schema as ``scripts/cpu_testbed/loadgen.py``, so the analysis code
+runs unchanged on GPU results. Prompts are token-id lists (``/v1/completions`` accepts them),
+generation ignores end-of-sequence and is capped at the planned number of tokens, and the first
+streamed token gives TTFT.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import csv
+import json
+import time
+from pathlib import Path
+
+import httpx
+import numpy as np
+
+FIELDS = [
+    "rid",
+    "t_sched",
+    "t_send",
+    "t_first",
+    "t_done",
+    "n_in",
+    "n_out_req",
+    "n_out",
+    "status",
+    "prompt_ms",
+    "predicted_ms",
+]
+
+
+async def _one(
+    client: httpx.AsyncClient,
+    url: str,
+    model: str,
+    req: dict,
+    ids: list[int],
+    t0: float,
+    timeout_s: float,
+    writer: csv.DictWriter,
+    fh,
+) -> None:
+    body = {
+        "model": model,
+        "prompt": ids,
+        "max_tokens": req["n_out"],
+        "min_tokens": req["n_out"],
+        "ignore_eos": True,
+        "temperature": 0.0,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+    }
+    t_send = time.time()
+    t_first = float("nan")
+    n_out = 0
+    status = "ok"
+    try:
+        async with asyncio.timeout(timeout_s):
+            async with client.stream("POST", url, json=body) as resp:
+                if resp.status_code != 200:
+                    status = f"http_{resp.status_code}"
+                else:
+                    async for line in resp.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        payload = line[5:].strip()
+                        if payload == "[DONE]":
+                            break
+                        chunk = json.loads(payload)
+                        usage = chunk.get("usage")
+                        if usage:
+                            n_out = int(usage.get("completion_tokens", n_out))
+                        choices = chunk.get("choices") or []
+                        if choices and choices[0].get("text") is not None and t_first != t_first:
+                            t_first = time.time()
+    except TimeoutError:
+        status = "timeout"
+    except httpx.HTTPError as exc:
+        status = f"error_{type(exc).__name__}"
+    writer.writerow(
+        {
+            "rid": req["rid"],
+            "t_sched": t0 + req["t_offset"],
+            "t_send": t_send,
+            "t_first": t_first,
+            "t_done": time.time(),
+            "n_in": len(ids),
+            "n_out_req": req["n_out"],
+            "n_out": n_out,
+            "status": status,
+            "prompt_ms": "",
+            "predicted_ms": "",
+        }
+    )
+    fh.flush()
+
+
+async def drive(
+    requests: list[dict],
+    url: str,
+    model: str,
+    t0: float,
+    out: Path,
+    seed: int,
+    timeout_s: float,
+    vocab_lo: int,
+    vocab_hi: int,
+) -> None:
+    rng = np.random.default_rng(seed)
+    prompts = [rng.integers(vocab_lo, vocab_hi, size=r["n_in"]).tolist() for r in requests]
+    limits = httpx.Limits(max_connections=2048, max_keepalive_connections=128)
+    async with httpx.AsyncClient(timeout=None, limits=limits) as client:
+        with open(out, "w", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=FIELDS)
+            writer.writeheader()
+            tasks = []
+            for req, ids in zip(requests, prompts, strict=True):
+                delay = t0 + req["t_offset"] - time.time()
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                tasks.append(
+                    asyncio.create_task(
+                        _one(client, url, model, req, ids, t0, timeout_s, writer, fh)
+                    )
+                )
+            await asyncio.gather(*tasks)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--requests", required=True)
+    ap.add_argument("--url", default="http://127.0.0.1:8000/v1/completions")
+    ap.add_argument("--model", required=True, help="model name as served")
+    ap.add_argument("--t0", type=float, required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--timeout", type=float, default=120.0)
+    ap.add_argument("--vocab-lo", type=int, default=1000)
+    ap.add_argument("--vocab-hi", type=int, default=20000)
+    a = ap.parse_args()
+    reqs = [json.loads(x) for x in Path(a.requests).read_text().splitlines() if x.strip()]
+    asyncio.run(
+        drive(reqs, a.url, a.model, a.t0, Path(a.out), a.seed, a.timeout, a.vocab_lo, a.vocab_hi)
+    )
+
+
+if __name__ == "__main__":
+    main()
