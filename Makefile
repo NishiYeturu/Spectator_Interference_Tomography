@@ -39,7 +39,7 @@ format:
 	ruff check --fix src tests experiments scripts
 
 typecheck:
-	mypy
+	$(PYTHON) -m mypy
 
 test:
 	$(PYTHON) -m pytest -m "not slow" --cov=sit --cov-report=term --cov-fail-under=$(COV_MIN)
