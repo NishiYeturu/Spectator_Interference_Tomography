@@ -34,16 +34,13 @@ telescope to a sum that stays in a bounded range.
 
 \paragraph{What \cref{thm:track} does not say.}
 It bounds the \emph{long-run average}; over a short stretch, especially right after an abrupt
-change, the false-alarm rate can differ from $\alpha$ by much more. It is not a probability
-statement about any single window. It says nothing about recall or lead time: alarming on every
-non-normal window, and at random with probability $\alpha$ on normal ones, would also satisfy it.
-A score of pure noise, tracked by rule (\ref{eq:track}), satisfies the same bound and warns
-early for only about $1-(1-\alpha)^H$ of episodes, \res{ChanceRecall}\% at $\alpha = 5\%$;
-this is the chance level for early recall. Usefulness is the empirical question of
-\cref{sec:results}. Finally, the bound degrades as
-$B/\eta$ grows: a small step gives a smooth threshold but slow convergence of the average. With
-our pre-registered $\eta = 0.02B$ and $H = 4$, the right side of (\ref{eq:bound}) is $55/K$: it
-constrains the rate once $K$ is in the hundreds, and falls below $\alpha = 5\%$ only for
+change, the false-alarm rate can differ from $\alpha$ by much more, and it is not a probability
+statement about any single window. It says nothing about recall or lead time: a score of pure
+noise, tracked by rule (\ref{eq:track}), satisfies the same bound and warns early for only about
+$1-(1-\alpha)^H$ of episodes, \res{ChanceRecall}\% at $\alpha = 5\%$, the chance level for early
+recall. Usefulness is the empirical question of \cref{sec:results}. Finally, the bound degrades
+as $B/\eta$ grows: with our pre-registered $\eta = 0.02B$ and $H = 4$ its right side is $55/K$,
+which constrains the rate once $K$ is in the hundreds and falls below $\alpha = 5\%$ only for
 $K > 1{,}100$ normal windows (about 4.6 hours of 15-second windows).
 
 \subsection{Is the spread a statistically efficient precursor?}

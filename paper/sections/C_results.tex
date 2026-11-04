@@ -66,6 +66,38 @@ overhead and the synthetic checks.
 
 \FloatBarrier
 \subsection{RCAEval}
+\label{app:rcaeval}
+
+\paragraph{False alarms.} Chained across each application's TEST cases (\res{RCOBChainK} and
+\res{RCTTChainK} normal windows), the tracker held every detector within \res{RCOBChainMaxDevAll}
+and \res{RCTTChainMaxDevAll} points of the target at all five values of $\alpha$
+(\cref{fig:calibration-rcaeval}). Restarted at every case it did no better than the fixed
+thresholds: worst deviations of \res{RCOBTrackMaxDevAll} and \res{RCTTTrackMaxDevAll} points,
+against \res{RCOBSplitMaxDevAll} and \res{RCTTSplitMaxDevAll} for split conformal; at
+$\alpha = 5\%$ PAC realized \res{RCOBPACFAMin}--\res{RCOBPACFAMax}\% and
+\res{RCTTPACFAMin}--\res{RCTTPACFAMax}\% (\cref{tab:rules-rcaeval-fa}).
+
+\paragraph{Early warning.} On Online Boutique the order of the static detector and SIT-forecast
+depends on the tracker: per case, at realized rates of \res{RCOBStaticTrackFA}\% and
+\res{RCOBSITForecastTrackFA}\%, the static detector warned for \res{RCOBStaticTrackRecall}\%
+against \res{RCOBSITForecastTrackRecall}\%; chained, at \res{RCOBStaticChainFA}\% and
+\res{RCOBSITForecastChainFA}\%, SIT-forecast warned for \res{RCOBSITForecastChainRecall}\% against
+\res{RCOBStaticChainRecall}\% (\cref{tab:rcaeval-ob,tab:rcaeval-tt,fig:tradeoff,fig:tradeoff-chain}).
+The rolling z-score was below the chance level of \res{ChanceRecall}\% on Train Ticket
+(\res{RCTTZscoreTrackRecall}\%). After the fault injections the static detector alarmed in
+\res{RCOBStaticInjAlarmed} and \res{RCTTStaticInjAlarmed} cases, SIT-forecast in
+\res{RCOBSITForecastInjAlarmed} and \res{RCTTSITForecastInjAlarmed}, SIT-level in
+\res{RCOBSITLevelInjAlarmed} and \res{RCTTSITLevelInjAlarmed}, and the spread alone in
+\res{RCOBSITSpreadInjAlarmed} and \res{RCTTSITSpreadInjAlarmed}, with
+\res{RCOBSITSpreadInjPreRate}\% and \res{RCTTSITSpreadInjPreRate}\% of earlier windows alarmed
+(\cref{tab:rcaeval-injection}). These comparisons are exploratory by protocol and treat episodes
+as independent, though only \res{RCOBFirstEpisodes} of \res{RCOBEligible} and
+\res{RCTTFirstEpisodes} of \res{RCTTEligible} eligible episodes are the first of their case; on
+first episodes only, the static detector warned for \res{RCOBStaticTrackRecallFirst}\% and
+\res{RCTTStaticTrackRecallFirst}\% and SIT-forecast for \res{RCOBSITForecastTrackRecallFirst}\% and
+\res{RCTTSITForecastTrackRecallFirst}\% (\cref{tab:first-episode}). Threshold-free AUROC ranks
+SIT-forecast above the static score on both applications (\cref{tab:auroc}), but early recall at
+a 5\% target depends only on the top of the normal-score distribution.
 
 \restab{tab_rcaeval_ob}
 
