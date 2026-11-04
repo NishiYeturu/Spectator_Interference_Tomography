@@ -980,6 +980,8 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
             sel = summ[summ["run_id"].isin(ids)]
             nums.add(f"{tag}Injected", str(int(sel["injected_episodes"].sum())), src)
     nums.add("TBNumTimeouts", num(float(summ["timeouts"].fillna(0).sum())), src)
+    with_to = summ[summ["timeouts"].fillna(0) > 0]["run_id"].astype(str).tolist()
+    nums.add("TBTimeoutRuns", ", ".join(with_to) if with_to else "none", src)
     nums.add("TBNumErrors", num(float(summ["errors"].fillna(0).sum())), src)
     nums.add("TBSLOconv", f"{meta['slo_conv_s']:.2f}", src)
     if "slo_shift_s" in meta:
@@ -1530,6 +1532,8 @@ def _h1_and_paired(
                         nums.add(tag + "K", num(float(ref["K"].median())), src)
                         nums.add(tag + "KMin", num(float(ref["K"].min())), src)
                         nums.add(tag + "KMax", num(float(ref["K"].max())), src)
+                        nums.add(tag + "BoundMin", f"{ref['bound'].min():.2f}", src)
+                        nums.add(tag + "BoundMax", f"{ref['bound'].max():.2f}", src)
                         nums.add(tag + "Bound", f"{ref['bound'].median():.3f}", src)
                         nums.add(tag + "Dev", f"{ref['deviation'].max():.3f}", src)
     if acc["auroc"]:
