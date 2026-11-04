@@ -16,15 +16,11 @@ objective is ``p95 latency at most $T$'', and a determined window is \emph{in br
 \paragraph{Early warning.}
 At the end of window $t$ a detector computes a score $s_t$ from windows $1, \dots, t$ only and
 raises an alarm $A_t = \mathbf{1}\{s_t > \tau_t\}$. Fix a horizon of $H$ windows. Window $t$ is
-\begin{itemize}
-  \item \emph{normal} if it is determined, not in breach, and windows $t+1, \dots, t+H$ are all
-    determined and not in breach;
-  \item \emph{pre-breach} if it is determined, not in breach, and some window in
-    $t+1, \dots, t+H$ is in breach;
-  \item \emph{in breach} if $\beta_t = 1$.
-\end{itemize}
-Remaining windows (undetermined, or with an undetermined window in the horizon and no breach)
-are unlabeled and excluded from all metrics. A \emph{false alarm} is an alarm on a normal
+\emph{normal} if it is determined, not in breach, and windows $t+1, \dots, t+H$ are all
+determined and not in breach; \emph{pre-breach} if it is determined, not in breach, and some
+window in $t+1, \dots, t+H$ is in breach; and \emph{in breach} if $\beta_t = 1$. Remaining
+windows (undetermined, or with an undetermined window in the horizon and no breach) are
+unlabeled and excluded from all metrics. A \emph{false alarm} is an alarm on a normal
 window. Runs of breach windows separated by fewer than $H$ non-breach windows form one
 \emph{episode}; an episode with onset $o$ is \emph{eligible} when windows $o-H, \dots, o-1$ are
 determined and not in breach, and it is \emph{detected early} if an alarm fires on one of
