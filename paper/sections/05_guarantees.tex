@@ -75,9 +75,10 @@ $\sqrt{n}$ requests in the window, is
   \label{eq:snr}
 \end{equation}
 where $z_p$ and $f$ are the standardized quantile function and density.
-\Cref{tab:efficiency} evaluates (\ref{eq:snr}) for common latency models. In every case the p95
-level has the higher signal-to-noise ratio: the spread needs 2--6 times as many requests per
-window to see the same proportional slowdown. So the pre-tail hypothesis can only pay off if
+\Cref{tab:efficiency} evaluates (\ref{eq:snr}) for common latency models. In all \res{EffNumModels} models the p95
+level has the higher signal-to-noise ratio, by a factor of \res{EffSNRRatioMin} to
+\res{EffSNRRatioMax}: the spread needs \res{EffSampleRatioMin} to \res{EffSampleRatioMax} times as
+many requests per window to see the same proportional slowdown. So the pre-tail hypothesis can only pay off if
 contention changes the \emph{shape} of the distribution in a way these families do not capture,
 for example by delaying a subset of requests. Whether it does on real serving traffic is
 hypothesis H2.
