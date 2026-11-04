@@ -24,11 +24,14 @@ memory once per second. The latency metric is time to first token (TTFT), measur
 The campaign has \res{TBNumRuns} runs of 20 minutes executed back to back, so every split is a
 split in time: four TRAIN runs fit learned models and set the SLO, two CAL-A runs select
 hyperparameters, two CAL-B runs calibrate thresholds, and eight TEST runs are used once, at the
-end. Four further runs replay the trace's code-completion workload---longer prompts, shorter
-outputs, burstier arrivals---to test transfer: one recalibrates the threshold (SHIFT-CAL) and three
-are held out (SHIFT-TEST). In total the campaign served \res{TBNumRequests} requests, with
-\res{TBNumInjected} injected interference episodes. Breaches are defined from latency alone; the
-interference log is used only to attribute episodes to their causes.
+end. Each run replays its own segment of the trace at a mean of 2.5 requests per second. Four
+further runs test transfer to a different model: the server instead runs Qwen2.5-0.5B-Instruct
+\citep{qwen2025qwen25} (4-bit weights), which is slower on this machine, at 1.8 requests per
+second, so that CPU utilization without interference is similar; one run recalibrates the
+thresholds (SHIFT-CAL) and three are held out (SHIFT-TEST). In total the campaign served
+\res{TBNumRequests} requests, with \res{TBNumInjected} injected interference episodes. Breaches
+are defined from latency alone; the interference log is used only to attribute episodes to their
+causes.
 
 \paragraph{Public microservice fault benchmark (secondary).}
 To test whether conclusions carry over to a different system, kind of fault and operator, we use
@@ -46,8 +49,8 @@ are never headline evidence and are marked as such.
 \subsection{Windows, SLO and labels}
 Windows are $\Delta = 15$\,s long; the horizon is $H = 4$ windows (one minute); a window needs
 $n_{\min} = 20$ requests to be determined. The SLO threshold $T$ is the 90th percentile of window
-p95 TTFT over the TRAIN runs (\res{TBSLOconv}\,s for the conversation workload; \res{TBSLOcode}\,s for the
-code workload, from its calibration run). We report sensitivity to the 80th and 95th percentiles.
+p95 TTFT over the TRAIN runs (\res{TBSLOconv}\,s for the main runs; \res{TBSLOshift}\,s for the transfer runs, from
+SHIFT-CAL). We report sensitivity to the 80th and 95th percentiles.
 
 \subsection{Detectors and a fair comparison}
 We compare SIT-forecast, its level-only ablation SIT-level, the original pre-tail score
