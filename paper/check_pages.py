@@ -15,9 +15,12 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LIMITS = {
+#: Built version -> (name, page limit of its main text, or None to report only). The named
+#: preprint (arXiv) has no length limit; it carries the author block and acknowledgments that the
+#: anonymous submission leaves out.
+LIMITS: dict[str, tuple[str, int | None]] = {
     "tmlr/main.aux": ("TMLR submission", 12),
-    "tmlr/main-preprint.aux": ("preprint", 12),
+    "tmlr/main-preprint.aux": ("preprint", None),
     "workshop/main.aux": ("workshop", 4),
 }
 LABEL = re.compile(r"\\newlabel\{main-end\}\{\{[^{}]*\}\{(\d+)\}")
@@ -36,6 +39,9 @@ def main() -> None:
             print(f"{name:16s} not built ({rel})")
             continue
         seen += 1
+        if limit is None:
+            print(f"{name:16s} main text ends on page {page:2d} (no limit)")
+            continue
         flag = "OK" if page <= limit else "OVER"
         print(f"{name:16s} main text ends on page {page:2d} (limit {limit}) {flag}")
         if page > limit:
