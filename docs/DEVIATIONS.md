@@ -74,3 +74,44 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
    log their start and end times; `experiments/harness_sensitivity.py` repeats the primary
    metrics without windows that overlap those intervals (plus 60 s). This is a sensitivity
    analysis, labeled as post hoc wherever it is reported.
+
+## D4 (2026-11-04) — exact per-run arrival rate; transfer runs serve a second model
+
+**What happened.** The second campaign attempt (started 01:06 MST) completed `conv-01` and
+`conv-02`. `conv-01` entered sustained overload: 1,732 of its 3,787 requests (46%) timed out, and
+36 of its 70 windows had p95 TTFT at the 120 s client timeout. Looking for the cause (no detector
+was run), we found that the request builder rescaled trace time by the *whole trace's* average
+rate instead of the chosen segment's, so the per-run mean rate ranged from 1.81 to 3.16 req/s
+for the conversation runs (target 2.5) and from 2.19 to 3.21 req/s for the code runs (target
+2.2). This contradicts protocol section 3.1 ("time rescaled to the target rate"). `conv-01`'s
+segment ran at 3.16 req/s, close to the server's capacity, so every interference episode left a
+backlog that did not drain. Because the SLO rule takes the 90th percentile of TRAIN window p95, a
+TRAIN run with more than 10% of its windows at the cap would have put `T` at the cap and made
+breaches impossible. The attempt was stopped during `conv-03`. Its runs are kept, unused, in
+`data/testbed/campaign-2026-11-attempt2/`. (The D2 pilots `pilot6`-`pilot8` used seed 1, whose
+segment ran at 3.49 req/s under the old builder, so the D2 sizing was, if anything, conservative.)
+
+**What changed (all before any evaluation):**
+1. **Exact rate.** The request builder now takes `round(rate * duration)` consecutive trace
+   requests from the seeded start and rescales them to span exactly the run, so every run has
+   exactly its target mean rate; relative arrival times within the segment are the trace's own
+   (`tests/test_testbed_workload.py`).
+2. **Transfer runs (H4) serve a second model instead of replaying the code trace.** In the code
+   trace, 73% of one-second intervals have no arrival and 15-second arrival counts have a
+   coefficient of variation of 1.61 (conversation trace: 0.26). At the pre-registered 2.2 req/s,
+   50-68% of 15-second windows would hold fewer than `n_min = 20` requests (undetermined), while
+   bursts of up to 24 req/s over 15 s exceed this server's capacity (about 4 req/s for the
+   conversation mix) several times over. The code-trace runs could not produce a usable
+   evaluation set on this host. The new transfer setting keeps the conversation trace, the
+   interference generator and seeds 101-104, but the server runs **Qwen2.5-0.5B-Instruct**
+   (Q4_K_M GGUF, Apache-2.0, SHA-256
+   `74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db`) at **1.8 req/s**. The rate
+   was sized by one excluded 4-minute pilot without interference (`pilot9`): at 2.5 req/s the
+   server ran at 96-98% CPU and only just kept up; 1.8 req/s gives about 70% CPU busy, close to
+   the main runs' 66-68%. H4 now asks whether a detector trained on one model transfers to
+   another after recalibration on a single run. Run ids: `shift-01` (SHIFT-CAL),
+   `shift-02`-`shift-04` (SHIFT-TEST).
+
+**Unchanged:** the 16 main runs (seeds, rates, splits, durations), windowing, SLO rule, methods,
+tuning budget, calibration rules and statistics. No detector has been run on any campaign data.
+The campaign restarts from its first run as `data/testbed/campaign-2026-11/`.
