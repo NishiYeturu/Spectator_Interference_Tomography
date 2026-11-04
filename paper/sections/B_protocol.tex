@@ -33,6 +33,12 @@ TEST-split result was computed, and before any detector was run on campaign data
   \item[D5] Eight REPLICATION runs were added at the end of the campaign, evaluated with the TEST
   analysis's detectors and calibration, alone and pooled with TEST, to give the paired tests
   more power. The TEST analysis remains the primary one.
+  \item[D6] An independent review of the analysis code, by a reviewer that had not written it,
+  found no leakage and no error in labels, metrics, the tracker or the tests; we fixed the risks
+  it raised: a guard for an SLO at the timeout cap, enforcement of the exclusion rule, trained
+  native thresholds carried into the transfer, version-independent Wilcoxon tests with Holm
+  correction, and time-ordered chains. It also noted that the ten GBT seeds yield identical models
+  at this data size, so their range is zero.
 \end{description}
 
 \restab{tab_grids}
