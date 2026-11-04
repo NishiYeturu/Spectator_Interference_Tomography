@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Threshold-free score quality (exploratory): AUROC of each detector's score for separating pre-breach from normal windows, with 95\% intervals from 2000 bootstrap resamples of whole runs or cases. 0.5 is chance. Source: \texttt{results/summary/auroc.csv}.}
+\label{tab:auroc}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+Detector & RCAEval OB & RCAEval TT \\
+\midrule
+SIT-forecast & 0.904 [0.810, 0.957] & 0.869 [0.793, 0.910] \\
+SIT-level (no spread) & 0.907 [0.815, 0.958] & 0.868 [0.794, 0.910] \\
+SIT-spread (pre-tail only) & 0.876 [0.756, 0.940] & 0.744 [0.653, 0.833] \\
+Static p95 level & 0.875 [0.773, 0.941] & 0.823 [0.745, 0.875] \\
+Rolling z-score & 0.432 [0.389, 0.482] & 0.450 [0.405, 0.487] \\
+EWMA chart & 0.864 [0.746, 0.931] & 0.866 [0.789, 0.908] \\
+CUSUM & 0.874 [0.739, 0.941] & 0.851 [0.745, 0.898] \\
+Page--Hinkley & 0.893 [0.783, 0.951] & 0.822 [0.731, 0.871] \\
+Holt forecast & 0.909 [0.819, 0.958] & 0.860 [0.783, 0.904] \\
+GBT forecaster & 0.915 [0.816, 0.962] & 0.874 [0.791, 0.916] \\
+\bottomrule
+\end{tabular}
+\end{table}
