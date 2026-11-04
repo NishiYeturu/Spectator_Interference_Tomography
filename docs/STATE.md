@@ -15,9 +15,14 @@ Re-read at the start of every session.
   `phase-5b/evaluation` before each later chunk). 28 runs: `conv-01`-`conv-16` (SmolLM2,
   2.5 req/s), `shift-01`-`shift-04` (Qwen2.5-0.5B, 1.8 req/s), `conv-17`-`conv-24`
   (replication). Run in background chunks of at most five runs (2 h tool limit):
-  `run_campaign.py ... --only <ids>`, appending to `/home/claude/campaign-logs/campaign.log`.
-  CPU-heavy commands during the campaign go through `/home/claude/bin/heavy`
-  (logged in `/home/claude/campaign-logs/harness_activity.log`).
+  `/home/claude/bin/chunk <label> <ids>`, appending to `/home/claude/campaign-logs/campaign.log`.
+  Chunk 1 (`conv-01`-`conv-05`) done 03:46. **No CPU-heavy command while a run is active**
+  (deviation D7, decision D8): tests, builds and evaluations run only in the gaps between chunks,
+  through `/home/claude/bin/heavy`, logged in `/home/claude/campaign-logs/harness_activity.log`
+  with a `--- gap after chunk N` marker. During runs: editing, reading and git only.
+- **Worktrees:** `/home/claude/sit-2` (main checkout), `/home/claude/sit-campaign` (detached,
+  runs the campaign), `/home/claude/sit-paper` (`phase-6/paper`, for writing while an evaluation
+  runs in the main checkout). Never switch branches in a checkout whose evaluation is running.
 - **Earlier attempts (unused):** `/home/claude/campaign-2026-11-aborted/` (D2) and
   `/home/claude/campaign-2026-11-attempt2/` (D4). Copy both into `data/testbed/` with the final
   campaign.
