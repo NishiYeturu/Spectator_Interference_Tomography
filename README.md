@@ -26,8 +26,9 @@ The evaluation was pre-registered (`docs/PROTOCOL.md`, with every later change d
 
 1. **A real LLM-serving testbed** built for this project: llama.cpp serving SmolLM2-360M on a
    2-vCPU VM, open-loop replay of the public Azure LLM inference trace, and a seeded noisy
-   neighbor injecting CPU and memory-bandwidth contention (20 runs of 20 minutes; transfer runs
-   serve Qwen2.5-0.5B).
+   neighbor injecting CPU and memory-bandwidth contention (28 runs of 20 minutes: 16 main runs
+   split by time into training, calibration and test, 4 transfer runs that serve Qwen2.5-0.5B,
+   and 8 held-out replication runs).
 2. **RCAEval RE2**, a public microservice fault benchmark (Online Boutique, Train Ticket).
 3. **Labeled synthetic streams**, only to check the guarantees where their assumptions hold.
 
@@ -108,8 +109,8 @@ make paper           # paper/build/sit-tmlr.pdf (also: make -C paper preprint ar
 `python -m experiments.reproduce_all --check` reruns everything and compares every CSV, JSON and
 generated LaTeX file with the committed manifest.
 
-To collect new testbed data on your own machine, see `scripts/cpu_testbed/README.md` (about 7
-hours on a 2-vCPU VM). `scripts/gpu_experiment/` replicates the experiment on one rented GPU
+To collect new testbed data on your own machine, see `scripts/cpu_testbed/README.md` (about 10
+hours on a 2-vCPU VM for all 28 runs). `scripts/gpu_experiment/` replicates the experiment on one rented GPU
 with vLLM and a co-located training job; it has **not** been run for this release.
 
 ## Repository layout
