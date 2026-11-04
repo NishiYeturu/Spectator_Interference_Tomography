@@ -27,4 +27,3 @@ def test_adding_the_spread_gains_little(name: str, dist: stats.rv_continuous) ->
     assert -1 < corr < 1
     gain50, _, _ = joint_gain(dist, p_lo=0.50)
     assert gain50 >= -1e-12, (name, gain50)
-
