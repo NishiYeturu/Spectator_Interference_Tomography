@@ -125,6 +125,29 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
     with a two-sided sign test over the injections where one led
     (`experiments/event_study.py`, `results/summary/injection_first.csv`). No detector is
     involved.
+13. **Selection ties beyond the pre-registered tie-breaks** (recorded at about 10:15 MST, after
+    the testbed TEST results; a description of existing behavior, not a change). Protocol
+    section 4 selects the configuration with the highest early recall on CAL-A, then the longer
+    median lead time, then fewer false alarms, and says nothing about a tie on all three.
+    `experiments/evaluate.py` has sorted stably since its first version, so such a tie keeps the
+    first configuration in the grid order of protocol section 4. At the pre-registered SLO and
+    at the harness-free SLO the two CAL-A runs held no eligible episode and every configuration
+    of every detector raised the same number of false alarms on them, so every detector ran with
+    the first configuration of its grid; at the 95th-percentile SLO the same held for nine of the
+    ten detectors (one CUSUM configuration raised fewer false alarms), and at the 80th-percentile
+    SLO CAL-A held two eligible episodes. The paper and the grid table say so (`selection_ties`
+    in `experiments/make_tables.py` counts the tied grids from `results/*/selection.csv`).
+14. **Reporting additions after the second review's pass B** (post hoc, about 10:15 MST, after
+    the testbed TEST results; no analysis choice changed). (a) The SLO-sensitivity table also
+    reports the chained tracker, so the per-run and chained orderings can be compared, and the
+    CAL-A eligible episodes at each threshold. (b) The injection-aligned summary of item 12 also
+    reports the injections after which both statistics became unusual (with the median paired
+    lag between them) and the injections followed by an eligible breach onset within the view,
+    with how many windows before that onset the p95 became unusual. (c) Paired comparisons with
+    no discordant episode print no recall difference instead of a degenerate interval. (d) The
+    AUROC table omits a dataset with fewer than ten pre-breach windows (the transfer runs; the
+    CSV keeps it). (e) Breach-aligned medians are also exported at two and three windows before
+    the onset.
 
 ## D4 (2026-11-04) — exact per-run arrival rate; transfer runs serve a second model
 
