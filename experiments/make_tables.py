@@ -639,6 +639,26 @@ def rcaeval_injection(windows: pd.DataFrame, meta: dict[str, Any]) -> pd.DataFra
     return pd.DataFrame(rows)
 
 
+def _injection_measure_macros(nums: Numbers, inj: pd.DataFrame, rule: str = "track") -> None:
+    """Addendum A's injection-based measure for the detectors the text discusses."""
+    src = "results/summary/rcaeval_injection.csv"
+    for ds in ("rcaeval-ob", "rcaeval-tt"):
+        for m in ("sit-forecast", "sit-level", "sit-spread", "static"):
+            sub = inj[
+                (inj["dataset"] == ds)
+                & (inj["method"] == m)
+                & (inj["rule"] == rule)
+                & np.isclose(inj["alpha"], PRIMARY_ALPHA)
+            ]
+            if sub.empty:
+                continue
+            tag = f"{DS_TAG[ds]}{M_TAG[m]}Inj"
+            nums.add(tag + "Alarmed", f"{int(sub['alarm_after'].sum())}/{len(sub)}", src)
+            dl = sub["delay_s"].dropna()
+            nums.add(tag + "Delay", f"{dl.median():.0f}" if len(dl) else "--", src)
+            nums.add(tag + "PreRate", pct(float(sub["pre_alarm_rate"].mean())), src)
+
+
 def table_injection(inj: pd.DataFrame, rule: str, label: str, caption: str) -> str:
     systems = [d for d in ("rcaeval-ob", "rcaeval-tt") if (inj["dataset"] == d).any()]
     lines = _begin(caption, label, "l" + "rrr" * len(systems), sep="4pt")
@@ -1074,6 +1094,7 @@ def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
         inj = rcaeval_injection(pd.read_parquet(win), meta)
         inj.to_csv(results / "summary" / "rcaeval_injection.csv", index=False)
         if len(inj):
+            _injection_measure_macros(nums, inj)
             (gen / "tab_rcaeval_injection.tex").write_text(
                 table_injection(
                     inj,
@@ -1363,6 +1384,8 @@ def _h1_and_paired(
                     ]
                     if len(ref):
                         nums.add(tag + "K", num(float(ref["K"].median())), src)
+                        nums.add(tag + "KMin", num(float(ref["K"].min())), src)
+                        nums.add(tag + "KMax", num(float(ref["K"].max())), src)
                         nums.add(tag + "Bound", f"{ref['bound'].median():.3f}", src)
                         nums.add(tag + "Dev", f"{ref['deviation'].max():.3f}", src)
     if acc["auroc"]:

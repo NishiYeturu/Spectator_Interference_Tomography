@@ -294,3 +294,30 @@ def test_injection_study_macros(tmp_path: Path) -> None:
     assert got["RCOBInjPFirst"] == "9" and got["RCOBInjSame"] == "10"
     assert got["RCOBInjNeither"] == "5" and got["RCOBInjSignP"] == "0.267"
     assert got["RCOBInjPMedK"] == "1.0" and got["RCOBInjSpreadMedK"] == "2.0"
+
+
+def test_injection_measure_macros() -> None:
+    from experiments.make_tables import _injection_measure_macros
+
+    rows = []
+    for i in range(3):
+        rows.append(
+            {
+                "dataset": "rcaeval-tt",
+                "method": "static",
+                "rule": "track",
+                "alpha": 0.05,
+                "run_id": f"c{i}",
+                "alarm_after": i < 2,
+                "delay_s": 15.0 * (i + 1) if i < 2 else None,
+                "pre_alarm_rate": 0.1 * i,
+            }
+        )
+    nums = Numbers()
+    _injection_measure_macros(nums, pd.DataFrame(rows))
+    got = {n: v for n, v, _ in nums.rows}
+    assert got == {
+        "RCTTStaticInjAlarmed": "2/3",
+        "RCTTStaticInjDelay": "22",
+        "RCTTStaticInjPreRate": "10.0",
+    }
