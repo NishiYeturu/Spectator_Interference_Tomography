@@ -5,8 +5,8 @@ The protocol was committed to the artifact's repository before the main experime
 deviations are logged with dates and reasons (\cref{app:protocol}), and every number in
 \cref{sec:results} is produced by a script from saved raw data.
 
-\paragraph{Hypotheses.} As pre-registered: \textbf{H1}, on TEST runs the tracker's realized
-false-alarm rate is within the bound of \cref{thm:track} of $\alpha$ (split conformal, PAC and
+\paragraph{Hypotheses.} As pre-registered: \textbf{H1}, on TEST and SHIFT-TEST runs the tracker's
+realized false-alarm rate is within the bound of \cref{thm:track} of $\alpha$ (split conformal, PAC and
 native thresholds are reported alongside, with no claim); \textbf{H2}, the primary test, under
 tracking at $\alpha = 5\%$ SIT-forecast detects more eligible TEST episodes early than SIT-level
 (exact two-sided McNemar test at level 0.05; otherwise ``the spread did not add measurable
@@ -22,26 +22,25 @@ D4); \textbf{H5}, CPU time per window update and state size.
 \paragraph{Real LLM serving under scheduled interference (primary).}
 An open-source inference server \citep[llama.cpp,][]{llamacpp} serves SmolLM2-360M-Instruct
 \citep{allal2025smollm2} (8-bit weights, eight slots, continuous batching) on a 2-vCPU cloud VM.
-An open-loop client replays a public production trace of LLM requests
-\citep{azurellmtrace,patel2024splitwise}: each run takes its own segment and rescales its arrival
-times so that its mean rate is exactly the target while the trace's burstiness is kept; prompt
-and output lengths are the trace's token counts divided by 32, prompts are seeded random token
-ids, and generation ignores end-of-sequence. A noisy-neighbor process on the same VM executes a
-seeded schedule of compute-bound (in-cache matrix multiplication) or memory-bandwidth-bound
-(streaming copies) episodes with random ramp, plateau and intensity, separated by quiet periods,
-and logs their actual start and end; a monitor records CPU and steal time, the server's queue
-gauges and its memory once per second. The latency is time to first token (TTFT), measured by
-the client; each run's first 150\,s are a warm-up.
+An open-loop client replays the arrival times and token counts of a public production trace of
+LLM requests \citep{azurellmtrace,patel2024splitwise}: each run takes its own segment and
+rescales its arrival times to exactly the target mean rate, keeping the trace's burstiness;
+prompt and output lengths are the trace's token counts divided by 32, prompts are seeded random
+token ids, and generation ignores end-of-sequence. A noisy-neighbor process on the same VM
+executes a seeded schedule of compute-bound (in-cache matrix multiplication) or
+memory-bandwidth-bound (streaming copies) episodes with random ramp, plateau and intensity,
+separated by quiet periods, and logs their actual start and end. The latency is time to first
+token (TTFT), measured by the client; each run's first 150\,s are a warm-up.
 
-The campaign has \res{TBNumRuns} runs of 20 minutes executed in order, so every split is a split
-in time: four TRAIN runs fit learned models and set the SLO, two CAL-A runs select
-hyperparameters, two CAL-B runs calibrate thresholds, and eight TEST runs are used once, at the
-end, all at 2.5 requests per second. Four runs test transfer (deviation D4): the server runs
-Qwen2.5-0.5B-Instruct \citep{qwen2025qwen25} (4-bit), slower on this machine, at 1.8 requests per
-second; one recalibrates (SHIFT-CAL) and three are held out (SHIFT-TEST). Eight last runs form a
-REPLICATION set (deviation D5), declared before any result was computed and evaluated with the
-TEST analysis's detectors and calibration, alone and pooled with TEST. Breaches are defined from
-latency alone; the interference log only attributes episodes to causes.
+The runs last 20 minutes and are executed in order, so every split is a split in time. The
+protocol fixes four TRAIN runs that fit learned models and set the SLO, two CAL-A runs that
+select hyperparameters, two CAL-B runs that calibrate thresholds, and eight TEST runs used once,
+at the end, all at 2.5 requests per second, plus four transfer runs. Logged deviations moved the
+transfer to a second model, Qwen2.5-0.5B-Instruct \citep{qwen2025qwen25} (4-bit, slower here),
+at 1.8 requests per second, with one run to recalibrate (SHIFT-CAL) and three held out
+(SHIFT-TEST; D4), and added eight last runs as a REPLICATION set (D5), declared before any result
+and evaluated with the TEST analysis's detectors and calibration, alone and pooled with TEST.
+Breaches are defined from latency alone; the interference log only attributes episodes to causes.
 
 \paragraph{Public microservice fault benchmark (secondary, exploratory by protocol).}
 RCAEval RE2 \citep{pham2025rcaeval} tests whether conclusions carry over to a different system,
@@ -73,7 +72,7 @@ Page--Hinkley \citep{hinkley1971inference}, Holt's linear-trend forecast
 most eight hyperparameter configurations (\cref{tab:grids}). Learned models are fit on TRAIN; the
 configuration with the highest early recall on CAL-A at $\alpha = 0.05$ is selected (with
 split-conformal thresholds on CAL-A; ties go to the longer median lead time, then fewer false
-alarms); thresholds are calibrated on CAL-B normal windows by four rules: each detector's
+alarms, then grid order, D3); thresholds are calibrated on CAL-B normal windows by four rules: each detector's
 \emph{native} default (\cref{tab:grids}), split conformal (G1), PAC with $\delta = 0.1$ (G2), and
 tracking (G3, $\eta = 0.02B$), restarted at every TEST run as pre-registered and also
 \emph{chained} across TEST runs as a continuous deployment would run it (deviation D1, decided
@@ -84,5 +83,5 @@ The unit for recall and lead time is the eligible episode, for false alarms the 
 Paired differences in early detection use exact McNemar tests \citep{mcnemar1947note} and lead
 times Wilcoxon signed-rank tests \citep{wilcoxon1945individual}. H2 is a single test; the eight
 H3 comparisons are Holm-corrected \citep{holm1979simple} within each dataset and tracker variant.
-Proportions get Wilson intervals \citep{wilson1927probable}; differences in recall get intervals
-from 2000 bootstrap resamples of whole runs.
+Proportions get Wilson intervals \citep{wilson1927probable}, which treat windows as independent;
+differences in recall get intervals from 2000 bootstrap resamples of whole runs, which do not.

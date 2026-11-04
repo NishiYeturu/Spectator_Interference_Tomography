@@ -13,10 +13,11 @@ results were known and are labeled exploratory wherever they appear. The protoco
 ``Theorem~3'' is \cref{thm:track} here.
 
 \begin{description}
-  \item[D1] We added the chained variant of the tracking calibrator. Each 20-minute run contains
-  only about 50--70 normal windows, so per run the bound of \cref{thm:track} ($55/K$ with the
-  pre-registered step size, 0.8--1.1 here) is vacuous and the pre-registered H1 criterion carries
-  no information. Carrying the threshold across runs makes $K$ large enough for the bound to
+  \item[D1] We added the chained variant of the tracking calibrator. Each 20-minute TEST run
+  contained only \res{TBConvTrackKMin}--\res{TBConvTrackKMax} normal windows, so per run the bound
+  of \cref{thm:track} ($55/K$ with the pre-registered step size,
+  \res{TBConvTrackBoundMin}--\res{TBConvTrackBoundMax} here) is vacuous and the pre-registered H1
+  criterion carries no information. Carrying the threshold across runs makes $K$ large enough for the bound to
   constrain the rate. As a theorem the bound cannot fail in either form; what is informative is
   how close the realized rate comes to $\alpha$. The pre-registered per-run results are reported
   unchanged.
@@ -35,7 +36,12 @@ results were known and are labeled exploratory wherever they appear. The protoco
   threshold-free AUROC of each score (item 7, before any result); the breach-aligned event study
   (item 8, before any result, extended to RCAEval after its results); and, after the RCAEval
   results but before any testbed result, the forecaster's weights (9), first-episode recall (10),
-  the discordance bound (11) and the injection-aligned event study (12).
+  the discordance bound (11) and the injection-aligned event study (12). Two items were recorded
+  after the testbed results and change no analysis: a tie on all three selection criteria keeps
+  the first configuration in grid order, as the code always did, which on the testbed decided
+  every selection (13); and, after the second review, added reported cells: the chained tracker
+  at each SLO threshold, the paired lag and the breach-preceding injections of item 12, and no
+  recall difference printed where no episode is discordant (14).
   \item[D4] The second campaign attempt was stopped during its third run because the request
   builder had rescaled each trace segment by the whole trace's average rate, so per-run arrival
   rates ranged from 1.8 to 3.2 requests per second instead of the target 2.5, and the fastest
@@ -45,11 +51,11 @@ results were known and are labeled exploratory wherever they appear. The protoco
   transfer runs serve a second model on the conversation trace instead, at a rate sized by one
   excluded pilot.
   \item[D5] Eight REPLICATION runs were added at the end of the campaign, evaluated with the TEST
-  analysis's detectors and calibration, alone and pooled with TEST, to give the paired tests
-  more power. The TEST analysis remains the primary one.
+  analysis's detectors and calibration, alone and pooled with TEST, to add episodes to the paired
+  tests. The TEST analysis remains the primary one.
   \item[D6] A review of the analysis code by a separate AI agent that had not written it
   (\texttt{docs/CODE\_REVIEW.md}; before any result, and before the exploratory analyses of D3
-  items 9--12 were written) found no leakage and no error in labels, metrics, the tracker or the
+  items 8--12 were written) found no leakage and no error in labels, metrics, the tracker or the
   tests; we fixed the risks
   it raised: a guard for an SLO at the timeout cap, enforcement of the exclusion rule, trained
   native thresholds carried into the transfer, version-independent Wilcoxon tests with Holm

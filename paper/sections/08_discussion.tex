@@ -1,46 +1,57 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\paragraph{What the evidence supports.} Three findings hold in every setting we tested. First,
-for an operator who wants a predictable alarm rate the calibration layer matters more than the
-score: carried across runs, delayed-feedback tracking kept every detector near its target on both
-datasets, whereas on the testbed native thresholds, thresholds fixed after calibration and
-tracking restarted at every run were off by tens of points for some detectors. Thresholds should
-be tracked online and not restarted. Second, the pre-tail spread did not add early warning to a
-forecaster that already sees the level; the discordance counts and, for scale changes, the
-efficiency analysis bound how large a missed effect could be. Third, a tracked threshold on the
-window's own p95 is a baseline that the learned forecasters matched but did not clearly beat.
-The injection-aligned view adds a nuance: under CPU and memory contention the distribution does
-sometimes widen a window before the tail rises, so the intuition is right about the shape and
-wrong about its value for warning at a fixed false-alarm rate.
+\paragraph{What the evidence supports.} Three findings stand out. First, for an operator who
+wants a predictable alarm rate the calibration layer matters more than the score: carried across
+runs, the tracker kept every detector within \res{TBConvChainMaxDevAll} points of its target on
+the testbed's TEST runs and within \res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} points on
+the benchmark, though not on the three short transfer runs, whereas on the testbed thresholds
+fixed after calibration missed the 5\% target by more than ten points for
+\res{TBConvSplitNumOffTen} detectors and per-run tracking for \res{TBConvTrackNumOffTen}.
+Thresholds should be tracked online and not restarted. Second, the pre-tail spread did not add
+measurable early warning to a forecaster that already sees the level, but the testbed could
+hardly have shown a gain (\cref{sec:not-shown}). Third, no learned forecaster clearly beat a
+tracked threshold on the window's own p95: on the testbed it was never more than
+\res{TBSLOStaticMaxGapTrack} episode behind the best detector under per-run tracking, and on
+Train Ticket it was ahead of SIT-forecast. The injection-aligned view (exploratory) is
+inconclusive about the shape: the spread became unusual first after more testbed injections than
+the p95 ($p = \res{TBConvInjSignP}$) and after fewer benchmark injections; where it did lead, by
+about a window, the p95 still crossed within the warning horizon, so the lead never became an
+earlier warning.
 
 \subsection{What this does not show}
 \label{sec:not-shown}
 
 \begin{itemize}
-  \item \textbf{Not a well-powered test at the pre-registered threshold.} The SLO rule, applied to
-    TRAIN runs that the build machine disturbed (D7), set $T$ so high that the TEST runs hold only
-    \res{TBConvEligible} eligible episodes and the transfer runs none; the lower thresholds and the
-    REPLICATION runs add episodes. The testbed rules out large effects of the spread, not small
-    ones.
+  \item \textbf{Not a well-powered test at the pre-registered threshold.} The SLO rule set $T$ so
+    high that the TEST runs hold only \res{TBConvEligible} eligible episodes, the CAL-A runs none
+    (so hyperparameter selection reduced to grid order), and the transfer runs, whose $T$ came from
+    SHIFT-CAL, none. No testbed setting rules out a large effect of the spread: its discordance
+    counts allow discordant shares up to \res{TBConvTrackVsSITLevelDiscordHi}\% (pre-registered
+    SLO), \res{TBSLOEightyTrackVsSITLevelDiscordHi}\% (80th percentile) and
+    \res{TBSLOHarnessFreeTrackVsSITLevelDiscordHi}\% (harness-free); only the exploratory benchmark
+    bounds it more tightly (\res{RCTrackVsSITLevelDiscordHi}\%, or
+    \res{RCTrackVsSITLevelDiscordFirstHi}\% on first episodes).
   \item \textbf{Not production GPU serving or real tenants.} A 2-vCPU VM serving 360M- and
-    0.5B-parameter models, with a seeded stress generator as the neighbor; GPU serving batches,
-    pages memory and suffers interference differently. A GPU replication is scripted, not run.
+    0.5B-parameter models, with a seeded stress generator as the neighbor and the client on the
+    same host; GPU serving batches, pages memory and suffers interference differently. A GPU
+    replication is scripted, not run.
   \item \textbf{Not a guarantee on recall or lead time.} \Cref{thm:track} controls the long-run
     false-alarm rate only; recall and lead time are measured on few episodes.
-  \item \textbf{Not other shape features, windows, horizons or deep sequence models.} We test
-    inter-quantile spreads at one window length (15\,s) and horizon (one minute), against
-    baselines up to a gradient-boosted forecaster under the same tuning budget.
+  \item \textbf{Not tuned detectors, other shape features, windows, horizons or deep sequence
+    models.} We test inter-quantile spreads at one window length (15\,s) and horizon (one minute)
+    against baselines up to a gradient-boosted forecaster under the same tuning budget, which on
+    the testbed reduced to the first configuration of each grid.
   \item \textbf{Not a test of the pre-tail mechanism on RCAEval.} Its faults stay on until a case
     ends, so most eligible episodes are repeated breaches during an active fault
     (\res{RCOBFirstEpisodes} of \res{RCOBEligible} and \res{RCTTFirstEpisodes} of
     \res{RCTTEligible} are first in their case), and the median Online Boutique p95 is already
-    \res{RCOBEvPRatioMOne} times normal the minute before onset; the injection-aligned view is the
-    closer test there.
+    \res{RCOBEvPRatioMOne} times normal the minute before onset.
   \item \textbf{Not a ranking across operating points, and not causal.} Which detector warns most
-    often depends on $\alpha$ and on the tracker variant
-    (\cref{tab:alpha-testbed,tab:alpha-rcaeval-ob,tab:alpha-rcaeval-tt}); episodes are attributed
-    to injected interference only by time overlap, and never in labels or metrics.
+    often depends on $\alpha$, the tracker variant and the SLO threshold
+    (\cref{tab:alpha-testbed,tab:alpha-rcaeval-ob,tab:alpha-rcaeval-tt,tab:slo-sensitivity});
+    episodes are attributed to injected interference only by time overlap, never in labels or
+    metrics.
 \end{itemize}
 
 \subsection{Threats to validity}
@@ -48,22 +59,25 @@ wrong about its value for warning at a fixed false-alarm rate.
 
 \paragraph{Internal.} Labels depend only on measured latencies, testbed splits are by time, all
 choices use TRAIN and calibration runs, and every testbed TEST run was evaluated once by a script
-written before the evaluation; on RCAEval, exploratory analyses (D3 items 9--12) were written
+written before the evaluation; on RCAEval, exploratory analyses (D3 items 8--12) were written
 after its primary results. All seven logged deviations were decided before any detector ran on
-testbed data (\cref{app:protocol}). The build machine's heavy commands disturbed two TRAIN runs
-despite the lowest scheduling priority (D7); both runs are kept as pre-registered, and post hoc
-we remove the windows that overlap logged activity (\cref{tab:harness}) and repeat the primary
-analysis at the SLO recomputed without them (\cref{tab:slo-sensitivity}).
+testbed data; two later D3 items describe existing behavior and add reported cells
+(\cref{app:protocol}). The build machine's heavy commands disturbed two TRAIN runs
+despite the lowest scheduling priority (D7); both are kept as pre-registered. No TEST window
+overlapped logged activity (\res{HarnessOverlapWindows} of \res{HarnessTestWindows};
+\cref{tab:harness}); removing the TRAIN windows that did changes the SLO, and we repeat the
+primary analysis at that SLO (\cref{tab:slo-sensitivity}).
 
 \paragraph{Construct.} The SLO threshold is set from data, so ``breach'' means ``among the worst
 tenth of TRAIN windows on this host'' rather than a product requirement, and it depends on what
 the TRAIN runs contain (D7); the 80th and 95th percentile variants and the harness-free threshold
-check how much the conclusions depend on it. The client runs on the contended host, so measured
-latency includes its own slowdown; a remote client would add network delay instead.
+show how much the conclusions depend on it. The client runs on the contended host, so measured
+latency includes its own slowdown.
 
 \paragraph{External and statistical.} One host, one serving stack, two small models and one
 trace, plus two microservice applications whose faults persist to the end of each case and whose
 TEST faults have counterparts in TRAIN. Windows within a run are dependent: differences in recall
-use a bootstrap over whole runs or cases, but the McNemar tests treat episodes as independent and
-are corrected only within each dataset and tracker variant, not across datasets, variants and
-targets.
+use a bootstrap over whole runs or cases, which on the testbed rests on the few runs that hold
+eligible episodes (\cref{tab:paired-TBConv-Track}), while the Wilson intervals and McNemar tests
+treat windows and episodes as independent, and Holm correction applies only within each dataset
+and tracker variant.
