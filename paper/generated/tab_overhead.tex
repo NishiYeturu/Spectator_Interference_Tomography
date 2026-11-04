@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{H5: cost of one window update of the streaming detector (window summary in, score, threshold decision and delayed feedback), measured on the testbed VM after the campaign, and the size of the serialized detector state. Source: \texttt{results/overhead/overhead.csv}.}
+\label{tab:overhead}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Detector & Median $\mu$s / update & p99 $\mu$s & State, bytes \\
+\midrule
+SIT-forecast & 36.1 & 82.5 & 1{,}282 \\
+SIT-level (no spread) & 14.0 & 44.5 & 1{,}162 \\
+SIT-spread (pre-tail only) & 10.6 & 39.1 & 825 \\
+Static p95 level & 2.2 & 4.2 & 309 \\
+Rolling z-score & 11.7 & 46.0 & 358 \\
+EWMA chart & 2.4 & 7.1 & 363 \\
+CUSUM & 2.4 & 6.4 & 362 \\
+Page--Hinkley & 2.5 & 6.6 & 431 \\
+Holt forecast & 2.4 & 6.8 & 377 \\
+GBT forecaster & 745.7 & 2747.7 & 87{,}986 \\
+\bottomrule
+\end{tabular}
+\end{table}

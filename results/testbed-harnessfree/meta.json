@@ -1,5 +1,5 @@
 {
- "campaign_dir": "campaign-2026-11",
+ "campaign_dir": "data/testbed/campaign-2026-11",
  "slo_quantile": 0.9,
  "alphas": [
   0.05

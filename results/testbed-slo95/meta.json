@@ -1,5 +1,5 @@
 {
- "campaign_dir": "campaign-2026-11",
+ "campaign_dir": "data/testbed/campaign-2026-11",
  "slo_quantile": 0.95,
  "alphas": [
   0.05
@@ -85,6 +85,16 @@
    "shift-04"
   ]
  },
+ "replication_splits": [
+  "conv-17",
+  "conv-18",
+  "conv-19",
+  "conv-20",
+  "conv-21",
+  "conv-22",
+  "conv-23",
+  "conv-24"
+ ],
  "run_summary": [
   {
    "run_id": "conv-01",
@@ -282,6 +292,86 @@
    "workload": "conv",
    "windows": 70,
    "requests": 2160,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 3
+  },
+  {
+   "run_id": "conv-17",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "conv-18",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "conv-19",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 3
+  },
+  {
+   "run_id": "conv-20",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "conv-21",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 2
+  },
+  {
+   "run_id": "conv-22",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "conv-23",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "conv-24",
+   "split": "replication",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
    "timeouts": 0,
    "errors": 0,
    "injected_episodes": 3

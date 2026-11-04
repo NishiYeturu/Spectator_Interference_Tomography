@@ -1,6 +1,10 @@
 dataset,rule,first_episodes,discordant
 testbed-conv,track,4,0
 testbed-conv,track-chain,4,0
+testbed-replication,track,1,0
+testbed-replication,track-chain,1,0
+testbed-pooled,track,5,0
+testbed-pooled,track-chain,5,0
 rcaeval-ob,track,10,0
 rcaeval-ob,track-chain,10,0
 rcaeval-tt,track,15,0
