@@ -24,6 +24,11 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
    ```
    Repeat with other `--rate` values; read utilisation from `gpu.csv` and TTFT from
    `requests.csv`. Pick the conversation-trace rate and, separately, the code-trace rate.
+   Check the code trace before committing to it: on the CPU testbed it had to be replaced by
+   a second model (deviation D4) because, at CPU-scale rates, more than half of its 15 s
+   windows held fewer than 20 requests while its bursts overloaded the server. On a GPU, use
+   it only if at the chosen rate fewer than 10% of windows fall below 20 requests and the
+   pilot shows no sustained queue; otherwise run the shift runs with a second model.
 2. **Record the rates** as a dated entry in `docs/DEVIATIONS.md` and commit it **before** the
    campaign (this keeps the pre-registration honest).
 3. **Minimum viable campaign** (6 runs, about 2.5 GPU-hours):
