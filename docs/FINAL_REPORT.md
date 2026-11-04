@@ -94,7 +94,26 @@ are repeated breaches during an active fault.
 
 ## Quality gates
 
-<!-- GATES -->
+Checked on 2026-11-04 after the last campaign run:
+
+- **Fresh clone** of the release branch in a new environment bound to the clone's own source:
+  `make lint` (ruff check and format), `make typecheck` (mypy, no issues), `make test` (132
+  passed, 1 skipped; 98.27% coverage of `src/sit` against a 90% gate) and `make reproduce-smoke`
+  all pass.
+- **Reproduction:** `python -m experiments.reproduce_all --overhead` regenerated every result,
+  table and figure from the committed raw data; a second full run with `--check` reproduced all 84
+  entries of `results/MANIFEST.sha256` exactly (timings excluded).
+- **Claims:** `python -m experiments.claims --check` finds 277 uses of generated numbers in the
+  paper and none without a value (`paper/CLAIMS.md`); `python -m experiments.fill_docs --check`
+  confirms that README, career notes and this report match `results/summary/numbers.csv`.
+- **Paper:** the TMLR submission's main text ends on page 12 (limit 12) and the workshop version's
+  on page 3 (limit 4); no undefined references or citations; the arXiv bundle compiles on its
+  own (`make -C paper arxiv`).
+- **Guarantee and reviews:** `docs/GUARANTEE.md` states Theorem 1 and Propositions 1-2 as the
+  paper does (checked in both passes of review 2); every finding of both reviews has a
+  disposition (`docs/REVIEW_1.md`, `docs/REVIEW_2.md`).
+- **CI:** green on all three phase branches (lint, type check, tests and smoke on Python
+  3.10-3.13; paper builds with the blocking length check).
 
 ## Deviations from the plan
 
