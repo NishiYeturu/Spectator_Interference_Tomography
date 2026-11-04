@@ -1,0 +1,59 @@
+\documentclass[10pt]{article}
+% Submission: anonymous (default). arXiv: build with -jobname=main-preprint, which sets \preprinttrue.
+\newif\ifpreprint
+\IfFileExists{preprint.flag}{\preprinttrue}{\preprintfalse}
+\ifpreprint\usepackage[preprint]{tmlr}\else\usepackage{tmlr}\fi
+\input{math_commands.tex}
+\input{../preamble.tex}
+% Repository link: shown in the named preprint, anonymized in the review version.
+\ifpreprint\newcommand{\repourl}{\url{https://github.com/ayaan-kk/SIT-2}}
+\else\newcommand{\repourl}{[anonymized for review]}\fi
+
+\title{Does the Latency Distribution Widen Before It Breaks?\\
+Calibrated Early Warning of Tail-Latency SLO Breaches in Shared LLM Serving}
+
+\author{\name Ayaan Khan \email [ASU email to be confirmed] \\
+      \addr Arizona State University
+      \AND
+      \name Sreenishanth Yeturu \email [email to be confirmed] \\
+      \addr [affiliation to be confirmed]}
+
+\def\month{MM}
+\def\year{YYYY}
+\def\openreview{\url{https://openreview.net/forum?id=XXXX}}
+
+\begin{document}
+\maketitle
+
+\input{../sections/00_abstract.tex}
+\input{../sections/01_intro.tex}
+\input{../sections/02_related.tex}
+\input{../sections/03_problem.tex}
+\input{../sections/04_method.tex}
+\input{../sections/05_guarantees.tex}
+\input{../sections/06_setup.tex}
+\input{../sections/07_results.tex}
+\input{../sections/08_discussion.tex}
+\input{../sections/09_conclusion.tex}
+
+\subsubsection*{Broader Impact Statement}
+\input{../sections/impact.tex}
+
+\subsubsection*{Use of AI Tools}
+\input{../sections/ai_use.tex}
+
+\ifpreprint
+\subsubsection*{Acknowledgments}
+\input{../sections/acknowledgments.tex}
+\fi
+
+\label{main-end}% main text ends here (check_pages.py)
+\bibliography{../references}
+\bibliographystyle{tmlr}
+
+\appendix
+\input{../sections/A_proofs.tex}
+\input{../sections/B_protocol.tex}
+\input{../sections/C_results.tex}
+
+\end{document}

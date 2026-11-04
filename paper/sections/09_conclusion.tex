@@ -1,0 +1,12 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We asked whether the pre-tail spread warns of a p95 breach earlier than the p95 itself at a
+false-alarm rate fixed in advance. Separating the score from the threshold, and giving every
+score the same delayed-feedback tracking threshold, made the comparison fair: carried across runs,
+the tracker kept realized false-alarm rates near their targets on the TEST runs of both datasets,
+while on the testbed fixed thresholds missed them by up to \res{TBConvSplitMaxDevAll} points. With
+calibration held fixed, the spread added no measurable early warning on either dataset: the tail
+itself became unusual within the warning horizon. Our testbed produced few breaches at the
+pre-registered threshold, so the clearest next step is a larger campaign, ideally on GPU serving
+with real co-tenants, that reuses the calibration layer and the protocol released here.

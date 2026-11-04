@@ -1,0 +1,31 @@
+% Shared preamble for every version of the paper.
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{caption}
+\usepackage[section]{placeins}  % floats stay in their section (appendix has many tables)
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{sitblue}{HTML}{2A78D6}
+\definecolor{sitorange}{HTML}{EB6834}
+\hypersetup{colorlinks=true,linkcolor=sitblue!70!black,citecolor=sitblue!70!black,urlcolor=sitblue!70!black}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\crefname{proposition}{Proposition}{Propositions}
+\graphicspath{{../figures/}}
+\input{../generated/numbers.tex}
+% \res{Name} prints a generated number (experiments/make_tables.py -> generated/numbers.tex) and
+% flags any number whose experiment has not been run, so the paper never shows an invented value.
+\newcommand{\res}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\textbf{[NOT YET RUN: #1]}\fi}
+
+% \resfig{name}{width}: a generated figure (experiments/make_figures.py -> figures/name.pdf), or a
+% visible NOT YET RUN box if the experiment behind it has not been run.
+\newcommand{\resfig}[2]{\IfFileExists{../figures/#1.pdf}{\includegraphics[width=#2]{#1.pdf}}{%
+  \fbox{\parbox{0.9\linewidth}{\centering\vspace{2em}\textbf{[NOT YET RUN: figure \detokenize{#1}]}\vspace{2em}}}}}
+% \restab{name}: a generated table (generated/name.tex), or a visible NOT YET RUN marker.
+\newcommand{\restab}[1]{\IfFileExists{../generated/#1.tex}{\input{../generated/#1.tex}}{%
+  \begin{center}\fbox{\textbf{[NOT YET RUN: table \detokenize{#1}]}}\end{center}}}

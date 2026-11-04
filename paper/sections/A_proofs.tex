@@ -1,0 +1,96 @@
+\section{Proofs}
+\label{app:proofs}
+
+\begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
+\label{prop:split}
+If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
+then the split-conformal threshold (with $\tau = +\infty$ if $k > n$) satisfies
+$\Pr[S_{n+1} > \tau] \le \alpha$, and $\Pr[S_{n+1} > \tau] \ge \alpha - 1/(n+1)$ when the scores
+are almost surely distinct. The probability is over calibration and test windows jointly.
+\end{proposition}
+
+\begin{proposition}[G2, training-conditional; \citealt{vovk2012conditional,tong2018npumbrella}]
+\label{prop:pac}
+If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability
+at least $1 - \delta$ over the calibration set,
+$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$, with
+$\tau = +\infty$ if no rank $k \le n$ satisfies the rule (at $\alpha = 0.05$ and $\delta = 0.1$
+this needs $n \ge 45$).
+\end{proposition}
+
+\paragraph{Proposition~\ref{prop:split} (G1).}
+Let $S_1, \dots, S_{n+1}$ be exchangeable and $k = \lceil (n+1)(1-\alpha)\rceil \le n$. The test
+score exceeds $\tau = S_{(k)}$, the $k$-th smallest calibration score, only if $S_{n+1}$ is among
+the $n + 1 - k$ largest of all $n+1$ scores. By exchangeability, the rank of $S_{n+1}$ among
+the $n+1$ scores is uniform on $\{1, \dots, n+1\}$ (ties broken uniformly at random), so
+\[
+  \Pr[S_{n+1} > \tau] \le \frac{n + 1 - k}{n+1} \le \frac{n + 1 - (n+1)(1-\alpha)}{n+1} = \alpha.
+\]
+If the scores are almost surely distinct the first inequality is an equality, and
+$k < (n+1)(1-\alpha) + 1$ gives $\Pr[S_{n+1} > \tau] > \alpha - 1/(n+1)$. This is the standard
+argument for conformal p-values \citep{vovk2005alrw,bates2023outliers}. \qed
+
+\paragraph{Proposition~\ref{prop:pac} (G2).}
+Let $F$ be the continuous distribution function of normal-window scores and $U_i = F(S_i)$, so
+$U_1, \dots, U_n$ are i.i.d.\ uniform. Given the calibration set, the false-alarm probability of
+$\tau = S_{(k)}$ is $1 - F(S_{(k)}) = 1 - U_{(k)}$. It exceeds $\alpha$ iff $U_{(k)} < 1-\alpha$,
+i.e.\ iff at least $k$ of the $U_i$ fall below $1 - \alpha$, an event of probability
+$\Pr[\mathrm{Bin}(n, 1-\alpha) \ge k]$. Choosing $k = k^*$ makes this at most $\delta$
+\citep{tong2018npumbrella,vovk2012conditional}. \qed
+
+\paragraph{Theorem~\ref{thm:track} (G3).}
+Index windows by $t$ and write $\tau_t$ for the threshold used to decide window $t$. At the end of
+window $t$ the detector (i) decides $A_t = \mathbf{1}\{s_t > \tau_t\}$ with $s_t \in [0, B]$ and
+then (ii) applies the update of window $u = t - H$ if that window is normal:
+$\tau \leftarrow \tau + \eta(A_u - \alpha)$. Updates are therefore applied in the order in which
+windows were decided, each exactly $H$ windows after its decision.
+
+\emph{Upper bound.} An update increases the threshold only if $A_u = 1$, i.e.\ $s_u > \tau_u$,
+which implies $\tau_u < B$. Between the decision of window $u$ and the application of its own
+update, the updates applied are those of windows $u-H, \dots, u-1$ and of $u$ itself, at most $H+1$
+updates, each increasing the threshold by at most $\eta(1-\alpha)$. Hence immediately after any
+increase the threshold is below $\tau_u + \eta(1-\alpha)(H+1) < B + \eta(1-\alpha)(H+1)$.
+Between increases the threshold does not increase, and $\tau_1 \le B$; so the threshold never
+exceeds $\tau_{\max} := B + \eta(1-\alpha)(H+1)$.
+
+\emph{Lower bound.} An update decreases the threshold only if $A_u = 0$, i.e.\ $s_u \le \tau_u$,
+which implies $\tau_u \ge 0$. The same counting shows that immediately after any decrease the
+threshold is at least $\tau_{\min} := -\eta\alpha(H+1)$, and $\tau_1 \ge 0$.
+
+\emph{Long-run frequency.} Let $u_1 < u_2 < \cdots$ be the normal windows. Once the updates of
+$u_1, \dots, u_K$ have been applied, the current threshold equals
+$\tau_1 + \eta \sum_{k=1}^{K}(A_{u_k} - \alpha)$ and lies in $[\tau_{\min}, \tau_{\max}]$, while
+$\tau_1 \in [0, B]$.
+Therefore
+\[
+  -\frac{B}{\eta} - \alpha(H+1) \;\le\; \sum_{k=1}^{K} (A_{u_k} - \alpha)
+  \;\le\; \frac{B}{\eta} + (1-\alpha)(H+1),
+\]
+and dividing by $K$ gives (\ref{eq:bound}) because $\max(\alpha, 1-\alpha) \le 1$. No property of
+the score or label sequences was used. \qed
+
+\paragraph{Relation to prior results.}
+Without delay ($H = 0$) and with updates on every window, this is the long-run guarantee of
+adaptive conformal inference and online quantile tracking
+\citep{gibbs2021aci,angelopoulos2023pid}. Delayed feedback for adaptive conformal inference was
+treated by \citet{szabadvary2024multistep} and \citet{elhalabi2026delayedaci} by splitting the
+delayed recursion into interleaved sequences. The counting argument above instead bounds the
+overshoot of a single threshold, so the delay enters the bound additively, as the $H+1$ term.
+Updates restricted to a subset of rounds also appear in online conformal prediction with
+intermittent feedback that arrives at random with known probability, which bounds the expected
+miscoverage \citep{wang2025mirror}; here the subset is chosen by the detector's own delayed
+labels, and the bound is deterministic for the rate on that subset.
+
+\paragraph{Equation~(\ref{eq:snr}).}
+For i.i.d.\ samples from a density positive at its quantiles, the Bahadur representation gives
+$\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ and, for $p_1 < p_2$,
+$\mathrm{Cov} \to p_1(1-p_2)/(f(q(p_1)) f(q(p_2)))$
+\citep{bahadur1966note,serfling1980approximation}. Scaling the stochastic part by $1+\kappa$
+moves $q(p)$ by $\kappa\,\sigma z_p$ and the spread by $\kappa\,\sigma (z_{p_2} - z_{p_1})$, and the
+noise of each statistic is proportional to $\sigma$, which gives (\ref{eq:snr}). For the gain
+column of \cref{tab:efficiency}, let $m$ be the vector of these mean shifts for the p95 and the
+spread and $\Sigma$ their joint asymptotic covariance from the same expressions; the best linear
+combination of the two has $\mathrm{SNR}^2 = m^\top \Sigma^{-1} m$, against $m_1^2/\Sigma_{11}$
+for the p95 alone, and the gain is their ratio minus one (\texttt{experiments/theory.py}).
+
+\restab{tab_efficiency}

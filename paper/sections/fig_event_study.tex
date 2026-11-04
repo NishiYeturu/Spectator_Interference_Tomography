@@ -1,0 +1,15 @@
+\begin{figure}[t]
+\centering
+\resfig{fig_event_study}{\linewidth}
+\caption{Does the distribution widen before it breaks? Each curve is the median, over episodes,
+of a window quantile or of the p90--p75 spread, as a log ratio to its run's median over normal
+windows. Top: aligned on eligible breach onsets (0), with the warning windows shaded. Bottom:
+aligned on the start of each injected disturbance (testbed: noisy-neighbor episodes; RCAEval:
+fault injections) whose preceding minute was determined and breach-free. Under a pure scale
+(proportional) slowdown the spread and the p95 rise together; under the pre-tail hypothesis the
+spread would rise first. The text's first-crossing counts compare each statistic with its own
+95th percentile over normal windows, which these medians do not show. Panel titles name the runs
+pooled (testbed) or the application (RCAEval TEST cases). Measured latencies only (exploratory).
+Sources: \texttt{results/summary/event\_study.csv}, \texttt{injection\_study.csv}.}
+\label{fig:event-study}
+\end{figure}

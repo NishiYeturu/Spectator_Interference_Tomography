@@ -1,0 +1,73 @@
+\section{What is guaranteed, and what is not}
+\label{sec:guarantees}
+
+The statements are those of the artifact's \texttt{docs/GUARANTEE.md}, with proofs in
+\cref{app:proofs}; ``normal'' is the label of \cref{sec:problem}.
+Split conformal (G1) keeps the false-alarm probability at most $\alpha$ when calibration and test
+normal-window scores are exchangeable, and the PAC threshold (G2) keeps it at most $\alpha$ with
+probability $1 - \delta$ over the calibration set when they are i.i.d.\
+(\cref{prop:split,prop:pac}; $\tau = +\infty$ when the rank rule has no solution, so PAC needs
+$n \ge 45$ normal windows at $\alpha = 0.05$, $\delta = 0.1$). Neither assumption holds for
+latency streams, whose windows are autocorrelated and drift with load and interference, so we
+never claim G1 or G2 on real traces and measure their false-alarm rates instead. The guarantee
+we do claim needs no assumption on the data at all.
+
+\begin{theorem}[G3, delayed-feedback tracking]
+\label{thm:track}
+Run rule (\ref{eq:track}) with scores clipped to $[0, B]$, step $\eta > 0$, initial threshold in
+$[0, B]$, and labels revealed $H$ windows late. For \emph{every} sequence of scores and breach
+labels, the threshold always lies in
+$[-\eta\alpha(H+1),\ B + \eta(1-\alpha)(H+1)]$, and once the labels of the first $K$ normal windows
+are known,
+\begin{equation}
+  \Bigl| \frac{1}{K}\sum_{k=1}^{K} A_{(k)} - \alpha \Bigr|
+  \;\le\; \frac{B/\eta + H + 1}{K},
+  \label{eq:bound}
+\end{equation}
+where $A_{(k)}$ is the alarm on the $k$-th normal window.
+\end{theorem}
+
+The threshold can overshoot $[0, B]$ by at most $H+1$ steps, because a label arrives $H$
+windows after its decision, and the updates telescope to a sum in a bounded range
+(\cref{app:proofs}).
+
+\paragraph{What \cref{thm:track} does not say.}
+It bounds the \emph{long-run average}; over a short stretch, especially right after an abrupt
+change, the false-alarm rate can differ from $\alpha$ by much more, and it is not a probability
+statement about any single window. It says nothing about recall or lead time: a score of pure
+noise, tracked by rule (\ref{eq:track}), satisfies the same bound and warns early for only about
+$1-(1-\alpha)^H$ of episodes, \res{ChanceRecall}\% at $\alpha = 5\%$, the chance level for early
+recall. Usefulness is the empirical question of \cref{sec:results}. Finally, the bound degrades
+as $B/\eta$ grows: with our pre-registered $\eta = 0.02B$ and $H = 4$ its right side is $55/K$,
+which constrains the rate once $K$ is in the hundreds and falls below $\alpha = 5\%$ only for
+$K > 1{,}100$ normal windows (about 4.6 hours of 15-second windows).
+
+\subsection{Is the spread a statistically efficient precursor?}
+\label{sec:efficiency}
+
+Before looking at data, it is worth asking what the spread can buy. Suppose window latencies are
+i.i.d.\ from a location--scale family and contention multiplies the stochastic part by
+$1+\kappa$ (a proportional slowdown when the family is a pure scale family). By the Bahadur
+representation of sample quantiles \citep{bahadur1966note,serfling1980approximation}, the
+signal-to-noise ratio of a quantile-based statistic, per unit $\kappa$ and per $\sqrt{n}$
+requests in the window, is
+\begin{equation}
+  \mathrm{SNR}_{\mathrm{level}} = \frac{z_{0.95}\, f(z_{0.95})}{\sqrt{0.95 \cdot 0.05}},
+  \qquad
+  \mathrm{SNR}_{\mathrm{spread}} = \frac{z_{0.90} - z_{0.75}}{\sqrt{v}},\quad
+  v = \tfrac{0.09}{f(z_{0.90})^2} + \tfrac{0.1875}{f(z_{0.75})^2}
+      - \tfrac{0.15}{f(z_{0.75}) f(z_{0.90})},
+  \label{eq:snr}
+\end{equation}
+where $z_p$ and $f$ are the standardized quantile function and density. In all
+\res{EffNumModels} common latency models we evaluate (\cref{tab:efficiency} in
+\cref{app:proofs}) the p95 level has the higher signal-to-noise ratio, by a factor of
+\res{EffSNRRatioMin} to \res{EffSNRRatioMax}: alone, the spread needs \res{EffSampleRatioMin}
+to \res{EffSampleRatioMax} times as many requests per window to see the same slowdown. H2 asks
+what the spread adds to a model that already sees the level, and the same joint covariance
+answers its single-window analogue: the best linear combination of level and spread has an
+effective sample size only \res{EffGainMin}--\res{EffGainMax}\% larger than the level alone (up
+to \res{EffGainMaxPFifty}\% with the p90--p50 spread). Under a change of scale, then, the
+p90--p75 spread carries almost no information the level lacks, and the pre-tail hypothesis can
+only pay off if contention changes the \emph{shape} of the distribution, for example by delaying
+a subset of requests. Whether it does on real serving traffic is hypothesis H2.

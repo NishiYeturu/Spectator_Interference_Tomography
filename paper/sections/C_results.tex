@@ -1,0 +1,153 @@
+\section{Additional results}
+\label{app:results}
+
+This appendix reports every remaining cell of the evaluation. All tables are generated from
+\texttt{results/} by \texttt{experiments/make\_tables.py}; machine-readable versions are in
+\texttt{results/summary/}. For the testbed TEST runs: the main table per tracker variant
+(\cref{tab:main,tab:main-chain}), one run in time (\cref{fig:timeline}), the run inventory
+(\cref{tab:runs}), false alarms and recall by rule and $\alpha$
+(\cref{tab:rules-fa,tab:rules-recall,tab:alpha-testbed}), the H1 check (\cref{tab:h1}) and the
+cumulative false-alarm rate along the chain (\cref{fig:rolling}), the paired tests
+(\cref{tab:paired-TBConv-Track,tab:paired-TBConv-Chain}), AUROC (\cref{tab:auroc}), recall
+against false alarms (\cref{fig:tradeoff,fig:tradeoff-chain}), and the SLO and harness
+sensitivity (\cref{tab:slo-sensitivity,tab:harness}). Then the transfer runs
+(\cref{tab:shift,tab:alpha-shift,fig:calibration-shift}), the REPLICATION runs alone and pooled
+with TEST (\cref{tab:replication,tab:pooled,tab:paired-TBPool-Track,tab:paired-TBPool-Chain}), RCAEval
+(\cref{tab:rcaeval-ob,tab:rcaeval-tt,tab:rules-rcaeval-fa,tab:rules-rcaeval-recall,tab:alpha-rcaeval-ob,tab:alpha-rcaeval-tt,fig:calibration-rcaeval,tab:paired-RCOB-Track,tab:paired-RCTT-Track,tab:paired-RCOB-Chain,tab:paired-RCTT-Chain,tab:rcaeval-injection,tab:first-episode}),
+overhead and the synthetic checks.
+
+\subsection{Testbed campaign}
+
+\restab{tab_main}
+
+\input{../sections/fig_timeline.tex}
+
+\restab{tab_runs}
+
+\restab{tab_main_chain}
+
+\restab{tab_rules_fa}
+
+\restab{tab_rules_recall}
+
+\restab{tab_alpha_testbed}
+
+\restab{tab_h1}
+
+\restab{tab_paired_TBConv_Track}
+
+\restab{tab_paired_TBConv_Chain}
+
+\restab{tab_auroc}
+
+\input{../sections/fig_rolling.tex}
+
+\input{../sections/fig_tradeoff.tex}
+
+\input{../sections/fig_tradeoff_chain.tex}
+
+\restab{tab_slo_sensitivity}
+
+\restab{tab_harness}
+
+\FloatBarrier
+\subsection{Transfer and replication}
+
+\restab{tab_shift}
+
+\restab{tab_alpha_shift}
+
+\input{../sections/fig_calibration_shift.tex}
+
+\restab{tab_replication}
+
+\restab{tab_pooled}
+
+\restab{tab_paired_TBPool_Track}
+
+\restab{tab_paired_TBPool_Chain}
+
+\FloatBarrier
+\subsection{RCAEval}
+\label{app:rcaeval}
+
+\paragraph{False alarms.} Chained across each application's TEST cases (\res{RCOBChainK} and
+\res{RCTTChainK} normal windows), the tracker held every detector within \res{RCOBChainMaxDevAll}
+and \res{RCTTChainMaxDevAll} points of the target at all five values of $\alpha$
+(\cref{fig:calibration-rcaeval}). Restarted at every case it did no better than the fixed
+thresholds: worst deviations of \res{RCOBTrackMaxDevAll} and \res{RCTTTrackMaxDevAll} points,
+against \res{RCOBSplitMaxDevAll} and \res{RCTTSplitMaxDevAll} for split conformal; at
+$\alpha = 5\%$ PAC realized \res{RCOBPACFAMin}--\res{RCOBPACFAMax}\% and
+\res{RCTTPACFAMin}--\res{RCTTPACFAMax}\% (\cref{tab:rules-rcaeval-fa}).
+
+\paragraph{Early warning.} On Online Boutique the order of the static detector and SIT-forecast
+depends on the tracker: per case, at realized rates of \res{RCOBStaticTrackFA}\% and
+\res{RCOBSITForecastTrackFA}\%, the static detector warned for \res{RCOBStaticTrackRecall}\%
+against \res{RCOBSITForecastTrackRecall}\%; chained, at \res{RCOBStaticChainFA}\% and
+\res{RCOBSITForecastChainFA}\%, SIT-forecast warned for \res{RCOBSITForecastChainRecall}\% against
+\res{RCOBStaticChainRecall}\% (\cref{tab:rcaeval-ob,tab:rcaeval-tt,fig:tradeoff,fig:tradeoff-chain}).
+The rolling z-score was below the chance level of \res{ChanceRecall}\% on Train Ticket
+(\res{RCTTZscoreTrackRecall}\%). After the fault injections the static detector alarmed in
+\res{RCOBStaticInjAlarmed} and \res{RCTTStaticInjAlarmed} cases, SIT-forecast in
+\res{RCOBSITForecastInjAlarmed} and \res{RCTTSITForecastInjAlarmed}, SIT-level in
+\res{RCOBSITLevelInjAlarmed} and \res{RCTTSITLevelInjAlarmed}, and the spread alone in
+\res{RCOBSITSpreadInjAlarmed} and \res{RCTTSITSpreadInjAlarmed}, with
+\res{RCOBSITSpreadInjPreRate}\% and \res{RCTTSITSpreadInjPreRate}\% of earlier windows alarmed
+(\cref{tab:rcaeval-injection}). These comparisons are exploratory by protocol and treat episodes
+as independent, though only \res{RCOBFirstEpisodes} of \res{RCOBEligible} and
+\res{RCTTFirstEpisodes} of \res{RCTTEligible} eligible episodes are the first of their case; on
+first episodes only, the static detector warned for \res{RCOBStaticTrackRecallFirst}\% and
+\res{RCTTStaticTrackRecallFirst}\% and SIT-forecast for \res{RCOBSITForecastTrackRecallFirst}\% and
+\res{RCTTSITForecastTrackRecallFirst}\% (\cref{tab:first-episode}). Threshold-free AUROC ranks
+SIT-forecast above the static score on both applications (\cref{tab:auroc}), but early recall at
+a 5\% target depends only on the top of the normal-score distribution.
+
+\restab{tab_rcaeval_ob}
+
+\restab{tab_rcaeval_tt}
+
+\restab{tab_rules_rcaeval_fa}
+
+\restab{tab_rules_rcaeval_recall}
+
+\restab{tab_alpha_rcaeval_ob}
+
+\restab{tab_alpha_rcaeval_tt}
+
+\input{../sections/fig_calibration_rcaeval.tex}
+
+\restab{tab_paired_RCOB_Track}
+
+\restab{tab_paired_RCTT_Track}
+
+\restab{tab_paired_RCOB_Chain}
+
+\restab{tab_paired_RCTT_Chain}
+
+\restab{tab_rcaeval_injection}
+
+\restab{tab_first_episode}
+
+\FloatBarrier
+\subsection{Overhead}
+
+\restab{tab_overhead}
+
+\subsection{Synthetic checks}
+\label{app:synthetic}
+On \textsc{synthetic} i.i.d.\ Student-$t$ scores (exchangeable) the realized false-alarm probability of the
+split-conformal threshold exceeded $\alpha$ by at most \res{SynSplitMaxExcess}, within the
+Monte Carlo error of \res{SynReps} calibration draws, and the PAC threshold's false-alarm probability
+exceeded $\alpha$ in at most a fraction \res{SynPACMaxViolation} of draws, below $\delta = 0.1$
+(\cref{tab:synthetic}). On \res{SynDriftStreams} six-hour \textsc{synthetic} streams whose
+latency drifts upward by 8\% per hour, the fixed split threshold's false-alarm rate ranged from
+\res{SynDriftSplitFAMin}\% to \res{SynDriftSplitFAMax}\% across streams for a target of 5\%
+(mean \res{SynDriftSplitFA}\%: its problem is spread across streams, not bias), while the tracker
+stayed between \res{SynDriftTrackFAMin}\% and \res{SynDriftTrackFAMax}\%
+(\cref{tab:synthetic,fig:synthetic}).
+
+\restab{tab_synthetic}
+
+\input{../sections/fig_synthetic.tex}
+
+%APPENDIX-EXTRA

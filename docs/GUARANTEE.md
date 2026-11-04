@@ -1,13 +1,14 @@
 # What SIT guarantees, exactly
 
 This file is the single source of truth for SIT's statistical claims. The paper states the same
-results with the same wording (`paper/sections/guarantee.tex`); if the two ever differ, this file
+results with the same wording (`paper/sections/05_guarantees.tex`); if the two ever differ, this file
 wins and the paper is wrong.
 
 ## 1. Setting and events
 
 - Time is divided into windows `t = 1, 2, ...` of length `Δ` seconds. Window `t` holds the latencies
-  of requests that **completed** during it. `Q_t(p)` is the empirical `p`-quantile of those
+  of requests whose latency **became observable** during it (for time to first token: when the
+  first token arrived, or at the client timeout for requests that never produced one). `Q_t(p)` is the empirical `p`-quantile of those
   latencies (linear interpolation, Hyndman–Fan type 7).
 - A window with fewer than `n_min` completed requests is **undetermined**.
 - The SLO is "`p95` latency at most `T`". Window `t` is **in breach** when `Q_t(0.95) > T`.
@@ -72,7 +73,7 @@ size `η > 0`. At the end of each window `t`:
 2. window `u = t − H` now has a known label. If `u` was normal, update
    `τ ← τ + η (A_u − α)`. If it was not normal, do nothing.
 
-**Claim (Theorem 1 in the paper; `docs/PROTOCOL.md` calls it Theorem 3).** For **every** sequence of scores in `[0, B]` and every
+**Claim (Theorem 1 in the paper, label `thm:track`; `docs/PROTOCOL.md` calls it Theorem 3).** For **every** sequence of scores in `[0, B]` and every
 sequence of breach labels — no exchangeability, stationarity or independence is assumed — the
 threshold stays in `[−ηα(H + 1), B + η(1 − α)(H + 1)]`, and after the labels of the first `K`
 normal windows are known,

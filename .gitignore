@@ -35,3 +35,8 @@ paper/**/*.toc
 .DS_Store
 .idea/
 .vscode/
+
+# Paper build outputs (built PDFs live in paper/build/)
+paper/tmlr/*.pdf
+paper/workshop/*.pdf
+paper/**/preprint.flag

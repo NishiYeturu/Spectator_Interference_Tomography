@@ -1,0 +1,44 @@
+name: Paper
+
+# Builds every version of the paper from the committed sources and generated numbers, checks
+# each main text against its length limit, and keeps the PDFs as a workflow artifact.
+on:
+  push:
+    branches: [main]
+    paths: ["paper/**", ".github/workflows/paper.yml"]
+  pull_request:
+    paths: ["paper/**", ".github/workflows/paper.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live (the packages the paper was written with)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq latexmk texlive-latex-base texlive-latex-recommended \
+            texlive-latex-extra texlive-fonts-recommended texlive-pictures texlive-science
+      - name: Build the submission, preprint, workshop and arXiv versions
+        run: make -C paper tmlr preprint workshop arxiv
+      - name: Check main-text length
+        run: make -C paper pages
+      - name: Check for undefined references and citations
+        run: |
+          if grep -E "LaTeX Warning: (Reference|Citation) .* undefined" \
+            paper/tmlr/main.log paper/tmlr/main-preprint.log paper/workshop/main.log; then
+            echo "undefined references or citations"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-pdfs
+          path: paper/build/*.pdf
+          retention-days: 14

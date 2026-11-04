@@ -1,0 +1,6 @@
+SIT only reads latency measurements and raises alerts; it never changes placement, scheduling or
+configuration. The main risk is misplaced trust: its guarantee concerns the long-run false-alarm
+rate, not recall, so an operator who read it as ``no breach goes unwarned'' would be surprised by
+missed breaches (\cref{sec:guarantees}). The testbed's contention ran only on a machine we
+control; the public traces and benchmark are used under their licenses and contain no personal
+data.

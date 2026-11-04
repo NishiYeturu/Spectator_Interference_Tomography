@@ -39,6 +39,9 @@ topical fit if that cost is acceptable later. ASU's open-access fund is currentl
   first-time submitter; a personal endorsement from an established arXiv author is required
   ([arXiv](https://blog.arxiv.org/2026/01/21/attention-authors-updated-endorsement-policy/)).
   Ask an ASU faculty member who publishes in cs.DC/cs.LG early.
-- **AI-assistance disclosure**: no venue allows an AI tool as an author. TMLR asks for a
-  first-page footnote; IEEE and ACM ask for a statement in the acknowledgments.
+- **AI-assistance disclosure**: no venue allows an AI tool as an author. TMLR allows LLMs as
+  general-purpose assistive tools and holds authors fully responsible for the content
+  ([TMLR editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html), checked
+  2026-11-04); it does not prescribe where to disclose, so the manuscript carries a short "Use of
+  AI tools" statement. IEEE and ACM ask for a statement in the acknowledgments.
 - **One venue at a time.** Keep any workshop version non-archival so TMLR stays possible.
