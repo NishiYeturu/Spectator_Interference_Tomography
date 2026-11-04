@@ -905,6 +905,9 @@ def _export_cells(nums: Numbers, pool: pd.DataFrame, ds: str) -> None:
         if rule != "native":
             dev = float((sub["fa_rate"] - sub["alpha"]).abs().max())
             nums.add(f"{tag}{R_TAG[rule]}MaxDevAll", pct(dev), src)
+            # Detectors more than ten points off the primary target.
+            off = int(((prim["fa_rate"] - PRIMARY_ALPHA).abs() > 0.10).sum())
+            nums.add(f"{tag}{R_TAG[rule]}NumOffTen", str(off), src)
     ref = cell(pool, ds, "sit-forecast", "track")
     if ref is not None:
         src = f"results/summary/pooled.csv {ds}"
