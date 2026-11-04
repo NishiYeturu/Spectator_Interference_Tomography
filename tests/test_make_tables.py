@@ -66,11 +66,23 @@ def results(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def test_build_writes_tables_and_numbers(results: Path, tmp_path: Path) -> None:
     gen = tmp_path / "gen"
     nums = build(results, gen)
-    for name in ("tab_main.tex", "tab_rules_fa.tex", "tab_h1.tex", "tab_runs.tex", "numbers.tex"):
+    for name in (
+        "tab_main.tex",
+        "tab_rules_fa.tex",
+        "tab_h1.tex",
+        "tab_runs.tex",
+        "tab_summary.tex",
+        "tab_first_episode.tex",
+        "numbers.tex",
+    ):
         assert (gen / name).exists(), name
     text = (gen / "numbers.tex").read_text()
     assert r"\newcommand{\TBConvSITForecastTrackRecall}" in text
     assert r"\newcommand{\TBNumRuns}{8}" in text
+    assert r"\newcommand{\TBConvTrackFAMin}" in text and r"\TBConvChainMaxDevAll}" in text
+    assert not [(n, v) for n, v, _ in nums.rows if "nan" in v.lower()]  # no literal NaN
+    summary = (gen / "tab_summary.tex").read_text()
+    assert r"\textbf{" in summary and "Testbed TEST" in summary
     names = [n for n, _, _ in nums.rows]
     assert len(names) == len(set(names))
     assert (results / "summary" / "numbers.csv").exists()
@@ -148,8 +160,10 @@ def test_harness_train_macros(tmp_path: Path) -> None:
             "run_id": ["a", "b", "c"],
             "windows": [70, 70, 70],
             "marked": [32, 16, 0],
+            "marked_in_injected": [20, 0, 0],
             "slo_all_s": [13.49, 13.49, 13.49],
             "slo_unmarked_s": [5.697, 5.697, 5.697],
+            "slo_unmarked_outside_s": [9.1, 9.1, 9.1],
         }
     ).to_csv(tmp_path / "testbed" / "harness_train.csv", index=False)
     nums = Numbers()
@@ -161,4 +175,44 @@ def test_harness_train_macros(tmp_path: Path) -> None:
         "HarnessTrainRunsMarked": "2",
         "HarnessTrainRuns": "3",
         "TBSLOHarnessFree": "5.70",
+        "TBSLOHarnessFreeOutside": "9.10",
+        "HarnessTrainMarkedInjected": "20",
     }
+
+
+def test_event_study_figure_and_macros(tmp_path: Path) -> None:
+    from experiments.make_figures import fig_event_study, style
+    from experiments.make_tables import _event_study
+
+    rows = []
+    for run in ("a", "b"):
+        for k in range(-8, 3):
+            rows.append(
+                {
+                    "run_id": run,
+                    "onset": 20,
+                    "k": k,
+                    "q50": 0.1 * k,
+                    "q75": 0.1 * k,
+                    "q90": 0.2 * k,
+                    "q95": 0.3 * k,
+                    "spread": 0.2 * k,
+                    "floored": False,
+                }
+            )
+    df = pd.DataFrame(rows)
+    (tmp_path / "testbed").mkdir()
+    df.to_csv(tmp_path / "testbed" / "event_study.csv", index=False)
+    style()
+    assert fig_event_study(tmp_path, tmp_path)
+    assert (tmp_path / "fig_event_study.pdf").stat().st_size > 1000
+    from experiments.event_study import summarize
+
+    (tmp_path / "summary").mkdir()
+    summarize(df, "testbed-pooled").to_csv(tmp_path / "summary" / "event_study.csv", index=False)
+    nums = Numbers()
+    _event_study(tmp_path, nums)
+    got = {n: v for n, v, _ in nums.rows}
+    assert got["TBPoolEvEpisodes"] == "2"
+    assert got["TBPoolEvPRatioMOne"] == f"{np.exp(-0.3):.2f}"
+    assert got["TBPoolEvSpreadFasterNMOne"] == "2/2"  # -0.2 > -0.3 in both episodes

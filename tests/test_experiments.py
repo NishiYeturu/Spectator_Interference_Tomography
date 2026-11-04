@@ -85,8 +85,40 @@ def test_score_cache_gives_identical_results() -> None:
             run_test(method, model, rule, 0.05, sp, slo, b, 0, True, "t")
             fa, fb = a.frames(), b.frames()
             for name in ("runs", "episodes", "windows"):
-                pd.testing.assert_frame_equal(fa[name], fb[name])
+                pd.testing.assert_frame_equal(fa[name], fb[name], check_exact=True)
             assert len(fa["windows"]) == sum(len(r.series) for r in sp.test)
+        # The cache was used: CAL-B and both TEST runs were scored once each.
+        assert len(cache) == 3, method.name
+    other = fit(METHODS[0], METHODS[0].grid[0], sp.train, slo, seed=0)
+    with pytest.raises(ValueError, match="different model"):
+        run_test(METHODS[0], other, "track", 0.05, sp, slo, Results(), 0, False, "t", cache=cache)
+
+
+def test_score_cache_end_to_end_and_transfer(monkeypatch: pytest.MonkeyPatch) -> None:
+    import experiments.run_eval as re_
+
+    subset = [BY_NAME[m] for m in ("sit-forecast", "static", "holt")]
+    monkeypatch.setattr(re_, "METHODS", subset)
+    runs = (
+        [_run(i, "train") for i in range(3)]
+        + [_run(10, "cal_a"), _run(11, "cal_b")]
+        + [_run(20 + i, "test") for i in range(2)]
+    )
+    sp = Splits.from_runs(runs, {k: k for k in ("train", "cal_a", "cal_b", "test")})
+    slo = slo_rule(sp.train, q=0.75)
+    kw = {"alphas": (0.05, 0.1), "rules": RULES, "tag": "t"}
+    a = evaluate(subset, sp, slo, cache_scores=True, **kw)  # type: ignore[arg-type]
+    b = evaluate(subset, sp, slo, cache_scores=False, **kw)  # type: ignore[arg-type]
+    for name in ("runs", "episodes", "windows", "selection"):
+        pd.testing.assert_frame_equal(a.frames()[name], b.frames()[name], check_exact=True)
+    # Transfer (H4): features re-expressed for another SLO; the cache must follow the retarget.
+    shift = Splits(sp.train, sp.cal_a, [_run(30, "shift_cal")], [_run(31 + i, "x") for i in (0, 1)])
+    ra, rb = Results(chosen=a.chosen), Results(chosen=a.chosen)
+    re_.retest(ra, shift, slo, (0.05,), "s", target_slo=1.3 * slo, cache_scores=True)
+    re_.retest(rb, shift, slo, (0.05,), "s", target_slo=1.3 * slo, cache_scores=False)
+    for name in ("runs", "episodes", "windows"):
+        pd.testing.assert_frame_equal(ra.frames()[name], rb.frames()[name], check_exact=True)
+    assert len(ra.runs) > 0
 
 
 def test_stats_helpers() -> None:
@@ -225,3 +257,72 @@ def test_native_threshold_override_is_used() -> None:
     model = fit(method, method.grid[0], sp.train, slo)
     cal = make_calibrator("native", 0.05, method, model, sp, slo, native_tau=1.234)
     assert cal.threshold == pytest.approx(1.234)
+
+
+def _designed_series() -> Run:
+    """20 windows with known quantiles: 21 evenly spaced latencies per window."""
+    base = np.linspace(1.0, 2.0, 21)  # quantile p is 1 + p (linear interpolation)
+    plan = {5: ("few", None), 6: ("breach", None), 10: ("widen", None), 11: ("breach", None)}
+    plan[12] = ("breach", None)
+    plan[4] = ("flat", None)
+    t, lat = [], []
+    for i in range(20):
+        kind = plan.get(i, ("normal", None))[0]
+        vals = {
+            "normal": base,
+            "few": base[:10],  # undetermined (fewer than 20 requests)
+            "breach": 2.0 * base,  # p95 3.9 > T = 3
+            "widen": np.linspace(1.0, 3.0, 21),  # p95 2.9 (no breach), spread doubled
+            "flat": np.full(21, 1.0),  # zero spread
+        }[kind]
+        t += list(i * WIDTH_S + np.linspace(0.5, 14.5, len(vals)))
+        lat += list(vals)
+    s = windows_from_requests(np.array(t), np.array(lat), WIDTH_S, t0=0.0, t1=300.0, run_id="d")
+    return Run("d", "test", "syn", s)
+
+
+def test_event_study_profiles_and_summary() -> None:
+    import math
+
+    from experiments.event_study import SPREAD_FLOOR, episode_profiles, summarize
+
+    df = episode_profiles([_designed_series()], slo=3.0, before=8, after=2)
+    # Episode at onset 6 is ineligible (window 5 is undetermined); only onset 11 remains.
+    assert set(df["onset"]) == {11}
+    row = df.set_index("k")
+    assert sorted(row.index) == list(range(-8, 3))
+    # Baseline = normal windows (0, 13, 14, 15): p95 1.95, spread 1.9 - 1.75 = 0.15.
+    assert row.loc[-8, "q95"] == pytest.approx(0.0, abs=1e-9)
+    assert math.isnan(row.loc[-6, "q95"])  # undetermined window
+    assert math.isnan(row.loc[-5, "q95"]) and math.isnan(row.loc[-5, "spread"])  # earlier breach
+    assert bool(row.loc[-7, "floored"])  # zero spread is floored, not dropped
+    assert row.loc[-7, "spread"] == pytest.approx(math.log(SPREAD_FLOOR))
+    assert row.loc[-1, "q95"] == pytest.approx(math.log(2.9 / 1.95))
+    assert row.loc[-1, "spread"] == pytest.approx(math.log(0.3 / 0.15))
+    assert row.loc[1, "q95"] == pytest.approx(math.log(3.9 / 1.95))
+    assert row.loc[2, "q95"] == pytest.approx(0.0, abs=1e-9)
+    s = summarize(df, "x").set_index("k")
+    assert (s["episodes"] == 1).all()
+    assert s.loc[-1, "spread_gt_p95"] == 1 and s.loc[-1, "n_both"] == 1
+    assert s.loc[-7, "spread_gt_p95"] == 0 and s.loc[-7, "floored"] == 1
+    assert s.loc[-6, "n_both"] == 0
+
+
+def test_forecast_weights_shares() -> None:
+    from experiments.forecast_weights import weights
+
+    train = [_run(i, "train") for i in range(3)]
+    cfg = {"ridge": 1.0, "ewma": 0.3}
+    df = pd.DataFrame(weights(train, cfg, "x", expected_slo=slo_rule(train)))
+    # The coefficients are exactly those of the evaluation's fit (same runs, SLO and config).
+    ref = fit(BY_NAME["sit-forecast"], cfg, train, slo_rule(train), seed=0)
+    assert dict(zip(df["feature"], df["coef"], strict=True)) == ref.coefficients  # type: ignore[attr-defined]
+    assert {f.split("_")[0] for f in df["feature"]} == {"level", "spread"}
+    share = float(df["spread_share_sq"].iloc[0])
+    expected = sum(c * c for f, c in zip(df["feature"], df["coef"], strict=True) if "spread" in f)
+    assert share == pytest.approx(expected / float((df["coef"] ** 2).sum()))
+    assert 0.0 <= share <= 1.0
+    assert -1.0 <= float(df["corr_level_spread"].iloc[0]) <= 1.0
+    assert 0 < int(df["fit_rows"].iloc[0]) <= sum(len(r.series) for r in train)
+    with pytest.raises(RuntimeError, match="differs"):
+        weights(train, cfg, "x", expected_slo=slo_rule(train) * 1.01)
