@@ -888,6 +888,10 @@ def _export_cells(nums: Numbers, pool: pd.DataFrame, ds: str) -> None:
             f1 = "--" if not math.isfinite(c["f1"]) else f"{c['f1']:.2f}"
             nums.add(base + "Fone", f1, src)
             nums.add(base + "Lead", num(c["lead_median_s"]), src)
+            # A pure-noise score alarming at this detector's realized rate would warn early for
+            # 1 - (1 - FA)^H of episodes: the chance level to read its recall against.
+            if math.isfinite(float(c["fa_rate"])):
+                nums.add(base + "ChanceRecall", pct(chance_recall(float(c["fa_rate"]))), src)
     # Ranges over the ten detectors, for the text: realized FA at the primary alpha per rule,
     # and the largest |FA - alpha| over detectors and all five alpha per calibrated rule.
     for rule in ("native", *CAL_RULES):
@@ -927,6 +931,12 @@ def _export_paired(nums: Numbers, blk: pd.DataFrame, ds: str, rule: str) -> None
         nums.add(pre + "LeadDiff", num(r["lead_median_diff_s"]), src)
         nums.add(pre + "LeadP", pval(r["wilcoxon_p"]), src)
         nums.add(pre + "LeadBoth", str(int(r["lead_n_both"])), src)
+    # The smallest Holm-adjusted p any H3 comparison could reach: an exact two-sided McNemar test
+    # on n episodes gives at least 2 * 0.5^n (every episode discordant one way), times m tests.
+    h3 = blk[blk["family"] == "H3"] if "family" in blk else blk.iloc[0:0]
+    if len(h3):
+        n = int(blk["n_episodes"].iloc[0])
+        nums.add(f"{tag}MinHolmP", pval(min(1.0, len(h3) * 2.0 * 0.5**n)), src)
 
 
 def lead_order(
@@ -994,6 +1004,16 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
         if not (pool["dataset"] == ds).any():
             continue
         _export_cells(nums, pool, ds)
+        # The largest alpha at which every PAC threshold was infinite: the calibration set held
+        # too few normal windows for the rank rule to have a solution (Proposition 2).
+        pac = runs[(runs["dataset"] == ds) & (runs["rule"] == "pac")]
+        inf_alpha = [
+            float(a)
+            for a, g in pac.groupby("alpha")
+            if np.isinf(g["tau_start"].astype(float)).all()
+        ]
+        if inf_alpha:
+            nums.add(f"{DS_TAG[ds]}PACInfMaxAlpha", pct(max(inf_alpha)), "results/testbed/runs.csv")
         e = ep[
             (ep["dataset"] == ds)
             & (ep["method"] == "sit-forecast")
@@ -1400,13 +1420,16 @@ def _discordance(nums: Numbers, allp: pd.DataFrame) -> None:
         n = int(r["n_episodes"])
         nums.add(f"{tag}TrackVsSITLevelDiscord", str(k), src)
         nums.add(f"{tag}TrackVsSITLevelDiscordHi", pct(clopper_pearson_hi(k, n)), src)
-    rc = sub[sub["dataset"].isin(["rcaeval-ob", "rcaeval-tt"])]
-    if len(rc) == 2:
-        k = int((rc["mcnemar_only_a"] + rc["mcnemar_only_b"]).sum())
-        n = int(rc["n_episodes"].sum())
-        nums.add("RCTrackVsSITLevelDiscord", str(k), src)
-        nums.add("RCTrackVsSITLevelEpisodes", str(n), src)
-        nums.add("RCTrackVsSITLevelDiscordHi", pct(clopper_pearson_hi(k, n)), src)
+    for rule in ("track", "track-chain"):
+        rr = allp[(allp["other"] == "sit-level") & (allp["rule"] == rule)]
+        rc = rr[rr["dataset"].isin(["rcaeval-ob", "rcaeval-tt"])]
+        if len(rc) == 2:
+            k = int((rc["mcnemar_only_a"] + rc["mcnemar_only_b"]).sum())
+            n = int(rc["n_episodes"].sum())
+            pre = f"RC{R_TAG[rule]}VsSITLevel"
+            nums.add(pre + "Discord", str(k), src)
+            nums.add(pre + "Episodes", str(n), src)
+            nums.add(pre + "DiscordHi", pct(clopper_pearson_hi(k, n)), src)
 
 
 def _h1_and_paired(
