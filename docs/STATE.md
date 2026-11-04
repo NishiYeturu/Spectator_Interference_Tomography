@@ -2,11 +2,13 @@
 
 Re-read at the start of every session.
 
-- **Status (2026-11-04, about 12:50 MST):** v0.1 complete. Phases 0-7 merged to `main` in order
-  (#2, #1, #3, #4, #5, #6, then #7 evaluation and results, #8 paper and reviews, #9 release);
-  tag `v0.1.0` with the built PDFs attached to its GitHub release. The old default branch
-  `claude/sit-interference-tomography-aXymH` is fast-forwarded to `main` after each merge (the
-  session cannot change the default branch; owner action in `docs/DECISIONS.md` D2).
+- **Status (2026-11-04, about 13:50 MST):** v0.1 complete. Phases 0-7 merged to `main` in order
+  (#2, #1, #3, #4, #5, #6, then #7 evaluation and results, #8 paper and reviews, #9 release),
+  plus the built papers in `paper/pdf/`. The old default branch
+  `claude/sit-interference-tomography-aXymH` is fast-forwarded to `main` after each merge. The
+  session cannot change repository settings or create tags and releases, so three owner actions
+  remain: make `main` the default branch, create tag `v0.1.0` on `main`, and publish the GitHub
+  release with the files in `paper/pdf/` attached (`docs/RELEASE_CHECKLIST.md`).
 - **Campaign (attempt 3):** 28 runs completed 2026-11-04 02:03-12:16 MST in six chunks
   (`conv-01`-`conv-16`, `shift-01`-`shift-04`, `conv-17`-`conv-24`), every run served all of its
   requests after `conv-02`; raw data, the campaign log and the harness-activity log are in
