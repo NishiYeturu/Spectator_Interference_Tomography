@@ -1,10 +1,12 @@
 \begin{figure}[t]
 \centering
-\resfig{fig_event_study}{0.8\linewidth}
-\caption{Does the distribution widen before it breaks? Each curve is the median, over all
-eligible breach episodes of the TEST and REPLICATION runs, of a window quantile (or the
-p90--p75 spread) relative to its run's typical value on normal windows, in windows around the
-breach onset (0). The shaded windows are those in which an early warning counts. Measured
-latencies only; no detector is involved. Source: \texttt{results/testbed/event\_study.csv}.}
+\resfig{fig_event_study}{\linewidth}
+\caption{Does the distribution widen before it breaks? Each curve is the median, over the
+eligible breach episodes of a dataset (testbed: TEST and REPLICATION runs; RCAEval: TEST
+cases), of a window quantile or of the p90--p75 spread, as a log ratio to its run's median over
+normal windows, in the windows around the breach onset (0). Shaded: the windows in which an early
+warning counts. Under a proportional slowdown the spread and the p95 rise together; under the
+pre-tail hypothesis the spread would rise first. Measured latencies only; no detector is
+involved (exploratory). Source: \texttt{results/summary/event\_study.csv}.}
 \label{fig:event-study}
 \end{figure}
