@@ -36,6 +36,45 @@
 ## What the evidence shows
 
 <!-- BEGIN:report-evidence -->
+Numbers are generated (`python -m experiments.fill_docs`); the paper's results section has the
+full statements with intervals, and `paper/CLAIMS.md` traces each to its file.
+
+- **The campaign ran as planned after two restarts.** 28 runs, 80,640 requests,
+  79 client timeouts, 3 errors, 98 injected episodes. SLO from
+  the pre-registered rule: 13.49 s (main runs); without the TRAIN windows disturbed by build
+  activity it would have been 5.70 s (deviation D7).
+- **H1 is supported**, as it must be: the bound of Theorem 1 holds by construction and held in
+  every tracking cell. The informative part is how close the realized rates came: with the
+  tracker carried across test runs, all ten detectors stayed between 5.1% and
+  7.6% at a 5% target on the testbed (within 2.9 points at every level),
+  and within 0.2 and 0.4 points on the two RCAEval applications.
+  Thresholds fixed after calibration realized 3.0-40.1% (split conformal) on
+  the testbed, and tracking restarted at every run 3.2-29.0%.
+- **H2 is not supported, and the testbed could not have supported it.** At the pre-registered SLO
+  the testbed's TEST runs hold 6 eligible episodes, and SIT-forecast and SIT-level
+  both warned for all of them (exact McNemar p = 1.000; a discordant share up to
+  45.9% remains possible); the CAL-A runs held no eligible episode, so
+  hyperparameter selection fell back to grid order (deviation D3, item 13). They differed on
+  0+1 of 20
+  episodes at the 80th-percentile SLO and 1+0
+  of 14 at the harness-free SLO, and on none of the 56
+  RCAEval episodes (per-case tracking).
+- **H3.** Under per-run tracking the static p95 threshold was never more than
+  1 episode behind the best testbed detector at any SLO threshold
+  (2 behind chained at the 80th percentile); on RCAEval Train Ticket it
+  warned early for 57.1% against 37.1% for SIT-forecast
+  (Holm-corrected p = 0.109 per case, 0.016 chained, the
+  secondary rule).
+- **H4 could not be evaluated for recall.** The transfer runs set the SLO at 71.09 s and their
+  three test runs hold 1 breach episode and no eligible one; the chained tracker
+  realized 0.0-14.7% false alarms on their 116 normal windows.
+- **The replication set** (eight held-out runs, evaluated once with the TEST analysis's
+  detectors and calibration) held 1 eligible breach episode; the chained tracker
+  realized 4.2-6.2% false alarms at a 5% target (within
+  2.6 points at every level). Pooled with TEST, none of the 7
+  eligible episodes was discordant, and SIT-forecast warned later than SIT-level on
+  3 of them and earlier on 0.
+- **H5.** 36 µs per window update and 1,282 bytes of state per stream.
 <!-- END:report-evidence -->
 
 ## What it does not show
