@@ -116,7 +116,7 @@ segment ran at 3.49 req/s under the old builder, so the D2 sizing was, if anythi
 tuning budget, calibration rules and statistics. No detector has been run on any campaign data.
 The campaign restarts from its first run as `data/testbed/campaign-2026-11/`.
 
-## D5 (2026-11-04, 02:20 MST) — a held-out REPLICATION set of eight more runs
+## D5 (2026-11-04, about 02:15 MST) — a held-out REPLICATION set of eight more runs
 
 **What.** Eight runs are appended to the end of the campaign: `conv-17`-`conv-24` (seeds 17-24,
 SmolLM2-360M, 2.5 req/s, same interference generator), split `replication`. They run after the
@@ -131,5 +131,5 @@ paired tests little power; a null H2 result could not be distinguished from a sm
 pre-registered TEST analysis stays the primary analysis and is reported unchanged; the
 replication and pooled analyses are secondary and labeled as such.
 
-**When.** Decided at 02:20 MST on 2026-11-04, while `conv-01` of the third campaign attempt was
+**When.** Decided at about 02:15 MST on 2026-11-04 (see the commit time), while `conv-01` of the third campaign attempt was
 running, before any detector had been run on any campaign data.
