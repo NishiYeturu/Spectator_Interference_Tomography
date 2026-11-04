@@ -1,0 +1,22 @@
+\begin{table}[h]
+\centering
+\caption{Hyperparameter grids (at most eight configurations per detector, fixed in the pre-registered protocol), the configuration selected on CAL-A of the testbed, and each detector's native alarm rule. Source: \texttt{experiments/registry.py}, \texttt{results/testbed/meta.json}.}
+\label{tab:grids}
+\small
+\begin{tabular}{llrl}
+\toprule
+Detector & Selected configuration & Grid size & Native rule \\
+\midrule
+SIT-forecast & \texttt{ridge=0.1, ewma=0.3} & 8 & forecast above the SLO \\
+SIT-level (no spread) & \texttt{ridge=0.1, ewma=0.3} & 8 & forecast above the SLO \\
+SIT-spread (pre-tail only) & \texttt{ewma=0.1, p-lo=0.75} & 8 & mean + 3 sd on TRAIN \\
+Static p95 level & \texttt{(no parameters)} & 1 & p95 above 80\% of the SLO \\
+Rolling z-score & \texttt{window=4} & 4 & $z > 3$ \\
+EWMA chart & \texttt{lam=0.1} & 4 & three-sigma limit \\
+CUSUM & \texttt{k=0.25} & 4 & decision interval 5 \\
+Page--Hinkley & \texttt{delta=0.05, fading=0.95} & 6 & threshold 25 \\
+Holt forecast & \texttt{a=0.2, b=0.05} & 8 & forecast above the SLO \\
+GBT forecaster & \texttt{max-depth=3, learning-rate=0.05, max-iter=100} & 8 & forecast above the SLO \\
+\bottomrule
+\end{tabular}
+\end{table}

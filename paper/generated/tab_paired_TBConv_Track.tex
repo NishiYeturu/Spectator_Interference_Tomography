@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Paired per-episode comparison of early detection on the testbed TEST runs (conversation workload), rule Track (G3), $\alpha = 5\%$ (GBT: seed 0). Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole runs. $p$: exact two-sided McNemar. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
+\label{tab:paired-TBConv-Track}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+SIT-forecast vs & Only SIT-fc. & Only other & $\Delta$ recall [95\% CI] & $p$ & $p_{\mathrm{Holm}}$ & $\Delta$ lead, s \\
+\midrule
+SIT-level (no spread) & 0 & 0 & +0.0 [+0.0, +0.0] & 1.000 & (H2) & +0 \\
+\midrule
+SIT-spread (pre-tail only) & 5 & 0 & +83.3 [+57.1, +100.0] & 0.062 & 0.500 & +0 \\
+Static p95 level & 0 & 0 & +0.0 [+0.0, +0.0] & 1.000 & 1.000 & +0 \\
+Rolling z-score & 3 & 0 & +50.0 [+20.0, +80.0] & 0.250 & 1.000 & +0 \\
+EWMA chart & 4 & 0 & +66.7 [+50.0, +100.0] & 0.125 & 0.875 & +22 \\
+CUSUM & 4 & 0 & +66.7 [+50.0, +100.0] & 0.125 & 0.875 & +0 \\
+Page--Hinkley & 3 & 0 & +50.0 [+20.0, +80.0] & 0.250 & 1.000 & +15 \\
+Holt forecast & 3 & 0 & +50.0 [+20.0, +80.0] & 0.250 & 1.000 & +30 \\
+GBT forecaster & 1 & 0 & +16.7 [+0.0, +60.0] & 1.000 & 1.000 & +0 \\
+\bottomrule
+\end{tabular}
+\end{table}

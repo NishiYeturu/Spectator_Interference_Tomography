@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{H1: \cref{thm:track} checked on real traffic for every tracking cell (all detectors, all five $\alpha$, all GBT seeds). $K$: windows whose delayed label was normal. With the pre-registered step $\eta = 0.02B$, $B/\eta = 50$. Units: one per TEST run for per-run tracking, one chain for the chained tracker. The bound constrains the false-alarm rate only when it is below $\max(\alpha, 1-\alpha)$. Holds: cells with $|\mathrm{FA}/K - \alpha| \le$ bound. Source: \texttt{results/summary/h1\_bound.csv}.}
+\caption{H1: \cref{thm:track} checked on real traffic for every tracking cell (all detectors, all five $\alpha$, all GBT seeds; the ten seeds give identical models, deviation D6). The bound holds by construction, so this column checks the implementation, not the data. $K$: windows whose delayed label was normal. With the pre-registered step $\eta = 0.02B$, $B/\eta = 50$. Units: one per TEST run for per-run tracking, one chain for the chained tracker. The bound constrains the false-alarm rate only when it is below $\max(\alpha, 1-\alpha)$. Holds: cells with $|\mathrm{FA}/K - \alpha| \le$ bound. Source: \texttt{results/summary/h1\_bound.csv}.}
 \label{tab:h1}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -8,6 +8,10 @@
 \toprule
 Data & Tracking & Units & $K$ per unit & Bound $(B/\eta{+}H{+}1)/K$ & $|\mathrm{FA}/K-\alpha|$, SIT-fc. & Holds \\
 \midrule
+Testbed TEST & Track & 8 & 39--66 & 0.83--1.41 & 0.086 & 760/760 \\
+Testbed TEST & Chain & 1 & 434 & 0.127 & 0.010 & 95/95 \\
+Testbed SHIFT-TEST & Track & 3 & 24--55 & 1.00--2.29 & 0.325 & 285/285 \\
+Testbed SHIFT-TEST & Chain & 1 & 116 & 0.474 & 0.028 & 95/95 \\
 RCAEval OB & Track & 30 & 40--88 & 0.63--1.38 & 0.145 & 2850/2850 \\
 RCAEval OB & Chain & 1 & 2322 & 0.024 & 0.001 & 95/95 \\
 RCAEval TT & Track & 30 & 40--88 & 0.63--1.38 & 0.083 & 2850/2850 \\

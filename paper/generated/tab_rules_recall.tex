@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\caption{Early recall (\%) at nominal $\alpha = 5\%$, by threshold rule; layout as in \cref{tab:rules-fa}. Source: \texttt{results/testbed/}.}
+\label{tab:rules-recall}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+ & \multicolumn{5}{c}{Testbed TEST} & \multicolumn{5}{c}{Testbed SHIFT-TEST} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+Detector & Nat. & Split & PAC & Track & Chain & Nat. & Split & PAC & Track & Chain \\
+\midrule
+SIT-forecast & 16.7 & 100.0 & 100.0 & 100.0 & 100.0 & -- & -- & -- & -- & -- \\
+SIT-level (no spread) & 16.7 & 100.0 & 100.0 & 100.0 & 100.0 & -- & -- & -- & -- & -- \\
+SIT-spread (pre-tail only) & 0.0 & 16.7 & 16.7 & 16.7 & 0.0 & -- & -- & -- & -- & -- \\
+Static p95 level & 50.0 & 100.0 & 100.0 & 100.0 & 100.0 & -- & -- & -- & -- & -- \\
+Rolling z-score & 100.0 & 66.7 & 33.3 & 50.0 & 50.0 & -- & -- & -- & -- & -- \\
+EWMA chart & 50.0 & 33.3 & 33.3 & 33.3 & 16.7 & -- & -- & -- & -- & -- \\
+CUSUM & 100.0 & 33.3 & 16.7 & 33.3 & 16.7 & -- & -- & -- & -- & -- \\
+Page--Hinkley & 0.0 & 66.7 & 16.7 & 50.0 & 33.3 & -- & -- & -- & -- & -- \\
+Holt forecast & 0.0 & 50.0 & 16.7 & 50.0 & 33.3 & -- & -- & -- & -- & -- \\
+GBT forecaster$^\dagger$ & 16.7 & 83.3 & 66.7 & 83.3 & 100.0 & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

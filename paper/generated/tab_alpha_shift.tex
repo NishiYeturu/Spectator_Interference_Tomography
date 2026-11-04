@@ -1,0 +1,65 @@
+\begin{table}[t]
+\centering
+\caption{As \cref{tab:alpha-testbed}, for the model-shift SHIFT-TEST runs. Source: \texttt{results/summary/pooled.csv}.}
+\label{tab:alpha-shift}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{$\alpha = 0.01$} & \multicolumn{2}{c}{$\alpha = 0.025$} & \multicolumn{2}{c}{$\alpha = 0.05$} & \multicolumn{2}{c}{$\alpha = 0.1$} & \multicolumn{2}{c}{$\alpha = 0.2$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+Detector & Rule & FA & Rec. & FA & Rec. & FA & Rec. & FA & Rec. & FA & Rec. \\
+\midrule
+SIT-forecast & Split & 0.0 & -- & 0.0 & -- & 33.6 & -- & 36.2 & -- & 40.5 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 33.6 & -- & 36.2 & -- \\
+ & Track & 0.0 & -- & 0.0 & -- & 14.7 & -- & 19.8 & -- & 32.8 & -- \\
+ & Chain & 0.0 & -- & 0.0 & -- & 7.8 & -- & 11.2 & -- & 19.0 & -- \\
+\addlinespace[2pt]
+SIT-level (no spread) & Split & 0.0 & -- & 0.0 & -- & 35.3 & -- & 35.3 & -- & 37.1 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 35.3 & -- & 35.3 & -- \\
+ & Track & 0.0 & -- & 0.0 & -- & 10.3 & -- & 12.9 & -- & 23.3 & -- \\
+ & Chain & 0.0 & -- & 0.0 & -- & 6.9 & -- & 8.6 & -- & 16.4 & -- \\
+\addlinespace[2pt]
+SIT-spread (pre-tail only) & Split & 0.0 & -- & 0.0 & -- & 0.0 & -- & 0.0 & -- & 0.0 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 0.0 & -- & 0.0 & -- \\
+ & Track & 0.0 & -- & 0.0 & -- & 0.0 & -- & 0.0 & -- & 1.7 & -- \\
+ & Chain & 0.0 & -- & 0.0 & -- & 0.0 & -- & 0.0 & -- & 6.9 & -- \\
+\addlinespace[2pt]
+Static p95 level & Split & 0.0 & -- & 0.0 & -- & 35.3 & -- & 36.2 & -- & 36.2 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 35.3 & -- & 36.2 & -- \\
+ & Track & 0.0 & -- & 0.0 & -- & 11.2 & -- & 15.5 & -- & 25.9 & -- \\
+ & Chain & 0.0 & -- & 0.0 & -- & 6.0 & -- & 10.3 & -- & 17.2 & -- \\
+\addlinespace[2pt]
+Rolling z-score & Split & 0.0 & -- & 0.0 & -- & 11.2 & -- & 14.7 & -- & 23.3 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 11.2 & -- & 14.7 & -- \\
+ & Track & 0.9 & -- & 0.9 & -- & 10.3 & -- & 13.8 & -- & 22.4 & -- \\
+ & Chain & 0.9 & -- & 1.7 & -- & 8.6 & -- & 12.1 & -- & 21.6 & -- \\
+\addlinespace[2pt]
+EWMA chart & Split & 0.0 & -- & 0.0 & -- & 27.6 & -- & 27.6 & -- & 27.6 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 27.6 & -- & 27.6 & -- \\
+ & Track & 4.3 & -- & 4.3 & -- & 26.7 & -- & 26.7 & -- & 26.7 & -- \\
+ & Chain & 4.3 & -- & 4.3 & -- & 12.9 & -- & 14.7 & -- & 21.6 & -- \\
+\addlinespace[2pt]
+CUSUM & Split & 0.0 & -- & 0.0 & -- & 19.8 & -- & 19.8 & -- & 20.7 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 19.8 & -- & 19.8 & -- \\
+ & Track & 4.3 & -- & 4.3 & -- & 19.0 & -- & 21.6 & -- & 23.3 & -- \\
+ & Chain & 4.3 & -- & 4.3 & -- & 12.9 & -- & 14.7 & -- & 16.4 & -- \\
+\addlinespace[2pt]
+Page--Hinkley & Split & 0.0 & -- & 0.0 & -- & 13.8 & -- & 13.8 & -- & 13.8 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 13.8 & -- & 13.8 & -- \\
+ & Track & 0.0 & -- & 4.3 & -- & 14.7 & -- & 14.7 & -- & 16.4 & -- \\
+ & Chain & 4.3 & -- & 4.3 & -- & 14.7 & -- & 15.5 & -- & 17.2 & -- \\
+\addlinespace[2pt]
+Holt forecast & Split & 0.0 & -- & 0.0 & -- & 27.6 & -- & 27.6 & -- & 28.4 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 27.6 & -- & 27.6 & -- \\
+ & Track & 0.0 & -- & 0.0 & -- & 19.8 & -- & 21.6 & -- & 25.0 & -- \\
+ & Chain & 0.0 & -- & 0.0 & -- & 9.5 & -- & 13.8 & -- & 18.1 & -- \\
+\addlinespace[2pt]
+GBT forecaster$^\dagger$ & Split & 0.0 & -- & 0.0 & -- & 28.4 & -- & 30.2 & -- & 37.9 & -- \\
+ & PAC & 0.0 & -- & 0.0 & -- & 0.0 & -- & 28.4 & -- & 30.2 & -- \\
+ & Track & 0.9 & -- & 0.9 & -- & 14.7 & -- & 16.4 & -- & 36.2 & -- \\
+ & Chain & 0.9 & -- & 0.9 & -- & 9.5 & -- & 11.2 & -- & 20.7 & -- \\
+\addlinespace[2pt]
+\bottomrule
+\end{tabular}
+\end{table}

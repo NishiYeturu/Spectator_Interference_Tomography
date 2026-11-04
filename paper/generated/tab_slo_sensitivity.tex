@@ -1,0 +1,29 @@
+\begin{table}[t]
+\centering
+\caption{Sensitivity to the SLO threshold: $T$ at the 80th, 90th (primary) and 95th percentile of TRAIN window p95 (pre-registered), and $^\dagger$ at the 90th percentile of the TRAIN windows that no logged harness command could have affected (post hoc, deviation D7). G3 tracking (per run) at $\alpha = 5\%$; FA and early recall (\%), the eligible TEST episodes, and the H2 McNemar $p$ (per-run / chained tracking). Source: \texttt{results/summary/slo\_sensitivity.csv}.}
+\label{tab:slo-sensitivity}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{$q = 0.8$} & \multicolumn{2}{c}{$q = 0.9$ (primary)} & \multicolumn{2}{c}{$q = 0.95$} & \multicolumn{2}{c}{harness-free$^\dagger$} \\
+ & \multicolumn{2}{c}{$T = 2.42$\,s} & \multicolumn{2}{c}{$T = 13.49$\,s} & \multicolumn{2}{c}{$T = 32.38$\,s} & \multicolumn{2}{c}{$T = 5.70$\,s} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Detector & FA & Recall & FA & Recall & FA & Recall & FA & Recall \\
+\midrule
+SIT-forecast & 3.4 & 50.0 & 5.3 & 100.0 & 9.0 & 100.0 & 3.9 & 78.6 \\
+SIT-level (no spread) & 4.7 & 55.0 & 5.5 & 100.0 & 9.0 & 100.0 & 4.4 & 71.4 \\
+SIT-spread (pre-tail only) & 11.5 & 10.0 & 11.1 & 16.7 & 11.5 & 100.0 & 12.2 & 7.1 \\
+Static p95 level & 5.4 & 60.0 & 5.5 & 100.0 & 8.5 & 100.0 & 4.7 & 71.4 \\
+Rolling z-score & 7.8 & 50.0 & 6.0 & 50.0 & 6.2 & 0.0 & 5.5 & 64.3 \\
+EWMA chart & 17.6 & 15.0 & 14.5 & 33.3 & 15.4 & 100.0 & 16.3 & 7.1 \\
+CUSUM & 25.8 & 10.0 & 29.0 & 33.3 & 14.3 & 100.0 & 27.9 & 21.4 \\
+Page--Hinkley & 18.3 & 15.0 & 14.1 & 50.0 & 14.3 & 100.0 & 18.0 & 21.4 \\
+Holt forecast & 4.1 & 40.0 & 9.2 & 50.0 & 10.7 & 100.0 & 10.5 & 7.1 \\
+GBT forecaster$^\dagger$ & 8.1 & 55.0 & 3.2 & 83.3 & 7.0 & 100.0 & 2.5 & 57.1 \\
+\midrule
+Eligible episodes & \multicolumn{2}{c}{20} & \multicolumn{2}{c}{6} & \multicolumn{2}{c}{2} & \multicolumn{2}{c}{14} \\
+H2 McNemar $p$ & \multicolumn{2}{c}{1.000 / 1.000} & \multicolumn{2}{c}{1.000 / 1.000} & \multicolumn{2}{c}{1.000 / 1.000} & \multicolumn{2}{c}{1.000 / 1.000} \\
+\bottomrule
+\end{tabular}
+\end{table}

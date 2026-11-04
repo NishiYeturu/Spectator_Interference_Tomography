@@ -1,24 +1,24 @@
 \begin{table}[t]
 \centering
-\caption{Early recall (\%) of every detector on every dataset at matched calibration (G3 tracking restarted at each run or case, $\alpha = 5\%$), with the realized false-alarm rate (\%) in parentheses; $n$: eligible episodes. Best recall per column in bold. TEST + REP.: the eight TEST and eight REPLICATION runs pooled (deviation D5); Transfer: the SHIFT-TEST runs (H4). $^\dagger$Mean over ten training seeds (interval from the first seed); the seeds gave identical results here (range zero), as expected at this data size (deviation D6). Source: \texttt{results/summary/pooled.csv}.}
+\caption{Early recall (\%) of every detector on every dataset under the same calibration (G3 tracking restarted at each run or case, $\alpha = 5\%$), with the realized false-alarm rate (\%) in parentheses; $n$: eligible episodes. Best recall per column in bold; realized false-alarm rates still differ between detectors, so bold is not a win at equal false alarms. A pure-noise score tracked the same way would warn early for about 18.5\% of episodes ($1-(1-\alpha)^H$). TEST + REP.: the eight TEST and eight REPLICATION runs pooled (deviation D5); Transfer: the SHIFT-TEST runs (H4). $^\dagger$Mean over ten training seeds; the seeds gave identical results here (range zero), as expected at this data size (deviation D6). Source: \texttt{results/summary/pooled.csv}.}
 \label{tab:summary}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrr}
+\begin{tabular}{lrrrr}
 \toprule
-Detector & RCAEval OB & RCAEval TT \\
- & $n = 21$ & $n = 35$ \\
+Detector & Testbed TEST & Transfer & RCAEval OB & RCAEval TT \\
+ & $n = 6$ & $n = 0$ & $n = 21$ & $n = 35$ \\
 \midrule
-SIT-forecast & 52.4 (3.7) & 37.1 (3.9) \\
-SIT-level (no spread) & 52.4 (3.8) & 37.1 (3.9) \\
-SIT-spread (pre-tail only) & 47.6 (4.1) & 42.9 (4.4) \\
-Static p95 level & \textbf{66.7} (4.6) & \textbf{57.1} (3.5) \\
-Rolling z-score & 23.8 (5.3) & 8.6 (5.2) \\
-EWMA chart & 52.4 (3.7) & 42.9 (3.9) \\
-CUSUM & 61.9 (9.6) & 28.6 (1.8) \\
-Page--Hinkley & 47.6 (4.3) & 42.9 (4.3) \\
-Holt forecast & 47.6 (4.2) & 45.7 (4.0) \\
-GBT forecaster$^\dagger$ & 61.9 (4.1) & 51.4 (3.7) \\
+SIT-forecast & \textbf{100.0} (5.3) & -- (14.7) & 52.4 (3.7) & 37.1 (3.9) \\
+SIT-level (no spread) & \textbf{100.0} (5.5) & -- (10.3) & 52.4 (3.8) & 37.1 (3.9) \\
+SIT-spread (pre-tail only) & 16.7 (11.1) & -- (0.0) & 47.6 (4.1) & 42.9 (4.4) \\
+Static p95 level & \textbf{100.0} (5.5) & -- (11.2) & \textbf{66.7} (4.6) & \textbf{57.1} (3.5) \\
+Rolling z-score & 50.0 (6.0) & -- (10.3) & 23.8 (5.3) & 8.6 (5.2) \\
+EWMA chart & 33.3 (14.5) & -- (26.7) & 52.4 (3.7) & 42.9 (3.9) \\
+CUSUM & 33.3 (29.0) & -- (19.0) & 61.9 (9.6) & 28.6 (1.8) \\
+Page--Hinkley & 50.0 (14.1) & -- (14.7) & 47.6 (4.3) & 42.9 (4.3) \\
+Holt forecast & 50.0 (9.2) & -- (19.8) & 47.6 (4.2) & 45.7 (4.0) \\
+GBT forecaster$^\dagger$ & 83.3 (3.2) & -- (14.7) & 61.9 (4.1) & 51.4 (3.7) \\
 \bottomrule
 \end{tabular}
 \end{table}
