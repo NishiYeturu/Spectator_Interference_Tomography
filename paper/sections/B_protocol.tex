@@ -4,24 +4,38 @@
 The full protocol (\texttt{docs/PROTOCOL.md} in the artifact) was committed before the main
 experiment ran; the repository's history provides the timestamp. Every departure from it is
 logged with its date and reason in \texttt{docs/DEVIATIONS.md}; all were decided before any
-TEST-split result was computed, and before any detector was run on campaign data.
+detector was run on testbed data. On RCAEval, which the protocol makes exploratory, the
+windowing, SLO rule and splits were fixed in a dated addendum (\textbf{Addendum A}: the two
+applications with per-request traces, end-to-end latency of user-facing requests, a 60\,s
+warm-up, the 90th-percentile SLO rule on TRAIN, and splits by repetition) before any detector
+was run on it; five exploratory analyses (D3, items 8--12) were added or extended after its
+results were known and are labeled exploratory wherever they appear. The protocol's
+``Theorem~3'' is \cref{thm:track} here.
 
 \begin{description}
   \item[D1] We added the chained variant of the tracking calibrator. Each 20-minute run contains
-  only about 50--70 normal windows, while the bound of \cref{thm:track} is $55/K$ with the
-  pre-registered step size, so per-run evaluation of hypothesis H1 could not fail and would be
-  uninformative. The pre-registered per-run results are reported unchanged.
+  only about 50--70 normal windows, so per run the bound of \cref{thm:track} ($55/K$ with the
+  pre-registered step size, 0.8--1.1 here) is vacuous and the pre-registered H1 criterion carries
+  no information. Carrying the threshold across runs makes $K$ large enough for the bound to
+  constrain the rate. As a theorem the bound cannot fail in either form; what is informative is
+  how close the realized rate comes to $\alpha$. The pre-registered per-run results are reported
+  unchanged.
   \item[D2] The first campaign run was killed by the operating system's out-of-memory killer
   after the inference server's host prompt cache (8\,GB by default) outgrew the VM, following
   sustained overload from a burst in the trace. We disabled the cache, lowered the
   conversation-trace rate from 3.5 to 2.5 requests per second, used one noisy-neighbor worker
-  instead of two, and shortened episodes, then restarted the campaign from its first run. The
-  aborted runs are kept but unused.
+  instead of two, and shortened episodes and lengthened the quiet periods between them, then
+  restarted the campaign from its first run. The aborted runs are kept but unused.
   \item[D3] Clarifications of details the protocol left open: the pre-registered per-run tracking
   rule carries the H2 and H3 tests (the chained rule is secondary); paired tests use training seed
   0 of the GBT forecaster; rates pool counts over TEST runs; the SLO-sensitivity runs use the
-  primary $\alpha$ only; and a post-hoc sensitivity analysis removes windows that overlap logged
-  activity of the build machine, which shared the testbed VM (\cref{app:results}).
+  primary $\alpha$ only; the RCAEval injection-based measure time-stamps a decision at the end of
+  its window; and a post-hoc sensitivity analysis removes windows that overlap logged activity of
+  the build machine, which shared the testbed VM (\cref{app:results}). Exploratory analyses: the
+  threshold-free AUROC of each score (item 7, before any result); the breach-aligned event study
+  (item 8, before any result, extended to RCAEval after its results); and, after the RCAEval
+  results but before any testbed result, the forecaster's weights (9), first-episode recall (10),
+  the discordance bound (11) and the injection-aligned event study (12).
   \item[D4] The second campaign attempt was stopped during its third run because the request
   builder had rescaled each trace segment by the whole trace's average rate, so per-run arrival
   rates ranged from 1.8 to 3.2 requests per second instead of the target 2.5, and the fastest
@@ -33,8 +47,10 @@ TEST-split result was computed, and before any detector was run on campaign data
   \item[D5] Eight REPLICATION runs were added at the end of the campaign, evaluated with the TEST
   analysis's detectors and calibration, alone and pooled with TEST, to give the paired tests
   more power. The TEST analysis remains the primary one.
-  \item[D6] An independent review of the analysis code, by a reviewer that had not written it,
-  found no leakage and no error in labels, metrics, the tracker or the tests; we fixed the risks
+  \item[D6] A review of the analysis code by a separate AI agent that had not written it
+  (\texttt{docs/CODE\_REVIEW.md}; before any result, and before the exploratory analyses of D3
+  items 9--12 were written) found no leakage and no error in labels, metrics, the tracker or the
+  tests; we fixed the risks
   it raised: a guard for an SLO at the timeout cap, enforcement of the exclusion rule, trained
   native thresholds carried into the transfer, version-independent Wilcoxon tests with Holm
   correction, and time-ordered chains. It also noted that the ten GBT seeds yield identical models
@@ -43,14 +59,17 @@ TEST-split result was computed, and before any detector was run on campaign data
   CPU-heavy command run at the lowest scheduling priority and logged. That did not isolate the
   server: in two TRAIN runs, long commands raised latency, and in one of them a check that ran
   at the start of the run overloaded the server and timed requests out before the run's first
-  scheduled episode. From the third run on, no heavy command ran while a run was active. Both
-  runs are kept, as the exclusion rule requires. Without the TRAIN windows that overlap logged
+  scheduled episode. From the third run on, no heavy command ran while a run was active.
+  Neither run meets the exclusion rule, so both are kept, as the protocol requires. Without the
+  TRAIN windows that overlap logged
   activity (each interval extended until the server's queue drained), the SLO rule would give
   $T = \res{TBSLOHarnessFree}$\,s instead of \res{TBSLOconv}\,s; because a backlog from the
   harness cannot be told apart from one caused by an injected episode, that also removes
   \res{HarnessTrainMarkedInjected} windows of injected contention, and removing only the marked
   windows outside injected episodes gives $T = \res{TBSLOHarnessFreeOutside}$\,s
-  (\texttt{results/testbed/harness\_train.csv}).
+  (\texttt{results/testbed/harness\_train.csv}). Post hoc, decided before any detector was run on
+  campaign data, the primary TEST analysis is repeated at the first of these thresholds
+  (\cref{tab:slo-sensitivity}).
 \end{description}
 
 \restab{tab_grids}

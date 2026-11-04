@@ -28,35 +28,54 @@
     detector. Recurrent, attention-based or foundation time-series models were not tested.
   \item \textbf{Not causal.} Breach episodes are attributed to injected interference only by
     time overlap; the attribution is reported for context and never used for labels or metrics.
+  \item \textbf{Not a test of the pre-tail mechanism on RCAEval.} Its faults stay on until a case
+    ends, so most eligible episodes are repeated breaches during an active fault
+    (\res{RCOBFirstEpisodes} of \res{RCOBEligible} and \res{RCTTFirstEpisodes} of
+    \res{RCTTEligible} are the first in their case), and in the minute before onset the median
+    Online Boutique episode's p95 is already \res{RCOBEvPRatioMOne} times its normal level. Lead
+    times sit at the one-minute cap. There the benchmark tests warning of repeated breaches more
+    than warning of a disturbance's onset; the injection-aligned view in \cref{sec:res-h2} is
+    the closer test.
+  \item \textbf{Not a ranking across operating points.} Which detector warns most often depends on
+    $\alpha$ and on the tracker variant (\cref{tab:alpha-rcaeval-ob,tab:alpha-rcaeval-tt}); the
+    comparisons are at the pre-registered $\alpha = 5\%$.
 \end{itemize}
 
 \subsection{Threats to validity}
 \label{sec:threats}
 
-\paragraph{Internal.} Labels depend only on measured latencies, splits are by time, all choices
-use TRAIN and calibration runs, and every TEST run was evaluated once by a script written
-before the evaluation. Seven departures from the protocol were decided after it was frozen and
+\paragraph{Internal.} Labels depend only on measured latencies, testbed splits are by time, all
+choices use TRAIN and calibration runs, and every testbed TEST run was evaluated once by a script
+written before the evaluation; on RCAEval, the exploratory analyses of D3 items 9--12 were
+written after its primary results (\cref{app:protocol}). Seven departures from the protocol were decided after it was frozen and
 before any detector ran on campaign data; all are logged in \cref{app:protocol}. Two followed
 failed campaign attempts: an out-of-memory crash, and a request builder whose per-run arrival
 rate deviated from the target by up to 30\%, which also led us to replace the code-trace transfer
 runs with a model-shift setting. The build machine shared the testbed VM, and its heavy commands
 disturbed two TRAIN runs despite running at the lowest priority (D7); after that, no heavy
-command ran during a run. Both runs are kept as pre-registered, and a post-hoc sensitivity
-analysis removes windows that overlap logged activity (\cref{app:results}).
+command ran during a run. Both runs are kept as pre-registered; post hoc, one sensitivity
+analysis removes windows that overlap logged activity (\cref{app:results}) and another repeats
+the primary analysis at the SLO recomputed without the affected TRAIN windows
+(\cref{tab:slo-sensitivity}).
 
 \paragraph{Construct.} The SLO threshold is set from data (the 90th percentile of TRAIN window
 p95), so ``breach'' means ``among the worst tenth of windows on this host'' rather than a
 product requirement; the pre-registered 80th and 95th percentile variants check how much the
-conclusions depend on this. Time to first token is measured client-side on the same host,
-so client and server share the interference; a remote client would see added network delay but
-not less contention.
+conclusions depend on this. Time to first token is measured by a client on the same host, so
+the measurement includes any slowdown of the client process itself; a remote client would add
+network delay but would not itself be slowed by the neighbor.
 
 \paragraph{External.} One host, one serving stack, two small models and one public trace on
 the testbed, plus two microservice applications from a public benchmark. The secondary
 benchmark differs in system, fault model and latency metric, which is the point, but its faults
-persist until the end of each case, so its episodes are fewer and longer than the testbed's.
+persist until the end of each case %TB-VERIFY: "fewer and longer than the testbed's"
+and its TEST faults have counterparts of the same kind in TRAIN and calibration, so its splits
+are not splits in time.
 
 \paragraph{Statistical.} Windows within a run are dependent. Proportion intervals pool windows or
 episodes and therefore understate uncertainty; the differences in recall that carry our
-comparisons use a bootstrap over whole runs, which accounts for within-run dependence but rests
-on only eight TEST runs.
+comparisons use a bootstrap over whole runs or cases (eight testbed TEST runs, thirty cases per
+RCAEval application), which accounts for within-run dependence. The McNemar tests treat episodes
+as independent and are corrected only within each dataset and tracker variant, not across the
+two datasets, two tracker variants and five targets; a single significant comparison should be
+read with that in mind.

@@ -33,7 +33,7 @@ def test_claims_trace_sections_and_workshop(
     }.items():
         monkeypatch.setattr(cl, name, value)
     monkeypatch.setattr(sys, "argv", ["claims", "--check"])
-    with pytest.raises(SystemExit, match="workshop/ws_body.tex: Missing"):
+    with pytest.raises(SystemExit, match=r"workshop/ws_body\.tex: Missing"):
         cl.main()
     out = (tmp_path / "CLAIMS.md").read_text()
     assert "| 07_results.tex | `Rec` | 52.4 | `results/a.csv` |" in out

@@ -48,12 +48,15 @@ versions hold with high probability over the calibration set
 \citep{vovk2012conditional,bian2023training,tong2018npumbrella}. Under distribution shift, adaptive
 conformal inference and online quantile tracking give long-run guarantees for arbitrary sequences
 \citep{gibbs2021aci,zaffran2022agaci,gibbs2024dtaci,angelopoulos2023pid}, including with delayed
-feedback \citep{szabadvary2024multistep,elhalabi2026delayedaci}. Conformal test martingales and
+feedback, which \citet{szabadvary2024multistep} and \citet{elhalabi2026delayedaci} treat by
+splitting the delayed recursion into interleaved sequences, and with intermittent feedback that
+arrives at random with known probability \citep{wang2025mirror}. Conformal test martingales and
 weighted variants detect changes in exchangeability with false-alarm control
 \citep{volkhonskiy2017icm,vovk2021testing,prinster2025watch}, and adaptive conformal anomaly
 detection has recently been applied to industrial time series \citep{martinez2026adaptivecad}.
-Closest in spirit on the systems side, BACC uses adaptive conformal inference to calibrate load
-forecasts for SLO-driven autoscaling \citep{liu2026bacc}; it controls capacity, not alarms.
+Closest in spirit on the systems side, BACC calibrates workload forecasts conformally and adapts
+its risk tolerance with an update of the adaptive-conformal form driven by observed SLO outcomes
+\citep{liu2026bacc}; it controls capacity, not alarms.
 Classical change detectors (CUSUM, Page--Hinkley, EWMA charts) remain the standard monitoring
 baselines \citep{page1954cusum,hinkley1971inference,roberts1959ewma,basseville1993detection}.
 

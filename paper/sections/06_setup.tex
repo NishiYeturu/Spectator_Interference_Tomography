@@ -5,6 +5,17 @@ The evaluation protocol was written and committed to the artifact's git reposito
 main experiment ran; deviations are logged with dates and reasons (\cref{app:protocol}). Every number
 in \cref{sec:results} is produced by a script from saved raw data.
 
+\paragraph{Hypotheses.} As pre-registered: \textbf{H1}, on TEST runs the tracker's realized
+false-alarm rate is within the bound of \cref{thm:track} of $\alpha$ (split conformal, PAC and
+native thresholds are reported alongside, with no claim); \textbf{H2}, the primary test, under
+tracking at $\alpha = 5\%$ SIT-forecast detects more eligible TEST episodes early than SIT-level
+(exact two-sided McNemar test at level 0.05; otherwise ``the spread did not add measurable
+early-warning value in this setting''); \textbf{H3}, SIT-forecast compared with each of the
+eight other detectors under the same calibration, without a pre-committed direction;
+\textbf{H4}, detectors trained on the main runs and recalibrated on one run of a second setting
+are evaluated on three more runs of it (the setting was changed from a second trace to a second
+model, deviation D4); \textbf{H5}, CPU time per window update and state size.
+
 \subsection{Data}
 \label{sec:data}
 
@@ -15,7 +26,9 @@ weights) with eight concurrent slots and continuous batching on a 2-vCPU cloud V
 client replays a public production trace of LLM requests \citep{azurellmtrace,patel2024splitwise}:
 each run takes a different segment of the trace and rescales its arrival times uniformly, so
 the run's mean rate is exactly its target while the trace's burstiness is kept; prompt and output
-lengths are the trace's token counts divided by 32. A noisy-neighbor process on the same VM
+lengths are the trace's token counts divided by 32. Prompts are seeded random token ids and
+generation ignores end-of-sequence, so each request produces exactly its scaled output length.
+After a 150\,s warm-up the run is cut into windows. A noisy-neighbor process on the same VM
 executes a seeded schedule of contention episodes---compute-bound (in-cache matrix
 multiplication) or memory-bandwidth-bound (streaming copies of large arrays)---each with a random
 ramp, plateau and intensity, separated by quiet periods, and logs the actual start and end times.
@@ -26,49 +39,56 @@ The campaign has \res{TBNumRuns} runs of 20 minutes executed in order (in chunks
 with short pauses between chunks), so every split is a split in time: four TRAIN runs fit learned models and set the SLO, two CAL-A runs select
 hyperparameters, two CAL-B runs calibrate thresholds, and eight TEST runs are used once, at the
 end. Each run replays its own segment of the trace at a mean of 2.5 requests per second. Four
-further runs test transfer to a different model: the server instead runs Qwen2.5-0.5B-Instruct
+further runs test transfer to a different model (deviation D4): the server instead runs Qwen2.5-0.5B-Instruct
 \citep{qwen2025qwen25} (4-bit weights), which is slower on this machine, at 1.8 requests per
 second, so that CPU utilization without interference is similar; one run recalibrates the
 thresholds (SHIFT-CAL) and three are held out (SHIFT-TEST). Eight last runs form a
-REPLICATION set, declared before any result was computed: the TEST analysis is repeated on
+REPLICATION set (deviation D5), declared before any result was computed: the TEST analysis is repeated on
 them with the same fitted detectors and calibration data, and on TEST and REPLICATION pooled
 for more statistical power. In total the campaign served
 \res{TBNumRequests} requests, with \res{TBNumInjected} injected interference episodes. Breaches
 are defined from latency alone; the interference log is used only to attribute episodes to their
 causes.
 
-\paragraph{Public microservice fault benchmark (secondary).}
-To test whether conclusions carry over to a different system, kind of fault and operator, we use
-RCAEval RE2 \citep{pham2025rcaeval}: 180 runs of two microservice applications (Online Boutique and
-Train Ticket), each about 24 minutes long with one fault---CPU, memory, disk or socket stress, or
-network delay or loss---injected into one service partway through. From per-request traces we
-take the end-to-end latency of user-facing requests and apply the same windowing. Repetitions
-1, 2 and 3 of each fault form the TRAIN, calibration (alternately CAL-A and CAL-B) and TEST
-splits, fixed in a protocol addendum before any detector was run on these data.
+\paragraph{Public microservice fault benchmark (secondary, exploratory by protocol).}
+To test whether conclusions carry over to a different system, kind of fault and latency metric,
+we use RCAEval RE2 \citep{pham2025rcaeval}: 180 runs of two microservice applications (Online
+Boutique and Train Ticket; the benchmark's third application has no per-request traces), each
+about 24 minutes long with one fault---CPU, memory, disk or socket stress, or network delay or
+loss---injected into one service partway through. From per-request traces we take the
+end-to-end latency of user-facing requests, drop the first 60\,s and the trailing partial
+window, and apply the same windowing. Repetitions 1, 2 and 3 of each fault form the TRAIN,
+calibration (alternately CAL-A and CAL-B) and TEST splits, fixed in a protocol addendum before
+any detector was run on these data. These are not splits in time: every TEST fault has
+counterparts of the same kind in TRAIN and calibration.
 
-\paragraph{Synthetic streams.}
-A labeled synthetic queueing simulator checks the guarantees where their assumptions hold
-(exchangeable scores) and where they are violated on purpose (strong drift). Synthetic results
+\paragraph{Synthetic checks.}
+G1 and G2 are checked on i.i.d.\ Student-$t$ scores (exchangeable by construction), and G3 on a
+labeled queueing simulator whose service time drifts upward by 8\% per hour. Synthetic results
 are never headline evidence and are marked as such.
 
 \subsection{Windows, SLO and labels}
 Windows are $\Delta = 15$\,s long; the horizon is $H = 4$ windows (one minute); a window needs
 $n_{\min} = 20$ requests to be determined. The SLO threshold $T$ is the 90th percentile of window
 p95 TTFT over the determined windows of the TRAIN runs (\res{TBSLOconv}\,s for the main runs; \res{TBSLOshift}\,s for the transfer runs, from
-SHIFT-CAL). We report sensitivity to the 80th and 95th percentiles.
+SHIFT-CAL). We report sensitivity to the 80th and 95th percentiles and, post hoc, to the
+threshold recomputed without the TRAIN windows that the build machine's own activity may have
+affected (deviation D7).
 
 \subsection{Detectors and a fair comparison}
 We compare SIT-forecast, its level-only ablation SIT-level, the original pre-tail score
-SIT-spread, and seven classical detectors: a static p95 level, a rolling z-score, an EWMA control
+SIT-spread, and seven baselines: a static p95 level, a rolling z-score, an EWMA control
 chart \citep{roberts1959ewma}, one-sided CUSUM \citep{page1954cusum}, Page--Hinkley
 \citep{hinkley1971inference}, Holt's linear-trend forecast \citep{holt2004forecasting}, and a
 gradient-boosted regression forecaster \citep{friedman2001greedy,pedregosa2011sklearn}. Every
 detector sees the same windows and has at most eight hyperparameter configurations
-(\cref{tab:grids}). Learned models are fit on TRAIN; the configuration with the highest early recall
-on CAL-A at $\alpha = 0.05$ is selected; thresholds are then calibrated on CAL-B normal windows
-with four rules: each detector's \emph{native} threshold (the default a practitioner would use:
-warn when the p95 exceeds 80\% of the SLO for the static detector, $z > 3$, a three-sigma EWMA
-limit, a CUSUM decision interval of 5, a forecast above the SLO for the forecasters), split
+(\cref{tab:grids}). Learned models are fit on TRAIN; the configuration with the highest early
+recall on CAL-A at $\alpha = 0.05$ (with split-conformal thresholds on CAL-A normal windows; ties
+go to the longer median lead time, then to fewer false alarms) is selected; thresholds are then
+calibrated on CAL-B normal windows with four rules: each detector's \emph{native} threshold (the
+default a practitioner would use: warn when the p95 exceeds 80\% of the SLO for the static
+detector, $z > 3$, a three-sigma EWMA limit or three-sigma rule for SIT-spread, a CUSUM decision
+interval of 5, a Page--Hinkley threshold of 25, a forecast above the SLO for the forecasters), split
 conformal (G1), PAC with $\delta = 0.1$ (G2), and tracking (G3, $\eta = 0.02B$). Tracking restarts at every TEST run as pre-registered; we also
 report \emph{tracking (chained)}, which carries the threshold across TEST runs as a continuous
 deployment would (deviation D1, decided before any test result was computed). The
@@ -79,7 +99,7 @@ over seeds (the largest range over seeds in any cell is \res{GBTSeedRangeMax} pe
 The unit for recall and lead time is the eligible breach episode; the unit for false alarms is the
 normal window. We test paired differences in early detection with exact McNemar tests
 \citep{mcnemar1947note} and paired lead times with Wilcoxon signed-rank tests
-\citep{wilcoxon1945individual}, correcting the eight comparisons with SIT-forecast for multiplicity
-\citep{holm1979simple}. Intervals for proportions are Wilson intervals \citep{wilson1927probable};
+\citep{wilcoxon1945individual}. The H2 test is a single pre-registered test; the eight H3
+comparisons are Holm-corrected \citep{holm1979simple} within each dataset and tracker variant. Intervals for proportions are Wilson intervals \citep{wilson1927probable};
 intervals for differences in recall resample whole runs (2000 bootstrap draws) to respect
 within-run dependence.

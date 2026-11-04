@@ -14,14 +14,14 @@ All features are dimensionless and causal. The \emph{level} is how close the tai
 \begin{equation}
   \ell_t = \log\bigl(\hat q_t(0.95) / T\bigr),
 \end{equation}
-so $\ell_t > 0$ exactly when window $t$ is in breach. The \emph{spread} is the width of the
+so for a determined window $\ell_t > 0$ exactly when it is in breach. The \emph{spread} is the width of the
 upper-middle part of the distribution relative to a baseline $b$,
 \begin{equation}
   r_t = \log\Bigl(\max\bigl\{\hat q_t(p_{\mathrm{hi}}) - \hat q_t(p_{\mathrm{lo}}),\
-        \varepsilon b\bigr\} / b\Bigr),
+        \varepsilon_0 b\bigr\} / b\Bigr),
   \qquad (p_{\mathrm{lo}}, p_{\mathrm{hi}}) = (0.75, 0.90),
 \end{equation}
-with $b = T$ by default. The intuition behind the ``pre-tail'' hypothesis is that contention
+with $b = T$ by default and a small floor $\varepsilon_0$. The intuition behind the ``pre-tail'' hypothesis is that contention
 first stretches the body of the distribution, widening $r_t$, before the p95 crosses $T$.
 For each family $x \in \{\ell, r\}$ SIT keeps the current and two lagged values, an EWMA with
 factor $\lambda$, and the least-squares slope over the last six windows. Undetermined windows
@@ -34,16 +34,18 @@ carry the previous value forward.
 largest log-ratio over the horizon,
 \begin{equation}
   y_t = \max_{1 \le h \le H} \ell_{t+h}, \qquad
-  s_t = \hat y_t = w^\top z_t + c,
+  s_t = \hat y_t = w^\top x_t + c,
 \end{equation}
-where $z_t$ are the standardized level and spread features. A breach within the horizon means
+where $x_t$ are the standardized level and spread features. A breach within the horizon means
 $y_t > 0$, so the score is directly interpretable: a forecast of how far above or below the SLO
 the next minute will peak.
 
-\paragraph{SIT-level (ablation).} The same model without spread features. Comparing the two at
-matched calibration isolates the spread's contribution (hypothesis H2).
+\paragraph{SIT-level (ablation).} The same model without spread features, with its own
+hyperparameters selected on calibration data. Comparing the two under the same calibration
+isolates the spread's contribution (hypothesis H2).
 
-\paragraph{SIT-spread (the original pre-tail score).} The EWMA of $r_t$ alone.
+\paragraph{SIT-spread (the original pre-tail score).} The EWMA of $r_t$ alone; its quantile pair,
+$(0.75, 0.90)$ or $(0.50, 0.90)$, is selected on calibration data like any other hyperparameter.
 
 \subsection{Calibration rules}
 \label{sec:rules}
@@ -55,8 +57,10 @@ Let $S_1, \dots, S_n$ be the scores of the \emph{normal} windows in a calibratio
   \item \textbf{PAC threshold (G2).} $\tau = S_{(k^*)}$ with
     $k^* = \min\{k : \Pr[\mathrm{Bin}(n, 1-\alpha) \ge k] \le \delta\}$, the Neyman--Pearson
     umbrella rank of \citet{tong2018npumbrella}.
-  \item \textbf{Delayed-feedback tracking (G3).} Scores are clipped to $[0, B]$ (a fixed range
-    from calibration data). Starting from the split-conformal threshold, after each window $t$
+  \item \textbf{Delayed-feedback tracking (G3).} Scores are clipped to a fixed range: that of
+    the calibration normal-window scores, widened by half its width on each side (non-finite
+    scores map to its ends); we write $B$ for its width and shift scores to $[0, B]$. Starting
+    from the split-conformal threshold, clipped to the range, after each window $t$
     the detector learns the label of window $u = t - H$ and, if $u$ was normal, updates
     \begin{equation}
       \tau \leftarrow \tau + \eta\,(A_u - \alpha).
@@ -68,9 +72,12 @@ Let $S_1, \dots, S_n$ be the scores of the \emph{normal} windows in a calibratio
 Rule (\ref{eq:track}) is online quantile tracking \citep{angelopoulos2023pid}, i.e. adaptive
 conformal inference \citep{gibbs2021aci} on the threshold scale, applied only to windows later
 revealed to be breach-free and with feedback delayed by the horizon. Delayed-feedback variants
-of adaptive conformal inference have been analysed by
-\citet{szabadvary2024multistep} and \citet{elhalabi2026delayedaci}; \cref{thm:track} adapts that
-argument to our one-sided, label-selected setting.
+of adaptive conformal inference have been analysed by splitting the delayed recursion into
+interleaved sequences \citep{szabadvary2024multistep,elhalabi2026delayedaci}; \cref{thm:track}
+instead bounds the overshoot of a single threshold, so the delay enters its bound additively.
+Updates restricted to a subset of rounds are also studied for intermittent feedback that arrives
+at random with known probability \citep{wang2025mirror}; here the subset is the windows the
+detector's own delayed labels mark normal, and no probabilities are needed.
 
 \subsection{Streaming implementation}
 \label{sec:streaming}
@@ -78,8 +85,11 @@ argument to our one-sided, label-selected setting.
 Per stream, SIT stores one quantile sketch for the open window, a few lagged feature values,
 EWMA and slope state, and the pending alarms of the last $H$ windows: memory is constant in the
 request rate and the stream length. The window quantiles come from a DDSketch
-\citep{masson2019ddsketch} with relative accuracy $\varepsilon = 1\%$ and a bounded number of
-buckets that collapses the lowest buckets first, so upper quantiles keep their guarantee. An
+\citep{masson2019ddsketch} with 1\% relative accuracy and a bounded number of buckets that
+collapses the lowest buckets first, so upper quantiles keep their guarantee. All results in
+\cref{sec:results} use exact per-window quantiles; the sketch is what the overhead measurement
+(H5) times. A deployment that uses the sketch derives its labels from sketch quantiles, and
+\cref{thm:track} then holds for those labels. An
 adapter turns Prometheus latency histograms into window summaries with the same
 interpolation rule as PromQL's \texttt{histogram\_quantile}, so SIT can run beside an
 existing metrics stack without touching the serving system.

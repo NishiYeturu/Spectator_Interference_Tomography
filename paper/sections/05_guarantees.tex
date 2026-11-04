@@ -7,7 +7,7 @@ The statements below are those of the artifact's \texttt{docs/GUARANTEE.md}; pro
 \begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
 \label{prop:split}
 If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
-then the split-conformal threshold satisfies
+then the split-conformal threshold (with $\tau = +\infty$ if $k > n$) satisfies
 $\Pr[S_{n+1} > \tau] \le \alpha$, and $\Pr[S_{n+1} > \tau] \ge \alpha - 1/(n+1)$ when the scores
 are almost surely distinct. The probability is over calibration and test windows jointly.
 \end{proposition}
@@ -16,7 +16,9 @@ are almost surely distinct. The probability is over calibration and test windows
 \label{prop:pac}
 If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability
 at least $1 - \delta$ over the calibration set,
-$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$.
+$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$, with
+$\tau = +\infty$ if no rank $k \le n$ satisfies the rule (at $\alpha = 0.05$ and $\delta = 0.1$
+this needs $n \ge 45$).
 \end{proposition}
 
 Neither assumption holds for latency streams: consecutive windows are autocorrelated, and load
@@ -53,19 +55,24 @@ It bounds the \emph{long-run average}; over a short stretch, especially right af
 change, the false-alarm rate can differ from $\alpha$ by much more. It is not a probability
 statement about any single window. It says nothing about recall or lead time: alarming on every
 non-normal window, and at random with probability $\alpha$ on normal ones, would also satisfy it.
-Usefulness is the empirical question of \cref{sec:results}. Finally, the bound degrades as
+A score of pure noise, tracked by rule (\ref{eq:track}), satisfies the same bound and warns
+early for only about $1-(1-\alpha)^H$ of episodes, \res{ChanceRecall}\% at $\alpha = 5\%$;
+this is the chance level for early recall. Usefulness is the empirical question of
+\cref{sec:results}. Finally, the bound degrades as
 $B/\eta$ grows: a small step gives a smooth threshold but slow convergence of the average. With
-our pre-registered $\eta = 0.02B$ and $H = 4$, the right side of (\ref{eq:bound}) is $55/K$,
-informative only once $K$ reaches a few hundred normal windows.
+our pre-registered $\eta = 0.02B$ and $H = 4$, the right side of (\ref{eq:bound}) is $55/K$: it
+constrains the rate once $K$ is in the hundreds, and falls below $\alpha = 5\%$ only for
+$K > 1{,}100$ normal windows (about 4.6 hours of 15-second windows).
 
 \subsection{Is the spread a statistically efficient precursor?}
 \label{sec:efficiency}
 
 Before looking at data, it is worth asking what the spread can buy. Suppose window latencies are
 i.i.d.\ from a location--scale family and contention multiplies the stochastic part by
-$1+\delta$. By the Bahadur representation of sample quantiles \citep{bahadur1966note,serfling1980approximation},
-the signal-to-noise ratio of a quantile-based statistic, per unit $\delta$ and per
-$\sqrt{n}$ requests in the window, is
+$1+\kappa$ (a proportional slowdown when the family is a pure scale family). By the Bahadur
+representation of sample quantiles \citep{bahadur1966note,serfling1980approximation}, the
+signal-to-noise ratio of a quantile-based statistic, per unit $\kappa$ and per $\sqrt{n}$
+requests in the window, is
 \begin{equation}
   \mathrm{SNR}_{\mathrm{level}} = \frac{z_{0.95}\, f(z_{0.95})}{\sqrt{0.95 \cdot 0.05}},
   \qquad
@@ -75,12 +82,17 @@ $\sqrt{n}$ requests in the window, is
   \label{eq:snr}
 \end{equation}
 where $z_p$ and $f$ are the standardized quantile function and density.
-\Cref{tab:efficiency} evaluates (\ref{eq:snr}) for common latency models. In all \res{EffNumModels} models the p95
-level has the higher signal-to-noise ratio, by a factor of \res{EffSNRRatioMin} to
-\res{EffSNRRatioMax}: the spread needs \res{EffSampleRatioMin} to \res{EffSampleRatioMax} times as
-many requests per window to see the same proportional slowdown. So the pre-tail hypothesis can only pay off if
-contention changes the \emph{shape} of the distribution in a way these families do not capture,
-for example by delaying a subset of requests. Whether it does on real serving traffic is
-hypothesis H2.
+\Cref{tab:efficiency} evaluates (\ref{eq:snr}) for common latency models. In all
+\res{EffNumModels} models the p95 level has the higher signal-to-noise ratio, by a factor of
+\res{EffSNRRatioMin} to \res{EffSNRRatioMax}: alone, the spread needs \res{EffSampleRatioMin}
+to \res{EffSampleRatioMax} times as many requests per window to see the same slowdown. H2 asks a
+different question, what the spread adds to a model that already sees the level, and the same
+joint covariance of the sample quantiles answers it: the best linear combination of level and
+spread has an effective sample size only \res{EffGainMin}--\res{EffGainMax}\% larger than the
+level alone (last column; at most \res{EffGainMaxPFifty}\% with the p90--p50 spread). Under a
+change of scale, then, the spread carries almost no information the level lacks, and the
+pre-tail hypothesis can only pay off if contention changes the \emph{shape} of the distribution
+in a way these families do not capture, for example by delaying a subset of requests. Whether
+it does on real serving traffic is hypothesis H2.
 
 \restab{tab_efficiency}

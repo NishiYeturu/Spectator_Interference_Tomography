@@ -34,15 +34,16 @@ update, the updates applied are those of windows $u-H, \dots, u-1$ and of $u$ it
 updates, each increasing the threshold by at most $\eta(1-\alpha)$. Hence immediately after any
 increase the threshold is below $\tau_u + \eta(1-\alpha)(H+1) < B + \eta(1-\alpha)(H+1)$.
 Between increases the threshold does not increase, and $\tau_1 \le B$; so the threshold never
-exceeds $U := B + \eta(1-\alpha)(H+1)$.
+exceeds $\tau_{\max} := B + \eta(1-\alpha)(H+1)$.
 
 \emph{Lower bound.} An update decreases the threshold only if $A_u = 0$, i.e.\ $s_u \le \tau_u$,
 which implies $\tau_u \ge 0$. The same counting shows that immediately after any decrease the
-threshold is at least $-\eta\alpha(H+1) =: L$, and $\tau_1 \ge 0$.
+threshold is at least $\tau_{\min} := -\eta\alpha(H+1)$, and $\tau_1 \ge 0$.
 
 \emph{Long-run frequency.} Let $u_1 < u_2 < \cdots$ be the normal windows. Once the updates of
 $u_1, \dots, u_K$ have been applied, the current threshold equals
-$\tau_1 + \eta \sum_{k=1}^{K}(A_{u_k} - \alpha)$ and lies in $[L, U]$, while $\tau_1 \in [0, B]$.
+$\tau_1 + \eta \sum_{k=1}^{K}(A_{u_k} - \alpha)$ and lies in $[\tau_{\min}, \tau_{\max}]$, while
+$\tau_1 \in [0, B]$.
 Therefore
 \[
   -\frac{B}{\eta} - \alpha(H+1) \;\le\; \sum_{k=1}^{K} (A_{u_k} - \alpha)
@@ -55,14 +56,22 @@ the score or label sequences was used. \qed
 Without delay ($H = 0$) and with updates on every window, this is the long-run guarantee of
 adaptive conformal inference and online quantile tracking
 \citep{gibbs2021aci,angelopoulos2023pid}. Delayed feedback for adaptive conformal inference was
-treated by \citet{szabadvary2024multistep} and \citet{elhalabi2026delayedaci} through
-interleaving arguments; the counting argument above is a direct adaptation to a one-sided
-threshold updated only on label-selected (normal) windows.
+treated by \citet{szabadvary2024multistep} and \citet{elhalabi2026delayedaci} by splitting the
+delayed recursion into interleaved sequences. The counting argument above instead bounds the
+overshoot of a single threshold, so the delay enters the bound additively, as the $H+1$ term.
+Updates restricted to a subset of rounds also appear in online conformal prediction with
+intermittent feedback that arrives at random with known probability, which bounds the expected
+miscoverage \citep{wang2025mirror}; here the subset is chosen by the detector's own delayed
+labels, and the bound is deterministic for the rate on that subset.
 
 \paragraph{Equation~(\ref{eq:snr}).}
 For i.i.d.\ samples from a density positive at its quantiles, the Bahadur representation gives
 $\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ and, for $p_1 < p_2$,
 $\mathrm{Cov} \to p_1(1-p_2)/(f(q(p_1)) f(q(p_2)))$
-\citep{bahadur1966note,serfling1980approximation}. Scaling the stochastic part by $1+\delta$
-moves $q(p)$ by $\delta\,\sigma z_p$ and the spread by $\delta\,\sigma (z_{p_2} - z_{p_1})$, and the
-noise of each statistic is proportional to $\sigma$, which gives (\ref{eq:snr}).
+\citep{bahadur1966note,serfling1980approximation}. Scaling the stochastic part by $1+\kappa$
+moves $q(p)$ by $\kappa\,\sigma z_p$ and the spread by $\kappa\,\sigma (z_{p_2} - z_{p_1})$, and the
+noise of each statistic is proportional to $\sigma$, which gives (\ref{eq:snr}). For the gain
+column of \cref{tab:efficiency}, let $m$ be the vector of these mean shifts for the p95 and the
+spread and $\Sigma$ their joint asymptotic covariance from the same expressions; the best linear
+combination of the two has $\mathrm{SNR}^2 = m^\top \Sigma^{-1} m$, against $m_1^2/\Sigma_{11}$
+for the p95 alone, and the gain is their ratio minus one (\texttt{experiments/theory.py}).
