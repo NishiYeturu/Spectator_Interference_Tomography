@@ -30,12 +30,9 @@ credit. The \emph{early recall} of a detector is the fraction of eligible episod
 early.
 
 All labels are computed from the measured latencies alone, never from detector internals or the
-interference log, so they cannot leak detector behavior into the evaluation. Whether a window is
-normal depends on the next $H$ windows, so its label is known only $H$ windows later.
-
-\paragraph{What a good monitor does.}
-An operator wants a high early recall, long lead times, and a false-alarm rate on normal windows
-chosen in advance that they can rely on (\emph{false-alarm control} at level $\alpha$). Because
-any detector can trade recall for false alarms by moving its threshold, we compare detectors
-\emph{under the same calibration}, every threshold set by the same procedure for the same
-$\alpha$, and report the realized false-alarm rate next to every recall.
+interference log, so they cannot leak detector behavior into the evaluation; whether a window is
+normal depends on the next $H$ windows, so its label is known only $H$ windows later. An operator
+wants high early recall and long lead times at a false-alarm rate on normal windows chosen in
+advance (\emph{false-alarm control} at level $\alpha$). Because any detector can trade recall for
+false alarms through its threshold, we compare detectors \emph{under the same calibration} and
+report the realized false-alarm rate next to every recall.

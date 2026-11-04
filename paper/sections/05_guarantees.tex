@@ -1,9 +1,8 @@
 \section{What is guaranteed, and what is not}
 \label{sec:guarantees}
 
-The statements below are those of the artifact's \texttt{docs/GUARANTEE.md}; proofs are in
-\cref{app:proofs}. Throughout, ``normal'' is the label of \cref{sec:problem}.
-
+The statements are those of the artifact's \texttt{docs/GUARANTEE.md}, with proofs in
+\cref{app:proofs}; ``normal'' is the label of \cref{sec:problem}.
 Split conformal (G1) keeps the false-alarm probability at most $\alpha$ when calibration and test
 normal-window scores are exchangeable, and the PAC threshold (G2) keeps it at most $\alpha$ with
 probability $1 - \delta$ over the calibration set when they are i.i.d.\
@@ -28,9 +27,9 @@ are known,
 where $A_{(k)}$ is the alarm on the $k$-th normal window.
 \end{theorem}
 
-The proof (\cref{app:proofs}) shows that the threshold can overshoot $[0, B]$ by at most
-$H+1$ steps, because a label arrives $H$ windows after its decision; the updates then
-telescope to a sum that stays in a bounded range.
+The threshold can overshoot $[0, B]$ by at most $H+1$ steps, because a label arrives $H$
+windows after its decision, and the updates telescope to a sum in a bounded range
+(\cref{app:proofs}).
 
 \paragraph{What \cref{thm:track} does not say.}
 It bounds the \emph{long-run average}; over a short stretch, especially right after an abrupt
