@@ -39,6 +39,15 @@ TEST-split result was computed, and before any detector was run on campaign data
   native thresholds carried into the transfer, version-independent Wilcoxon tests with Holm
   correction, and time-ordered chains. It also noted that the ten GBT seeds yield identical models
   at this data size, so their range is zero.
+  \item[D7] The analysis code was written on the testbed VM while the campaign ran, with every
+  CPU-heavy command run at the lowest scheduling priority and logged. That did not isolate the
+  server: in two TRAIN runs, long commands raised latency, and in one of them a check that ran
+  at the start of the run overloaded the server and timed requests out before the run's first
+  scheduled episode. From the third run on, no heavy command ran while a run was active. Both
+  runs are kept, as the exclusion rule requires; without the TRAIN windows that overlap logged
+  activity (each interval extended until the server's queue drained), the SLO rule would give
+  $T = \res{TBSLOHarnessFree}$\,s instead of \res{TBSLOconv}\,s
+  (\texttt{results/testbed/harness\_train.csv}).
 \end{description}
 
 \restab{tab_grids}

@@ -35,13 +35,14 @@
 
 \paragraph{Internal.} Labels depend only on measured latencies, splits are by time, all choices
 use TRAIN and calibration runs, and every TEST run was evaluated once by a script written
-before the evaluation. Four decisions were made after the protocol was frozen and before any
-detector ran on campaign data; all are logged in \cref{app:protocol}. Two of them followed
+before the evaluation. Seven departures from the protocol were decided after it was frozen and
+before any detector ran on campaign data; all are logged in \cref{app:protocol}. Two followed
 failed campaign attempts: an out-of-memory crash, and a request builder whose per-run arrival
 rate deviated from the target by up to 30\%, which also led us to replace the code-trace transfer
-runs with a model-shift setting. The build machine shared the testbed VM during the campaign;
-a post-hoc sensitivity analysis removes windows that overlap its logged activity
-(\cref{app:results}).
+runs with a model-shift setting. The build machine shared the testbed VM, and its heavy commands
+disturbed two TRAIN runs despite running at the lowest priority (D7); after that, no heavy
+command ran during a run. Both runs are kept as pre-registered, and a post-hoc sensitivity
+analysis removes windows that overlap logged activity (\cref{app:results}).
 
 \paragraph{Construct.} The SLO threshold is set from data (the 90th percentile of TRAIN window
 p95), so ``breach'' means ``among the worst tenth of windows on this host'' rather than a
