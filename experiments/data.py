@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import os
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -108,16 +109,26 @@ def exclusion_reason(run: Run) -> str | None:
     return None
 
 
-def load_campaign(root: Path = TESTBED_DIR, on_excluded: str = "raise") -> list[Run]:
+def load_campaign(
+    root: Path = TESTBED_DIR,
+    on_excluded: str = "raise",
+    splits: Collection[str] | None = None,
+    run_ids: Collection[str] | None = None,
+) -> list[Run]:
     """All completed campaign runs, in time order, with their pre-registered split.
 
     Runs that meet the protocol's exclusion rule raise an error by default, because the protocol
     requires re-running them with the same seed; ``on_excluded="skip"`` drops them instead.
+    ``splits`` or ``run_ids`` restrict loading to those runs; no other run is read.
     """
     plan = json.loads((root / "campaign.json").read_text())
     runs = []
     excluded = []
     for r in plan["runs"]:
+        if splits is not None and r["split"] not in splits:
+            continue
+        if run_ids is not None and r["run_id"] not in run_ids:
+            continue
         d = root / r["run_id"]
         if not (d / "manifest.json").exists():
             continue
