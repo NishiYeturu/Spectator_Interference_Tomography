@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Early recall (\%) on the first eligible episode of each run or case only (exploratory; G3 tracking, $\alpha = 5\%$, seed 0); $n$: runs or cases with an eligible episode. Later episodes of a run can be repeated breaches during one ongoing disturbance, so they are not independent. Source: \texttt{results/summary/first\_episode.csv}.}
+\label{tab:first-episode}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+Detector & RCAEval OB & RCAEval TT \\
+ & $n = 10$ & $n = 15$ \\
+\midrule
+SIT-forecast & 30.0 & 13.3 \\
+SIT-level (no spread) & 30.0 & 13.3 \\
+SIT-spread (pre-tail only) & 20.0 & 13.3 \\
+Static p95 level & 60.0 & 20.0 \\
+Rolling z-score & 50.0 & 20.0 \\
+EWMA chart & 20.0 & 13.3 \\
+CUSUM & 30.0 & 0.0 \\
+Page--Hinkley & 20.0 & 0.0 \\
+Holt forecast & 20.0 & 20.0 \\
+GBT forecaster$^\dagger$ & 50.0 & 26.7 \\
+\bottomrule
+\end{tabular}
+\end{table}

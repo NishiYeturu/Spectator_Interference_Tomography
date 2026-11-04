@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{\textsc{Synthetic} checks. Left (G1, G2): realized false-alarm probability of the split-conformal threshold, and how often the PAC threshold's false-alarm probability exceeds $\alpha$ (target at most $\delta = 0.1$), over 20{,}000 independent calibration draws of exchangeable scores. Right (G3): six-hour synthetic streams with slow drift, fixed split threshold versus delayed-feedback tracking, at $\alpha = 5\%$; Bound is the mean of \cref{thm:track}'s per-stream bound. Source: \texttt{results/synthetic/}.}
+\caption{\textsc{Synthetic} checks. Left (G1, G2): realized false-alarm probability of the split-conformal threshold, and how often the PAC threshold's false-alarm probability exceeds $\alpha$ (target at most $\delta = 0.1$), over 20{,}000 independent calibration draws of exchangeable scores. Right (G3): six-hour synthetic streams with slow drift, fixed split threshold versus delayed-feedback tracking, at $\alpha = 5\%$; Bound holds: streams whose own $|\mathrm{FA}-\alpha|$ is within \cref{thm:track}'s bound for that stream. Source: \texttt{results/synthetic/}.}
 \label{tab:synthetic}
 \small
 \begin{tabular}{rrrr}
@@ -21,10 +21,10 @@ $n$ & $\alpha$ & Split FA & PAC $>\alpha$ \\
 \quad
 \begin{tabular}{lrrr}
 \toprule
-Rule & FA (range over streams) & max $|\mathrm{FA}-\alpha|$ & Bound \\
+Rule & FA (range over streams) & max $|\mathrm{FA}-\alpha|$ & Bound holds \\
 \midrule
 Split (G1) & 0.051 (0.012--0.096) & 0.046 & -- \\
-Track (G3) & 0.053 (0.045--0.058) & 0.008 & 0.151 \\
+Track (G3) & 0.053 (0.045--0.058) & 0.008 & 5/5 \\
 \bottomrule
 \end{tabular}
 \end{table}
