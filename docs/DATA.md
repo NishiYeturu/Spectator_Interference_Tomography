@@ -42,7 +42,9 @@ linting; each well under a second of CPU) were not logged. Low priority did not 
 commands from disturbing two TRAIN runs (deviation D7), so from `conv-03` on heavy commands ran
 only between chunks. `experiments/harness_sensitivity.py` repeats the primary analysis without
 the windows that overlap a logged interval and recomputes the SLO without the affected TRAIN
-windows (post hoc; results in the paper's appendix).
+windows, and `python -m experiments.run_eval testbed --slo-harness-free --primary-alpha-only`
+repeats the TEST analysis at that SLO (both post hoc; results in the paper's appendix).
+`campaign.log` is the runner's own log of every chunk and run.
 
 **Earlier attempts (kept, never analyzed).** `campaign-2026-11-aborted/` (deviation D2: the
 first run was killed by the out-of-memory killer) and `campaign-2026-11-attempt2/` (deviation
