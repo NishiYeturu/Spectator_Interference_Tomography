@@ -57,7 +57,13 @@ These are the questions a strong interviewer will ask. Know every answer without
    by the out-of-memory killer (an 8 GB prompt cache by default). The second time, checking the
    first run's data showed half its requests timing out; the cause was a bug in the load
    generator that let each run's arrival rate drift up to 30% from the target. Both fixes are
-   documented as deviations, the broken runs are kept, and nothing was analyzed from them.
+   documented as deviations, the broken runs are kept, and nothing was analyzed from them. A
+   third problem was subtler: the analysis code was being written on the same 2-vCPU machine,
+   and although heavy commands ran at the lowest CPU priority, a long one at the start of a
+   training run overloaded the server and timed requests out before any planned interference.
+   The fix was procedural (no heavy work while a run is active), the two affected training runs
+   were kept because the pre-registered exclusion rule did not cover them, and a sensitivity
+   check reports what the SLO would have been without the affected windows (deviation D7).
 
 9. **Why did you replace the code-trace workload?** In that trace, 73% of one-second intervals
    have no requests and 15-second counts vary with a coefficient of variation of 1.6. At the
@@ -95,10 +101,15 @@ These are the questions a strong interviewer will ask. Know every answer without
     calibrate on recent breach-free windows; let the tracker adapt online. Alerts go to the
     on-call with the forecast peak level, so they are interpretable.
 
-15. **How did you use AI tools?** An AI coding assistant wrote much of the code and the first
-    draft of the paper under my direction. I designed the study, reviewed every line, ran and
-    checked the experiments, and I can explain and defend every result and design decision. The
-    paper discloses this, and the assistant is not an author.
+15. **How did you use AI tools?** Answer this accurately; interviewers will probe it. The
+    accurate version for this project: I specified the study (the question, the hypotheses, the
+    constraints and the requirement to pre-register), and an AI coding assistant wrote most of
+    the code, ran the campaign and the analyses, and drafted the paper from that specification,
+    logging every decision and deviation. The paper discloses this, and the assistant is not an
+    author. Before you add "and I reviewed every line and can defend every result", make it
+    true: read `docs/PROTOCOL.md`, `docs/DEVIATIONS.md`, `src/sit/calibrate.py`,
+    `experiments/evaluate.py` and the paper until you can answer questions 1-14 without notes
+    and re-run `make reproduce-smoke` yourself.
 
 ## Numbers you must not quote
 
