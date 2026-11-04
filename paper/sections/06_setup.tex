@@ -72,7 +72,8 @@ limit, a CUSUM decision interval of 5, a forecast above the SLO for the forecast
 conformal (G1), PAC with $\delta = 0.1$ (G2), and tracking (G3, $\eta = 0.02B$). Tracking restarts at every TEST run as pre-registered; we also
 report \emph{tracking (chained)}, which carries the threshold across TEST runs as a continuous
 deployment would (deviation D1, decided before any test result was computed). The
-gradient-boosted forecaster is trained with ten seeds; we report the mean and the range over seeds.
+gradient-boosted forecaster is trained with ten seeds, as pre-registered; we report the mean
+over seeds (the largest range over seeds in any cell is \res{GBTSeedRangeMax} percentage points).
 
 \subsection{Statistics}
 The unit for recall and lead time is the eligible breach episode; the unit for false alarms is the

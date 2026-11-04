@@ -44,9 +44,12 @@ TEST-split result was computed, and before any detector was run on campaign data
   server: in two TRAIN runs, long commands raised latency, and in one of them a check that ran
   at the start of the run overloaded the server and timed requests out before the run's first
   scheduled episode. From the third run on, no heavy command ran while a run was active. Both
-  runs are kept, as the exclusion rule requires; without the TRAIN windows that overlap logged
+  runs are kept, as the exclusion rule requires. Without the TRAIN windows that overlap logged
   activity (each interval extended until the server's queue drained), the SLO rule would give
-  $T = \res{TBSLOHarnessFree}$\,s instead of \res{TBSLOconv}\,s
+  $T = \res{TBSLOHarnessFree}$\,s instead of \res{TBSLOconv}\,s; because a backlog from the
+  harness cannot be told apart from one caused by an injected episode, that also removes
+  \res{HarnessTrainMarkedInjected} windows of injected contention, and removing only the marked
+  windows outside injected episodes gives $T = \res{TBSLOHarnessFreeOutside}$\,s
   (\texttt{results/testbed/harness\_train.csv}).
 \end{description}
 
