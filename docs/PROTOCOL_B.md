@@ -1,0 +1,120 @@
+# Protocol for Campaign B (pre-registered)
+
+Status: committed before any Campaign B run other than one excluded pilot (section 9). The commit
+that adds this file, and its timestamp, are the registration. Changes after that commit go to the
+deviation log at the end of this file, with date, reason and what was known at the time.
+
+## 1. Why a second campaign
+
+Campaign A (`docs/PROTOCOL.md`, 28 runs, `data/testbed/campaign-2026-11/`) could not answer its
+primary question. At the pre-registered SLO (13.49 s, raised by build activity in two TRAIN runs,
+deviation D7) the eight TEST runs held 6 eligible breach episodes; the level-only forecaster
+detected all of them, so an exact McNemar test could not reject, and 0 discordant episodes of 6
+still allow a 45.9% discordant share (`docs/AUDIT.md`, A3). The CAL-A runs held no eligible
+episode, so configuration selection fell back to grid order (A4).
+
+Campaign B keeps the testbed and the question and changes only what limited the answer: the
+number of independent, eligible breach episodes. It is a new study with new data; Campaign A's
+results stay as reported.
+
+## 2. Question and hypotheses
+
+Does the p90-p75 spread add early warning of p95 SLO breaches to a forecaster that already sees
+the p95 level, at a false-alarm rate fixed in advance?
+
+- **HB1 (calibration).** With the tracker carried across the TEST runs in time order, every
+  detector's realized false-alarm rate on normal TEST windows is within the bound of Theorem 1
+  (holds by construction), and, the informative criterion, within 3 percentage points of alpha
+  for every detector at alpha in {0.01, 0.025, 0.05, 0.1, 0.2}. Reported with a run-level
+  bootstrap interval.
+- **HB2 (primary, confirmatory).** Under per-run tracking at alpha = 0.05, SIT-forecast detects
+  early more eligible TEST episodes than SIT-level: exact two-sided McNemar test at level 0.05.
+  - **HB2-equivalence (co-primary).** The spread adds no practically meaningful early warning if
+    the one-sided 95% Clopper-Pearson upper bound on P(only SIT-forecast detects) is below 10
+    points. Because the recall gain is at most this probability, the bound caps the gain.
+  - The same two analyses on each run's first eligible episode only (episodes from different
+    runs are independent), and a 95% interval for the recall difference from 2000 bootstrap
+    resamples of whole runs.
+- **HB2-lead (secondary).** On episodes both detect, the paired lead-time difference (Wilcoxon
+  signed-rank, two-sided) and its median with a run-level bootstrap interval.
+- **HB3 (secondary).** SIT-forecast against each of the eight other detectors, exact McNemar,
+  Holm-corrected; threshold-free AUROC of pre-breach against normal windows with run-level
+  bootstrap intervals.
+- **HB4 (mechanism, confirmatory version of Campaign A's exploratory view).** For each injected
+  disturbance whose preceding four windows are determined and not in breach, the first window in
+  which the p95, and the p90-p75 spread, exceed their own 95th percentile over the run's normal
+  windows. Under the pre-tail hypothesis the spread is first in more disturbances than the p95:
+  two-sided sign test. Secondary: the same split by ramp duration (0-15 s against 30-60 s; slow
+  ramps are where widening before the tail is most plausible).
+- **HB5 (systems).** Replaying the TEST runs through the streaming detector with DDSketch
+  quantiles (1% relative accuracy) instead of exact quantiles changes at most 1% of alarm
+  decisions of SIT-forecast at alpha = 0.05. Reported as the observed disagreement rate.
+
+## 3. Testbed and interference
+
+Identical to Campaign A (`docs/PROTOCOL.md` section 3, after deviations D2 and D4): the same
+llama.cpp build serving SmolLM2-360M-Instruct (Q8_0, 8 slots, 2 threads, continuous batching, no
+prompt cache) on the same 2-vCPU VM; open-loop replay of the Azure LLM conversation trace at
+exactly 2.5 requests per second, request lengths divided by 32, random-token prompts,
+ignore-EOS; 1200 s runs with a 150 s warm-up; client on the same host; 1 Hz system monitor.
+
+Only the noisy neighbor's schedule changes (`scripts/cpu_testbed/run_campaign_b.py`,
+`SCHEDULE`), drawn before each run from the run's seed and saved with it:
+
+| | Campaign A | Campaign B |
+|---|---|---|
+| Quiet gap between disturbances | at least 90 s, mean 150 s | at least 75 s (five windows), mean 105 s |
+| Plateau | 20-90 s | 15-45 s |
+| Peak intensity | 0.3-1.0 | 0.6-1.0 |
+| Ramp (up and down) | 0, 15, 30 or 60 s | unchanged |
+| Kinds | CPU, memory bandwidth | unchanged |
+| Disturbances per run | about 3.5 | about 5 (4-6 drawn for seeds 201-221) |
+
+Seeds 201-221 select the trace segments and schedules; they are disjoint from Campaign A's.
+
+## 4. Runs and splits
+
+21 runs, executed in this order (splits by time): TRAIN `b-01`-`b-04` (fit learned models, set
+the SLO), CAL-A `b-05`-`b-07` (select configurations), CAL-B `b-08`-`b-09` (calibrate thresholds),
+TEST `b-10`-`b-21` (used once, at the end). No run of Campaign A is used in any Campaign B fit,
+selection, calibration or test.
+
+## 5. Labels, SLO, detectors and analysis
+
+Unchanged from Campaign A unless stated: 15 s windows, horizon H = 4, n_min = 20, labels from
+measured TTFT only; the ten detectors and their grids (`experiments/registry.py`); selection on
+CAL-A by early recall at alpha = 0.05 with split-conformal thresholds on CAL-A, ties to the
+longer median lead, then fewer false alarms, then grid order; calibration on CAL-B by native,
+split conformal, PAC (delta 0.1) and tracking (eta = 0.02B), per run and chained.
+
+**SLO rule.** SLO_RULE_PLACEHOLDER
+
+## 6. Planned precision and power
+
+`experiments/power_b.py` (exact binomial computations, independent episodes) gives, for n
+eligible TEST episodes: POWER_PLACEHOLDER
+
+## 7. Exclusions and stopping
+
+A run is excluded if the server exits or more than 1% of its requests fail with a non-timeout
+error (Campaign A's rule); an excluded run is repeated once with the same seed at the end of the
+campaign. All 21 runs are executed; there is no early stopping and no look at TEST outcomes before
+the evaluation, which runs once after the last run.
+
+## 8. Harness procedure
+
+No CPU-heavy command runs while a campaign run is active (Campaign A, D7); heavy work runs only in
+gaps between chunks of runs, logged in `harness_activity.log`, which is copied with the data.
+
+## 9. Pilot (excluded)
+
+PILOT_PLACEHOLDER
+
+## 10. Reported regardless of outcome
+
+Every cell of the evaluation; the number of eligible episodes per split; the selection outcome on
+CAL-A; HB2 and HB2-equivalence whatever their result; any run excluded and why.
+
+## Deviation log
+
+(none)

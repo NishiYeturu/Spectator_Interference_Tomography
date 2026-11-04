@@ -7,7 +7,7 @@ from `paper/generated/numbers.tex`.
 
 | File | What it is |
 |---|---|
-| `sit-tmlr.pdf` | Anonymous TMLR submission (main text 12 pages, appendices after the references) |
+| `sit-tmlr.pdf` | Anonymous TMLR submission build (main text 12 pages, appendices after the references). Its "Under review as submission to TMLR" header comes from the TMLR template's anonymous mode; it does not mean the paper has been submitted. Share the preprint instead. |
 | `sit-preprint.pdf` | Named preprint for arXiv (authors and acknowledgments) |
 | `sit-workshop.pdf` | 4-page non-archival workshop version |
 | `sit-arxiv.tar.gz` | Flattened arXiv source bundle; compiles on its own |

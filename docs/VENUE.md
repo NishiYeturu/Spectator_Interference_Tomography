@@ -45,3 +45,39 @@ topical fit if that cost is acceptable later. ASU's open-access fund is currentl
   2026-11-04); it does not prescribe where to disclose, so the manuscript carries a short "Use of
   AI tools" statement. IEEE and ACM ask for a statement in the acknowledgments.
 - **One venue at a time.** Keep any workshop version non-archival so TMLR stays possible.
+
+## Re-check for v0.2 (2026-11-04, after the production-trace and GPU directives)
+
+An outside venue survey supplied by the owner reached the same order (TMLR first; IEEE TCC or
+TNSM once the systems evaluation is stronger). It was checked against the venues' pages today;
+the decision stands: **v0.2 goes to TMLR.**
+
+- **TMLR**, unchanged: "TMLR imposes no fees or payments to authors, reviewers, action editors, or
+  editors-in-chief"; open, double-blind review; arXiv preprints and non-archival workshops are
+  allowed prior dissemination ([editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html)).
+  The v0.2 main text may exceed 12 pages; TMLR then allows a longer review period
+  (`paper/check_pages.py` records the rule).
+- **IEEE TNSM**, unchanged: free up to 10 two-column pages including references and biographies;
+  US$220 per page from 11 to 16; waivers for academic authors without funding must be requested
+  within 30 days of acceptance; open access US$2,800 in 2026
+  ([TNSM policies](https://www.comsoc.org/publications/journals/ieee-tnsm/policies-guidelines)).
+  A TNSM version means cutting the 46-page preprint to 10 pages, with the rest as supplementary
+  material.
+- **IEEE TCC and TPDS**: 12 formatted pages, then "$220 per page"
+  ([IEEE CS author page](https://www.computer.org/publications/author-resources/authors)); an
+  older Computer Society policy PDF, in effect from 2018, says $200
+  ([MOPC policy](https://ieeecs-media.computer.org/assets/pdf/MOPC_policy.pdf)), so the current page
+  governs. Still conditional on an executed GPU evaluation, which this project has not run.
+- **Added to the list:** *Performance Evaluation* (Elsevier), the closest scope match (performance
+  measurement, monitoring, quantile statistics), and the *Journal of Network and Systems
+  Management* (Springer). Both are hybrid journals whose subscription route normally has no
+  article charge. Neither fee schedule was verified today: check the Guide for Authors before
+  choosing either.
+- **ASU support**, re-checked: the library lists a Cambridge University Press agreement; the OA
+  Publishing Fund is "fully expended"; IEEE, Elsevier and Springer are not listed
+  ([ASU Library](https://lib.asu.edu/research/publish)).
+- **"Under review" header.** `paper/pdf/sit-tmlr.pdf` prints "Under review as submission to TMLR"
+  because the TMLR template prints it on every anonymous build. It does not mean the paper has been
+  submitted, and this project has not submitted it anywhere. Share `sit-preprint.pdf`, which has no
+  such header. Once the paper is actually submitted to TMLR, the one-venue-at-a-time rule above
+  applies until a decision or a withdrawal.
