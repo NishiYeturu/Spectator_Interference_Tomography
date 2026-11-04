@@ -3,13 +3,12 @@ Does the latency distribution of a shared LLM service widen before its p95 break
 compare ten early-warning detectors under the same calibration: delayed-feedback quantile
 tracking, whose long-run false-alarm rate is within $(B/\eta + H + 1)/K$ of its target for every
 data sequence. On an open llama.cpp testbed (\res{TBNumRuns} runs, \res{TBNumRequests} requests,
-injected contention), tracking carried across runs held every detector at
+injected contention), tracking carried across the test runs held every detector at
 \res{TBConvChainFAMin}--\res{TBConvChainFAMax}\% false alarms for a 5\% target, where fixed
 thresholds reached \res{TBConvSplitFAMax}\%. The pre-tail spread changed no pre-registered
-early-warning decision, and at most one under lower thresholds and on a public fault benchmark.
-After an injected disturbance the spread sometimes becomes unusual a window before the p95, but
-the p95 rises within the warning horizon anyway; under a change of scale the spread adds at most
-\res{EffGainMax}\% to the p95's effective sample size.
+early-warning decision, though the test had little power, and at most one under lower thresholds
+and on a public fault benchmark. After an injected disturbance the spread sometimes becomes
+unusual a window before the p95, but the p95 becomes unusual within the warning horizon anyway.
 \end{abstract}
 
 \section{Introduction}
@@ -19,15 +18,15 @@ service down without any change to its configuration, and a standard SLO alert f
 the promise is broken. A natural intuition holds that contention first \emph{widens} the latency
 distribution---the gap between p90 and p75, the \emph{pre-tail spread}, grows---before the p95
 crosses $T$. We test it fairly: every detector's alarm threshold is set by the same calibration
-rule for the same false-alarm target, and that rule keeps the long-run false-alarm rate near the
-target on non-stationary traffic.
+rule for the same false-alarm target, and that rule keeps the long-run false-alarm rate within a
+bound that shrinks as $1/K$ on any traffic.
 
 \section{Method}
 \textbf{Labels.} A window is in breach if its p95 exceeds $T$; it is \emph{normal} if it and the
 next $H = 4$ windows are determined ($\ge 20$ requests) and not in breach. A breach episode is
-detected early if an alarm fires in the $H$ windows before its onset. Labels use measured
-latencies only.
-\textbf{Scores.} SIT-forecast is a ridge forecast of $\max_{h \le H} \log(\hat q_{t+h}(0.95)/T)$
+\emph{eligible} if the $H$ windows before its onset are determined and not in breach, and detected
+early if an alarm fires on one of them. Labels use measured latencies only.
+\textbf{Scores.} SIT-forecast is a ridge forecast of $\max_{1 \le h \le H} \log(\hat q_{t+h}(0.95)/T)$
 from causal features of the level $\log(\hat q_t(0.95)/T)$ and the spread
 $\log((\hat q_t(0.9) - \hat q_t(0.75))/T)$; SIT-level drops the spread.
 \textbf{Calibration.} The threshold starts at the split-conformal quantile of calibration scores
@@ -40,39 +39,48 @@ additively.
 
 \section{Experiment}
 llama.cpp \citep{llamacpp} serves SmolLM2-360M \citep{allal2025smollm2} on a 2-vCPU VM; an
-open-loop client replays the Azure LLM inference trace \citep{azurellmtrace}; a seeded noisy
-neighbor injects CPU and memory-bandwidth contention. A pre-registered protocol fixes
-\res{TBNumRuns} runs of 20 minutes split by time into TRAIN, CAL-A (selection), CAL-B
-(calibration), TEST, a model-shift set and a replication set. Ten detectors (SIT-forecast,
-SIT-level, the spread alone, a static p95 level, z-score, EWMA, CUSUM, Page--Hinkley, Holt,
-gradient boosting) get at most eight configurations each. RCAEval RE2
-\citep{pham2025rcaeval}, a public microservice fault benchmark, is a second, exploratory dataset.
+open-loop client replays the arrival times and token counts of the Azure LLM inference trace
+\citep{azurellmtrace}; a seeded noisy neighbor injects CPU and memory-bandwidth contention. A
+protocol committed before the campaign fixes 16 runs of 20 minutes split by time into TRAIN,
+CAL-A (selection), CAL-B (calibration) and TEST, plus four transfer runs, and three hypotheses:
+H1, the tracker's false-alarm rate is within its bound; H2 (primary), SIT-forecast warns early
+for more eligible TEST episodes than SIT-level (McNemar); H3, comparisons with eight other
+detectors. Logged deviations moved the transfer to a second model and added eight REPLICATION
+runs. Ten detectors (SIT-forecast, SIT-level, the spread alone, a static p95 level, z-score,
+EWMA, CUSUM, Page--Hinkley, Holt, gradient boosting) get at most eight configurations each.
+RCAEval RE2 \citep{pham2025rcaeval}, a public microservice fault benchmark, is a second,
+exploratory dataset.
 
 \section{Results}
 \textbf{False alarms (H1).} Carried across the eight TEST runs, the tracker kept all ten detectors
 between \res{TBConvChainFAMin}\% and \res{TBConvChainFAMax}\% at $\alpha = 5\%$ and within
-\res{TBConvChainMaxDevAll} points of target at every $\alpha$ from 1\% to 20\%; split-conformal
-thresholds fixed after calibration realized \res{TBConvSplitFAMin}--\res{TBConvSplitFAMax}\%,
-tracking restarted at every run \res{TBConvTrackFAMin}--\res{TBConvTrackFAMax}\%. On RCAEval the
-chained tracker stayed within \res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} points.
+\res{TBConvChainMaxDevAll} points of target at each of five $\alpha$ from 1\% to 20\%;
+split-conformal thresholds fixed after calibration realized
+\res{TBConvSplitFAMin}--\res{TBConvSplitFAMax}\%, tracking restarted at every run
+\res{TBConvTrackFAMin}--\res{TBConvTrackFAMax}\%. On RCAEval the chained tracker stayed within
+\res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} points.
 
-\textbf{The spread (H2).} The SLO rule, applied to TRAIN runs disturbed by the build machine,
-set $T = \res{TBSLOconv}$\,s, leaving \res{TBConvEligible} eligible TEST episodes. SIT-forecast and
-SIT-level warned early for all of them (McNemar $p = \res{TBConvTrackVsSITLevelP}$); they split
-\res{TBSLOEightyTrackVsSITLevelOnlyRef}--\res{TBSLOEightyTrackVsSITLevelOnlyOther} of
-\res{TBSLOEightyEligible} episodes at the 80th-percentile SLO,
-\res{TBSLOHarnessFreeTrackVsSITLevelOnlyRef}--\res{TBSLOHarnessFreeTrackVsSITLevelOnlyOther} of
-\res{TBSLOHarnessFreeEligible} at the harness-free SLO, and agreed on all
-\res{RCTrackVsSITLevelEpisodes} RCAEval episodes. Aligned on injections
-(\cref{fig:ws-event}, bottom), the spread became unusual first after \res{TBConvInjSpreadFirst}
-of \res{TBConvInjN} testbed injections and the p95 first after \res{TBConvInjPFirst} (sign test
-$p = \res{TBConvInjSignP}$), but the p95 was \res{TBConvEvPRatioMOne} times its normal level one
-window before a breach (top). Under a change of scale, adding the spread to the level gains at
-most \res{EffGainMax}\% effective sample size (Bahadur representation).
+\textbf{The spread (H2).} The pre-registered SLO rule set $T = \res{TBSLOconv}$\,s, leaving
+\res{TBConvEligible} eligible TEST episodes. SIT-forecast and SIT-level warned early for all of
+them, so the test could not reject (McNemar $p = \res{TBConvTrackVsSITLevelP}$; up to
+\res{TBConvTrackVsSITLevelDiscordHi}\% discordance remains possible). At the milder 80th-percentile
+SLO SIT-level alone detected \res{TBSLOEightyTrackVsSITLevelOnlyOther} of
+\res{TBSLOEightyEligible} episodes and SIT-forecast alone \res{TBSLOEightyTrackVsSITLevelOnlyRef};
+at the harness-free SLO \res{TBSLOHarnessFreeTrackVsSITLevelOnlyOther} and
+\res{TBSLOHarnessFreeTrackVsSITLevelOnlyRef} of \res{TBSLOHarnessFreeEligible}; and the two agreed
+on all \res{RCTrackVsSITLevelEpisodes} RCAEval episodes under per-case tracking. Aligned on the
+\res{TBConvInjN} testbed injections with a clean preceding minute (\cref{fig:ws-event}, bottom;
+exploratory), the spread became unusual first after \res{TBConvInjSpreadFirst} and the p95 first
+after \res{TBConvInjPFirst} (sign test $p = \res{TBConvInjSignP}$), but after the injections that
+led to an eligible breach the p95 became unusual \res{TBConvInjBreachPLeadMin}--\res{TBConvInjBreachPLeadMax}
+windows before the onset, inside the warning horizon. Under a change of scale, adding the spread
+to the level gains at most \res{EffGainMax}\% effective sample size in \res{EffNumModels} common
+latency models (Bahadur representation).
 
-\textbf{Baselines (H3).} A tracked threshold on the window p95 was within one episode of the best
-detector in every testbed setting (\cref{tab:summary}); on RCAEval it was best on Train Ticket,
-while on Online Boutique the order depends on the tracker variant.
+\textbf{Baselines (H3).} Under per-run tracking a threshold on the window p95 was never more than
+\res{TBSLOStaticMaxGapTrack} episode behind the best testbed detector at any of four SLO
+thresholds; on RCAEval it was best on Train Ticket, while on Online Boutique the order depends on
+the tracker variant (\cref{tab:summary}).
 
 \restab{tab_summary}
 
@@ -80,13 +88,14 @@ while on Online Boutique the order depends on the tracker variant.
 \centering
 \resfig{fig_event_study}{0.9\linewidth}
 \caption{Median log ratio to each run's normal level, aligned on eligible breach onsets (top)
-and on injected disturbances (bottom). The spread (orange) sometimes leads after an injection,
-but the p95 (blue) is far above normal before a breach.}
+and on injected disturbances (bottom); exploratory. The p95 (blue) is far above normal before a
+breach. The text's first-crossing counts compare each statistic with its own 95th percentile over
+normal windows, which these medians do not show.}
 \label{fig:ws-event}
 \end{figure}
 
 \section{Limitations}
 CPU-only testbed with small models and synthetic neighbors, and few breaches at the
-pre-registered SLO; a GPU replication is scripted but not run. The guarantee covers only the
-long-run false-alarm rate; recall and lead time are measured on few episodes. One window length
-and horizon.
+pre-registered SLO, where hyperparameter selection also had no episode to choose by; a GPU
+replication is scripted but not run. The guarantee covers only the long-run false-alarm rate;
+recall and lead time are measured on few episodes. One window length and horizon.
