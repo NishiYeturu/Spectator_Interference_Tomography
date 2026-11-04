@@ -18,7 +18,8 @@ raises an alarm $A_t = \mathbf{1}\{s_t > \tau_t\}$. Fix a horizon of $H$ windows
 \begin{itemize}
   \item \emph{normal} if it is determined, not in breach, and windows $t+1, \dots, t+H$ are all
     determined and not in breach;
-  \item \emph{pre-breach} if it is not in breach and some window in $t+1, \dots, t+H$ is in breach;
+  \item \emph{pre-breach} if it is determined, not in breach, and some window in
+    $t+1, \dots, t+H$ is in breach;
   \item \emph{in breach} if $B_t = 1$.
 \end{itemize}
 Remaining windows (undetermined, or with an undetermined window in the horizon and no breach)
