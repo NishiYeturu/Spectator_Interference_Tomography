@@ -78,6 +78,9 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
    the AUROC of each detector's score for separating pre-breach from normal windows, with a
    bootstrap over whole runs, and its paired difference against SIT-forecast. It complements the
    matched-calibration comparison and carries no pre-registered hypothesis.
+8. **Event study** (descriptive, added at about 02:30 MST, before any result): the median
+   quantile profile and p90-p75 spread around eligible breach onsets, from measured latencies
+   only (`results/testbed/event_study.csv`).
 
 ## D4 (2026-11-04) — exact per-run arrival rate; transfer runs serve a second model
 

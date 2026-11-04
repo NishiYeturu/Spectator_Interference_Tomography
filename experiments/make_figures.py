@@ -527,8 +527,9 @@ def fig_event_study(results: Path, out: Path, testbed_dir: Path = TESTBED_DIR) -
     ax.set_ylabel("log ratio to the run's normal level")
     ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=6.5)
     n_ep = df.groupby(["run_id", "onset"]).ngroups
+    which = "TEST and REPLICATION" if meta.get("replication_splits") else "TEST"
     ax.set_title(
-        f"Median over {n_ep} eligible breach episodes (TEST and REPLICATION runs)",
+        f"Median over {n_ep} eligible breach episodes ({which} runs)",
         loc="left",
         fontsize=7,
         color=INK2,
