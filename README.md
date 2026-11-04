@@ -1,31 +1,152 @@
-# SIT — calibrated early warning of tail-latency SLO breaches
+# SIT: calibrated early warning of tail-latency SLO breaches
 
-SIT watches the per-window latency distribution of a shared LLM inference service and raises an
-alert when a p95 latency SLO breach is likely within the next few windows. Alarm thresholds are
-calibrated so the false-alarm rate on breach-free windows is controlled at a level you choose.
+[![CI](https://github.com/ayaan-kk/SIT-2/actions/workflows/ci.yml/badge.svg)](https://github.com/ayaan-kk/SIT-2/actions/workflows/ci.yml)
+![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-blue)
+![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)
 
-> **Status:** v0.1 under active development. Results, figures and the paper land with the
-> pre-registered evaluation; see `docs/STATE.md` for progress.
+**The question.** When a shared machine slows an LLM service down, does the latency distribution
+widen *before* its 95th percentile breaks the service-level objective? And can a monitor use that
+to warn a minute ahead, at a false-alarm rate fixed in advance, on real traffic that drifts?
+
+SIT is an observe-only monitor that answers this cleanly. It separates **what looks alarming**
+(a score) from **when to alarm** (a threshold):
+
+- **Score.** SIT-forecast predicts the peak p95 level over the next minute from causal features
+  of each 15-second window: the level `log(p95 / T)` and the *pre-tail spread*
+  `log((p90 - p75) / T)`, with lags, an EWMA and a slope. Its ablation, SIT-level, drops the
+  spread, so "does the spread help?" is one paired test.
+- **Threshold.** Any score, SIT's or a baseline's, is thresholded by delayed-feedback quantile
+  tracking: the threshold moves only on windows that turned out to be breach-free, using labels
+  the detector derives itself four windows later. For every sequence of scores and labels, the
+  false-alarm rate over the first `K` normal windows is within `(B/eta + H + 1)/K` of the target
+  (`docs/GUARANTEE.md`, G3; an adaptation of delayed-feedback adaptive conformal inference).
+
+The evaluation was pre-registered (`docs/PROTOCOL.md`, with every later change dated in
+`docs/DEVIATIONS.md`) and runs ten detectors at matched calibration on:
+
+1. **A real LLM-serving testbed** built for this project: llama.cpp serving SmolLM2-360M on a
+   2-vCPU VM, open-loop replay of the public Azure LLM inference trace, and a seeded noisy
+   neighbor injecting CPU and memory-bandwidth contention (20 runs of 20 minutes; transfer runs
+   serve Qwen2.5-0.5B).
+2. **RCAEval RE2**, a public microservice fault benchmark (Online Boutique, Train Ticket).
+3. **Labeled synthetic streams**, only to check the guarantees where their assumptions hold.
+
+## Results
+
+The results, tables and figures are generated from `results/` by `experiments/make_tables.py`
+and `experiments/make_figures.py`; the paper (`paper/`) quotes numbers only through those
+generated files, and `paper/CLAIMS.md` traces every number to its source.
+
+<!-- RESULTS-SUMMARY -->
+
+## How it works
+
+```
+requests ──> 15 s window (sketch) ──> features (level, spread) ──> score s_t ──> alarm if s_t > tau_t
+                  │                                                                   ▲
+                  └──> label of window t-H from its own p95 values ──> tau += eta (A - alpha) if normal
+```
+
+## Quick start
+
+```bash
+python -m pip install -e ".[dev,eval]"
+make test              # unit, property and regression tests (coverage gate 90% on src/sit)
+make reproduce-smoke   # the whole pipeline on labeled synthetic data, under a minute
+```
+
+Use it from Python, streaming request completions in and one decision per window out:
+
+```python
+import numpy as np
+from sit.calibrate import DelayedQuantileTracker
+from sit.detector import Detector
+from sit.features import FeatureConfig
+from sit.labels import WindowClass, breach_indicator, window_classes
+from sit.models import SITForecast
+from sit.synthetic import SyntheticConfig, simulate
+from sit.windows import StreamingWindower, windows_from_requests
+
+# Labeled synthetic stand-in for your own request logs: (completion time, latency) pairs.
+runs = [simulate(SyntheticConfig(duration_s=1800.0), seed) for seed in range(4)]
+series = [windows_from_requests(r.t_complete, r.latency, 15.0) for r in runs]
+horizon, n_min = 4, 20  # warn up to one minute (4 windows of 15 s) ahead
+# SLO "p95 <= T": here T is the 90th percentile of training-window p95, as in the paper.
+slo = float(np.nanquantile(np.concatenate([s.quantile(0.95)[s.n >= n_min] for s in series[:3]]), 0.9))
+
+model = SITForecast(FeatureConfig(slo=slo, n_min=n_min), horizon)
+model.fit(series[:3])  # learn the forecast on training runs
+
+# Calibrate the threshold on breach-free ("normal") windows of a held-out run.
+cal = series[3]
+b, d = breach_indicator(cal.quantile(0.95), cal.n, slo, n_min)
+normal = model.score_series(cal)[window_classes(b, d, horizon) == WindowClass.NORMAL]
+tracker = DelayedQuantileTracker(alpha=0.05)  # target 5% false alarms on normal windows
+tracker.fit(normal[np.isfinite(normal)])
+
+# Stream: feed requests as they complete, get one decision per 15 s window.
+det = Detector(model, tracker, slo=slo, n_min=n_min, horizon=horizon)
+win = StreamingWindower(width=15.0, t0=0.0)
+live = simulate(SyntheticConfig(duration_s=900.0), seed=99)
+alarms = 0
+for t, lat in zip(live.t_complete, live.latency):
+    win.add(t, lat)
+    for w in win.flush_until(t):
+        alarms += det.update(w).alarm
+print("alarms:", alarms, "threshold now:", round(det.calibrator.threshold, 3))
+```
+
+or from the command line (`sit windows`, `sit fit`, `sit replay`; see `sit --help`). A
+Prometheus adapter (`sit.adapters.prometheus`) turns latency histograms into the same window
+summaries with PromQL's `histogram_quantile` interpolation.
+
+## Reproduce the paper
+
+```bash
+python -m pip install -e ".[dev,eval,testbed]"
+make data            # verify the Azure traces; fetch RCAEval RE2 OB/TT (about 2.5 GB)
+make reproduce-all   # every experiment, table and figure; writes results/MANIFEST.sha256
+make paper           # paper/build/sit-tmlr.pdf (also: make -C paper preprint arxiv)
+```
+
+`python -m experiments.reproduce_all --check` reruns everything and compares every CSV, JSON and
+generated LaTeX file with the committed manifest.
+
+To collect new testbed data on your own machine, see `scripts/cpu_testbed/README.md` (about 7
+hours on a 2-vCPU VM). `scripts/gpu_experiment/` replicates the experiment on one rented GPU
+with vLLM and a co-located training job; it has **not** been run for this release.
 
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `src/sit/` | The library: quantile sketches, precursor signals, calibrated alarms, streaming detector |
-| `tests/` | Unit, property-based and regression tests |
-| `experiments/` | One config + one command per experiment; saved raw outputs |
-| `scripts/` | Testbed, data download and GPU-runbook scripts |
-| `paper/` | LaTeX manuscript; every figure and table is generated from saved results |
-| `docs/` | Protocol, guarantee, decisions, audit, review notes |
-| `experimental/` | Legacy and future-work code, not part of v0.1 claims |
+| `src/sit/` | The library: quantile sketch, windows, labels, features, scores, calibration rules, streaming detector, baselines, Prometheus adapter, CLI |
+| `tests/` | Unit, property-based (Hypothesis) and regression tests |
+| `experiments/` | Protocol-exact evaluation, statistics, synthetic and theory scripts, table/figure generators |
+| `scripts/` | CPU testbed, GPU runbook, dataset download, reference checker |
+| `data/` | Azure traces (checksummed) and the testbed campaign (raw per-request logs) |
+| `results/` | Saved raw results and summaries; every table in the paper is built from these |
+| `paper/` | LaTeX sources (TMLR style), generated tables and figures, `CLAIMS.md` |
+| `docs/` | Protocol, deviations, guarantee, novelty search, venue, audit of v1, reviews, state |
+| `experimental/` | Earlier code kept for the record; not part of any claim |
 
-## Development
+## Honesty notes
 
-```bash
-python -m pip install -e ".[dev,eval,testbed]"
-make lint typecheck test
-```
+- **Earlier numbers are withdrawn.** An earlier version of this project reported figures such as
+  r = 0.995 and zero violations in 90,000 trials. They came from circular or simulation-internal
+  evaluations and are quarantined in `docs/V1_AUDIT.md`; none of them appears in the paper.
+- **What the guarantee covers.** Only the long-run false-alarm rate on breach-free windows; it
+  says nothing about recall or lead time, which are measured.
+- **What the evidence does not show** is listed in the paper's discussion section: no GPU
+  serving, no real co-tenants, one host.
+
+## Citing
+
+See `CITATION.cff`. Authors: Ayaan Khan (Arizona State University) and Sreenishanth Yeturu.
+Software and manuscript drafting were assisted by an AI system (Claude, Anthropic) under the
+authors' direction; see the paper's statement on the use of AI tools.
 
 ## License
 
-Apache-2.0. See `LICENSE`.
+Apache-2.0 (`LICENSE`). The Azure traces are CC-BY-4.0; RCAEval is MIT (GitHub, Hugging Face)
+and CC-BY-4.0 (Zenodo); model weights are fetched from their publishers under Apache-2.0.
