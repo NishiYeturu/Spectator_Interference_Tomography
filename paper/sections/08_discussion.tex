@@ -1,0 +1,61 @@
+\section{Discussion}
+\label{sec:discussion}
+
+%DISCUSSION-FINDINGS
+
+\subsection{What this does not show}
+\label{sec:not-shown}
+
+\begin{itemize}
+  \item \textbf{Not production GPU serving.} The testbed is a 2-vCPU VM running a 360M-parameter
+    model with llama.cpp. Production LLM serving runs larger models on GPUs with different
+    batching, memory and interference behavior (for example contention for GPU memory bandwidth
+    or PCIe rather than CPU caches). A GPU replication is scripted in the artifact but has not
+    been run, and nothing here should be read as a claim about GPU serving.
+  \item \textbf{Not real tenants.} Interference comes from a seeded stress generator (compute or
+    memory bandwidth), not from co-located production jobs. Its episodes have shapes we chose
+    (ramps, plateaus, intensities); real neighbors may change load more gradually or more
+    erratically.
+  \item \textbf{Not a guarantee on recall or lead time.} \Cref{thm:track} controls the long-run
+    false-alarm rate only. Recall and lead time are empirical, measured on a few dozen eligible
+    episodes per setting, and their intervals are correspondingly wide.
+  \item \textbf{Not a statement about other shape features or horizons.} We test one family of
+    pre-tail features (inter-quantile spreads with two quantile pairs) at one window length
+    (15\,s) and one horizon (one minute). Other shape statistics, or a longer horizon, could
+    behave differently.
+  \item \textbf{Not a comparison with deep sequence models.} The strongest learned baseline is
+    a gradient-boosted forecaster under the same eight-configuration budget as every other
+    detector. Recurrent, attention-based or foundation time-series models were not tested.
+  \item \textbf{Not causal.} Breach episodes are attributed to injected interference only by
+    time overlap; the attribution is reported for context and never used for labels or metrics.
+\end{itemize}
+
+\subsection{Threats to validity}
+\label{sec:threats}
+
+\paragraph{Internal.} Labels depend only on measured latencies, splits are by time, all choices
+use TRAIN and calibration runs, and every TEST run was evaluated once by a script written
+before the evaluation. Four decisions were made after the protocol was frozen and before any
+detector ran on campaign data; all are logged in \cref{app:protocol}. Two of them followed
+failed campaign attempts: an out-of-memory crash, and a request builder whose per-run arrival
+rate deviated from the target by up to 30\%, which also led us to replace the code-trace transfer
+runs with a model-shift setting. The build machine shared the testbed VM during the campaign;
+a post-hoc sensitivity analysis removes windows that overlap its logged activity
+(\cref{app:results}).
+
+\paragraph{Construct.} The SLO threshold is set from data (the 90th percentile of TRAIN window
+p95), so ``breach'' means ``among the worst tenth of windows on this host'' rather than a
+product requirement; the pre-registered 80th and 95th percentile variants check how much the
+conclusions depend on this. Time to first token is measured client-side on the same host,
+so client and server share the interference; a remote client would see added network delay but
+not less contention.
+
+\paragraph{External.} One host, one serving stack, two small models and one public trace on
+the testbed, plus two microservice applications from a public benchmark. The secondary
+benchmark differs in system, fault model and latency metric, which is the point, but its faults
+persist until the end of each case, so its episodes are fewer and longer than the testbed's.
+
+\paragraph{Statistical.} Windows within a run are dependent. Proportion intervals pool windows or
+episodes and therefore understate uncertainty; the differences in recall that carry our
+comparisons use a bootstrap over whole runs, which accounts for within-run dependence but rests
+on only eight TEST runs.

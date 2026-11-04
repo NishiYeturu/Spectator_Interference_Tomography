@@ -42,8 +42,9 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
    professor you already work with, who can then point you to the right endorser).
 10. **Post the preprint** (`make -C paper arxiv` builds the source bundle; primary category cs.DC
     or cs.PF, cross-list cs.LG).
-11. **Submit to TMLR** (anonymous build: `make -C paper tmlr`). Keep the AI-assistance disclosure:
-    TMLR asks for a first-page footnote; IEEE and ACM ask for a statement in the acknowledgments.
+11. **Submit to TMLR** (anonymous build: `make -C paper tmlr`). Keep the AI-assistance statement
+    ("Use of AI tools" after the broader impact statement); IEEE and ACM ask for it in the
+    acknowledgments.
 12. **Re-run the novelty search** within a month of submission (`docs/NOVELTY.md`, last section)
     and `make verify-refs`.
 13. **Fallback venues** if TMLR declines: IEEE TNSM (non-open-access route, no fee up to 10
