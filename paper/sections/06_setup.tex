@@ -13,7 +13,8 @@ We built a testbed that runs on any Linux machine. An open-source inference serv
 \citep[llama.cpp,][]{llamacpp} serves SmolLM2-360M-Instruct \citep{allal2025smollm2} (8-bit
 weights) with eight concurrent slots and continuous batching on a 2-vCPU cloud VM. An open-loop
 client replays a public production trace of LLM requests \citep{azurellmtrace,patel2024splitwise}:
-arrival times keep the trace's burstiness (rescaled to a target mean rate) and prompt and output
+each run takes a different segment of the trace and rescales its arrival times uniformly, so
+the run's mean rate is exactly its target while the trace's burstiness is kept; prompt and output
 lengths are the trace's token counts divided by 32. A noisy-neighbor process on the same VM
 executes a seeded schedule of contention episodes---compute-bound (in-cache matrix
 multiplication) or memory-bandwidth-bound (streaming copies of large arrays)---each with a random
@@ -42,7 +43,8 @@ RCAEval RE2 \citep{pham2025rcaeval}: 180 runs of two microservice applications (
 Train Ticket), each about 24 minutes long with one fault---CPU, memory, disk or socket stress, or
 network delay or loss---injected into one service partway through. From per-request traces we
 take the end-to-end latency of user-facing requests and apply the same windowing. Repetitions
-1, 2 and 3 of each fault form the TRAIN, CAL and TEST splits.
+1, 2 and 3 of each fault form the TRAIN, calibration (alternately CAL-A and CAL-B) and TEST
+splits, fixed in a protocol addendum before any detector was run on these data.
 
 \paragraph{Synthetic streams.}
 A labeled synthetic queueing simulator checks the guarantees where their assumptions hold
@@ -52,7 +54,7 @@ are never headline evidence and are marked as such.
 \subsection{Windows, SLO and labels}
 Windows are $\Delta = 15$\,s long; the horizon is $H = 4$ windows (one minute); a window needs
 $n_{\min} = 20$ requests to be determined. The SLO threshold $T$ is the 90th percentile of window
-p95 TTFT over the TRAIN runs (\res{TBSLOconv}\,s for the main runs; \res{TBSLOshift}\,s for the transfer runs, from
+p95 TTFT over the determined windows of the TRAIN runs (\res{TBSLOconv}\,s for the main runs; \res{TBSLOshift}\,s for the transfer runs, from
 SHIFT-CAL). We report sensitivity to the 80th and 95th percentiles.
 
 \subsection{Detectors and a fair comparison}
