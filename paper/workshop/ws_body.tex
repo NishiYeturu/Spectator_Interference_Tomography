@@ -1,28 +1,26 @@
 \begin{abstract}
 Does the latency distribution of a shared LLM service widen before its p95 breaks the SLO? We
-compare ten early-warning detectors at matched false-alarm rates, which needs a threshold rule
-whose false-alarm rate holds on drifting traffic: delayed-feedback quantile tracking, with a
-deterministic bound of $(B/\eta + H + 1)/K$ for every data sequence. In a pre-registered
-evaluation on an open llama.cpp testbed (\res{TBNumRuns} runs, \res{TBNumRequests} requests,
-injected contention) and a public microservice fault benchmark, the tracker held every detector
-within \res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} points of target on the benchmark,
-while the pre-tail spread changed no warning decision on any of its \res{RCTrackVsSITLevelEpisodes}
-eligible episodes; a tracked threshold on the p95 itself was the strongest detector.
+compare ten early-warning detectors under the same calibration: delayed-feedback quantile
+tracking, whose long-run false-alarm rate is within $(B/\eta + H + 1)/K$ of its target for every
+data sequence. On an open llama.cpp testbed (\res{TBNumRuns} runs, \res{TBNumRequests} requests,
+injected contention), tracking carried across runs held every detector at
+\res{TBConvChainFAMin}--\res{TBConvChainFAMax}\% false alarms for a 5\% target, where fixed
+thresholds reached \res{TBConvSplitFAMax}\%. The pre-tail spread changed no pre-registered
+early-warning decision, and at most one under lower thresholds and on a public fault benchmark.
+After an injected disturbance the spread sometimes becomes unusual a window before the p95, but
+the p95 rises within the warning horizon anyway; under a change of scale the spread adds at most
+\res{EffGainMax}\% to the p95's effective sample size.
 \end{abstract}
 
 \section{Introduction}
 A provider of an interactive LLM service promises that 95\% of requests in every 15-second
 window receive their first token within $T$ seconds. On shared machines, co-located jobs slow the
 service down without any change to its configuration, and a standard SLO alert fires only once
-the promise is broken. A common intuition holds that contention first \emph{widens} the latency
+the promise is broken. A natural intuition holds that contention first \emph{widens} the latency
 distribution---the gap between p90 and p75, the \emph{pre-tail spread}, grows---before the p95
-crosses $T$. We test this intuition fairly: every detector's alarm threshold is set by the same
-calibration rule, so detectors are compared at matched false-alarm rates, and that rule keeps the
-long-run false-alarm rate near a chosen $\alpha$ on non-stationary traffic.
-
-We find that it does not, in the sense that matters: the spread rises with the p95 rather than
-before it, and adding it to a forecaster changes no decision. Calibration, not the score, decides
-whether false-alarm rates are predictable.
+crosses $T$. We test it fairly: every detector's alarm threshold is set by the same calibration
+rule for the same false-alarm target, and that rule keeps the long-run false-alarm rate near the
+target on non-stationary traffic.
 
 \section{Method}
 \textbf{Labels.} A window is in breach if its p95 exceeds $T$; it is \emph{normal} if it and the
@@ -36,8 +34,9 @@ $\log((\hat q_t(0.9) - \hat q_t(0.75))/T)$; SIT-level drops the spread.
 and, $H$ windows after each window that turns out to be normal, moves by
 $\eta(A - \alpha)$, where $A$ is that window's alarm. With scores clipped to a range of width
 $B$, for every data sequence the false-alarm rate over the first $K$ normal windows satisfies
-$|\widehat{\mathrm{FA}}_K - \alpha| \le (B/\eta + H + 1)/K$, an adaptation of delayed-feedback
-adaptive conformal inference \citep{gibbs2021aci,angelopoulos2023pid,elhalabi2026delayedaci}.
+$|\widehat{\mathrm{FA}}_K - \alpha| \le (B/\eta + H + 1)/K$, by the counting argument of
+adaptive conformal inference \citep{gibbs2021aci,angelopoulos2023pid} with the delay entering
+additively.
 
 \section{Experiment}
 llama.cpp \citep{llamacpp} serves SmolLM2-360M \citep{allal2025smollm2} on a 2-vCPU VM; an
@@ -45,46 +44,49 @@ open-loop client replays the Azure LLM inference trace \citep{azurellmtrace}; a 
 neighbor injects CPU and memory-bandwidth contention. A pre-registered protocol fixes
 \res{TBNumRuns} runs of 20 minutes split by time into TRAIN, CAL-A (selection), CAL-B
 (calibration), TEST, a model-shift set and a replication set. Ten detectors (SIT-forecast,
-SIT-level, the pure spread score, a static p95 level, z-score, EWMA, CUSUM, Page--Hinkley, Holt,
+SIT-level, the spread alone, a static p95 level, z-score, EWMA, CUSUM, Page--Hinkley, Holt,
 gradient boosting) get at most eight configurations each. RCAEval RE2
-\citep{pham2025rcaeval} serves as a second, independent benchmark.
+\citep{pham2025rcaeval}, a public microservice fault benchmark, is a second, exploratory dataset.
 
 \section{Results}
-\textbf{False alarms (H1).} Carried across a benchmark application's test cases, the tracker
-kept all ten detectors within \res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} percentage
-points of the target at every $\alpha$ from 1\% to 20\%; split-conformal thresholds fixed after
-calibration realized \res{RCOBSplitFAMin}--\res{RCOBSplitFAMax}\% and default thresholds
-\res{RCOBNativeFAMin}--\res{RCOBNativeFAMax}\% for a 5\% target (Online Boutique).
-%WS-TB-H1
+\textbf{False alarms (H1).} Carried across the eight TEST runs, the tracker kept all ten detectors
+between \res{TBConvChainFAMin}\% and \res{TBConvChainFAMax}\% at $\alpha = 5\%$ and within
+\res{TBConvChainMaxDevAll} points of target at every $\alpha$ from 1\% to 20\%; split-conformal
+thresholds fixed after calibration realized \res{TBConvSplitFAMin}--\res{TBConvSplitFAMax}\%,
+tracking restarted at every run \res{TBConvTrackFAMin}--\res{TBConvTrackFAMax}\%. On RCAEval the
+chained tracker stayed within \res{RCOBChainMaxDevAll} and \res{RCTTChainMaxDevAll} points.
 
-\textbf{The spread (H2).} SIT-forecast and SIT-level made the same decision on all
-\res{RCTrackVsSITLevelEpisodes} eligible benchmark episodes (at most \res{RCTrackVsSITLevelDiscordHi}\%
-discordance, 95\% upper bound), and their AUROC differed by \res{RCOBSITLevelAUROCDiff} and
-\res{RCTTSITLevelAUROCDiff}. In the window before onset the spread had outpaced the p95 in about
-half of the episodes (\res{RCOBEvSpreadFasterNMOne} and \res{RCTTEvSpreadFasterNMOne};
-\cref{fig:ws-event}).
-%WS-TB-H2
+\textbf{The spread (H2).} The SLO rule, applied to TRAIN runs disturbed by the build machine,
+set $T = \res{TBSLOconv}$\,s, leaving \res{TBConvEligible} eligible TEST episodes. SIT-forecast and
+SIT-level warned early for all of them (McNemar $p = \res{TBConvTrackVsSITLevelP}$); they split
+\res{TBSLOEightyTrackVsSITLevelOnlyRef}--\res{TBSLOEightyTrackVsSITLevelOnlyOther} of
+\res{TBSLOEightyEligible} episodes at the 80th-percentile SLO,
+\res{TBSLOHarnessFreeTrackVsSITLevelOnlyRef}--\res{TBSLOHarnessFreeTrackVsSITLevelOnlyOther} of
+\res{TBSLOHarnessFreeEligible} at the harness-free SLO, and agreed on all
+\res{RCTrackVsSITLevelEpisodes} RCAEval episodes. Aligned on injections
+(\cref{fig:ws-event}, bottom), the spread became unusual first after \res{TBConvInjSpreadFirst}
+of \res{TBConvInjN} testbed injections and the p95 first after \res{TBConvInjPFirst} (sign test
+$p = \res{TBConvInjSignP}$), but the p95 was \res{TBConvEvPRatioMOne} times its normal level one
+window before a breach (top). Under a change of scale, adding the spread to the level gains at
+most \res{EffGainMax}\% effective sample size (Bahadur representation).
 
-\textbf{Baselines (H3).} A tracked threshold on the window p95 had the highest early recall on
-both benchmark applications (\cref{tab:summary}); on Train Ticket it caught
-\res{RCTTChainVsStaticOnlyOther} episodes that SIT-forecast missed, against
-\res{RCTTChainVsStaticOnlyRef} the other way ($p_{\text{Holm}} = \res{RCTTChainVsStaticPHolm}$,
-chained tracker). For proportional slowdowns
-the p95 has \res{EffSNRRatioMin}--\res{EffSNRRatioMax} times the signal-to-noise ratio of the
-spread (Bahadur representation), which explains the result.
-%WS-TB-H3
+\textbf{Baselines (H3).} A tracked threshold on the window p95 was within one episode of the best
+detector in every testbed setting (\cref{tab:summary}); on RCAEval it was best on Train Ticket,
+while on Online Boutique the order depends on the tracker variant.
 
 \restab{tab_summary}
 
 \begin{figure}[t]
 \centering
-\resfig{fig_event_study}{\linewidth}
-\caption{Median log ratio to each run's normal level around eligible breach onsets. The spread
-(orange) rises with the p95 (blue), not before it.}
+\resfig{fig_event_study}{0.9\linewidth}
+\caption{Median log ratio to each run's normal level, aligned on eligible breach onsets (top)
+and on injected disturbances (bottom). The spread (orange) sometimes leads after an injection,
+but the p95 (blue) is far above normal before a breach.}
 \label{fig:ws-event}
 \end{figure}
 
 \section{Limitations}
-CPU-only testbed with small models and synthetic neighbors; a GPU replication is scripted but
-not run. The guarantee covers only the long-run false-alarm rate; recall and lead time are
-measured on a few dozen episodes per setting. One window length and horizon.
+CPU-only testbed with small models and synthetic neighbors, and few breaches at the
+pre-registered SLO; a GPU replication is scripted but not run. The guarantee covers only the
+long-run false-alarm rate; recall and lead time are measured on few episodes. One window length
+and horizon.
