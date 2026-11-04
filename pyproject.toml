@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sit-early-warning"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "SIT: calibrated early warning of tail-latency SLO breaches in shared LLM inference"
 readme = "README.md"
 license = { text = "Apache-2.0" }
