@@ -119,7 +119,7 @@ def sketch_costs(root: Path, test_ids: list[str], eps: float = 0.01) -> pd.DataF
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     runs = load_campaign()
-    conv = [r for r in runs if r.workload == "conv"]
+    conv = [r for r in runs if not r.split.startswith("shift")]
     splits = Splits.from_runs(conv, {k: k for k in ("train", "cal_a", "cal_b", "test")})
     meta_path = REPO / "results" / "testbed" / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}

@@ -65,8 +65,8 @@ def testbed(
     """Testbed evaluation; ``slo_q`` other than 0.9 is the pre-registered SLO sensitivity."""
     t_start = time.time()
     runs = load_campaign(root)
-    conv = [r for r in runs if r.workload == "conv"]
-    code = [r for r in runs if r.workload == "code"]
+    conv = [r for r in runs if not r.split.startswith("shift")]
+    code = [r for r in runs if r.split.startswith("shift")]  # model shift (H4, deviation D4)
     names = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
     splits = Splits.from_runs(conv, names)
     slo = slo_rule(splits.train, slo_q)
@@ -88,7 +88,7 @@ def testbed(
             [r for r in code if r.split == "shift_test"],
         )
         slo_code = slo_rule(shift.cal_b, slo_q)
-        meta["slo_code_s"] = slo_code
+        meta["slo_shift_s"] = slo_code
         meta["shift_splits"] = {
             "cal_b": [r.run_id for r in shift.cal_b],
             "test": [r.run_id for r in shift.test],
@@ -113,7 +113,7 @@ def testbed(
                             res,
                             seed,
                             keep,
-                            tag="testbed-code-shift",
+                            tag="testbed-shift",
                         )
     meta["run_summary"] = [
         {

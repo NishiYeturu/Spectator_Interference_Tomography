@@ -252,14 +252,14 @@ def fig_tradeoff(pool: pd.DataFrame, rule: str, name: str, out: Path) -> bool:
     """Early recall vs realized false-alarm rate across alpha, one panel per dataset."""
     datasets = [
         d
-        for d in ("testbed-conv", "testbed-code-shift", "rcaeval-ob", "rcaeval-tt")
+        for d in ("testbed-conv", "testbed-shift", "rcaeval-ob", "rcaeval-tt")
         if ((pool["dataset"] == d) & (pool["rule"] == rule)).any()
     ]
     if not datasets:
         return False
     titles = {
         "testbed-conv": "Testbed TEST",
-        "testbed-code-shift": "Testbed SHIFT-TEST",
+        "testbed-shift": "Testbed SHIFT-TEST",
         "rcaeval-ob": "RCAEval Online Boutique",
         "rcaeval-tt": "RCAEval Train Ticket",
     }
@@ -450,7 +450,7 @@ def build(results: Path = RESULTS, out: Path = FIGS) -> list[str]:
             made.append("fig_tradeoff_chain")
         if fig_calibration(pool, "testbed-conv", "fig_calibration", out):
             made.append("fig_calibration")
-        if fig_calibration(pool, "testbed-code-shift", "fig_calibration_shift", out):
+        if fig_calibration(pool, "testbed-shift", "fig_calibration_shift", out):
             made.append("fig_calibration_shift")
         for ds in ("rcaeval-ob", "rcaeval-tt"):
             if fig_calibration(pool, ds, f"fig_calibration_{ds.split('-')[1]}", out):

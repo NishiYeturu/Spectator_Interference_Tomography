@@ -17,14 +17,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
-# (run_id, seed, trace, rate req/s, split)
-RUNS: list[tuple[str, int, str, float, str]] = (
-    [(f"conv-{i:02d}", i, "conv", 2.5, "train") for i in range(1, 5)]
-    + [(f"conv-{i:02d}", i, "conv", 2.5, "cal_a") for i in range(5, 7)]
-    + [(f"conv-{i:02d}", i, "conv", 2.5, "cal_b") for i in range(7, 9)]
-    + [(f"conv-{i:02d}", i, "conv", 2.5, "test") for i in range(9, 17)]
-    + [("code-01", 101, "code", 2.2, "shift_cal")]
-    + [(f"code-{i:02d}", 100 + i, "code", 2.2, "shift_test") for i in range(2, 5)]
+# (run_id, seed, trace, rate req/s, split, model): "base" is --model, "shift" is --shift-model.
+# The shift runs replaced the code-trace runs in deviation D4 (docs/DEVIATIONS.md).
+RUNS: list[tuple[str, int, str, float, str, str]] = (
+    [(f"conv-{i:02d}", i, "conv", 2.5, "train", "base") for i in range(1, 5)]
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "cal_a", "base") for i in range(5, 7)]
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "cal_b", "base") for i in range(7, 9)]
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "test", "base") for i in range(9, 17)]
+    + [("shift-01", 101, "conv", 1.8, "shift_cal", "shift")]
+    + [(f"shift-{i:02d}", 100 + i, "conv", 1.8, "shift_test", "shift") for i in range(2, 5)]
 )
 
 COMMON = {"duration": 1200, "length_scale": 32, "parallel": 8, "threads": 2, "workers": 1}
@@ -33,7 +34,8 @@ COMMON = {"duration": 1200, "length_scale": 32, "parallel": 8, "threads": 2, "wo
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--campaign", default="campaign-2026-11")
-    ap.add_argument("--model", required=True)
+    ap.add_argument("--model", required=True, help="model of the main runs")
+    ap.add_argument("--shift-model", required=True, help="model of the SHIFT runs (H4)")
     ap.add_argument("--server-bin", required=True)
     ap.add_argument("--llama-dir", required=True)
     ap.add_argument("--only", nargs="*", help="run ids to execute (default: all)")
@@ -44,15 +46,22 @@ def main() -> None:
         json.dumps(
             {
                 "runs": [
-                    {"run_id": r, "seed": s, "trace": t, "rate": q, "split": sp}
-                    for r, s, t, q, sp in RUNS
+                    {
+                        "run_id": r,
+                        "seed": s,
+                        "trace": t,
+                        "rate": q,
+                        "split": sp,
+                        "model": Path(a.model if m == "base" else a.shift_model).name,
+                    }
+                    for r, s, t, q, sp, m in RUNS
                 ],
                 **COMMON,
             },
             indent=1,
         )
     )
-    for run_id, seed, trace, rate, split in RUNS:
+    for run_id, seed, trace, rate, split, model in RUNS:
         if a.only and run_id not in a.only:
             continue
         if (out / run_id / "manifest.json").exists():
@@ -83,7 +92,7 @@ def main() -> None:
             "--workers",
             str(COMMON["workers"]),
             "--model",
-            a.model,
+            a.model if model == "base" else a.shift_model,
             "--server-bin",
             a.server_bin,
             "--llama-dir",

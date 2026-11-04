@@ -76,7 +76,7 @@ def main() -> None:
         n = int(win[win["run_id"] == rid]["index"].max()) + 1
         masks[rid] = overlap_mask(float(man["t_load_start"]), n, intervals, a.margin)
     rows = []
-    for ds in ("testbed-conv", "testbed-code-shift"):
+    for ds in ("testbed-conv", "testbed-shift"):
         ids = (
             meta["splits"]["test"]
             if ds == "testbed-conv"

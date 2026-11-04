@@ -63,19 +63,19 @@ RULE_SHORT = {
 }
 DS_LABEL = {
     "testbed-conv": "the testbed TEST runs (conversation workload)",
-    "testbed-code-shift": "the testbed SHIFT-TEST runs (code workload)",
+    "testbed-shift": "the testbed SHIFT-TEST runs (model shift)",
     "rcaeval-ob": "RCAEval RE2 Online Boutique",
     "rcaeval-tt": "RCAEval RE2 Train Ticket",
 }
 DS_SHORT = {
     "testbed-conv": "Testbed TEST",
-    "testbed-code-shift": "Testbed SHIFT-TEST",
+    "testbed-shift": "Testbed SHIFT-TEST",
     "rcaeval-ob": "RCAEval OB",
     "rcaeval-tt": "RCAEval TT",
 }
 DS_TAG = {
     "testbed-conv": "TBConv",
-    "testbed-code-shift": "TBShift",
+    "testbed-shift": "TBShift",
     "rcaeval-ob": "RCOB",
     "rcaeval-tt": "RCTT",
 }
@@ -704,13 +704,13 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     nums.add("TBNumTimeouts", num(float(summ["timeouts"].fillna(0).sum())), src)
     nums.add("TBNumErrors", num(float(summ["errors"].fillna(0).sum())), src)
     nums.add("TBSLOconv", f"{meta['slo_conv_s']:.2f}", src)
-    if "slo_code_s" in meta:
-        nums.add("TBSLOcode", f"{meta['slo_code_s']:.2f}", src)
+    if "slo_shift_s" in meta:
+        nums.add("TBSLOshift", f"{meta['slo_shift_s']:.2f}", src)
     words = {"0.8": "Eighty", "0.95": "NinetyFive"}
     for q, v in meta.get("sensitivity_slo_conv_s", {}).items():
         if str(q) in words:
             nums.add(f"TBSLOconv{words[str(q)]}", f"{float(v):.2f}", src)
-    for ds in ("testbed-conv", "testbed-code-shift"):
+    for ds in ("testbed-conv", "testbed-shift"):
         if not (pool["dataset"] == ds).any():
             continue
         _export_cells(nums, pool, ds)
@@ -763,32 +763,33 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
             r"\texttt{results/testbed/}.",
         )
     )
-    if (pool["dataset"] == "testbed-code-shift").any():
+    if (pool["dataset"] == "testbed-shift").any():
         (gen / "tab_shift.tex").write_text(
             table_main(
                 pool,
-                "testbed-code-shift",
+                "testbed-shift",
                 "track",
                 "tab:shift",
-                r"Transfer (H4): detectors trained and selected on the conversation workload, "
-                r"thresholds recalibrated on one code-workload run (SHIFT-CAL), tested on three "
-                r"others (SHIFT-TEST). Columns as in \cref{tab:main}. Source: "
+                r"Transfer to a different model (H4): detectors trained and selected on "
+                r"SmolLM2-360M runs, thresholds recalibrated on one run serving "
+                r"Qwen2.5-0.5B (SHIFT-CAL), tested on three further Qwen2.5-0.5B runs "
+                r"(SHIFT-TEST). Columns as in \cref{tab:main}. Source: "
                 r"\texttt{results/testbed/}.",
             )
         )
         (gen / "tab_alpha_shift.tex").write_text(
             table_alpha_sweep(
                 pool,
-                "testbed-code-shift",
+                "testbed-shift",
                 "tab:alpha-shift",
-                r"As \cref{tab:alpha-testbed}, for the code-workload SHIFT-TEST runs. Source: "
+                r"As \cref{tab:alpha-testbed}, for the model-shift SHIFT-TEST runs. Source: "
                 r"\texttt{results/summary/pooled.csv}.",
             )
         )
     (gen / "tab_rules_fa.tex").write_text(
         table_rules(
             pool,
-            ["testbed-conv", "testbed-code-shift"],
+            ["testbed-conv", "testbed-shift"],
             "tab:rules-fa",
             r"Realized false-alarm rate (\%) on normal windows at nominal $\alpha = 5\%$, by "
             r"threshold rule. Nat.: each detector's own uncalibrated threshold. Split and PAC are "
@@ -800,7 +801,7 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     (gen / "tab_rules_recall.tex").write_text(
         table_rules(
             pool,
-            ["testbed-conv", "testbed-code-shift"],
+            ["testbed-conv", "testbed-shift"],
             "tab:rules-recall",
             r"Early recall (\%) at nominal $\alpha = 5\%$, by threshold rule; layout as in "
             r"\cref{tab:rules-fa}. Source: \texttt{results/testbed/}.",
