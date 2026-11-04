@@ -1,8 +1,11 @@
 # Protocol for Campaign B (pre-registered)
 
-Status: committed before any Campaign B run other than one excluded pilot (section 9). The commit
-that adds this file, and its timestamp, are the registration. Changes after that commit go to the
-deviation log at the end of this file, with date, reason and what was known at the time.
+Status: the design was committed as a draft (`bb7d872`, 2026-11-04 14:29 MST) while the one
+excluded pilot run was in progress; that draft left three items open (the SLO rule in section 5,
+the planned precision in section 6 and the pilot summary in section 9). **The registration is the
+commit that fills those three items**, made after the pilot and before run `b-01`. Changes after
+the registration go to the deviation log at the end of this file, with date, reason and what was
+known at the time.
 
 ## 1. Why a second campaign
 
@@ -107,6 +110,17 @@ No CPU-heavy command runs while a campaign run is active (Campaign A, D7); heavy
 gaps between chunks of runs, logged in `harness_activity.log`, which is copied with the data.
 
 ## 9. Pilot (excluded)
+
+Run `b-pilot` (seed 299, same settings as every run) is excluded from every analysis. It answers
+one question: how many eligible breach episodes a run of this schedule yields under the candidate
+SLO rules (`experiments/pilot_b.py`, applied to the pilot's own windows as a stand-in for TRAIN).
+
+**Decision rule, fixed before the pilot's windows were read** (committed with this paragraph):
+keep Campaign A's rule (90th percentile of determined TRAIN-window p95) if the pilot yields at
+least 3 eligible episodes under it; otherwise use the 80th percentile if that yields at least 3;
+otherwise extend TEST by 6 runs (seeds 222-227) and keep the 90th percentile. The operational
+rule "three times the median p95 of windows outside injected disturbances" is reported as a
+sensitivity analysis in every case, never as the primary rule.
 
 PILOT_PLACEHOLDER
 
