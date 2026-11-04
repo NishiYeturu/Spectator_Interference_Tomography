@@ -1,0 +1,27 @@
+{
+ "run": "b-pilot",
+ "windows": 70,
+ "determined": 69,
+ "injected": 5,
+ "quiet_median_p95_s": 0.39060454368591274,
+ "rules": {
+  "q0.9": {
+   "slo_s": 1.622,
+   "breach_windows": 7,
+   "episodes": 5,
+   "eligible": 4
+  },
+  "q0.8": {
+   "slo_s": 1.25,
+   "breach_windows": 14,
+   "episodes": 5,
+   "eligible": 4
+  },
+  "3x quiet median": {
+   "slo_s": 1.172,
+   "breach_windows": 16,
+   "episodes": 5,
+   "eligible": 4
+  }
+ }
+}
