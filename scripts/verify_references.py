@@ -38,9 +38,7 @@ def parse_bib(text: str) -> list[dict[str, str]]:
                     break
         fields = {"type": m.group(1).lower(), "key": m.group(2).strip()}
         for f in ("title", "doi", "eprint", "url", "year", "verified-note"):
-            fm = re.search(
-                rf"^\s*{f}\s*=\s*\{{(.*?)\}},?\s*$", body, re.MULTILINE | re.IGNORECASE
-            )
+            fm = re.search(rf"^\s*{f}\s*=\s*\{{(.*?)\}},?\s*$", body, re.MULTILINE | re.IGNORECASE)
             if fm:
                 fields[f] = fm.group(1).strip()
         out.append(fields)
@@ -69,9 +67,7 @@ def crossref_title(doi: str) -> str:
 
 
 def arxiv_title(eprint: str) -> str:
-    xml = _get(
-        "https://export.arxiv.org/api/query?id_list=" + urllib.parse.quote(eprint)
-    )
+    xml = _get("https://export.arxiv.org/api/query?id_list=" + urllib.parse.quote(eprint))
     root = ET.fromstring(xml)
     ns = {"a": "http://www.w3.org/2005/Atom"}
     entry = root.find("a:entry", ns)
@@ -115,9 +111,7 @@ def main() -> None:
     for e in entries:
         kind, status, ratio = check(e)
         if status == "title-mismatch" and e.get("verified-note"):
-            status = (
-                "ok-noted"  # known, documented title variant (see the entry's note)
-            )
+            status = "ok-noted"  # known, documented title variant (see the entry's note)
         rows.append(
             (
                 e["key"],
