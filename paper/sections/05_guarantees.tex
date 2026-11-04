@@ -41,14 +41,9 @@ are known,
 where $A_{(k)}$ is the alarm on the $k$-th normal window.
 \end{theorem}
 
-\begin{proof}[Proof sketch]
-An upward step requires $A_u = 1$, so $\tau_u < s_u \le B$ when window $u$ was decided. Between
-that decision and $u$'s own update, at most $H$ other updates arrive, each at most
-$\eta(1-\alpha)$; hence $\tau < B + \eta(1-\alpha)(H+1)$ immediately after any upward step, and
-the threshold only decreases in between. The lower bound is symmetric. Summing the updates
-telescopes, $\tau_{\mathrm{final}} - \tau_1 = \eta \sum_k (A_{(k)} - \alpha)$, and both
-thresholds lie in the bounded interval.
-\end{proof}
+The proof (\cref{app:proofs}) shows that the threshold can overshoot $[0, B]$ by at most
+$H+1$ steps, because a label arrives $H$ windows after its decision; the updates then
+telescope to a sum that stays in a bounded range.
 
 \paragraph{What \cref{thm:track} does not say.}
 It bounds the \emph{long-run average}; over a short stretch, especially right after an abrupt
