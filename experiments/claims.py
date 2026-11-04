@@ -2,7 +2,8 @@
 
     python -m experiments.claims [--check]
 
-Every quantitative statement in ``paper/sections/*.tex`` enters through ``\\res{Name}``. This
+Every quantitative statement in ``paper/sections/*.tex`` and the workshop body
+(``paper/workshop/ws_body.tex``) enters through ``\\res{Name}``. This
 script lists each use with its value and source (from ``results/summary/numbers.csv``, written by
 ``experiments.make_tables``) and the sentence around it, after the hand-written list of headline
 claims in ``paper/claims_header.md``. ``--check`` exits non-zero if any ``\\res`` has no value, so
@@ -20,6 +21,7 @@ import pandas as pd
 from experiments.data import REPO
 
 SECTIONS = REPO / "paper" / "sections"
+WORKSHOP = REPO / "paper" / "workshop" / "ws_body.tex"
 NUMBERS = REPO / "results" / "summary" / "numbers.csv"
 HEADER = REPO / "paper" / "claims_header.md"
 OUT = REPO / "paper" / "CLAIMS.md"
@@ -40,6 +42,14 @@ def _context(text: str, pos: int, width: int = 160) -> str:
     return snippet.replace("|", "\\|")
 
 
+def sources() -> list[tuple[str, str]]:
+    """(label, text) of every file whose numbers are traced: the sections, then the workshop."""
+    out = [(tex.name, tex.read_text()) for tex in sorted(SECTIONS.glob("*.tex"))]
+    if WORKSHOP.exists():
+        out.append(("workshop/" + WORKSHOP.name, WORKSHOP.read_text()))
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--check", action="store_true")
@@ -51,21 +61,19 @@ def main() -> None:
     )
     lookup = {r.macro: (str(r.value), str(r.source)) for r in nums.itertuples()}
     rows, missing = [], []
-    for tex in sorted(SECTIONS.glob("*.tex")):
-        text = tex.read_text()
+    for label, text in sources():
         for m in RES.finditer(text):
             name = m.group(1)
             value, source = lookup.get(name, ("NOT YET RUN", "--"))
             if name not in lookup:
-                missing.append(f"{tex.name}: {name}")
-            rows.append((tex.name, name, value, source, _context(text, m.start())))
-    for tex in sorted(SECTIONS.glob("*.tex")):
-        text = tex.read_text()
+                missing.append(f"{label}: {name}")
+            rows.append((label, name, value, source, _context(text, m.start())))
+    for label, text in sources():
         missing += [
-            f"{tex.name}: table {m}" for m in TAB.findall(text) if not (GEN / f"{m}.tex").exists()
+            f"{label}: table {m}" for m in TAB.findall(text) if not (GEN / f"{m}.tex").exists()
         ]
         missing += [
-            f"{tex.name}: figure {m}" for m in FIG.findall(text) if not (FIGS / f"{m}.pdf").exists()
+            f"{label}: figure {m}" for m in FIG.findall(text) if not (FIGS / f"{m}.pdf").exists()
         ]
     lines = [
         HEADER.read_text().rstrip() if HEADER.exists() else "# Claims",
