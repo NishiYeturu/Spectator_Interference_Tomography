@@ -106,7 +106,25 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
 11. **Discordance bound** (exploratory, same time): for SIT-forecast against SIT-level, the
     number of eligible episodes on which their early-detection decisions differ and a two-sided
     Clopper-Pearson 95% upper bound on that share, so that "no discordant episode" is reported
-    with the largest disagreement rate it is compatible with.
+    with the largest disagreement rate it is compatible with. At about 08:25 MST (after the
+    RCAEval results, before any testbed result) the same bound is also computed on first
+    episodes only (`results/summary/first_discordance.csv`), which does not assume that
+    repeated breaches within a run are independent.
+12. **Injection-aligned event study** (exploratory, added at about 08:25 MST, after the RCAEval
+    results were known and before any testbed TEST result was computed; prompted by the second
+    adversarial review). The breach-aligned study of item 8 cannot show which statistic moves
+    first after contention starts, because a breach onset is defined by the p95 itself and, on
+    RCAEval, most onsets fall during a fault that is already on. This view aligns the same
+    curves on the logged start of each injected disturbance (testbed: each noisy-neighbor
+    episode of the TEST and REPLICATION runs; RCAEval: the fault injection of each TEST case),
+    uses injections whose preceding four windows are determined and not in breach, and records
+    the first window, from the one in which the injection started to eight windows later, in
+    which the p95 and the p90-p75 spread each exceed their own 95th percentile over the run's
+    normal windows. Under the pre-tail hypothesis the spread would become unusual first in most
+    injections; the summary reports how often each did, ties and injections where neither did,
+    with a two-sided sign test over the injections where one led
+    (`experiments/event_study.py`, `results/summary/injection_first.csv`). No detector is
+    involved.
 
 ## D4 (2026-11-04) — exact per-run arrival rate; transfer runs serve a second model
 

@@ -266,10 +266,12 @@ def seed_range(pool: pd.DataFrame) -> float:
     return float(np.nanmax(np.concatenate([fa.to_numpy(), rec.to_numpy()])))
 
 
-def seed_note(pool: pd.DataFrame) -> str:
+def seed_note(pool: pd.DataFrame, intervals: bool = True) -> str:
     """Caption sentence about the GBT forecaster's training seeds, from the data."""
     r = seed_range(pool)
-    head = r"$^\dagger$Mean over ten training seeds (interval from the first seed); "
+    head = r"$^\dagger$Mean over ten training seeds" + (
+        " (interval from the first seed); " if intervals else "; "
+    )
     if not math.isfinite(r):
         return head + "range over seeds not available."
     if r == 0.0:
@@ -854,6 +856,7 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     acc["h1"].append(h1_bound(runs))
     if len(ep):
         acc["first"].append(first_episode_recall(ep))
+        acc["first_disc"].append(first_discordance(ep))
     summ = pd.DataFrame(meta["run_summary"])
     src = "results/testbed/meta.json"
     nums.add("TBNumRuns", str(len(summ)), src)
@@ -1008,6 +1011,7 @@ def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     acc["h1"].append(h1_bound(runs))
     if len(ep):
         acc["first"].append(first_episode_recall(ep))
+        acc["first_disc"].append(first_discordance(ep))
     for system in ("ob", "tt"):
         ds = f"rcaeval-{system}"
         if system not in meta or not (pool["dataset"] == ds).any():
@@ -1033,6 +1037,37 @@ def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
                 r"\cref{tab:main}. Source: \texttt{results/rcaeval/}.",
             )
         )
+    present = [d for d in ("rcaeval-ob", "rcaeval-tt") if (pool["dataset"] == d).any()]
+    if present:
+        for metric, word in (("fa_rate", "fa"), ("recall", "recall")):
+            what = "Realized false-alarm rate" if metric == "fa_rate" else "Early recall"
+            (gen / f"tab_rules_rcaeval_{word}.tex").write_text(
+                table_rules(
+                    pool,
+                    present,
+                    f"tab:rules-rcaeval-{word}",
+                    rf"RCAEval: {what} (\%) at nominal "
+                    r"$\alpha = 5\%$, by threshold rule, on the TEST cases of each application. "
+                    r"Nat.: each detector's own uncalibrated threshold. Split and PAC are fixed "
+                    r"after calibration on CAL-B. Track adapts online (G3), restarting at each "
+                    r"case; Chain carries it across cases in time order. Source: "
+                    r"\texttt{results/summary/pooled.csv}.",
+                    metric=metric,
+                )
+            )
+        for ds in present:
+            system = ds.removeprefix("rcaeval-")
+            name = "Online Boutique" if system == "ob" else "Train Ticket"
+            (gen / f"tab_alpha_rcaeval_{system}.tex").write_text(
+                table_alpha_sweep(
+                    pool,
+                    ds,
+                    f"tab:alpha-rcaeval-{system}",
+                    rf"Every calibrated cell of the RCAEval {name} TEST evaluation: false-alarm "
+                    r"rate and early recall (\%) for each detector, calibration rule and nominal "
+                    r"$\alpha$. Source: \texttt{results/summary/pooled.csv}.",
+                )
+            )
     win = results / "rcaeval" / "windows.parquet"
     if win.exists():
         acc["auroc"].append(score_auroc(pd.read_parquet(win)))
@@ -1147,6 +1182,48 @@ def table_first(fe: pd.DataFrame, label: str, caption: str, rule: str = "track")
     return "\n".join(lines) + "\n"
 
 
+def chance_recall(alpha: float = PRIMARY_ALPHA, horizon: int = HORIZON) -> float:
+    """Early recall of a pure-noise score tracked at ``alpha``: P(an alarm among H windows)."""
+    return 1.0 - (1.0 - alpha) ** horizon
+
+
+def first_discordance(
+    ep: pd.DataFrame, ref: str = "sit-forecast", other: str = "sit-level"
+) -> pd.DataFrame:
+    """Discordant first episodes between two detectors (exploratory, per dataset and rule).
+
+    Counting only each run's or case's first eligible episode gives units that are not repeated
+    breaches of one ongoing disturbance, for an upper bound that does not assume independence
+    between episodes of a run. Seed 0, primary alpha.
+    """
+    sub = ep[
+        ep["eligible"].astype(bool)
+        & np.isclose(ep["alpha"], PRIMARY_ALPHA)
+        & (ep["seed"] == 0)
+        & ep["method"].isin([ref, other])
+        & ep["rule"].isin(["track", "track-chain"])
+    ]
+    rows = []
+    for (ds, rule), g in sub.groupby(["dataset", "rule"], sort=False):
+        det = g.pivot_table(
+            index=["run_id", "onset"], columns="method", values="early", aggfunc="first"
+        )
+        if ref not in det or other not in det:
+            continue
+        det = det.reset_index().sort_values(["run_id", "onset"], kind="stable")
+        first = det.groupby("run_id", sort=False).head(1)
+        a, b = first[ref].astype(bool), first[other].astype(bool)
+        rows.append(
+            {
+                "dataset": ds,
+                "rule": rule,
+                "first_episodes": len(first),
+                "discordant": int((a != b).sum()),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def clopper_pearson_hi(k: int, n: int, level: float = 0.95) -> float:
     """Upper end of the two-sided Clopper-Pearson interval for ``k`` successes in ``n``."""
     if n == 0:
@@ -1186,16 +1263,21 @@ def _h1_and_paired(
         allpool.to_csv(summary / "pooled.csv", index=False)
         sr = seed_range(allpool)
         nums.add("GBTSeedRangeMax", pct(sr), "results/summary/pooled.csv")
+        nums.add("ChanceRecall", pct(chance_recall()), "1 - (1 - alpha)^H, alpha = 0.05, H = 4")
         (gen / "tab_summary.tex").write_text(
             table_summary(
                 allpool,
                 "tab:summary",
-                r"Early recall (\%) of every detector on every dataset at matched calibration "
-                r"(G3 tracking restarted at each run or case, $\alpha = 5\%$), with the "
-                r"realized false-alarm rate (\%) in parentheses; $n$: eligible episodes. Best "
-                r"recall per column in bold. TEST + REP.: the eight TEST and eight REPLICATION "
-                r"runs pooled (deviation D5); Transfer: the SHIFT-TEST runs (H4). "
-                + seed_note(allpool)
+                r"Early recall (\%) of every detector on every dataset under the same "
+                r"calibration (G3 tracking restarted at each run or case, $\alpha = 5\%$), with "
+                r"the realized false-alarm rate (\%) in parentheses; $n$: eligible episodes. "
+                r"Best recall per column in bold; realized false-alarm rates still differ "
+                r"between detectors, so bold is not a win at equal false alarms. A pure-noise "
+                r"score tracked the same way would warn early for about "
+                + pct(chance_recall())
+                + r"\% of episodes ($1-(1-\alpha)^H$). TEST + REP.: the eight TEST and eight "
+                r"REPLICATION runs pooled (deviation D5); Transfer: the SHIFT-TEST runs (H4). "
+                + seed_note(allpool, intervals=False)
                 + r" Source: \texttt{results/summary/pooled.csv}.",
             )
         )
@@ -1223,6 +1305,24 @@ def _h1_and_paired(
                 nums.add(base + "RecallFirst", pct(float(r["recall_first"])), src)
                 if r["method"] == "sit-forecast" and r["rule"] == "track":
                     nums.add(f"{tag}FirstEpisodes", str(int(r["first_episodes"])), src)
+    fd = [d for d in acc.get("first_disc", []) if len(d)]
+    if fd:
+        disc = pd.concat(fd, ignore_index=True)
+        disc.to_csv(summary / "first_discordance.csv", index=False)
+        src = "results/summary/first_discordance.csv"
+        rc = disc[disc["dataset"].isin(["rcaeval-ob", "rcaeval-tt"]) & (disc["rule"] == "track")]
+        if len(rc) == 2:
+            k, n = int(rc["discordant"].sum()), int(rc["first_episodes"].sum())
+            nums.add("RCTrackVsSITLevelDiscordFirst", str(k), src)
+            nums.add("RCTrackVsSITLevelFirstEpisodes", str(n), src)
+            nums.add("RCTrackVsSITLevelDiscordFirstHi", pct(clopper_pearson_hi(k, n)), src)
+        for _, r in disc[disc["rule"] == "track"].iterrows():
+            tag = DS_TAG.get(str(r["dataset"]))
+            if tag is not None and not str(r["dataset"]).startswith("rcaeval"):
+                k, n = int(r["discordant"]), int(r["first_episodes"])
+                nums.add(f"{tag}TrackVsSITLevelDiscordFirst", str(k), src)
+                hi = pct(clopper_pearson_hi(k, n))
+                nums.add(f"{tag}TrackVsSITLevelDiscordFirstHi", hi, src)
     if acc["h1"]:
         h1 = pd.concat(acc["h1"], ignore_index=True)
         h1.to_csv(summary / "h1_bound.csv", index=False)
@@ -1232,7 +1332,9 @@ def _h1_and_paired(
                     h1,
                     "tab:h1",
                     r"H1: \cref{thm:track} checked on real traffic for every tracking cell (all "
-                    r"detectors, all five $\alpha$, all GBT seeds). $K$: windows whose delayed "
+                    r"detectors, all five $\alpha$, all GBT seeds; the ten seeds give identical "
+                    r"models, deviation D6). The bound holds by construction, so this column "
+                    r"checks the implementation, not the data. $K$: windows whose delayed "
                     r"label was normal. With the pre-registered step $\eta = 0.02B$, "
                     r"$B/\eta = 50$. Units: one per TEST run for per-run tracking, one chain for "
                     r"the chained tracker. The bound constrains the false-alarm rate only when it "
@@ -1652,7 +1754,37 @@ def _theory(results: Path, nums: Numbers) -> None:
     if "ratio" in e:
         nums.add("EffSNRRatioMin", f"{e['ratio'].min():.1f}", src)
         nums.add("EffSNRRatioMax", f"{e['ratio'].max():.1f}", src)
+    if "gain_level_plus_spread" in e:
+        # What H2 measures: the gain in effective sample size from adding the spread to the level.
+        g = e["gain_level_plus_spread"]
+        nums.add("EffGainMin", pct(float(g.min())), src)
+        nums.add("EffGainMax", pct(float(g.max())), src)
+        if "gain_level_plus_spread_p50" in e:
+            nums.add("EffGainMaxPFifty", pct(float(e["gain_level_plus_spread_p50"].max())), src)
     nums.add("EffNumModels", str(len(e)), src)
+
+
+def _injection_study(results: Path, nums: Numbers) -> None:
+    """Macros from the injection-aligned view of the event study (exploratory, D3 item 12)."""
+    path = results / "summary" / "injection_first.csv"
+    if not path.exists():
+        return
+    src = "results/summary/injection_first.csv"
+    for _, r in pd.read_csv(path).iterrows():
+        tag = DS_TAG.get(str(r["dataset"]))
+        if tag is None:
+            continue
+        for col, word in (
+            ("injections", "N"),
+            ("spread_first", "SpreadFirst"),
+            ("p95_first", "PFirst"),
+            ("same_window", "Same"),
+            ("neither", "Neither"),
+        ):
+            nums.add(f"{tag}Inj{word}", str(int(r[col])), src)
+        nums.add(f"{tag}InjSignP", pval(float(r["sign_test_p"])), src)
+        for col, word in (("median_first_q95", "PMedK"), ("median_first_spread", "SpreadMedK")):
+            nums.add(f"{tag}Inj{word}", fixed(float(r[col]), 1), src)
 
 
 def _event_study(results: Path, nums: Numbers) -> None:
@@ -1708,6 +1840,7 @@ def build(results: Path = RESULTS, gen: Path = GEN) -> Numbers:
         "h1": [],
         "auroc": [],
         "first": [],
+        "first_disc": [],
     }
     _testbed(results, gen, nums, acc)
     _rcaeval(results, gen, nums, acc)
@@ -1718,6 +1851,7 @@ def build(results: Path = RESULTS, gen: Path = GEN) -> Numbers:
     _harness(results, gen, nums)
     _slo_sensitivity(results, gen, nums)
     _event_study(results, nums)
+    _injection_study(results, nums)
     _forecast_weights(results, nums)
     nums.write(gen, results / "summary")
     return nums

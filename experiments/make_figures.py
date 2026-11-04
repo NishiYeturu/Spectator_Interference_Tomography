@@ -315,7 +315,7 @@ def fig_tradeoff(pool: pd.DataFrame, rule: str, name: str, out: Path) -> bool:
             ms=3.5,
             ls="-.",
             lw=1.4,
-            label="best baseline at alpha = 0.05",
+            label=r"best baseline at $\alpha$ = 0.05",
         ),
         plt.Line2D([], [], color=AXIS, lw=0.8, label="other detectors"),
     ]

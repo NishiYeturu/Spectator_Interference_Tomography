@@ -266,3 +266,31 @@ def test_harness_free_slo_reads_one_value(tmp_path: Path) -> None:
         harness_free_slo(p)
     with pytest.raises(SystemExit):
         harness_free_slo(tmp_path / "missing.csv")
+
+
+def test_injection_study_macros(tmp_path: Path) -> None:
+    from experiments.make_tables import _injection_study
+
+    (tmp_path / "summary").mkdir()
+    pd.DataFrame(
+        [
+            {
+                "dataset": "rcaeval-ob",
+                "injections": 28,
+                "spread_first": 4,
+                "p95_first": 9,
+                "same_window": 10,
+                "neither": 5,
+                "sign_test_p": 0.2668,
+                "median_first_q95": 1.0,
+                "median_first_spread": 2.0,
+            }
+        ]
+    ).to_csv(tmp_path / "summary" / "injection_first.csv", index=False)
+    nums = Numbers()
+    _injection_study(tmp_path, nums)
+    got = {n: v for n, v, _ in nums.rows}
+    assert got["RCOBInjN"] == "28" and got["RCOBInjSpreadFirst"] == "4"
+    assert got["RCOBInjPFirst"] == "9" and got["RCOBInjSame"] == "10"
+    assert got["RCOBInjNeither"] == "5" and got["RCOBInjSignP"] == "0.267"
+    assert got["RCOBInjPMedK"] == "1.0" and got["RCOBInjSpreadMedK"] == "2.0"

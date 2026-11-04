@@ -308,6 +308,49 @@ def test_event_study_profiles_and_summary() -> None:
     assert s.loc[-6, "n_both"] == 0
 
 
+def _injection_series() -> Run:
+    """20 windows: normal, except window 9 (spread widened, p95 unchanged) and 10 (breach)."""
+    base = np.linspace(1.0, 2.0, 21)  # p75 1.75, p90 1.9, p95 1.95
+    mid = np.concatenate([1.0 + np.arange(18) / 40.0, base[18:]])  # p75 1.375, same p90/p95
+    t, lat = [], []
+    for i in range(20):
+        vals = {9: mid, 10: 2.0 * base}.get(i, base)
+        t += list(i * WIDTH_S + np.linspace(0.5, 14.5, len(vals)))
+        lat += list(vals)
+    s = windows_from_requests(np.array(t), np.array(lat), WIDTH_S, t0=0.0, t1=300.0, run_id="i")
+    eps = [
+        {"start": 8 * WIDTH_S + 5.0, "end": 10 * WIDTH_S},  # clean approach; spread first
+        {"start": 11 * WIDTH_S, "end": 12 * WIDTH_S},  # approach includes the breach: skipped
+        {"start": 16 * WIDTH_S, "end": 18 * WIDTH_S},  # nothing becomes unusual
+    ]
+    return Run("i", "test", "syn", s, eps)
+
+
+def test_injection_aligned_first_crossings() -> None:
+    import math
+
+    from experiments.event_study import first_summary, injection_profiles
+
+    prof, first = injection_profiles([_injection_series()], slo=3.0)
+    assert list(first["onset"]) == [8, 16]
+    f = first.set_index("onset")
+    # Window 9 (k = 1): spread 1.9 - 1.375 = 0.525 > its normal 95th percentile 0.15, p95 not
+    # above 1.95; window 10 (k = 2): p95 3.9.
+    assert f.loc[8, "first_spread"] == 1 and f.loc[8, "first_q95"] == 2
+    assert math.isnan(f.loc[16, "first_spread"]) and math.isnan(f.loc[16, "first_q95"])
+    row = prof[prof["onset"] == 8].set_index("k")
+    assert sorted(row.index) == list(range(-4, 9))
+    assert row.loc[1, "q95"] == pytest.approx(0.0, abs=1e-9)
+    assert row.loc[1, "spread"] == pytest.approx(math.log(0.525 / 0.15))
+    assert row.loc[2, "q95"] == pytest.approx(math.log(3.9 / 1.95))
+    assert prof[prof["onset"] == 16]["k"].max() == 3  # the series ends at window 19
+    s = first_summary(first, "x")
+    assert (s["injections"], s["spread_first"], s["p95_first"]) == (2, 1, 0)
+    assert (s["same_window"], s["neither"]) == (0, 1)
+    assert s["sign_test_p"] == pytest.approx(1.0)
+    assert (s["median_first_q95"], s["median_first_spread"]) == (2.0, 1.0)
+
+
 def test_forecast_weights_shares() -> None:
     from experiments.forecast_weights import weights
 
