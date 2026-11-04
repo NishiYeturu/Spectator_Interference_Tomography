@@ -1919,7 +1919,11 @@ def _slo_sensitivity(results: Path, gen: Path, nums: Numbers) -> None:
                 continue
             n_el = int(dr["eligible"].iloc[0])
             # Episodes detected early; deterministic detectors, and GBT's seeds are identical (D6).
-            det = {str(r["method"]): round(float(r["recall"]) * n_el) for _, r in dr.iterrows()}
+            det = (
+                {str(r["method"]): round(float(r["recall"]) * n_el) for _, r in dr.iterrows()}
+                if n_el
+                else {}
+            )
             rtag = "" if rule == "track" else "Chain"
             for m in ("sit-forecast", "sit-level", "static"):
                 sel = dr[dr["method"] == m]
