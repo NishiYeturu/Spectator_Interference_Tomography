@@ -6,7 +6,26 @@ number in the paper lacks a generated value (`--check`).
 
 ## Headline claims
 
-<!-- HEADLINE-CLAIMS -->
+Values are named by their macro (`numbers.csv`); the generated table below gives each value, its
+source file and every sentence that uses it.
+
+| Claim | Evidence (macros) | Where |
+|---|---|---|
+| H1, chained variant (D1): carried across the testbed TEST runs, the tracker held all ten detectors near the 5% target and within a few points at every alpha | `TBConvChainFAMin`-`TBConvChainFAMax`, `TBConvChainMaxDevAll`; every detector above target at 5% | `results/summary/pooled.csv`; `tab_alpha_testbed`, `fig_calibration` |
+| Same on RCAEval (exploratory) | `RCOBChainMaxDevAll`, `RCTTChainMaxDevAll` | `tab_alpha_rcaeval_*`, `fig_calibration_rcaeval` |
+| Not on the three short transfer runs | `TBShiftChainFAMin`-`TBShiftChainFAMax` | `tab_shift`, `tab_alpha_shift` |
+| H1 as pre-registered (per-run tracking) holds but is uninformative: the bound exceeds 0.8 per run | `TBConvTrackKMin`-`TBConvTrackKMax`, `TBConvTrackBoundMin`-`TBConvTrackBoundMax`, `TBConvTrackBoundHolds` | `results/summary/h1_bound.csv`, `tab_h1` |
+| Fixed and per-run thresholds miss the target on the testbed | `TBConvSplitFAMin`-`TBConvSplitFAMax`, `TBConvSplitNumOffTen`, `TBConvTrackNumOffTen`, `TBConvSplitMaxDevAll`, CUSUM `TBConvCUSUMSplitFA` | `tab_rules_fa`, `tab_alpha_testbed` |
+| H2 not supported, and the pre-registered test could not have rejected: both forecasters warned for every eligible TEST episode | `TBConvEligible`, `TBConvSITForecastTrackRecall`, `TBConvSITLevelTrackRecall`, `TBConvTrackVsSITLevelP`, bound `TBConvTrackVsSITLevelDiscordHi` | `results/summary/paired.csv`, `tab_paired_TBConv_Track` |
+| The spread did not make a warning earlier, and does not separate pre-breach windows better | `TBConvTrackVsSITLevelLeadEarlier`/`Later`, `TBConvTrackVsSITLevelLeadP`, `TBConvSITLevelAUROCDiff` [`Lo`, `Hi`] | `results/testbed/episodes.csv`, `results/summary/auroc.csv` |
+| At lower (milder) SLO thresholds the two forecasters disagreed on at most one episode; large effects are not ruled out | `TBSLOEighty*VsSITLevelOnlyRef/OnlyOther`, `TBSLOHarnessFree*`, `TBSLOEightyTrackVsSITLevelDiscordHi`, `TBSLOHarnessFreeTrackVsSITLevelDiscordHi` | `results/summary/slo_sensitivity.csv`, `tab_slo_sensitivity` |
+| On RCAEval (exploratory) no episode was discordant per case, two chained | `RCTrackVsSITLevelDiscord` of `RCTrackVsSITLevelEpisodes`, `RCTrackVsSITLevelDiscordHi`, `RCTrackVsSITLevelDiscordFirstHi`, `RCChainVsSITLevelDiscord` | `results/summary/paired.csv`, `first_discordance.csv` |
+| CAL-A held no eligible episode at the pre-registered SLO, so every detector used its first grid configuration | `TBCalAEligible`, `TBCalATied`; D3 item 13 | `results/testbed/selection.csv`, `tab_grids` |
+| Injection-aligned view (exploratory): inconclusive about which statistic moves first; the p95 became unusual inside the warning horizon before the breaches that followed an injection | `TBConvInjSpreadFirst`, `TBConvInjPFirst`, `TBConvInjSignP`, `TBConvInjBreachN`, `TBConvInjBreachPBefore`, `TBConvInjBreachPLeadMin`-`Max`; RCAEval `RC*InjPFirst` | `results/summary/injection_first.csv`, `fig_event_study` |
+| Under a change of scale the spread adds little to the p95 (single-window efficiency) | `EffGainMin`-`EffGainMax` in `EffNumModels` models, `EffSNRRatioMin`-`Max` | `results/theory/efficiency.csv`, `tab_efficiency` |
+| H3: under per-run tracking the static p95 detector was never more than one episode behind the best testbed detector at any SLO threshold, but fell behind chained at the 80th percentile; on Train Ticket it beat SIT-forecast | `TBSLOStaticMaxGapTrack`, `TBSLOEightyChainStaticGap`, `RCTTStaticTrackRecall` vs `RCTTSITForecastTrackRecall`, `RCTTTrackVsStaticPHolm`, `RCTTChainVsStaticPHolm` | `results/summary/slo_sensitivity.csv`, `tab_summary`, `tab_paired_RCTT_*` |
+| No H3 comparison on the testbed could reach significance | `TBConvTrackMinHolmP` | `results/summary/paired.csv` |
+| H4: recall not evaluable on the transfer runs (no eligible episode) | `TBShiftEpisodes`, `TBShiftEligible` | `tab_shift` |
 
 ## Claims about guarantees
 
