@@ -71,15 +71,15 @@ Only the noisy neighbor's schedule changes (`scripts/cpu_testbed/run_campaign_b.
 | Peak intensity | 0.3-1.0 | 0.6-1.0 |
 | Ramp (up and down) | 0, 15, 30 or 60 s | unchanged |
 | Kinds | CPU, memory bandwidth | unchanged |
-| Disturbances per run | about 3.5 | about 5 (4-6 drawn for seeds 201-221) |
+| Disturbances per run | about 3.5 | about 5 (4-6 drawn for seeds 201-223) |
 
-Seeds 201-221 select the trace segments and schedules; they are disjoint from Campaign A's.
+Seeds 201-223 select the trace segments and schedules; they are disjoint from Campaign A's.
 
 ## 4. Runs and splits
 
-21 runs, executed in this order (splits by time): TRAIN `b-01`-`b-04` (fit learned models, set
+23 runs, executed in this order (splits by time): TRAIN `b-01`-`b-04` (fit learned models, set
 the SLO), CAL-A `b-05`-`b-07` (select configurations), CAL-B `b-08`-`b-09` (calibrate thresholds),
-TEST `b-10`-`b-21` (used once, at the end). No run of Campaign A is used in any Campaign B fit,
+TEST `b-10`-`b-23` (used once, at the end). No run of Campaign A is used in any Campaign B fit,
 selection, calibration or test.
 
 ## 5. Labels, SLO, detectors and analysis
@@ -90,18 +90,37 @@ CAL-A by early recall at alpha = 0.05 with split-conformal thresholds on CAL-A, 
 longer median lead, then fewer false alarms, then grid order; calibration on CAL-B by native,
 split conformal, PAC (delta 0.1) and tracking (eta = 0.02B), per run and chained.
 
-**SLO rule.** SLO_RULE_PLACEHOLDER
+**SLO rule.** Campaign A's rule, kept by the pilot decision rule (section 9): T is the 90th
+percentile of the p95 of determined windows over the four TRAIN runs. Sensitivity analyses
+(reported, never primary): the 80th and 95th percentiles, and three times the median p95 of TRAIN
+windows that do not overlap an injected disturbance. The operational meaning of T is reported as
+its ratio to that quiet median.
 
 ## 6. Planned precision and power
 
-`experiments/power_b.py` (exact binomial computations, independent episodes) gives, for n
-eligible TEST episodes: POWER_PLACEHOLDER
+`experiments/power_b.py` (exact binomial computations, independent episodes;
+`results/planning/power_b.csv`) gives, for n eligible TEST episodes:
+
+- **HB2-equivalence.** The one-sided 95% upper bound on P(only SIT-forecast) is below 10 points
+  only if at most k episodes are detected by SIT-forecast alone, with k = 0 for n = 30-45, k = 1
+  for n = 46-61, k = 2 for n = 62-75 and k = 3 for n = 76-89. Below n = 30 the margin cannot be
+  reached at all; v0.1's n = 6 gives a bound of 39.3 points even with no discordant episode. If
+  the spread truly never helps (P = 0), the margin is shown with certainty for n >= 30; if it
+  helps in 1% of episodes, with probability 0.74 (n = 30), 0.91 (n = 50) or 0.88 (n = 60).
+- **HB2 (McNemar, two-sided, level 0.05).** Power against a 10-point gain with no losses is 0.21
+  (n = 40), 0.38 (n = 50), 0.56 (n = 60) and 0.82 (n = 80); against 20 points gained and 2 lost,
+  0.61, 0.75, 0.85 and 0.95. Campaign B can therefore detect a large gain but is not powered for a
+  10-point one; the equivalence analysis is what decides a small or absent gain.
+- **Expected n.** The pilot held 4 eligible episodes in one run (section 9). Fourteen TEST runs
+  project about 56, inside the k = 1 band, so one episode detected by SIT-forecast alone would
+  not by itself prevent the equivalence conclusion. Episodes in one run are dependent, so the
+  first-episode-per-run analysis (n = 14 at most) is reported beside every pooled one.
 
 ## 7. Exclusions and stopping
 
 A run is excluded if the server exits or more than 1% of its requests fail with a non-timeout
 error (Campaign A's rule); an excluded run is repeated once with the same seed at the end of the
-campaign. All 21 runs are executed; there is no early stopping and no look at TEST outcomes before
+campaign. All 23 runs are executed; there is no early stopping and no look at TEST outcomes before
 the evaluation, which runs once after the last run.
 
 ## 8. Harness procedure
@@ -122,7 +141,21 @@ otherwise extend TEST by 6 runs (seeds 222-227) and keep the 90th percentile. Th
 rule "three times the median p95 of windows outside injected disturbances" is reported as a
 sensitivity analysis in every case, never as the primary rule.
 
-PILOT_PLACEHOLDER
+**Pilot result** (`results/planning/pilot_b.json`, run 14:17-14:37 MST, no heavy work during it):
+70 windows, 69 determined, 5 injected disturbances. The quiet-window median p95 was 0.39 s.
+
+| Rule | T on the pilot's own windows | Breach windows | Episodes | Eligible |
+|---|---|---|---|---|
+| 90th percentile (kept) | 1.62 s (4.2 x quiet median) | 7 | 5 | 4 |
+| 80th percentile | 1.25 s | 14 | 5 | 4 |
+| 3 x quiet median | 1.17 s | 16 | 5 | 4 |
+
+Every disturbance produced its own breach episode under every rule, and all but one were
+eligible. The decision rule keeps the 90th percentile. **One design change follows from the
+pilot's yield, not from any detector outcome:** TEST is extended from 12 to 14 runs (`b-22` and
+`b-23`, seeds 222-223), so that the projected 56 eligible episodes sit inside the band where one
+discordant episode still allows the equivalence conclusion (section 6). This change was made
+before registration; no Campaign B run other than the pilot existed when it was made.
 
 ## 10. Reported regardless of outcome
 

@@ -94,7 +94,7 @@ def test_bound_is_attained_up_to_one_window(delay, alpha):
     tr = _tracker(alpha, 0.02, tau0=0.0)
     eta = tr.eta
     n = 2000
-    taus, applied = _run(tr, [1.0] * n, ["normal"] * n, delay)
+    _, applied = _run(tr, [1.0] * n, ["normal"] * n, delay)
     # The prefix of normal windows that all alarmed.
     k = next((i for i, a in enumerate(applied) if not a), len(applied))
     dev_times_k = k * (1.0 - alpha)
@@ -109,7 +109,7 @@ def test_downward_adaptation_takes_at_least_delta_over_eta_alpha_windows(alpha):
     tr = _tracker(alpha, 0.02, tau0=1.0)
     eta = tr.eta
     target_drop = 0.5
-    taus, applied = _run(tr, [0.0] * 100_000, ["normal"] * 100_000, delay=4)
+    taus, _ = _run(tr, [0.0] * 100_000, ["normal"] * 100_000, delay=4)
     k = next(i for i, x in enumerate(taus) if x <= 1.0 - target_drop)
     assert k >= target_drop / (eta * alpha) - 1
     # ...and upward moves are faster by the factor (1 - alpha) / alpha.

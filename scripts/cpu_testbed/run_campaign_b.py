@@ -52,7 +52,7 @@ RUNS: list[tuple[str, int, float, str]] = (
     + [(f"b-{i:02d}", 200 + i, 2.5, "train") for i in range(1, 5)]
     + [(f"b-{i:02d}", 200 + i, 2.5, "cal_a") for i in range(5, 8)]
     + [(f"b-{i:02d}", 200 + i, 2.5, "cal_b") for i in range(8, 10)]
-    + [(f"b-{i:02d}", 200 + i, 2.5, "test") for i in range(10, 22)]
+    + [(f"b-{i:02d}", 200 + i, 2.5, "test") for i in range(10, 24)]
 )
 
 COMMON = {"duration": 1200, "length_scale": 32, "parallel": 8, "threads": 2, "workers": 1}

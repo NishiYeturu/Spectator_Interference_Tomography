@@ -41,7 +41,7 @@ def summarize(run_dir: Path) -> dict[str, object]:
     }
     out: dict[str, object] = {
         "run": run.run_id,
-        "windows": int(len(p95)),
+        "windows": len(p95),
         "determined": int(det.sum()),
         "injected": len(run.episodes),
         "quiet_median_p95_s": float(np.nanmedian(p95[quiet])),
