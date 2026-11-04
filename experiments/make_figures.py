@@ -20,6 +20,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.ticker import MaxNLocator
 
 from experiments.data import HORIZON, REPO, TESTBED_DIR, WIDTH_S, load_testbed_run
 from experiments.evaluate import labels
@@ -134,9 +135,9 @@ def fig_timeline(results: Path, out: Path, testbed_dir: Path = TESTBED_DIR) -> b
     fig, (a, b) = plt.subplots(
         2,
         1,
-        figsize=(FULL_W, 3.3),
+        figsize=(FULL_W, 3.5),
         sharex=True,
-        gridspec_kw={"height_ratios": [3.0, 1.2], "hspace": 0.08},
+        gridspec_kw={"height_ratios": [3.0, 1.2], "hspace": 0.3},
     )
     for e in run.episodes:
         for ax in (a, b):
@@ -170,13 +171,26 @@ def fig_timeline(results: Path, out: Path, testbed_dir: Path = TESTBED_DIR) -> b
     for i in np.flatnonzero(pre):
         a.axvspan(t[i], t[i + 1], ymin=0, ymax=0.03, color=ORANGE, lw=0)
     a.set_yscale("log")
+    # Headroom above the highest window so the legend never sits on the data.
+    top = float(np.nanmax(q[0.95])) if np.isfinite(q[0.95]).any() else slo
+    a.set_ylim(top=max(top, slo) * 12.0)
     a.set_ylabel("TTFT in window, s")
-    a.legend(loc="upper left", ncol=3, handlelength=1.6)
-    a.set_title(
-        f"Testbed run {rid} (first TEST run); gray bands: injected noisy-neighbor "
-        "episodes; orange ticks: pre-breach windows",
-        loc="left",
+    handles, names = a.get_legend_handles_labels()
+    handles += [
+        plt.Rectangle((0, 0), 1, 1, color=BAND, lw=0),
+        plt.Rectangle((0, 0), 1, 1, color=ORANGE, lw=0),
+    ]
+    names += ["injected noisy-neighbor episode", "pre-breach window (bottom ticks)"]
+    a.legend(
+        handles,
+        names,
+        loc="upper left",
+        ncol=2,
+        handlelength=1.6,
+        columnspacing=1.6,
+        handletextpad=0.5,
     )
+    a.set_title(f"Testbed run {rid}, the first TEST run", loc="left")
     rows = [
         ("sit-forecast", BLUE, "SIT-forecast"),
         ("sit-level", ORANGE, "SIT-level"),
@@ -249,19 +263,25 @@ def fig_calibration(pool: pd.DataFrame, ds: str, name: str, out: Path) -> bool:
 
 
 def fig_tradeoff(pool: pd.DataFrame, rule: str, name: str, out: Path) -> bool:
-    """Early recall vs realized false-alarm rate across alpha, one panel per dataset."""
+    """Early recall vs realized false-alarm rate across alpha, one panel per dataset.
+
+    A dataset without eligible episodes (recall undefined) gets no panel.
+    """
+
+    def has_episodes(d: str) -> bool:
+        sub = pool[(pool["dataset"] == d) & (pool["rule"] == rule)]
+        return bool(len(sub)) and bool((sub["eligible"] > 0).any())
+
     datasets = [
-        d
-        for d in ("testbed-conv", "testbed-shift", "rcaeval-ob", "rcaeval-tt")
-        if ((pool["dataset"] == d) & (pool["rule"] == rule)).any()
+        d for d in ("testbed-conv", "testbed-shift", "rcaeval-ob", "rcaeval-tt") if has_episodes(d)
     ]
     if not datasets:
         return False
     titles = {
         "testbed-conv": "Testbed TEST",
         "testbed-shift": "Testbed SHIFT-TEST",
-        "rcaeval-ob": "RCAEval Online Boutique",
-        "rcaeval-tt": "RCAEval Train Ticket",
+        "rcaeval-ob": "RCAEval OB",
+        "rcaeval-tt": "RCAEval TT",
     }
     fig, axes = plt.subplots(1, len(datasets), figsize=(FULL_W, 2.15), sharey=True, squeeze=False)
     baselines = [m for m in ORDER if not m.startswith("sit-")]
@@ -292,14 +312,15 @@ def fig_tradeoff(pool: pd.DataFrame, rule: str, name: str, out: Path) -> bool:
         ax.set_ylim(-0.02, 1.02)
         if best:
             ax.text(
-                0.98,
+                0.97,
                 0.04,
-                f"best baseline: {LABEL[best]}",
+                f"best baseline:\n{LABEL[best]}",
                 transform=ax.transAxes,
                 ha="right",
                 va="bottom",
-                fontsize=6.5,
+                fontsize=6,
                 color=INK2,
+                linespacing=1.1,
             )
     axes[0][0].set_ylabel("early recall")
     handles = [
@@ -444,9 +465,19 @@ def fig_synthetic_drift(results: Path, out: Path) -> bool:
 
 EVENT_PANELS = (
     ("testbed", "testbed/{kind}.csv", "Testbed"),
-    ("ob", "rcaeval/{kind}.csv", "RCAEval Online Boutique"),
-    ("tt", "rcaeval/{kind}.csv", "RCAEval Train Ticket"),
+    ("ob", "rcaeval/{kind}.csv", "RCAEval OB"),
+    ("tt", "rcaeval/{kind}.csv", "RCAEval TT"),
 )
+
+
+def _testbed_set(results: Path, run_ids: set[str]) -> str:
+    """Name the testbed runs a panel pools: TEST alone, or TEST + REPLICATION once they exist."""
+    meta_path = results / "testbed" / "meta.json"
+    if not meta_path.exists():
+        return ""
+    meta = json.loads(meta_path.read_text())
+    rep = set(meta.get("replication_splits", []))
+    return " TEST + REP." if run_ids & rep else " TEST"
 
 
 def _event_panels(results: Path, kind: str = "event_study") -> list[tuple[str, pd.DataFrame]]:
@@ -461,6 +492,8 @@ def _event_panels(results: Path, kind: str = "event_study") -> list[tuple[str, p
             if "system" not in df.columns:
                 continue
             df = df[df["system"] == key]
+        else:
+            title += _testbed_set(results, set(df["run_id"].astype(str)))
         if len(df):
             out.append((title, df))
     return out
@@ -510,6 +543,7 @@ def fig_event_study(results: Path, out: Path) -> bool:
                 )
             ax.axhline(0, color=AXIS, lw=0.8)
             ax.axvline(0, color=INK2, lw=0.8, ls="--")
+            ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # windows are whole numbers
             n = df.groupby(["run_id", "onset"]).ngroups
             unit = "episodes" if onset else "injections"
             ax.set_title(f"{title} ({n} {unit})", loc="left", fontsize=7, color=INK2)
