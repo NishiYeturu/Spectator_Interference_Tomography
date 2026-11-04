@@ -51,7 +51,10 @@ under per-case tracking: no episode was detected by one and missed by the other,
 application (\res{RCOBTrackVsSITLevelBoth} and \res{RCTTTrackVsSITLevelBoth} episodes detected
 by both; with the chained tracker they split \res{RCOBChainVsSITLevelOnlyRef} to
 \res{RCOBChainVsSITLevelOnlyOther} and \res{RCTTChainVsSITLevelOnlyRef} to
-\res{RCTTChainVsSITLevelOnlyOther}). Their scores also rank windows alike: the threshold-free AUROC of SIT-forecast minus
+\res{RCTTChainVsSITLevelOnlyOther}). With \res{RCTrackVsSITLevelDiscord} discordant episodes
+among \res{RCTrackVsSITLevelEpisodes}, the share of episodes on which the spread changes the
+decision is at most \res{RCTrackVsSITLevelDiscordHi}\% (Clopper--Pearson 95\% upper bound;
+exploratory). Their scores also rank windows alike: the threshold-free AUROC of SIT-forecast minus
 that of SIT-level is \res{RCOBSITLevelAUROCDiff} [\res{RCOBSITLevelAUROCDiffLo},
 \res{RCOBSITLevelAUROCDiffHi}] on Online Boutique and \res{RCTTSITLevelAUROCDiff}
 [\res{RCTTSITLevelAUROCDiffLo}, \res{RCTTSITLevelAUROCDiffHi}] on Train Ticket (run-bootstrap
@@ -68,6 +71,8 @@ that also sees the level (AUROC \res{RCOBSITSpreadAUROC} and \res{RCTTSITSpreadA
 
 %TB-H3
 
+\restab{tab_summary}
+
 \restab{tab_main}
 
 On RCAEval the simplest detector was the strongest at the operating point. A static threshold on
@@ -81,7 +86,13 @@ correction over the eight comparisons); with the chained tracker the difference 
 \res{RCTTChainVsStaticOnlyOther} to \res{RCTTChainVsStaticOnlyRef} ($p_{\text{Holm}} =
 \res{RCTTChainVsStaticPHolm}$; difference in recall \res{RCTTChainVsStaticDiff} points, run-bootstrap
 interval [\res{RCTTChainVsStaticDiffLo}, \res{RCTTChainVsStaticDiffHi}]). No other comparison on
-RCAEval was significant after correction. The threshold-free view disagrees: SIT-forecast's
+RCAEval was significant after correction. These tests treat episodes as independent, but
+faults on RCAEval persist until a case ends, and more than half of its eligible episodes are
+repeated breaches within a case; counting only each case's first eligible episode
+(\res{RCOBFirstEpisodes} and \res{RCTTFirstEpisodes} episodes; exploratory), the static detector
+warned early for \res{RCOBStaticTrackRecallFirst}\% and \res{RCTTStaticTrackRecallFirst}\% and
+SIT-forecast for \res{RCOBSITForecastTrackRecallFirst}\% and \res{RCTTSITForecastTrackRecallFirst}\%
+(\cref{tab:first-episode}). The threshold-free view disagrees: SIT-forecast's
 score ranks pre-breach windows above normal ones more often than the static score does (AUROC
 difference \res{RCOBStaticAUROCDiff} and \res{RCTTStaticAUROCDiff}, both intervals above zero).
 AUROC averages over every threshold and every pre-breach window, whereas early recall at a 5\%
