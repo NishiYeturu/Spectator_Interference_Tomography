@@ -3,7 +3,8 @@
 How to present this project. Every number below is produced by a script in this repository and
 can be re-derived with `make reproduce-all`; if a number is not in this file, do not quote it.
 
-<!-- NUMBERS -->
+<!-- BEGIN:career-numbers -->
+<!-- END:career-numbers -->
 
 ## One-line summary
 
@@ -15,6 +16,7 @@ threshold whose false-alarm rate is provably controlled under arbitrary drift.
 ## Interview questions and answers
 
 These are the questions a strong interviewer will ask. Know every answer without notes.
+Check the numbers against the block at the top before quoting any of them.
 
 1. **What problem does SIT solve?** An LLM service promises a p95 latency target per 15-second
    window. On shared machines, neighbors slow it down without warning; a standard SLO alert fires
@@ -110,6 +112,26 @@ These are the questions a strong interviewer will ask. Know every answer without
     true: read `docs/PROTOCOL.md`, `docs/DEVIATIONS.md`, `src/sit/calibrate.py`,
     `experiments/evaluate.py` and the paper until you can answer questions 1-14 without notes
     and re-run `make reproduce-smoke` yourself.
+
+16. **Your main hypothesis failed. Is the project a failure?** No: the question was whether the
+    spread helps, and the answer is a well-supported no, explained by an efficiency argument
+    written down before the data. Because the hypotheses and tests were fixed in advance, the
+    negative result is credible, and the calibration layer that made the test fair is useful on
+    its own: it is what kept false-alarm rates near target on real traffic.
+
+17. **Why did the plain p95 threshold do so well?** A breach is defined by the p95 crossing the
+    objective, and in the minute before a breach the p95 usually rises toward it; once its
+    threshold is calibrated to the same false-alarm rate as everything else, that direct signal is
+    hard to beat. The learned forecasters rank windows slightly better on average (AUROC), but
+    early recall at a 5% budget depends only on the top of the normal-score distribution; a
+    likely reason they warn less often is that they smooth the last-minute rise.
+
+18. **Couldn't the tracker hit its target by alarming at random?** Yes, the guarantee allows that,
+    which is why it is never presented as evidence of usefulness. Usefulness is recall and lead
+    time at the matched rate, which are measured and reported for every detector. Random alarms
+    at a 5% rate would warn for roughly one episode in five (at least one alarm among an
+    episode's four warning windows); the calibrated level and forecast scores do clearly better,
+    while the rolling z-score does not.
 
 ## Numbers you must not quote
 

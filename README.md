@@ -38,7 +38,8 @@ The results, tables and figures are generated from `results/` by `experiments/ma
 and `experiments/make_figures.py`; the paper (`paper/`) quotes numbers only through those
 generated files, and `paper/CLAIMS.md` traces every number to its source.
 
-<!-- RESULTS-SUMMARY -->
+<!-- BEGIN:readme-results -->
+<!-- END:readme-results -->
 
 ## How it works
 

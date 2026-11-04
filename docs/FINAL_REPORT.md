@@ -35,7 +35,8 @@
 
 ## What the evidence shows
 
-<!-- EVIDENCE -->
+<!-- BEGIN:report-evidence -->
+<!-- END:report-evidence -->
 
 ## What it does not show
 
