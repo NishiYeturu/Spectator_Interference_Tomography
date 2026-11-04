@@ -131,3 +131,34 @@ def test_rcaeval_entry_selection() -> None:
     np.testing.assert_allclose(tt["latency"], [0.25, 0.1])
     with pytest.raises(ValueError):
         rcaeval_entry_latency(tr, "zz")
+
+
+def test_retest_reuses_selected_configs_on_new_runs() -> None:
+    from experiments.run_eval import retest
+
+    runs = (
+        [_run(i, "train") for i in range(3)]
+        + [_run(10, "cal_a"), _run(11, "cal_b")]
+        + [_run(20 + i, "test") for i in range(2)]
+    )
+    sp = Splits.from_runs(runs, {k: k for k in ("train", "cal_a", "cal_b", "test")})
+    slo = slo_rule(sp.train, q=0.75)
+    methods = [BY_NAME["sit-forecast"]]
+    res = evaluate(methods, sp, slo, (0.05,), ("track", "track-chain"), "testbed-conv")
+    rep = [_run(30 + i, "replication") for i in range(2)]
+    n_before = len(res.runs)
+    import experiments.run_eval as re_mod
+
+    saved = re_mod.METHODS
+    re_mod.METHODS = methods
+    try:
+        retest(res, Splits(sp.train, sp.cal_a, sp.cal_b, rep), slo, (0.05,), "testbed-replication")
+    finally:
+        re_mod.METHODS = saved
+    new = pd.DataFrame(res.runs[n_before:])
+    assert set(new["dataset"]) == {"testbed-replication"}
+    assert set(new["run_id"]) == {r.run_id for r in rep}
+    # The same selected configuration and calibration data give the same starting threshold.
+    first = pd.DataFrame(res.runs[:n_before])
+    tau0 = first[(first["rule"] == "track")]["tau_start"].iloc[0]
+    assert new[(new["rule"] == "track")]["tau_start"].iloc[0] == pytest.approx(tau0)

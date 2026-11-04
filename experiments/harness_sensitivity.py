@@ -69,19 +69,23 @@ def main() -> None:
     meta = json.loads((RESULTS / "meta.json").read_text())
     win = pd.read_parquet(RESULTS / "windows.parquet")
     ep = pd.read_csv(RESULTS / "episodes.csv")
-    test_ids = meta["splits"]["test"] + meta.get("shift_splits", {}).get("test", [])
+    test_ids = (
+        meta["splits"]["test"]
+        + meta.get("shift_splits", {}).get("test", [])
+        + meta.get("replication_splits", [])
+    )
     masks: dict[str, np.ndarray] = {}
     for rid in test_ids:
         man = json.loads((TESTBED_DIR / rid / "manifest.json").read_text())
         n = int(win[win["run_id"] == rid]["index"].max()) + 1
         masks[rid] = overlap_mask(float(man["t_load_start"]), n, intervals, a.margin)
     rows = []
-    for ds in ("testbed-conv", "testbed-shift"):
-        ids = (
-            meta["splits"]["test"]
-            if ds == "testbed-conv"
-            else meta.get("shift_splits", {}).get("test", [])
-        )
+    ids_by_ds = {
+        "testbed-conv": meta["splits"]["test"],
+        "testbed-shift": meta.get("shift_splits", {}).get("test", []),
+        "testbed-replication": meta.get("replication_splits", []),
+    }
+    for ds, ids in ids_by_ds.items():
         if not ids:
             continue
         n_test = sum(len(masks[r]) for r in ids)

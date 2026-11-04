@@ -63,18 +63,24 @@ RULE_SHORT = {
 }
 DS_LABEL = {
     "testbed-conv": "the testbed TEST runs (conversation workload)",
+    "testbed-replication": "the testbed REPLICATION runs",
+    "testbed-pooled": "the testbed TEST and REPLICATION runs pooled",
     "testbed-shift": "the testbed SHIFT-TEST runs (model shift)",
     "rcaeval-ob": "RCAEval RE2 Online Boutique",
     "rcaeval-tt": "RCAEval RE2 Train Ticket",
 }
 DS_SHORT = {
     "testbed-conv": "Testbed TEST",
+    "testbed-replication": "Testbed REPLICATION",
+    "testbed-pooled": "Testbed TEST+REPL.",
     "testbed-shift": "Testbed SHIFT-TEST",
     "rcaeval-ob": "RCAEval OB",
     "rcaeval-tt": "RCAEval TT",
 }
 DS_TAG = {
     "testbed-conv": "TBConv",
+    "testbed-replication": "TBRep",
+    "testbed-pooled": "TBPool",
     "testbed-shift": "TBShift",
     "rcaeval-ob": "RCOB",
     "rcaeval-tt": "RCTT",
@@ -527,6 +533,7 @@ def table_runs(meta: dict[str, Any], ep: pd.DataFrame, label: str) -> str:
         & (ep["rule"] == "track")
         & np.isclose(ep["alpha"], PRIMARY_ALPHA)
         & (ep["seed"] == 0)
+        & (ep["dataset"] != "testbed-pooled")
     ]
     lines = [
         r"\begin{table}[h]",
@@ -544,7 +551,7 @@ def table_runs(meta: dict[str, Any], ep: pd.DataFrame, label: str) -> str:
     ]
     for _, r in summ.iterrows():
         e = ref[ref["run_id"] == r["run_id"]]
-        evaluated = r["split"] in ("test", "shift_test")
+        evaluated = r["split"] in ("test", "shift_test", "replication")
         be = f"{int(e['eligible'].astype(bool).sum())} / {len(e)}" if evaluated else "--"
         split = str(r["split"]).replace("_", "-").upper()
         lines.append(
@@ -710,7 +717,7 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     for q, v in meta.get("sensitivity_slo_conv_s", {}).items():
         if str(q) in words:
             nums.add(f"TBSLOconv{words[str(q)]}", f"{float(v):.2f}", src)
-    for ds in ("testbed-conv", "testbed-shift"):
+    for ds in ("testbed-conv", "testbed-shift", "testbed-replication", "testbed-pooled"):
         if not (pool["dataset"] == ds).any():
             continue
         _export_cells(nums, pool, ds)
@@ -786,6 +793,21 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
                 r"\texttt{results/summary/pooled.csv}.",
             )
         )
+    for ds, label, what in (
+        ("testbed-replication", "tab:replication", "the eight REPLICATION runs (deviation D5)"),
+        ("testbed-pooled", "tab:pooled", "the TEST and REPLICATION runs pooled (16 runs)"),
+    ):
+        if (pool["dataset"] == ds).any():
+            (gen / f"tab_{ds.split('-')[1]}.tex").write_text(
+                table_main(
+                    pool,
+                    ds,
+                    "track",
+                    label,
+                    rf"As \cref{{tab:main}}, on {what}: same fitted detectors, configurations "
+                    r"and calibration data. Source: \texttt{results/testbed/}.",
+                )
+            )
     (gen / "tab_rules_fa.tex").write_text(
         table_rules(
             pool,

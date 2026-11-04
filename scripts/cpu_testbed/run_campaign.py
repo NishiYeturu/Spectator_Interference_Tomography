@@ -26,6 +26,8 @@ RUNS: list[tuple[str, int, str, float, str, str]] = (
     + [(f"conv-{i:02d}", i, "conv", 2.5, "test", "base") for i in range(9, 17)]
     + [("shift-01", 101, "conv", 1.8, "shift_cal", "shift")]
     + [(f"shift-{i:02d}", 100 + i, "conv", 1.8, "shift_test", "shift") for i in range(2, 5)]
+    # Deviation D5: a held-out replication set, run last so it is also the latest in time.
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "replication", "base") for i in range(17, 25)]
 )
 
 COMMON = {"duration": 1200, "length_scale": 32, "parallel": 8, "threads": 2, "workers": 1}

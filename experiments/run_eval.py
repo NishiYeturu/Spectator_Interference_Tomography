@@ -56,6 +56,35 @@ def save(res: Results, out: Path, meta: dict[str, Any], elapsed_s: float | None 
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
 
 
+def retest(
+    res: Results,
+    splits: Splits,
+    slo: float,
+    alphas: tuple[float, ...],
+    tag: str,
+    target_slo: float | None = None,
+) -> None:
+    """Run the already-selected configurations on another set of test runs.
+
+    Models are refit on TRAIN with the same seeds (deterministic, so identical to the primary
+    analysis); ``target_slo`` re-expresses features relative to another SLO (transfer, H4).
+    """
+    slo_eval = slo if target_slo is None else target_slo
+    for method in METHODS:
+        cfg = res.chosen[method.name]
+        seeds = GBT_SEEDS if method.stochastic else (0,)
+        for seed in seeds:
+            model = fit(method, cfg, splits.train, slo, seed=seed)
+            if target_slo is not None:
+                model = retarget(model, target_slo)
+            for alpha in alphas:
+                for rule in RULES:
+                    if rule == "native" and alpha != PRIMARY_ALPHA:
+                        continue
+                    keep = seed == 0 and alpha == PRIMARY_ALPHA
+                    run_test(method, model, rule, alpha, splits, slo_eval, res, seed, keep, tag)
+
+
 def testbed(
     slo_q: float = 0.9,
     alphas: tuple[float, ...] = ALPHAS,
@@ -93,28 +122,26 @@ def testbed(
             "cal_b": [r.run_id for r in shift.cal_b],
             "test": [r.run_id for r in shift.test],
         }
-        for method in METHODS:
-            cfg = res.chosen[method.name]
-            seeds = GBT_SEEDS if method.stochastic else (0,)
-            for seed in seeds:
-                model = retarget(fit(method, cfg, splits.train, slo, seed=seed), slo_code)
-                for alpha in alphas:
-                    for rule in RULES:
-                        if rule == "native" and alpha != PRIMARY_ALPHA:
-                            continue
-                        keep = seed == 0 and alpha == PRIMARY_ALPHA
-                        run_test(
-                            method,
-                            model,
-                            rule,
-                            alpha,
-                            shift,
-                            slo_code,
-                            res,
-                            seed,
-                            keep,
-                            tag="testbed-shift",
-                        )
+        retest(res, shift, slo, alphas, "testbed-shift", target_slo=slo_code)
+    rep = [r for r in runs if r.split == "replication"]
+    if rep:
+        # Deviation D5: a held-out replication set, declared before any result was computed,
+        # evaluated with the same fitted models and calibration data as TEST, and pooled with it.
+        meta["replication_splits"] = [r.run_id for r in rep]
+        retest(
+            res,
+            Splits(splits.train, splits.cal_a, splits.cal_b, rep),
+            slo,
+            alphas,
+            "testbed-replication",
+        )
+        retest(
+            res,
+            Splits(splits.train, splits.cal_a, splits.cal_b, splits.test + rep),
+            slo,
+            alphas,
+            "testbed-pooled",
+        )
     meta["run_summary"] = [
         {
             "run_id": r.run_id,

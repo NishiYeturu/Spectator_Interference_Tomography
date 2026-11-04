@@ -115,3 +115,21 @@ segment ran at 3.49 req/s under the old builder, so the D2 sizing was, if anythi
 **Unchanged:** the 16 main runs (seeds, rates, splits, durations), windowing, SLO rule, methods,
 tuning budget, calibration rules and statistics. No detector has been run on any campaign data.
 The campaign restarts from its first run as `data/testbed/campaign-2026-11/`.
+
+## D5 (2026-11-04, 02:20 MST) — a held-out REPLICATION set of eight more runs
+
+**What.** Eight runs are appended to the end of the campaign: `conv-17`-`conv-24` (seeds 17-24,
+SmolLM2-360M, 2.5 req/s, same interference generator), split `replication`. They run after the
+transfer runs, so they are the latest in time. The analysis applies exactly the detectors,
+configurations and calibration data of the TEST analysis to them (`experiments/run_eval.py`,
+`retest`) and reports (a) the replication runs alone, as an independent check of the TEST
+findings, and (b) TEST and REPLICATION pooled (16 runs), which roughly doubles the number of
+eligible episodes for the H2 and H3 tests.
+
+**Why.** A 20-minute run holds only a few eligible breach episodes, so eight TEST runs give the
+paired tests little power; a null H2 result could not be distinguished from a small effect. The
+pre-registered TEST analysis stays the primary analysis and is reported unchanged; the
+replication and pooled analyses are secondary and labeled as such.
+
+**When.** Decided at 02:20 MST on 2026-11-04, while `conv-01` of the third campaign attempt was
+running, before any detector had been run on any campaign data.
