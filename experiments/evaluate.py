@@ -96,8 +96,12 @@ class ScoreCache:
         if hit is not None and hit[0] is series:
             return hit[1]
         sc = self.model.score_series(series)
+        sc.setflags(write=False)  # shared by every rule and alpha; never modified
         self._cache[id(series)] = (series, sc)
         return sc
+
+    def __len__(self) -> int:
+        return len(self._cache)
 
 
 class _ReplayStream(ScoreStream):
@@ -119,7 +123,13 @@ class _Replay(ScoreModel):
         return _ReplayStream(self._scores)
 
 
+def _check_cache(model: ScoreModel, cache: ScoreCache | None) -> None:
+    if cache is not None and cache.model is not model:
+        raise ValueError("score cache belongs to a different model")
+
+
 def _score(model: ScoreModel, series: WindowSeries, cache: ScoreCache | None) -> np.ndarray:
+    _check_cache(model, cache)
     return cache.scores(series) if cache is not None else model.score_series(series)
 
 
@@ -249,6 +259,7 @@ def run_test(
     native_tau: float | None = None,
     cache: ScoreCache | None = None,
 ) -> None:
+    _check_cache(model, cache)
     base = make_calibrator(rule, alpha, method, model, splits, slo, native_tau, cache)
     carried: Calibrator | None = None
     for r in splits.test:

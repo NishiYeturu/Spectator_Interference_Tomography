@@ -81,6 +81,7 @@ def retest(
     alphas: tuple[float, ...],
     tag: str,
     target_slo: float | None = None,
+    cache_scores: bool = True,
 ) -> None:
     """Run the already-selected configurations on another set of test runs.
 
@@ -100,7 +101,7 @@ def retest(
                     model, [r.series for r in splits.train], slo, HORIZON, N_MIN
                 )
                 model = retarget(model, target_slo)
-            cache = ScoreCache(model)
+            cache = ScoreCache(model) if cache_scores else None  # after retarget: final model
             for alpha in alphas:
                 for rule in RULES:
                     if rule == "native" and alpha != PRIMARY_ALPHA:
