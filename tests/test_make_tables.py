@@ -216,3 +216,52 @@ def test_event_study_figure_and_macros(tmp_path: Path) -> None:
     assert got["TBPoolEvEpisodes"] == "2"
     assert got["TBPoolEvPRatioMOne"] == f"{np.exp(-0.3):.2f}"
     assert got["TBPoolEvSpreadFasterNMOne"] == "2/2"  # -0.2 > -0.3 in both episodes
+
+
+def test_slo_sensitivity_with_harness_free_column(results: Path, tmp_path: Path) -> None:
+    import json
+    import shutil
+
+    from experiments.make_tables import _slo_sensitivity
+
+    root = tmp_path / "res"
+    (root / "summary").mkdir(parents=True)
+    variants = {
+        "testbed": {},
+        "testbed-slo80": {"slo_quantile": 0.8},
+        "testbed-harnessfree": {"slo_source": "harness_train.csv slo_unmarked_s"},
+    }
+    for name, extra in variants.items():
+        shutil.copytree(results / "testbed", root / name)
+        meta = json.loads((root / name / "meta.json").read_text())
+        (root / name / "meta.json").write_text(json.dumps({**meta, **extra}))
+    nums = Numbers()
+    _slo_sensitivity(root, tmp_path, nums)
+    df = pd.read_csv(root / "summary" / "slo_sensitivity.csv")
+    assert list(dict.fromkeys(df["setting"])) == ["q0.9", "q0.8", "harness-free"]
+    tex = (tmp_path / "tab_slo_sensitivity.tex").read_text()
+    # Columns in table order (0.8, primary, harness-free), the post-hoc one marked.
+    assert tex.index("$q = 0.8$") < tex.index("(primary)") < tex.index("harness-free$^\\dagger$")
+    assert "deviation D7" in tex and "Eligible episodes" in tex
+    got = {n: v for n, v, _ in nums.rows}
+    # The copies hold the same results, so every setting reports the same numbers.
+    for word in ("Eighty", "Ninety", "HarnessFree"):
+        assert got[f"TBSLO{word}Eligible"] == got["TBSLONinetyEligible"]
+        assert got[f"TBSLO{word}SITForecastRecall"] == got["TBSLONinetySITForecastRecall"]
+        assert f"TBSLO{word}TrackVsSITLevelP" in got
+        assert f"TBSLO{word}ChainVsSITLevelOnlyRef" in got
+    h2 = df[(df["setting"] == "q0.9") & (df["method"] == "H2") & (df["rule"] == "track")]
+    assert got["TBSLONinetyTrackVsSITLevelOnlyRef"] == str(int(h2["h2_only_ref"].iloc[0]))
+
+
+def test_harness_free_slo_reads_one_value(tmp_path: Path) -> None:
+    from experiments.run_eval import harness_free_slo
+
+    p = tmp_path / "harness_train.csv"
+    pd.DataFrame({"run_id": ["a", "b"], "slo_unmarked_s": [5.697, 5.697]}).to_csv(p, index=False)
+    assert harness_free_slo(p) == pytest.approx(5.697)
+    pd.DataFrame({"run_id": ["a", "b"], "slo_unmarked_s": [5.0, 6.0]}).to_csv(p, index=False)
+    with pytest.raises(ValueError, match="one slo_unmarked_s"):
+        harness_free_slo(p)
+    with pytest.raises(SystemExit):
+        harness_free_slo(tmp_path / "missing.csv")

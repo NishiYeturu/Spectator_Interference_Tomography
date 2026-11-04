@@ -1476,8 +1476,26 @@ def _harness(results: Path, gen: Path, nums: Numbers) -> None:
     nums.add("HarnessOverlapEpisodes", str(int(h["overlap_episodes"].iloc[0])), src)
 
 
+#: SLO settings in table order: the pre-registered rule at three quantiles, then the post-hoc
+#: harness-free threshold (deviation D7). Values: (column label, macro word).
+SLO_SETTINGS = {
+    "q0.8": ("$q = 0.8$", "Eighty"),
+    "q0.9": ("$q = 0.9$ (primary)", "Ninety"),
+    "q0.95": ("$q = 0.95$", "NinetyFive"),
+    "harness-free": ("harness-free$^\\dagger$", "HarnessFree"),
+}
+
+
+def _setting(meta: dict[str, Any]) -> str:
+    if str(meta.get("slo_source", "rule")).startswith("harness"):
+        return "harness-free"
+    return f"q{float(meta.get('slo_quantile', 0.9)):g}"
+
+
 def _slo_sensitivity(results: Path, gen: Path, nums: Numbers) -> None:
     folders = [p for p in sorted(results.glob("testbed-slo*")) if (p / "runs.csv").exists()]
+    if (results / "testbed-harnessfree" / "runs.csv").exists():
+        folders.append(results / "testbed-harnessfree")
     not_eval = {
         int(p.name.removeprefix("testbed-slo")) / 100: json.loads(
             (p / "not_evaluable.json").read_text()
@@ -1502,21 +1520,26 @@ def _slo_sensitivity(results: Path, gen: Path, nums: Numbers) -> None:
         conv_runs = runs[runs["dataset"] == "testbed-conv"]
         conv_ep = ep[ep["dataset"] == "testbed-conv"] if len(ep) else ep
         pool = pooled(conv_runs, conv_ep)
-        q = float(meta.get("slo_quantile", 0.9))
+        base = {
+            "setting": _setting(meta),
+            "slo_q": float(meta.get("slo_quantile", 0.9)),
+            "slo_s": meta["slo_conv_s"],
+        }
         for m in ORDER:
             for rule in ("track", "track-chain"):
                 c = cell(pool, "testbed-conv", m, rule)
                 if c is not None:
                     rows.append(
                         {
-                            "slo_q": q,
-                            "slo_s": meta["slo_conv_s"],
+                            **base,
                             "method": m,
                             "rule": rule,
                             "fa_rate": c["fa_rate"],
                             "recall": c["recall"],
                             "eligible": c["eligible"],
                             "h2_p": math.nan,
+                            "h2_only_ref": math.nan,
+                            "h2_only_other": math.nan,
                         }
                     )
         for rule in ("track", "track-chain"):
@@ -1525,53 +1548,94 @@ def _slo_sensitivity(results: Path, gen: Path, nums: Numbers) -> None:
             if len(h2):
                 rows.append(
                     {
-                        "slo_q": q,
-                        "slo_s": meta["slo_conv_s"],
+                        **base,
                         "method": "H2",
                         "rule": rule,
                         "fa_rate": math.nan,
                         "recall": math.nan,
                         "eligible": math.nan,
                         "h2_p": float(h2["mcnemar_p"].iloc[0]),
+                        "h2_only_ref": int(h2["mcnemar_only_a"].iloc[0]),
+                        "h2_only_other": int(h2["mcnemar_only_b"].iloc[0]),
                     }
                 )
     df = pd.DataFrame(rows)
+    if df.empty:
+        return
     df.to_csv(results / "summary" / "slo_sensitivity.csv", index=False)
-    qs = sorted(df["slo_q"].unique())
-    lines = _begin(
-        r"Pre-registered sensitivity to the SLO rule: threshold $T$ at the 80th, 90th (primary) "
-        r"and 95th percentile of TRAIN window p95. G3 tracking (per run) at $\alpha = 5\%$; FA "
-        r"and early recall (\%), and the H2 McNemar $p$ (per-run / chained tracking). Source: "
-        r"\texttt{results/summary/slo\_sensitivity.csv}.",
-        "tab:slo-sensitivity",
-        "l" + "rr" * len(qs),
-        sep="4pt",
+    settings = [s for s in SLO_SETTINGS if s in set(df["setting"])]
+    src = "results/summary/slo_sensitivity.csv"
+    for s in settings:  # T itself: TBSLOconv, TBSLOconvEighty, ... and TBSLOHarnessFree
+        word = SLO_SETTINGS[s][1]
+        d = df[df["setting"] == s]
+        tr = d[(d["rule"] == "track") & (d["method"] != "H2")]
+        if len(tr):
+            nums.add(f"TBSLO{word}Eligible", str(int(tr["eligible"].iloc[0])), src)
+        for m in ("sit-forecast", "sit-level", "static"):
+            sel = tr[tr["method"] == m]
+            if len(sel):
+                nums.add(f"TBSLO{word}{M_TAG[m]}Recall", pct(float(sel["recall"].iloc[0])), src)
+        for rule in ("track", "track-chain"):
+            h = d[(d["method"] == "H2") & (d["rule"] == rule)]
+            if len(h):
+                tag = f"TBSLO{word}{R_TAG[rule]}VsSITLevel"
+                nums.add(tag + "P", pval(float(h["h2_p"].iloc[0])), src)
+                nums.add(tag + "OnlyRef", str(int(h["h2_only_ref"].iloc[0])), src)
+                nums.add(tag + "OnlyOther", str(int(h["h2_only_other"].iloc[0])), src)
+    caption = (
+        r"Sensitivity to the SLO threshold: $T$ at the 80th, 90th (primary) and 95th percentile "
+        r"of TRAIN window p95 (pre-registered)"
     )
-    head = []
-    for q in qs:
-        t = float(df[df["slo_q"] == q]["slo_s"].iloc[0])
-        head.append(rf"\multicolumn{{2}}{{c}}{{$q = {q:g}$, $T = {t:.2f}$\,s}}")
+    if "harness-free" in settings:
+        caption += (
+            r", and $^\dagger$ at the 90th percentile of the TRAIN windows that no logged harness "
+            r"command could have affected (post hoc, deviation D7)"
+        )
+    caption += (
+        r". G3 tracking (per run) at $\alpha = 5\%$; FA and early recall (\%), the eligible TEST "
+        r"episodes, and the H2 McNemar $p$ (per-run / chained tracking). Source: "
+        r"\texttt{results/summary/slo\_sensitivity.csv}."
+    )
+    lines = _begin(caption, "tab:slo-sensitivity", "l" + "rr" * len(settings), sep="3pt")
+    head: list[str] = []
+    thr: list[str] = []
+    for s in settings:
+        t = float(df[df["setting"] == s]["slo_s"].iloc[0])
+        head.append(rf"\multicolumn{{2}}{{c}}{{{SLO_SETTINGS[s][0]}}}")
+        thr.append(rf"\multicolumn{{2}}{{c}}{{$T = {t:.2f}$\,s}}")
     lines.append(" & " + " & ".join(head) + r" \\")
-    lines.append("".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(qs))))
-    lines.append("Detector & " + " & ".join(["FA & Recall"] * len(qs)) + r" \\")
+    lines.append(" & " + " & ".join(thr) + r" \\")
+    lines.append(
+        "".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(settings)))
+    )
+    lines.append("Detector & " + " & ".join(["FA & Recall"] * len(settings)) + r" \\")
     lines.append(r"\midrule")
     for m in ORDER:
         vals: list[str] = []
-        for q in qs:
-            s = df[(df["slo_q"] == q) & (df["method"] == m) & (df["rule"] == "track")]
-            if len(s):
-                vals += [pct(float(s["fa_rate"].iloc[0])), pct(float(s["recall"].iloc[0]))]
+        for s in settings:
+            sel = df[(df["setting"] == s) & (df["method"] == m) & (df["rule"] == "track")]
+            if len(sel):
+                vals += [pct(float(sel["fa_rate"].iloc[0])), pct(float(sel["recall"].iloc[0]))]
             else:
                 vals += ["--", "--"]
         lines.append(f"{_name(m)} & " + " & ".join(vals) + r" \\")
-    vals = []
-    for q in qs:
+    elig: list[str] = []
+    ps_row: list[str] = []
+    for s in settings:
+        tr = df[(df["setting"] == s) & (df["rule"] == "track") & (df["method"] != "H2")]
+        elig.append(
+            rf"\multicolumn{{2}}{{c}}{{{int(tr['eligible'].iloc[0]) if len(tr) else '--'}}}"
+        )
         ps = []
         for rule in ("track", "track-chain"):
-            s = df[(df["slo_q"] == q) & (df["method"] == "H2") & (df["rule"] == rule)]
-            ps.append(pval(float(s["h2_p"].iloc[0])) if len(s) else "--")
-        vals.append(rf"\multicolumn{{2}}{{c}}{{{ps[0]} / {ps[1]}}}")
-    lines += [r"\midrule", "H2 McNemar $p$ & " + " & ".join(vals) + r" \\"]
+            h = df[(df["setting"] == s) & (df["method"] == "H2") & (df["rule"] == rule)]
+            ps.append(pval(float(h["h2_p"].iloc[0])) if len(h) else "--")
+        ps_row.append(rf"\multicolumn{{2}}{{c}}{{{ps[0]} / {ps[1]}}}")
+    lines += [
+        r"\midrule",
+        "Eligible episodes & " + " & ".join(elig) + r" \\",
+        "H2 McNemar $p$ & " + " & ".join(ps_row) + r" \\",
+    ]
     lines += _end()
     (gen / "tab_slo_sensitivity.tex").write_text("\n".join(lines) + "\n")
 

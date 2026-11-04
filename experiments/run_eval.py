@@ -123,20 +123,38 @@ def retest(
                     )
 
 
+HARNESS_TRAIN = RESULTS / "testbed" / "harness_train.csv"
+
+
+def harness_free_slo(path: Path = HARNESS_TRAIN) -> float:
+    """The SLO rule without every harness-marked TRAIN window (deviation D7, post hoc)."""
+    if not path.exists():
+        raise SystemExit(f"{path} not found; run python -m experiments.harness_sensitivity first")
+    v = pd.read_csv(path)["slo_unmarked_s"].unique()
+    if len(v) != 1:
+        raise ValueError(f"{path}: expected one slo_unmarked_s value, found {list(v)}")
+    return float(v[0])
+
+
 def testbed(
     slo_q: float = 0.9,
     alphas: tuple[float, ...] = ALPHAS,
     out: str = "testbed",
     root: Path = TESTBED_DIR,
+    slo_s: float | None = None,
 ) -> None:
-    """Testbed evaluation; ``slo_q`` other than 0.9 is the pre-registered SLO sensitivity."""
+    """Testbed evaluation; ``slo_q`` other than 0.9 is the pre-registered SLO sensitivity.
+
+    ``slo_s`` replaces the SLO rule by a given threshold: the post-hoc harness-free variant
+    (deviation D7), evaluated on the TEST runs only.
+    """
     t_start = time.time()
     runs = load_campaign(root)
     conv = [r for r in runs if not r.split.startswith("shift")]
     code = [r for r in runs if r.split.startswith("shift")]  # model shift (H4, deviation D4)
     names = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
     splits = Splits.from_runs(conv, names)
-    slo = slo_rule(splits.train, slo_q)
+    slo = slo_rule(splits.train, slo_q) if slo_s is None else slo_s
     train_p95 = [r.series.quantile(0.95)[r.series.n >= N_MIN] for r in splits.train]
     capped = float(sum((v >= CAP_S).sum() for v in train_p95) / sum(len(v) for v in train_p95))
     if slo >= CAP_S:
@@ -158,7 +176,11 @@ def testbed(
         "chosen": res.chosen,
         "splits": {k: [r.run_id for r in getattr(splits, k)] for k in names},
         "sensitivity_slo_conv_s": {q: slo_rule(splits.train, q) for q in (0.8, 0.95)},
+        "slo_source": "rule" if slo_s is None else "harness_train.csv slo_unmarked_s",
     }
+    if slo_s is not None:
+        code = []  # the harness-free variant covers the TEST runs only
+        runs = [r for r in runs if r.split != "replication"]
     if code:
         shift = Splits(
             splits.train,
@@ -269,11 +291,19 @@ def main() -> None:
         action="store_true",
         help="evaluate alpha = 0.05 only (used for the SLO sensitivity runs)",
     )
+    ap.add_argument(
+        "--slo-harness-free",
+        action="store_true",
+        help="post hoc (deviation D7): SLO recomputed without harness-marked TRAIN windows",
+    )
     ap.add_argument("--out", default=None, help="results subfolder (default: dataset name)")
     a = ap.parse_args()
     if a.dataset == "testbed":
-        out = a.out or ("testbed" if a.slo_q == 0.9 else f"testbed-slo{round(a.slo_q * 100)}")
         alphas = (PRIMARY_ALPHA,) if a.primary_alpha_only else ALPHAS
+        if a.slo_harness_free:
+            testbed(0.9, alphas, a.out or "testbed-harnessfree", slo_s=harness_free_slo())
+            return
+        out = a.out or ("testbed" if a.slo_q == 0.9 else f"testbed-slo{round(a.slo_q * 100)}")
         testbed(a.slo_q, alphas, out)
     else:
         rcaeval()

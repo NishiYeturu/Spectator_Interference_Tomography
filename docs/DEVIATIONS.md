@@ -240,3 +240,15 @@ procedure they have no overlapping command.
 **When.** Found and decided at about 04:00 MST on 2026-11-04, after the first chunk
 (`conv-01`-`conv-05`, TRAIN and the first CAL-A run) and before any detector was run on campaign
 data or any CAL-B, TEST, transfer or replication run existed.
+
+**Addendum (2026-11-04, about 07:55 MST, before any detector was run on campaign data).** The
+harness-free SLO (`slo_unmarked_s` in `results/testbed/harness_train.csv`, the 90th percentile of
+TRAIN window p95 without every marked window) is well below the pre-registered one, so reporting
+only its value would leave open whether the conclusions depend on the threshold the harness
+inflated. Post hoc, the primary analysis is therefore also run at that threshold
+(`python -m experiments.run_eval testbed --slo-harness-free --primary-alpha-only`, results in
+`results/testbed-harnessfree/`): detectors are refitted and calibrated at it exactly as in the
+pre-registered SLO-sensitivity runs, at alpha = 5% and on the TEST runs only. The paper reports it
+as a fourth, marked column of the SLO-sensitivity table; the pre-registered analysis stays primary.
+The other variant (`slo_unmarked_outside_s`, which keeps marked windows that overlap an injected
+episode) is reported as a value only.

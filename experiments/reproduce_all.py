@@ -5,8 +5,9 @@
     python -m experiments.reproduce_all --only tables,figures
 
 Steps, in order: theory, synthetic, testbed (primary analysis and the pre-registered SLO
-sensitivity at q = 0.8 and 0.95), RCAEval, harness sensitivity, event study, forecaster
-weights, overhead (``--overhead``; timings depend on the machine), tables, figures. A step is
+sensitivity at q = 0.8 and 0.95), RCAEval, harness sensitivity, the testbed TEST runs at the
+harness-free SLO (post hoc, deviation D7), event study, forecaster weights, overhead
+(``--overhead``; timings depend on the machine), tables, figures. A step is
 skipped, with a message, when its input data are absent (for example RCAEval before
 ``make data``).
 
@@ -55,6 +56,11 @@ STEPS: list[tuple[str, list[str], str]] = [
     ),
     ("rcaeval", ["-m", "experiments.run_eval", "rcaeval"], "rcaeval"),
     ("harness", ["-m", "experiments.harness_sensitivity"], "harness"),
+    (
+        "harnessfree",
+        ["-m", "experiments.run_eval", "testbed", "--slo-harness-free", "--primary-alpha-only"],
+        "harnessfree",
+    ),
     ("event", ["-m", "experiments.event_study"], ""),
     ("weights", ["-m", "experiments.forecast_weights"], ""),
     ("overhead", ["-m", "experiments.overhead"], "testbed"),
@@ -71,6 +77,10 @@ def _available(need: str) -> bool:
     if need == "harness":
         return (TESTBED_DIR / "harness_activity.log").exists() and (
             RESULTS / "testbed" / "windows.parquet"
+        ).exists()
+    if need == "harnessfree":
+        return (TESTBED_DIR / "campaign.json").exists() and (
+            RESULTS / "testbed" / "harness_train.csv"
         ).exists()
     return True
 
