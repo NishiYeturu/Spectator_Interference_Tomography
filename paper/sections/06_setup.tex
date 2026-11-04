@@ -22,8 +22,8 @@ ramp, plateau and intensity, separated by quiet periods, and logs the actual sta
 A monitor records CPU busy and hypervisor steal time, the server's queue gauges and its resident
 memory once per second. The latency metric is time to first token (TTFT), measured client-side.
 
-The campaign has \res{TBNumRuns} runs of 20 minutes executed back to back, so every split is a
-split in time: four TRAIN runs fit learned models and set the SLO, two CAL-A runs select
+The campaign has \res{TBNumRuns} runs of 20 minutes executed in order (in chunks of at most five,
+with short pauses between chunks), so every split is a split in time: four TRAIN runs fit learned models and set the SLO, two CAL-A runs select
 hyperparameters, two CAL-B runs calibrate thresholds, and eight TEST runs are used once, at the
 end. Each run replays its own segment of the trace at a mean of 2.5 requests per second. Four
 further runs test transfer to a different model: the server instead runs Qwen2.5-0.5B-Instruct
