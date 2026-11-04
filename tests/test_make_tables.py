@@ -123,3 +123,19 @@ def test_figures_render_from_results(results: Path, tmp_path: Path) -> None:
     for name in ("fig_tradeoff", "fig_calibration", "fig_rolling_fa"):
         assert name in made
         assert (tmp_path / "figs" / f"{name}.pdf").stat().st_size > 1000
+
+
+def test_auroc_matches_definition(results: Path, tmp_path: Path) -> None:
+    from experiments.make_tables import _auc
+
+    assert _auc(np.array([2.0, 3.0]), np.array([0.0, 1.0])) == 1.0
+    assert _auc(np.array([0.0]), np.array([1.0])) == 0.0
+    assert _auc(np.array([1.0, 1.0]), np.array([1.0])) == 0.5
+    rng = np.random.default_rng(0)
+    pos, neg = rng.normal(1, 1, 300), rng.normal(0, 1, 400)
+    brute = np.mean([(p > n) + 0.5 * (p == n) for p in pos for n in neg])
+    assert _auc(pos, neg) == pytest.approx(brute)
+    build(results, tmp_path / "gen")
+    au = pd.read_csv(results / "summary" / "auroc.csv")
+    assert set(au["method"]) >= {"sit-forecast", "sit-level"}
+    assert ((au["auroc_lo"] <= au["auroc"]) & (au["auroc"] <= au["auroc_hi"])).all()

@@ -30,6 +30,7 @@ import pandas as pd
 from experiments.data import HORIZON, REPO, WIDTH_S
 from experiments.registry import ALPHAS, METHODS, PRIMARY_ALPHA
 from experiments.stats import paired_comparisons
+from sit.labels import WindowClass
 from sit.metrics import wilson_interval
 
 RESULTS = REPO / "results"
@@ -633,6 +634,95 @@ def table_injection(inj: pd.DataFrame, rule: str, label: str, caption: str) -> s
     return "\n".join(lines) + "\n"
 
 
+def _auc(pos: np.ndarray, neg: np.ndarray) -> float:
+    """Mann-Whitney AUROC: P(score of a pre-breach window > score of a normal window)."""
+    if len(pos) == 0 or len(neg) == 0:
+        return math.nan
+    allv = np.concatenate([pos, neg])
+    ranks = pd.Series(allv).rank(method="average").to_numpy()
+    r_pos = ranks[: len(pos)].sum()
+    return float((r_pos - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def _auc_runs(
+    by: dict[tuple[str, str], tuple[np.ndarray, np.ndarray]], m: str, sel: np.ndarray
+) -> float:
+    pos = [by[(m, r)][0] for r in sel if (m, r) in by]
+    neg = [by[(m, r)][1] for r in sel if (m, r) in by]
+    if not pos:
+        return math.nan
+    return _auc(np.concatenate(pos), np.concatenate(neg))
+
+
+def score_auroc(windows: pd.DataFrame, n_boot: int = 2000, seed: int = 0) -> pd.DataFrame:
+    """Threshold-free score quality (exploratory, D3): AUROC of pre-breach vs normal windows.
+
+    Uses each detector's scores (seed 0; scores do not depend on the threshold rule), with a
+    bootstrap over whole runs for intervals and for paired differences against SIT-forecast.
+    """
+    w = windows[
+        (windows["rule"] == "split")
+        & np.isclose(windows["alpha"], PRIMARY_ALPHA)
+        & (windows["seed"] == 0)
+    ]
+    w = w[w["class"].isin([int(WindowClass.NORMAL), int(WindowClass.PRE_BREACH)])]
+    w = w[np.isfinite(w["score"].to_numpy(dtype=float))]
+    rows = []
+    for ds, g in w.groupby("dataset", sort=False):
+        runs = np.array(sorted(g["run_id"].unique()))
+        by = {
+            (m, r): (
+                gg[gg["class"] == int(WindowClass.PRE_BREACH)]["score"].to_numpy(dtype=float),
+                gg[gg["class"] == int(WindowClass.NORMAL)]["score"].to_numpy(dtype=float),
+            )
+            for (m, r), gg in g.groupby(["method", "run_id"], sort=False)
+        }
+        methods = [m for m in ORDER if (m, runs[0]) in by]
+        rng = np.random.default_rng(seed)
+        picks = [rng.choice(runs, size=len(runs), replace=True) for _ in range(n_boot)]
+
+        point = {m: _auc_runs(by, m, runs) for m in methods}
+        boot = {m: np.array([_auc_runs(by, m, sel) for sel in picks]) for m in methods}
+        ref = boot.get("sit-forecast")
+        for m in methods:
+            b = boot[m]
+            d = (ref - b) if ref is not None else np.full(n_boot, np.nan)
+            rows.append(
+                {
+                    "dataset": ds,
+                    "method": m,
+                    "auroc": point[m],
+                    "auroc_lo": float(np.nanpercentile(b, 2.5)),
+                    "auroc_hi": float(np.nanpercentile(b, 97.5)),
+                    "diff_vs_ref": point.get("sit-forecast", math.nan) - point[m],
+                    "diff_lo": float(np.nanpercentile(d, 2.5)),
+                    "diff_hi": float(np.nanpercentile(d, 97.5)),
+                    "n_pre": int(sum(len(by[(m, r)][0]) for r in runs if (m, r) in by)),
+                    "n_normal": int(sum(len(by[(m, r)][1]) for r in runs if (m, r) in by)),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def table_auroc(au: pd.DataFrame, datasets: list[str], label: str, caption: str) -> str:
+    present = [d for d in datasets if (au["dataset"] == d).any()]
+    lines = _begin(caption, label, "l" + "r" * len(present), sep="4pt")
+    lines.append("Detector & " + " & ".join(DS_SHORT[d] for d in present) + r" \\")
+    lines.append(r"\midrule")
+    for m in ORDER:
+        cells = []
+        for d in present:
+            r = au[(au["dataset"] == d) & (au["method"] == m)]
+            if r.empty:
+                cells.append("--")
+                continue
+            r0 = r.iloc[0]
+            cells.append(f"{r0['auroc']:.3f} [{r0['auroc_lo']:.3f}, {r0['auroc_hi']:.3f}]")
+        lines.append(f"{LABEL[m]} & " + " & ".join(cells) + r" \\")
+    lines += _end()
+    return "\n".join(lines) + "\n"
+
+
 # --------------------------------------------------------------------------- exports
 
 
@@ -842,6 +932,9 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
     )
     (gen / "tab_grids.tex").write_text(table_grids(meta))
     (gen / "tab_runs.tex").write_text(table_runs(meta, ep, "tab:runs"))
+    win = results / "testbed" / "windows.parquet"
+    if win.exists():
+        acc["auroc"].append(score_auroc(pd.read_parquet(win)))
 
 
 def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.DataFrame]]) -> None:
@@ -879,6 +972,7 @@ def _rcaeval(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
         )
     win = results / "rcaeval" / "windows.parquet"
     if win.exists():
+        acc["auroc"].append(score_auroc(pd.read_parquet(win)))
         inj = rcaeval_injection(pd.read_parquet(win), meta)
         inj.to_csv(results / "summary" / "rcaeval_injection.csv", index=False)
         if len(inj):
@@ -943,6 +1037,29 @@ def _h1_and_paired(
                         nums.add(tag + "K", num(float(ref["K"].median())), src)
                         nums.add(tag + "Bound", f"{ref['bound'].median():.3f}", src)
                         nums.add(tag + "Dev", f"{ref['deviation'].max():.3f}", src)
+    if acc["auroc"]:
+        au = pd.concat(acc["auroc"], ignore_index=True)
+        au.to_csv(summary / "auroc.csv", index=False)
+        if len(au):
+            (gen / "tab_auroc.tex").write_text(
+                table_auroc(
+                    au,
+                    list(DS_TAG),
+                    "tab:auroc",
+                    r"Threshold-free score quality (exploratory): AUROC of each detector's score "
+                    r"for separating pre-breach from normal windows, with 95\% intervals from "
+                    r"2000 bootstrap resamples of whole runs or cases. 0.5 is chance. Source: "
+                    r"\texttt{results/summary/auroc.csv}.",
+                )
+            )
+            src = "results/summary/auroc.csv"
+            for _, r in au.iterrows():
+                tag = f"{DS_TAG[str(r['dataset'])]}{M_TAG[str(r['method'])]}"
+                nums.add(tag + "AUROC", f"{r['auroc']:.3f}", src)
+                if r["method"] != "sit-forecast":
+                    nums.add(tag + "AUROCDiff", f"{r['diff_vs_ref']:+.3f}", src)
+                    nums.add(tag + "AUROCDiffLo", f"{r['diff_lo']:+.3f}", src)
+                    nums.add(tag + "AUROCDiffHi", f"{r['diff_hi']:+.3f}", src)
     if acc["paired"]:
         allp = pd.concat(acc["paired"], ignore_index=True)
         allp.to_csv(summary / "paired.csv", index=False)
@@ -1205,7 +1322,7 @@ def build(results: Path = RESULTS, gen: Path = GEN) -> Numbers:
     nums = Numbers()
     gen.mkdir(parents=True, exist_ok=True)
     (results / "summary").mkdir(parents=True, exist_ok=True)
-    acc: dict[str, list[pd.DataFrame]] = {"pools": [], "paired": [], "h1": []}
+    acc: dict[str, list[pd.DataFrame]] = {"pools": [], "paired": [], "h1": [], "auroc": []}
     _testbed(results, gen, nums, acc)
     _rcaeval(results, gen, nums, acc)
     _h1_and_paired(results, gen, nums, acc)

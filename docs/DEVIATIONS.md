@@ -74,6 +74,10 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
    log their start and end times; `experiments/harness_sensitivity.py` repeats the primary
    metrics without windows that overlap those intervals (plus 60 s). This is a sensitivity
    analysis, labeled as post hoc wherever it is reported.
+7. **Threshold-free score quality** (exploratory, added at about 02:20 MST, before any result):
+   the AUROC of each detector's score for separating pre-breach from normal windows, with a
+   bootstrap over whole runs, and its paired difference against SIT-forecast. It complements the
+   matched-calibration comparison and carries no pre-registered hypothesis.
 
 ## D4 (2026-11-04) — exact per-run arrival rate; transfer runs serve a second model
 
