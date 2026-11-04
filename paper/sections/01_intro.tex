@@ -28,7 +28,7 @@ data, and latency streams are autocorrelated and drift with load. Third, whether
 ``normal'' depends on whether a breach followed it, so labels arrive late, and labels derived
 from anything but the measured latencies can leak detector behavior into the evaluation.
 
-We address these difficulties with SIT, an observe-only monitor that separates \emph{what} looks
+We address these difficulties with SIT (\emph{SLO interference tracking}), an observe-only monitor that separates \emph{what} looks
 alarming---a score---from \emph{when} to alarm---a threshold---and with a pre-registered
 evaluation. The score of our primary detector, SIT-forecast, is a ridge forecast of the peak p95
 level over the next minute from causal level and spread features; its ablation, SIT-level, is the

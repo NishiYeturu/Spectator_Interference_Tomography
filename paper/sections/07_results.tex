@@ -1,0 +1,16 @@
+\section{Results}
+\label{sec:results}
+
+\paragraph{The campaign.}
+The \res{TBNumRuns} testbed runs served \res{TBNumRequests} requests, of which
+\res{TBNumTimeouts} reached the 120\,s client timeout and \res{TBNumErrors} failed; the noisy
+neighbor executed \res{TBNumInjected} episodes (per-run inventory in \cref{tab:runs}). With the
+SLO at $T = \res{TBSLOconv}$\,s, the eight TEST runs contain \res{TBConvEpisodes} breach
+episodes, \res{TBConvEligible} of them eligible (preceded by a clean, fully observed minute);
+\res{TBConvEligibleInjected} of the eligible episodes began during or just after an injected
+episode and \res{TBConvEligibleOther} did not, mostly bursts in the replayed trace. The TEST
+runs hold \res{TBConvNormal} normal windows (\res{TBConvNormalHours} hours).
+
+\input{../sections/fig_timeline.tex}
+
+%RESULTS-BODY
