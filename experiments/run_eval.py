@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -20,13 +21,14 @@ from typing import Any
 
 import pandas as pd
 
-from experiments.data import REPO, Run, load_campaign, load_rcaeval_case
+from experiments.data import REPO, TESTBED_DIR, Run, load_campaign, load_rcaeval_case
 from experiments.evaluate import Results, Splits, evaluate, fit, run_test, slo_rule
 from experiments.registry import ALPHAS, GBT_SEEDS, METHODS, PRIMARY_ALPHA, RULES
 from sit.models import ScoreModel
 
 RESULTS = REPO / "results"
-RCAEVAL_DIR = Path("/home/claude/data_ext/rcaeval")
+#: RCAEval RE2 cases (``python -m scripts.data.download_all``); ``SIT_RCAEVAL_DIR`` overrides.
+RCAEVAL_DIR = Path(os.environ.get("SIT_RCAEVAL_DIR", str(REPO / "data" / "external" / "rcaeval")))
 
 
 def retarget(model: ScoreModel, slo: float) -> ScoreModel:
@@ -39,8 +41,12 @@ def retarget(model: ScoreModel, slo: float) -> ScoreModel:
     return m
 
 
-def save(res: Results, out: Path, meta: dict[str, Any]) -> None:
+def save(res: Results, out: Path, meta: dict[str, Any], elapsed_s: float | None = None) -> None:
+    """Write the raw outputs. Wall-clock time goes to ``timing.json`` so ``meta.json`` is
+    deterministic (``experiments/reproduce_all.py --check`` compares its hash)."""
     out.mkdir(parents=True, exist_ok=True)
+    if elapsed_s is not None:
+        (out / "timing.json").write_text(json.dumps({"elapsed_s": round(elapsed_s, 1)}))
     frames = res.frames()
     frames["runs"].to_csv(out / "runs.csv", index=False)
     frames["episodes"].to_csv(out / "episodes.csv", index=False)
@@ -50,16 +56,25 @@ def save(res: Results, out: Path, meta: dict[str, Any]) -> None:
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
 
 
-def testbed() -> None:
+def testbed(
+    slo_q: float = 0.9,
+    alphas: tuple[float, ...] = ALPHAS,
+    out: str = "testbed",
+    root: Path = TESTBED_DIR,
+) -> None:
+    """Testbed evaluation; ``slo_q`` other than 0.9 is the pre-registered SLO sensitivity."""
     t_start = time.time()
-    runs = load_campaign()
+    runs = load_campaign(root)
     conv = [r for r in runs if r.workload == "conv"]
     code = [r for r in runs if r.workload == "code"]
     names = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
     splits = Splits.from_runs(conv, names)
-    slo = slo_rule(splits.train)
-    res = evaluate(METHODS, splits, slo, ALPHAS, RULES, tag="testbed-conv")
+    slo = slo_rule(splits.train, slo_q)
+    res = evaluate(METHODS, splits, slo, alphas, RULES, tag="testbed-conv")
     meta: dict[str, Any] = {
+        "campaign_dir": str(root.relative_to(REPO)) if root.is_relative_to(REPO) else root.name,
+        "slo_quantile": slo_q,
+        "alphas": list(alphas),
         "slo_conv_s": slo,
         "chosen": res.chosen,
         "splits": {k: [r.run_id for r in getattr(splits, k)] for k in names},
@@ -72,7 +87,7 @@ def testbed() -> None:
             [r for r in code if r.split == "shift_cal"],
             [r for r in code if r.split == "shift_test"],
         )
-        slo_code = slo_rule(shift.cal_b)
+        slo_code = slo_rule(shift.cal_b, slo_q)
         meta["slo_code_s"] = slo_code
         meta["shift_splits"] = {
             "cal_b": [r.run_id for r in shift.cal_b],
@@ -83,7 +98,7 @@ def testbed() -> None:
             seeds = GBT_SEEDS if method.stochastic else (0,)
             for seed in seeds:
                 model = retarget(fit(method, cfg, splits.train, slo, seed=seed), slo_code)
-                for alpha in ALPHAS:
+                for alpha in alphas:
                     for rule in RULES:
                         if rule == "native" and alpha != PRIMARY_ALPHA:
                             continue
@@ -113,9 +128,9 @@ def testbed() -> None:
         }
         for r in runs
     ]
-    meta["elapsed_s"] = time.time() - t_start
-    save(res, RESULTS / "testbed", meta)
-    print(json.dumps({k: meta[k] for k in ("slo_conv_s", "elapsed_s")}, default=str))
+    elapsed = time.time() - t_start
+    save(res, RESULTS / out, meta, elapsed)
+    print(json.dumps({"slo_conv_s": meta["slo_conv_s"], "elapsed_s": round(elapsed)}))
 
 
 def rcaeval(root: Path = RCAEVAL_DIR) -> None:
@@ -153,16 +168,32 @@ def rcaeval(root: Path = RCAEVAL_DIR) -> None:
             "n_cases": {k: len(getattr(splits, k)) for k in ("train", "cal_a", "cal_b", "test")},
             "inject_rel_s": {r.run_id: r.extra.get("inject_rel_s") for r in splits.test},
         }
-    out_meta["elapsed_s"] = time.time() - t_start
-    save(combined, RESULTS / "rcaeval", out_meta)
+    save(combined, RESULTS / "rcaeval", out_meta, time.time() - t_start)
     print(json.dumps({s: out_meta[s]["slo_s"] for s in ("ob", "tt")}))
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("dataset", choices=["testbed", "rcaeval"])
+    ap.add_argument(
+        "--slo-q",
+        type=float,
+        default=0.9,
+        help="SLO quantile rule (0.9 primary; 0.8 and 0.95 are the sensitivity runs)",
+    )
+    ap.add_argument(
+        "--primary-alpha-only",
+        action="store_true",
+        help="evaluate alpha = 0.05 only (used for the SLO sensitivity runs)",
+    )
+    ap.add_argument("--out", default=None, help="results subfolder (default: dataset name)")
     a = ap.parse_args()
-    testbed() if a.dataset == "testbed" else rcaeval()
+    if a.dataset == "testbed":
+        out = a.out or ("testbed" if a.slo_q == 0.9 else f"testbed-slo{round(a.slo_q * 100)}")
+        alphas = (PRIMARY_ALPHA,) if a.primary_alpha_only else ALPHAS
+        testbed(a.slo_q, alphas, out)
+    else:
+        rcaeval()
 
 
 if __name__ == "__main__":
