@@ -5,9 +5,10 @@
     python -m experiments.reproduce_all --only tables,figures
 
 Steps, in order: theory, synthetic, testbed (primary analysis and the pre-registered SLO
-sensitivity at q = 0.8 and 0.95), RCAEval, harness sensitivity, overhead (``--overhead``; timings
-depend on the machine), tables, figures. A step is skipped, with a message, when its input data
-are absent (for example RCAEval before ``make data``).
+sensitivity at q = 0.8 and 0.95), RCAEval, harness sensitivity, event study, forecaster
+weights, overhead (``--overhead``; timings depend on the machine), tables, figures. A step is
+skipped, with a message, when its input data are absent (for example RCAEval before
+``make data``).
 
 ``results/MANIFEST.sha256`` records a SHA-256 for every deterministic output (CSV, JSON and
 generated LaTeX; not figures, Parquet, timings). ``--check`` reruns the pipeline and compares:
@@ -54,6 +55,8 @@ STEPS: list[tuple[str, list[str], str]] = [
     ),
     ("rcaeval", ["-m", "experiments.run_eval", "rcaeval"], "rcaeval"),
     ("harness", ["-m", "experiments.harness_sensitivity"], "harness"),
+    ("event", ["-m", "experiments.event_study"], ""),
+    ("weights", ["-m", "experiments.forecast_weights"], ""),
     ("overhead", ["-m", "experiments.overhead"], "testbed"),
     ("tables", ["-m", "experiments.make_tables"], ""),
     ("figures", ["-m", "experiments.make_figures"], ""),
