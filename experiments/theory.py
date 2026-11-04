@@ -134,7 +134,8 @@ def main() -> None:
         r"the window p95 (level) and the p90$-$p75 spread, from (\ref{eq:snr}). Samples $\times$: "
         r"the factor by which the spread alone needs more requests per window for the same SNR. "
         r"Gain: the increase in effective sample size from adding the spread to the level (best "
-        r"linear combination, same joint covariance), which is what the ablation H2 measures. "
+        r"linear combination, same joint covariance, requests independent within a window), the "
+        r"single-window analogue of what the ablation H2 tests. "
         r"Monte Carlo values at $n = 50$ requests (synthetic) confirm the ordering. "
         r"Source: \texttt{results/theory/efficiency.csv}.}",
         r"\label{tab:efficiency}",

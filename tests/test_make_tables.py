@@ -243,15 +243,23 @@ def test_slo_sensitivity_with_harness_free_column(results: Path, tmp_path: Path)
     tex = (tmp_path / "tab_slo_sensitivity.tex").read_text()
     # Columns in table order (0.8, primary, harness-free), the post-hoc one marked.
     head = tex[tex.index(r"\toprule") :]  # the caption also says "(primary)"
-    assert head.index("$q = 0.8$") < head.index("(primary)") < head.index("harness-free$^\\dagger$")
-    assert "deviation D7" in tex and "Eligible episodes" in tex
+    assert (
+        head.index("$q = 0.8$") < head.index("(primary)") < head.index("harness-free$^\\ddagger$")
+    )
+    assert "deviation D7" in tex and "Eligible episodes, TEST" in tex
+    # Both tracker variants get a panel, each with its H2 row.
+    assert head.index("restarted at each run") < head.index("carried across runs")
+    assert tex.count("H2 McNemar $p$") == 2 and "Eligible episodes, CAL-A" in tex
     got = {n: v for n, v, _ in nums.rows}
     # The copies hold the same results, so every setting reports the same numbers.
     for word in ("Eighty", "Ninety", "HarnessFree"):
         assert got[f"TBSLO{word}Eligible"] == got["TBSLONinetyEligible"]
         assert got[f"TBSLO{word}SITForecastRecall"] == got["TBSLONinetySITForecastRecall"]
+        assert got[f"TBSLO{word}StaticChainRecall"] == got["TBSLONinetyStaticChainRecall"]
         assert f"TBSLO{word}TrackVsSITLevelP" in got
         assert f"TBSLO{word}ChainVsSITLevelOnlyRef" in got
+        assert f"TBSLO{word}CalAEligible" in got
+    assert int(got["TBSLOStaticMaxGapTrack"]) >= 0 and int(got["TBSLOStaticMaxGapChain"]) >= 0
     h2 = df[(df["setting"] == "q0.9") & (df["method"] == "H2") & (df["rule"] == "track")]
     assert got["TBSLONinetyTrackVsSITLevelOnlyRef"] == str(int(h2["h2_only_ref"].iloc[0]))
 
