@@ -443,17 +443,17 @@ def fig_synthetic_drift(results: Path, out: Path) -> bool:
 
 
 EVENT_PANELS = (
-    ("testbed", "testbed/event_study.csv", "Testbed"),
-    ("ob", "rcaeval/event_study.csv", "RCAEval Online Boutique"),
-    ("tt", "rcaeval/event_study.csv", "RCAEval Train Ticket"),
+    ("testbed", "testbed/{kind}.csv", "Testbed"),
+    ("ob", "rcaeval/{kind}.csv", "RCAEval Online Boutique"),
+    ("tt", "rcaeval/{kind}.csv", "RCAEval Train Ticket"),
 )
 
 
-def _event_panels(results: Path) -> list[tuple[str, pd.DataFrame]]:
-    """Per-episode profiles written by ``experiments.event_study``, one frame per panel."""
+def _event_panels(results: Path, kind: str = "event_study") -> list[tuple[str, pd.DataFrame]]:
+    """Per-episode (or per-injection) profiles from ``experiments.event_study``, one per panel."""
     out = []
     for key, rel, title in EVENT_PANELS:
-        path = results / rel
+        path = results / rel.format(kind=kind)
         if not path.exists():
             continue
         df = pd.read_csv(path)
@@ -467,48 +467,66 @@ def _event_panels(results: Path) -> list[tuple[str, pd.DataFrame]]:
 
 
 def fig_event_study(results: Path, out: Path) -> bool:
-    panels = _event_panels(results)
-    if not panels:
+    """Median curves around breach onsets and, when available, around injected disturbances."""
+    rows = [
+        (kind, panels)
+        for kind in ("event_study", "injection_study")
+        if (panels := _event_panels(results, kind))
+    ]
+    if not rows:
         return False
-    fig, axes = plt.subplots(1, len(panels), figsize=(FULL_W, 2.4), sharey=True, squeeze=False)
+    ncol = max(len(p) for _, p in rows)
+    fig, axes = plt.subplots(
+        len(rows), ncol, figsize=(FULL_W, 2.3 * len(rows)), sharey="row", squeeze=False
+    )
     styles = [
         ("q50", MUTED, ":", "median"),
         ("q75", AXIS, "--", "p75"),
         ("q95", BLUE, "-", "p95 (level)"),
         ("spread", ORANGE, "-", "p90 - p75 (spread)"),
     ]
-    for ax, (title, df) in zip(axes[0], panels, strict=True):
-        ax.axvspan(-HORIZON - 0.5, -0.5, color=BAND, lw=0, zorder=0)
-        g = df.groupby("k")
-        for col, c, ls, lab in styles:
-            med = g[col].median()
-            ax.plot(
-                med.index,
-                med.to_numpy(),
-                color=c,
-                ls=ls,
-                lw=1.5 if c != AXIS else 1.0,
-                marker="o" if col in ("q95", "spread") else None,
-                ms=2.5,
-                label=lab,
+    for r, (kind, panels) in enumerate(rows):
+        onset = kind == "event_study"
+        for c in range(ncol):
+            ax = axes[r][c]
+            if c >= len(panels):
+                ax.axis("off")
+                continue
+            title, df = panels[c]
+            if onset:
+                ax.axvspan(-HORIZON - 0.5, -0.5, color=BAND, lw=0, zorder=0)
+            g = df.groupby("k")
+            for col, color, ls, lab in styles:
+                med = g[col].median()
+                ax.plot(
+                    med.index,
+                    med.to_numpy(),
+                    color=color,
+                    ls=ls,
+                    lw=1.5 if color != AXIS else 1.0,
+                    marker="o" if col in ("q95", "spread") else None,
+                    ms=2.5,
+                    label=lab,
+                )
+            ax.axhline(0, color=AXIS, lw=0.8)
+            ax.axvline(0, color=INK2, lw=0.8, ls="--")
+            n = df.groupby(["run_id", "onset"]).ngroups
+            unit = "episodes" if onset else "injections"
+            ax.set_title(f"{title} ({n} {unit})", loc="left", fontsize=7, color=INK2)
+            ax.set_xlabel("windows from breach onset" if onset else "windows from injection start")
+        axes[r][0].set_ylabel("log ratio to normal level")
+        if onset:
+            axes[r][0].text(
+                -HORIZON / 2 - 0.5,
+                0.98,
+                "warning\nwindows",
+                transform=axes[r][0].get_xaxis_transform(),
+                ha="center",
+                va="top",
+                fontsize=6.5,
+                color=INK2,
             )
-        ax.axhline(0, color=AXIS, lw=0.8)
-        ax.axvline(0, color=INK2, lw=0.8, ls="--")
-        n_ep = df.groupby(["run_id", "onset"]).ngroups
-        ax.set_title(f"{title} ({n_ep} episodes)", loc="left", fontsize=7, color=INK2)
-        ax.set_xlabel("windows from onset")
-    axes[0][0].set_ylabel("log ratio to normal level")
-    axes[0][0].text(
-        -HORIZON / 2 - 0.5,
-        0.98,
-        "warning\nwindows",
-        transform=axes[0][0].get_xaxis_transform(),
-        ha="center",
-        va="top",
-        fontsize=6.5,
-        color=INK2,
-    )
-    axes[0][-1].legend(loc="upper left", fontsize=6.5, frameon=False)
+    axes[0][len(rows[0][1]) - 1].legend(loc="upper left", fontsize=6.5, frameon=False)
     fig.tight_layout()
     save(fig, "fig_event_study", out)
     return True

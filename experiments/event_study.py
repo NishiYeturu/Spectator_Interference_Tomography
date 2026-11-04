@@ -7,8 +7,9 @@ its run's median over normal windows is recorded from 8 windows before the onset
 the p90 - p75 spread's. If contention first widened the distribution and only then lifted the
 tail (the pre-tail hypothesis), the spread's log-ratio would rise before, or faster than, the
 p95's in the windows just before the onset; under a proportional slowdown both rise together.
-Exploratory (deviation D3, item 8; extended to RCAEval). Episodes: TEST and REPLICATION runs of
-the testbed, TEST cases (repetition 3) of RCAEval, each with its dataset's SLO.
+Exploratory (deviation D3, item 8; extended to RCAEval). Episodes: TEST runs of the testbed
+(summarized alone and pooled with the REPLICATION runs once they exist) and TEST cases
+(repetition 3) of RCAEval, each with its dataset's SLO.
 
 A second view aligns the same curves on the onsets of the injected disturbances instead
 (testbed: each logged noisy-neighbor episode; RCAEval: the logged fault injection), which tests
@@ -239,20 +240,31 @@ def testbed(results: Path = RESULTS, root: Path = TESTBED_DIR) -> pd.DataFrame |
     if not meta_path.exists() or not (root / "campaign.json").exists():
         return None
     meta = json.loads(meta_path.read_text())
-    ids = set(meta.get("splits", {}).get("test", [])) | set(meta.get("replication_splits", []))
+    test = set(meta.get("splits", {}).get("test", []))
+    rep = set(meta.get("replication_splits", []))
+    ids = test | rep
     runs = load_campaign(root, run_ids=ids)
     found = {r.run_id for r in runs}
     if found != ids:  # the evaluation's runs must all be here (same campaign folder)
         raise RuntimeError(f"runs in meta.json but not in {root}: {sorted(ids - found)}")
     slo = float(meta["slo_conv_s"])
-    ds = "testbed-pooled" if meta.get("replication_splits") else "testbed-conv"
     df = episode_profiles(runs, slo)
     df.to_csv(results / "testbed" / "event_study.csv", index=False)
     prof, first = injection_profiles(runs, slo)
     prof.to_csv(results / "testbed" / "injection_study.csv", index=False)
     first.to_csv(results / "testbed" / "injection_first.csv", index=False)
-    INJECTION.append((summarize(prof, ds), first_summary(first, ds)))
-    return summarize(df, ds)
+    # The TEST runs alone (the primary analysis' units) and, once they exist, TEST + REPLICATION.
+    views = [("testbed-conv", test)] + ([("testbed-pooled", ids)] if rep else [])
+    out = []
+    for ds, sel in views:
+        out.append(summarize(df[df["run_id"].isin(sel)], ds))
+        INJECTION.append(
+            (
+                summarize(prof[prof["run_id"].isin(sel)], ds),
+                first_summary(first[first["run_id"].isin(sel)], ds),
+            )
+        )
+    return pd.concat(out, ignore_index=True)
 
 
 def rcaeval(results: Path = RESULTS, root: Path | None = None) -> list[pd.DataFrame]:

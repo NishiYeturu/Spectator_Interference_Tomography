@@ -203,6 +203,7 @@ def test_event_study_figure_and_macros(tmp_path: Path) -> None:
     df = pd.DataFrame(rows)
     (tmp_path / "testbed").mkdir()
     df.to_csv(tmp_path / "testbed" / "event_study.csv", index=False)
+    df.to_csv(tmp_path / "testbed" / "injection_study.csv", index=False)  # second row
     style()
     assert fig_event_study(tmp_path, tmp_path)
     assert (tmp_path / "fig_event_study.pdf").stat().st_size > 1000
