@@ -12,16 +12,21 @@ full statements with intervals, and `paper/CLAIMS.md` traces each to its file.
   and within {RCOBChainMaxDevAll} and {RCTTChainMaxDevAll} points on the two RCAEval applications.
   Thresholds fixed after calibration realized {TBConvSplitFAMin}-{TBConvSplitFAMax}% (split conformal) on
   the testbed, and tracking restarted at every run {TBConvTrackFAMin}-{TBConvTrackFAMax}%.
-- **H2 is not supported**, with limited power. At the pre-registered SLO the testbed's TEST runs
-  hold {TBConvEligible} eligible episodes, and SIT-forecast and SIT-level both warned for all of them
-  (exact McNemar p = {TBConvTrackVsSITLevelP}); they differed on {TBSLOEightyTrackVsSITLevelOnlyRef}+{TBSLOEightyTrackVsSITLevelOnlyOther}
-  of {TBSLOEightyEligible} episodes at the 80th-percentile SLO and {TBSLOHarnessFreeTrackVsSITLevelOnlyRef}+{TBSLOHarnessFreeTrackVsSITLevelOnlyOther} of
-  {TBSLOHarnessFreeEligible} at the harness-free SLO, and on none of the {RCTrackVsSITLevelEpisodes} RCAEval
-  episodes (per-case tracking).
-- **H3.** The static p95 threshold was within one episode of the best detector in every testbed
-  setting; on RCAEval Train Ticket it warned early for {RCTTStaticTrackRecall}% against
-  {RCTTSITForecastTrackRecall}% for SIT-forecast (Holm-corrected p = {RCTTTrackVsStaticPHolm} per case,
-  {RCTTChainVsStaticPHolm} chained, the secondary rule).
+- **H2 is not supported, and the testbed could not have supported it.** At the pre-registered SLO
+  the testbed's TEST runs hold {TBConvEligible} eligible episodes, and SIT-forecast and SIT-level
+  both warned for all of them (exact McNemar p = {TBConvTrackVsSITLevelP}; a discordant share up to
+  {TBConvTrackVsSITLevelDiscordHi}% remains possible); the CAL-A runs held no eligible episode, so
+  hyperparameter selection fell back to grid order (deviation D3, item 13). They differed on
+  {TBSLOEightyTrackVsSITLevelOnlyRef}+{TBSLOEightyTrackVsSITLevelOnlyOther} of {TBSLOEightyEligible}
+  episodes at the 80th-percentile SLO and {TBSLOHarnessFreeTrackVsSITLevelOnlyRef}+{TBSLOHarnessFreeTrackVsSITLevelOnlyOther}
+  of {TBSLOHarnessFreeEligible} at the harness-free SLO, and on none of the {RCTrackVsSITLevelEpisodes}
+  RCAEval episodes (per-case tracking).
+- **H3.** Under per-run tracking the static p95 threshold was never more than
+  {TBSLOStaticMaxGapTrack} episode behind the best testbed detector at any SLO threshold
+  ({TBSLOEightyChainStaticGap} behind chained at the 80th percentile); on RCAEval Train Ticket it
+  warned early for {RCTTStaticTrackRecall}% against {RCTTSITForecastTrackRecall}% for SIT-forecast
+  (Holm-corrected p = {RCTTTrackVsStaticPHolm} per case, {RCTTChainVsStaticPHolm} chained, the
+  secondary rule).
 - **H4 could not be evaluated for recall.** The transfer runs set the SLO at {TBSLOshift} s and their
   three test runs hold {TBShiftEpisodes} breach episode and no eligible one; the chained tracker
   realized {TBShiftChainFAMin}-{TBShiftChainFAMax}% false alarms on their {TBShiftNormal} normal windows.

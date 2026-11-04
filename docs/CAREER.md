@@ -116,18 +116,23 @@ Check the numbers against the block at the top before quoting any of them.
 
 16. **Your main hypothesis failed. Is the project a failure?** No: the question was whether the
     spread helps, and in this setting the answer is no, consistently: at every SLO threshold on
-    the testbed, on the public benchmark, in the raw latencies after each injected disturbance,
-    and in an efficiency argument. Say up front that the testbed's pre-registered test had only a
-    handful of breach episodes (the SLO rule was inflated by my own build activity, D7), so it
-    rules out a large effect, not a small one. Because the hypotheses and tests were fixed in
-    advance, the negative result is credible, and the calibration layer that made the test fair
-    is useful on its own: carried across runs, it kept false-alarm rates near target on real LLM
-    traffic where fixed thresholds were off by tens of points.
+    the testbed and on the public benchmark the two forecasters disagreed on at most one episode,
+    and in the raw latencies the p95 itself became unusual inside the warning window before every
+    testbed breach that followed an injection. Say up front what the testbed could not show: the
+    pre-registered test had only a handful of breach episodes, and the no-spread forecaster
+    already warned for all of them, so the test could not have come out positive; it does not
+    rule out a large effect (the benchmark bounds it more tightly). Say also that the SLO rule may
+    have been inflated by my own build activity (D7). Because the hypotheses and tests were fixed
+    in advance, the negative result is credible, and the calibration layer that made the test
+    fair is useful on its own: carried across runs, it kept false-alarm rates within a few points
+    of target on real LLM traffic where thresholds fixed after calibration missed by more than
+    ten points for several detectors.
 
 17. **Why did the plain p95 threshold do so well?** A breach is defined by the p95 crossing the
     objective, and in the minute before a breach the p95 usually rises toward it; once its
     threshold is calibrated to the same false-alarm rate as everything else, that direct signal is
-    hard to beat. On the testbed the forecasters tied with it; on the public benchmark they rank
+    hard to beat. On the testbed the forecasters tied with it at the pre-registered threshold (and
+    the order at the top changed with the threshold and the tracker); on the public benchmark they rank
     windows slightly better on average (AUROC) but warned less often on one application, because
     early recall at a 5% budget depends only on the top of the normal-score distribution; a
     likely reason is that they smooth the last-minute rise.
