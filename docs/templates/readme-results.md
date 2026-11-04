@@ -24,10 +24,10 @@ from `results/summary/numbers.csv`):
   At the milder 80th-percentile and harness-free SLOs ({TBSLOEightyEligible} and
   {TBSLOHarnessFreeEligible} episodes) the two differed on at most one, and on RCAEval (exploratory,
   per-case tracking) on none of {RCTrackVsSITLevelEpisodes}.
-- **Mechanism (exploratory):** after the testbed's injected disturbances the spread became unusual
-  first in {TBConvInjSpreadFirst} of {TBConvInjN} cases and the p95 in {TBConvInjPFirst} (sign test
-  p = {TBConvInjSignP}), but before the breaches that followed an injection the p95 itself became
-  unusual {TBConvInjBreachPLeadMin}-{TBConvInjBreachPLeadMax} windows ahead, inside the warning horizon;
+- **Mechanism (exploratory):** after the injected disturbances of the testbed's TEST and REPLICATION runs the spread became unusual
+  first in {TBPoolInjSpreadFirst} of {TBPoolInjN} cases and the p95 in {TBPoolInjPFirst} (sign test
+  p = {TBPoolInjSignP}), but before the breaches that followed an injection the p95 itself became
+  unusual {TBPoolInjBreachPLeadMin}-{TBPoolInjBreachPLeadMax} windows ahead, inside the warning horizon;
   under a change of scale, adding the spread to the p95 raises its effective sample size by at
   most {EffGainMax}% in {EffNumModels} latency models (`results/theory/efficiency.csv`).
 - **H3 (classical detectors):** under per-run tracking a threshold on the window p95 was never

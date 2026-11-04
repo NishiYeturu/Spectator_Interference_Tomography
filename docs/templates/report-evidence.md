@@ -30,5 +30,10 @@ full statements with intervals, and `paper/CLAIMS.md` traces each to its file.
 - **H4 could not be evaluated for recall.** The transfer runs set the SLO at {TBSLOshift} s and their
   three test runs hold {TBShiftEpisodes} breach episode and no eligible one; the chained tracker
   realized {TBShiftChainFAMin}-{TBShiftChainFAMax}% false alarms on their {TBShiftNormal} normal windows.
-- **The replication set**: see the paper's results section.
+- **The replication set** (eight held-out runs, evaluated once with the TEST analysis's
+  detectors and calibration) held {TBRepEligible} eligible breach episode; the chained tracker
+  realized {TBRepChainFAMin}-{TBRepChainFAMax}% false alarms at a 5% target (within
+  {TBRepChainMaxDevAll} points at every level). Pooled with TEST, none of the {TBPoolEligible}
+  eligible episodes was discordant, and SIT-forecast warned later than SIT-level on
+  {TBPoolTrackVsSITLevelLeadLater} of them and earlier on {TBPoolTrackVsSITLevelLeadEarlier}.
 - **H5.** {OverheadSITus} µs per window update and {OverheadSITbytes} bytes of state per stream.
