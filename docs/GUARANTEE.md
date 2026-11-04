@@ -72,7 +72,7 @@ size `η > 0`. At the end of each window `t`:
 2. window `u = t − H` now has a known label. If `u` was normal, update
    `τ ← τ + η (A_u − α)`. If it was not normal, do nothing.
 
-**Claim (Theorem 3 in the paper).** For **every** sequence of scores in `[0, B]` and every
+**Claim (Theorem 1 in the paper; `docs/PROTOCOL.md` calls it Theorem 3).** For **every** sequence of scores in `[0, B]` and every
 sequence of breach labels — no exchangeability, stationarity or independence is assumed — the
 threshold stays in `[−ηα(H + 1), B + η(1 − α)(H + 1)]`, and after the labels of the first `K`
 normal windows are known,
@@ -94,9 +94,9 @@ in the paper's appendix and is checked numerically, including adversarial sequen
 - It controls the **long-run average**. Over a short stretch the false-alarm rate can be far from
   `α`, for example right after an abrupt change; we report rolling false-alarm rates.
 - It says nothing about any single window: it is not a probability statement.
-- It says nothing about recall or lead time. Always alarming on non-normal windows and alarming
-  at random with probability `α` on normal ones would satisfy it; usefulness is an empirical
-  question answered in the evaluation.
+- It says nothing about recall or lead time. A score of pure noise, tracked by the same rule,
+  satisfies it and warns early for only about `1 − (1 − α)^H` of episodes (18.5% at `α = 5%`,
+  `H = 4`); usefulness is an empirical question answered in the evaluation.
 - The bound depends on `B/η`: a small step size gives a smoother threshold but a slower
   convergence of the average.
 
@@ -104,7 +104,9 @@ in the paper's appendix and is checked numerically, including adversarial sequen
 
 - The measured false-alarm rate on normal test windows, with a 95% Wilson interval, next to the
   nominal `α`, for every method and every calibration rule (G1, G2, G3 and uncalibrated defaults).
-- For G3, the rolling false-alarm rate over time and the bound `(B/η + H + 1)/K`.
+- For G3, the bound `(B/η + H + 1)/K` and the realized rate for every tracking cell, per run (or
+  case) and chained; on the primary (testbed) data also the rolling false-alarm rate over time.
+  On RCAEval the rates are tabulated for every rule and `α` instead.
 - Shortfalls (measured rate above `α` beyond its interval) are reported in the main text, not
   hidden in an appendix.
 
