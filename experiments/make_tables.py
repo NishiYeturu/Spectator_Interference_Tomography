@@ -1320,8 +1320,9 @@ def _synthetic(results: Path, gen: Path, nums: Numbers) -> None:
         r"\centering",
         r"\caption{\textsc{Synthetic} checks. Left (G1, G2): realized false-alarm probability "
         r"of the split-conformal threshold, and how often the PAC threshold's false-alarm "
-        r"probability exceeds $\alpha$ (target at most $\delta = 0.1$), over 20{,}000 "
-        r"independent calibration draws of exchangeable scores. Right (G3): six-hour synthetic "
+        r"probability exceeds $\alpha$ (target at most $\delta = 0.1$), over "
+        + num(float(s1["reps"].max()))
+        + r" independent calibration draws of exchangeable scores. Right (G3): six-hour synthetic "
         r"streams with slow drift, fixed split threshold versus delayed-feedback tracking, at "
         r"$\alpha = 5\%$; Bound holds: streams whose own $|\mathrm{FA}-\alpha|$ is within "
         r"\cref{thm:track}'s bound for that stream. "
@@ -1373,6 +1374,7 @@ def _synthetic(results: Path, gen: Path, nums: Numbers) -> None:
     lines.append(r"\end{table}")
     (gen / "tab_synthetic.tex").write_text("\n".join(lines) + "\n")
     src = "results/synthetic/s1_exchangeable.csv"
+    nums.add("SynReps", num(float(s1["reps"].max())), src)
     nums.add("SynSplitMaxExcess", f"{float((s1['split_fa'] - s1['alpha']).max()):.4f}", src)
     pv = s1["pac_violation"].dropna()
     if len(pv):
