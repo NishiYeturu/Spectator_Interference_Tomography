@@ -1,0 +1,55 @@
+# GPU replication runbook (one rented GPU)
+
+The paper's primary real data come from the CPU testbed (`scripts/cpu_testbed/`). This runbook
+replicates the same experiment on one GPU with a production serving engine (vLLM) and a
+co-located training job as the noisy neighbor, which is the evidence a systems journal will ask
+for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses them unchanged.
+
+## Hardware and software
+
+- One NVIDIA GPU with at least 24 GB of memory (a 24 GB inference card is enough for a 7B model
+  at 60% of memory; the remaining 40% hosts the neighbor). Ubuntu 22.04 or later, CUDA drivers.
+- `python -m pip install vllm httpx numpy pandas` (record the vLLM version in
+  `docs/DEVIATIONS.md`), then `python -m pip install -e ".[eval]"` in this repository.
+- Model: `Qwen/Qwen2.5-7B-Instruct` (Apache-2.0). For a 16 GB card use
+  `Qwen/Qwen2.5-1.5B-Instruct`.
+
+## Steps
+
+1. **Pilot (15 min).** Size the request rate so the GPU is about 75% utilised without
+   interference:
+   ```bash
+   python scripts/gpu_experiment/run_one_gpu.py --run-id pilot --seed 999 --rate 4 \
+     --duration 300 --no-interference --out-dir data/testbed/gpu-pilot
+   ```
+   Repeat with other `--rate` values; read utilisation from `gpu.csv` and TTFT from
+   `requests.csv`. Pick the conversation-trace rate and, separately, the code-trace rate.
+2. **Record the rates** as a dated entry in `docs/DEVIATIONS.md` and commit it **before** the
+   campaign (this keeps the pre-registration honest).
+3. **Minimum viable campaign** (6 runs, about 2.5 GPU-hours):
+   ```bash
+   python scripts/gpu_experiment/run_gpu_campaign.py --rate-conv R1 --rate-code R2 --minimum
+   ```
+   **Full campaign** (20 runs, about 8 GPU-hours): drop `--minimum`.
+4. **Analyse**: point `experiments/data.py:TESTBED_DIR` at `data/testbed/gpu-campaign` (or pass
+   the directory through the environment variable `SIT_TESTBED_DIR`) and run
+   `python -m experiments.run_eval testbed`.
+
+## Cost estimate
+
+GPU rental prices change often and differ by provider, so this estimate is parametric. Check
+current listings and multiply.
+
+| Plan | Runs | GPU-hours (incl. setup and pilots) | At an assumed $0.50/h | At an assumed $2.00/h |
+|---|---|---|---|---|
+| Minimum viable | 6 × 25 min | about 3.5 | about $2 | about $7 |
+| Full campaign | 20 × 25 min | about 10 | about $5 | about $20 |
+| Full campaign with two models | 40 × 25 min | about 19 | about $10 | about $38 |
+
+Storage and network costs are negligible (results are a few hundred MB).
+
+## Results schema
+
+Identical to the CPU testbed (`scripts/cpu_testbed/README.md`), plus `gpu.csv` from
+`nvidia-smi` (timestamp, GPU utilisation %, memory utilisation %, memory used). The manifest
+records the GPU model, vLLM command and model name.
