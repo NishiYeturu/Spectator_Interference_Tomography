@@ -1,4 +1,37 @@
-data/raw/
-SIT_artifact.zip
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+coverage.xml
+htmlcov/
+
+# Data and models (large or licensed; fetched by scripts)
+data/raw/
+data/external/
+models/
+*.gguf
+
+# LaTeX build products
+paper/**/*.aux
+paper/**/*.bbl
+paper/**/*.blg
+paper/**/*.fdb_latexmk
+paper/**/*.fls
+paper/**/*.log
+paper/**/*.out
+paper/**/*.synctex.gz
+paper/**/*.toc
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

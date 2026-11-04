@@ -1,61 +1,73 @@
-# SIT: Spectator Interference Tomography
-# Makefile for reproducible builds
+# SIT v0.1 — reproducible build targets.
+# Every number in the paper, README and career notes is produced by one of these targets.
 
-PYTHON = python3
-CONFIG_DIR = sit/experiments/configs
-QUICK_CONFIG = $(CONFIG_DIR)/quick.yaml
-FULL_CONFIG = $(CONFIG_DIR)/full.yaml
+PYTHON ?= python3
+PIP ?= $(PYTHON) -m pip
+SRC := src/sit
+COV_MIN ?= 90
 
-.PHONY: quick full analyze workbook report package clean help
+.PHONY: help install lock lint format typecheck test test-all reproduce-smoke reproduce-all \
+        data testbed-cpu figures paper verify-refs clean
 
 help:
-	@echo "SIT: Spectator Interference Tomography"
-	@echo ""
-	@echo "Commands:"
-	@echo "  make quick     - Run quick pipeline (validation, ~2-5 min)"
-	@echo "  make full      - Run full pipeline (publication quality)"
-	@echo "  make analyze   - Re-run analysis on existing data"
-	@echo "  make workbook  - Regenerate Excel workbook"
-	@echo "  make report    - Regenerate report"
-	@echo "  make qa        - Run QA tests"
-	@echo "  make package   - Create zip artifacts"
-	@echo "  make clean     - Remove generated files"
-	@echo ""
-	@echo "One-command runs:"
-	@echo "  $(PYTHON) -m sit.experiments.run_all --config $(QUICK_CONFIG)"
-	@echo "  $(PYTHON) -m sit.experiments.run_all --config $(FULL_CONFIG)"
+	@echo "SIT v0.1 targets"
+	@echo "  make install          install package with dev + eval extras (editable)"
+	@echo "  make lint             ruff lint + format check"
+	@echo "  make typecheck        mypy --strict on src/sit"
+	@echo "  make test             fast test suite with coverage gate (>= $(COV_MIN)% on core)"
+	@echo "  make test-all         include slow statistical tests"
+	@echo "  make reproduce-smoke  end-to-end pipeline on the bundled sample (< 2 min)"
+	@echo "  make reproduce-all    every experiment, table and figure from saved raw data"
+	@echo "  make data             download public datasets (checksummed)"
+	@echo "  make testbed-cpu      run the real CPU LLM-serving testbed (hours)"
+	@echo "  make paper            build the paper PDFs"
+	@echo "  make verify-refs      re-verify every DOI/arXiv ID in paper/references.bib"
 
-quick:
-	$(PYTHON) -m sit.experiments.run_all --config $(QUICK_CONFIG)
+install:
+	$(PIP) install -e ".[dev,eval,testbed]"
 
-full:
-	$(PYTHON) -m sit.experiments.run_all --config $(FULL_CONFIG)
+lock:
+	uv pip compile pyproject.toml --universal --python-version 3.10 \
+	  --extra dev --extra eval --extra testbed -o requirements-lock.txt
 
-analyze:
-	$(PYTHON) -m sit.analysis.metrics --input data/raw --output results/tables
+lint:
+	ruff check src tests experiments scripts
+	ruff format --check src tests experiments scripts
 
-workbook:
-	$(PYTHON) -c "from sit.artifacts.make_workbook import create_workbook; import yaml; c=yaml.safe_load(open('$(FULL_CONFIG)')); create_workbook(c, {})"
+format:
+	ruff format src tests experiments scripts
+	ruff check --fix src tests experiments scripts
 
-report:
-	$(PYTHON) -c "from sit.artifacts.make_report import create_report; import yaml; c=yaml.safe_load(open('$(FULL_CONFIG)')); create_report(c, {})"
+typecheck:
+	mypy
 
-qa:
-	$(PYTHON) -m sit.qa.test_fixed_ratios
-	$(PYTHON) -m sit.qa.test_monotonicity
-	$(PYTHON) -m sit.qa.test_recompute
-	$(PYTHON) -m sit.qa.test_seed_reproducibility
+test:
+	$(PYTHON) -m pytest -m "not slow" --cov=sit --cov-report=term --cov-fail-under=$(COV_MIN)
 
-package:
-	@echo "Creating SIT_artifact.zip (full)..."
-	zip -r SIT_artifact.zip sit/ data/ results/ Makefile requirements.txt README.md -x "*.pyc" "__pycache__/*"
-	@echo "Creating SIT_artifact_light.zip (no raw samples)..."
-	zip -r SIT_artifact_light.zip sit/ data/derived/ results/ Makefile requirements.txt README.md -x "*.pyc" "__pycache__/*"
-	@echo "Done. Artifacts:"
-	@ls -lh SIT_artifact*.zip
+test-all:
+	$(PYTHON) -m pytest --cov=sit --cov-report=term
+
+reproduce-smoke:
+	$(PYTHON) -m experiments.smoke
+
+reproduce-all:
+	$(PYTHON) -m experiments.reproduce_all
+
+data:
+	$(PYTHON) -m scripts.data.download_all
+
+testbed-cpu:
+	bash scripts/cpu_testbed/run_campaign.sh
+
+figures:
+	$(PYTHON) -m experiments.make_figures
+
+paper:
+	$(MAKE) -C paper
+
+verify-refs:
+	$(PYTHON) -m scripts.verify_references paper/references.bib
 
 clean:
-	rm -rf data/raw/* data/derived/*
-	rm -rf results/figures/* results/tables/* results/workbook/* results/report/* results/manifest/*
-	rm -f SIT_artifact*.zip
-	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+	rm -rf build dist .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov
+	find . -type d -name __pycache__ -prune -exec rm -rf {} +

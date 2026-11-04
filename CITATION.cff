@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software or its datasets, please cite it as below."
+title: "SIT: calibrated early warning of tail-latency SLO breaches in shared LLM inference"
+type: software
+version: 0.1.0.dev0
+license: Apache-2.0
+repository-code: "https://github.com/ayaan-kk/SIT-2"
+authors:
+  - family-names: Khan
+    given-names: Ayaan
+    affiliation: "Arizona State University"
+  - family-names: Yeturu
+    given-names: Sreenishanth
+keywords:
+  - tail latency
+  - service-level objectives
+  - early warning
+  - conformal prediction
+  - LLM serving
