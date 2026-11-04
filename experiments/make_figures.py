@@ -437,12 +437,114 @@ def fig_synthetic_drift(results: Path, out: Path) -> bool:
     return True
 
 
+def event_study(runs: list[Any], slo: float, before: int = 8, after: int = 2) -> pd.DataFrame:
+    """Quantile profile around eligible breach onsets (measured latencies only, no detector).
+
+    For each eligible episode, each quantile's log-ratio to its run's median over normal windows,
+    at windows ``onset - before`` ... ``onset + after``; also the p90 - p75 spread.
+    """
+    probs = (0.5, 0.75, 0.9, 0.95)
+    rows = []
+    for r in runs:
+        lab = labels(r.series, slo)
+        normal = lab.classes == WindowClass.NORMAL
+        if not normal.any():
+            continue
+        q = {p: r.series.quantile(p) for p in probs}
+        spread = q[0.9] - q[0.75]
+        base = {p: float(np.nanmedian(q[p][normal])) for p in probs}
+        base_spread = float(np.nanmedian(spread[normal]))
+        for ep in lab.episodes:
+            if not ep.eligible:
+                continue
+            for k in range(-before, after + 1):
+                t = ep.onset + k
+                if t < 0 or t >= len(r.series):
+                    continue
+                row = {"run_id": r.run_id, "onset": ep.onset, "k": k}
+                for p in probs:
+                    v = q[p][t]
+                    row[f"q{int(p * 100)}"] = (
+                        float(np.log(v / base[p])) if v > 0 and base[p] > 0 else np.nan
+                    )
+                sv = spread[t]
+                row["spread"] = (
+                    float(np.log(sv / base_spread)) if sv > 0 and base_spread > 0 else np.nan
+                )
+                rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def fig_event_study(results: Path, out: Path, testbed_dir: Path = TESTBED_DIR) -> bool:
+    meta_path = results / "testbed" / "meta.json"
+    if not meta_path.exists() or not (testbed_dir / "campaign.json").exists():
+        return False
+    meta = json.loads(meta_path.read_text())
+    ids = set(meta.get("splits", {}).get("test", [])) | set(meta.get("replication_splits", []))
+    from experiments.data import load_campaign
+
+    runs = [r for r in load_campaign(testbed_dir, on_excluded="skip") if r.run_id in ids]
+    if not runs:
+        return False
+    df = event_study(runs, float(meta["slo_conv_s"]))
+    if df.empty:
+        return False
+    df.to_csv(results / "testbed" / "event_study.csv", index=False)
+    g = df.groupby("k")
+    fig, ax = plt.subplots(figsize=(FULL_W * 0.75, 2.3))
+    ax.axvspan(-HORIZON - 0.5, -0.5, color=BAND, lw=0, zorder=0)
+    ax.text(
+        -HORIZON / 2 - 0.5,
+        0.98,
+        "early-warning windows",
+        transform=ax.get_xaxis_transform(),
+        ha="center",
+        va="top",
+        fontsize=6.5,
+        color=INK2,
+    )
+    styles = [
+        ("q50", MUTED, ":", "median"),
+        ("q75", AXIS, "--", "p75"),
+        ("q95", BLUE, "-", "p95 (level)"),
+        ("spread", ORANGE, "-", "p90 - p75 (spread)"),
+    ]
+    for col, c, ls, lab in styles:
+        med = g[col].median()
+        ax.plot(
+            med.index,
+            med.to_numpy(),
+            color=c,
+            ls=ls,
+            lw=1.5 if c != AXIS else 1.0,
+            marker="o" if col in ("q95", "spread") else None,
+            ms=3,
+            label=lab,
+        )
+    ax.axhline(0, color=AXIS, lw=0.8)
+    ax.axvline(0, color=INK2, lw=0.8, ls="--")
+    ax.set_xlabel("windows relative to breach onset (15 s each)")
+    ax.set_ylabel("log ratio to the run's normal level")
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=6.5)
+    n_ep = df.groupby(["run_id", "onset"]).ngroups
+    ax.set_title(
+        f"Median over {n_ep} eligible breach episodes (TEST and REPLICATION runs)",
+        loc="left",
+        fontsize=7,
+        color=INK2,
+    )
+    save(fig, "fig_event_study", out)
+    return True
+
+
 def build(results: Path = RESULTS, out: Path = FIGS) -> list[str]:
     style()
     made = []
     pool = _pool(results)
     if fig_timeline(results, out):
         made.append("fig_timeline")
+    if fig_event_study(results, out):
+        made.append("fig_event_study")
     if len(pool):
         if fig_tradeoff(pool, "track", "fig_tradeoff", out):
             made.append("fig_tradeoff")
