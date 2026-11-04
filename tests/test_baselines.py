@@ -87,11 +87,17 @@ def test_gbt_forecast_fits_and_requires_fit() -> None:
     g = GBTForecast(slo=slo, horizon=6, max_iter=50)
     with pytest.raises(RuntimeError):
         g.stream()
+    with pytest.raises(RuntimeError):
+        g.score_series(_series(4))
     g.fit(train)
     sc = g.score_series(_series(4))
     assert np.isfinite(sc[10:]).all()
     assert g.config()["max_iter"] == 50
     assert g.native_threshold() == 0.0
+    # The batch scorer equals the streaming scorer exactly, NaNs included.
+    st = g.stream()
+    streamed = np.asarray([st.update(w) for w in _series(4).summaries()], dtype=float)
+    np.testing.assert_array_equal(sc, streamed)
 
 
 def test_fit_uses_normal_windows_only() -> None:

@@ -1,0 +1,4 @@
+scenario,t_spread_up_25pct,t_p95_up_25pct,spread_ratio_end,p95_ratio_end
+body_with_slow_tail,0.115,0.635,2.1095473104315476,1.5209476828605035
+body_only,0.085,0.085,4.0,4.0
+tail_growth,0.31,0.305,3.6111634445281506,3.343679628207341

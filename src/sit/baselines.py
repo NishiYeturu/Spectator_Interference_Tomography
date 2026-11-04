@@ -348,6 +348,23 @@ class GBTForecast(_Baseline):
             raise RuntimeError("model is not fitted")
         return _GBTStream(FeatureState(self._features()), self._model)
 
+    def score_series(self, series: WindowSeries) -> FloatArray:
+        """The stream's scores in one ``predict`` call instead of one per window.
+
+        The features are the stream's own (:func:`feature_matrix` runs the same causal
+        :class:`FeatureState`), and tree ensembles score each row independently in a fixed order
+        of trees, so the result equals the streaming scores exactly
+        (``tests/test_baselines.py``); only the per-call overhead is gone.
+        """
+        if self._model is None:
+            raise RuntimeError("model is not fitted")
+        x = feature_matrix(series, self._features())
+        out = np.full(len(x), np.nan)
+        ok = np.all(np.isfinite(x), axis=1)
+        if ok.any():
+            out[ok] = self._model.predict(x[ok])
+        return out
+
     def native_threshold(self) -> float:
         return 0.0
 

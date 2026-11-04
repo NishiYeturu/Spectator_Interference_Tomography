@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from collections import deque
 
+import numpy as np
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -148,3 +149,43 @@ def test_variable_delays_keep_the_bound_with_the_maximum_delay(data, alpha, max_
         assert tr.threshold <= tr.hi + eta * (1 - alpha) * (max_delay + 1) + 1e-9
     for k in range(1, len(applied) + 1):
         assert abs(sum(applied[:k]) / k - alpha) <= (b / eta + max_delay + 1) / k + 1e-9
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    data=st.data(),
+    alpha=st.floats(min_value=0.01, max_value=0.5),
+    delay=st.integers(min_value=0, max_value=6),
+)
+def test_blocks_of_updates_obey_the_bound(data, alpha, delay):
+    """Corollary 4: every block of consecutive applied updates, not only prefixes."""
+    scores = data.draw(scores_st)
+    policies = data.draw(st.lists(st.sampled_from(POLICIES), min_size=len(scores),
+                                  max_size=len(scores)))  # fmt: skip
+    tr = _tracker(alpha, 0.05, tau0=0.5)
+    _, applied = _run(tr, scores, policies, delay)
+    c = (tr.score_range / tr.eta) + delay + 1
+    dev = np.cumsum(np.asarray(applied, dtype=float) - alpha)
+    dev = np.concatenate([[0.0], dev])
+    # max over blocks [i, j) of |dev[j] - dev[i]| = max(dev) - min(dev)
+    assert dev.max() - dev.min() <= c + 1e-9
+
+
+@pytest.mark.parametrize("delay", [0, 2, 4, 8])
+@pytest.mark.parametrize("alpha", [0.01, 0.05, 0.2])
+def test_alarm_storms_are_bounded(delay, alpha):
+    """Proposition 6: consecutive alarmed normal windows are at most H+1+floor((B/eta+a(H+1))/(1-a))."""
+    tr = _tracker(alpha, 0.02, tau0=0.0)
+    # Drive tau as low as Lemma 1 allows (quiet normal windows), then hit it with top scores.
+    n_quiet, n_storm = 5000, 2000
+    taus, _ = _run(
+        tr, [-10.0] * n_quiet + [10.0] * n_storm, ["normal"] * (n_quiet + n_storm), delay
+    )
+    run = longest = 0
+    for t in range(n_quiet, n_quiet + n_storm):
+        alarm = (taus[t - 1] if t else 0.5) < 1.0  # clip(10) = hi = 1; decision used tau_t
+        run = run + 1 if alarm else 0
+        longest = max(longest, run)
+    b_over_eta = 1.0 / tr.eta
+    limit = delay + 1 + math.floor((b_over_eta + alpha * (delay + 1)) / (1 - alpha))
+    assert 0 < longest <= limit

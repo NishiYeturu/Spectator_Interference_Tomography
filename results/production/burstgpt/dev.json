@@ -1,0 +1,200 @@
+{
+ "days": [
+  0,
+  76
+ ],
+ "test_traffic": {
+  "ChatGPT/API log": {
+   "requests": 1130170,
+   "determined_60s_by_submission": 11171,
+   "determined_300s_by_submission": 2747
+  },
+  "ChatGPT/Conversation log": {
+   "requests": 78170,
+   "determined_60s_by_submission": 3,
+   "determined_300s_by_submission": 1168
+  },
+  "GPT-4/API log": {
+   "requests": 255811,
+   "determined_60s_by_submission": 3076,
+   "determined_300s_by_submission": 2793
+  },
+  "GPT-4/Conversation log": {
+   "requests": 33845,
+   "determined_60s_by_submission": 0,
+   "determined_300s_by_submission": 47
+  }
+ },
+ "strata": [
+  {
+   "model": "ChatGPT",
+   "log_type": "API log",
+   "dev_requests": 2960914,
+   "dev_errors": 304581,
+   "w60": {
+    "slo_s": 37.87000000000007,
+    "train": {
+     "days": 48,
+     "determined": 22494,
+     "breach_windows": 2250,
+     "episodes": 299,
+     "eligible": 237
+    },
+    "cal_a": {
+     "days": 8,
+     "determined": 948,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 8,
+     "determined": 531,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w300": {
+    "slo_s": 44.0,
+    "train": {
+     "days": 52,
+     "determined": 6162,
+     "breach_windows": 592,
+     "episodes": 99,
+     "eligible": 53
+    },
+    "cal_a": {
+     "days": 10,
+     "determined": 281,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 11,
+     "determined": 276,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   }
+  },
+  {
+   "model": "ChatGPT",
+   "log_type": "Conversation log",
+   "dev_requests": 79362,
+   "dev_errors": 585,
+   "w60": "no TRAIN data",
+   "w300": {
+    "slo_s": 9.179999999999998,
+    "train": {
+     "days": 27,
+     "determined": 95,
+     "breach_windows": 10,
+     "episodes": 10,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 9,
+     "determined": 39,
+     "breach_windows": 3,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 10,
+     "determined": 82,
+     "breach_windows": 12,
+     "episodes": 8,
+     "eligible": 0
+    }
+   }
+  },
+  {
+   "model": "GPT-4",
+   "log_type": "API log",
+   "dev_requests": 428532,
+   "dev_errors": 30396,
+   "w60": {
+    "slo_s": 22.174999999999997,
+    "train": {
+     "days": 39,
+     "determined": 3136,
+     "breach_windows": 314,
+     "episodes": 79,
+     "eligible": 1
+    },
+    "cal_a": {
+     "days": 6,
+     "determined": 673,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 92,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w300": {
+    "slo_s": 33.0,
+    "train": {
+     "days": 49,
+     "determined": 2708,
+     "breach_windows": 268,
+     "episodes": 46,
+     "eligible": 3
+    },
+    "cal_a": {
+     "days": 8,
+     "determined": 273,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 5,
+     "determined": 95,
+     "breach_windows": 2,
+     "episodes": 2,
+     "eligible": 1
+    }
+   }
+  },
+  {
+   "model": "GPT-4",
+   "log_type": "Conversation log",
+   "dev_requests": 41067,
+   "dev_errors": 588,
+   "w60": "no TRAIN data",
+   "w300": {
+    "slo_s": 26.1,
+    "train": {
+     "days": 2,
+     "determined": 2,
+     "breach_windows": 1,
+     "episodes": 1,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 3,
+     "determined": 3,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 5,
+     "determined": 6,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   }
+  }
+ ]
+}

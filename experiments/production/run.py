@@ -1,13 +1,15 @@
-"""Evaluate SIT on production latency traces (docs/PROTOCOL_P.md).
+"""Evaluate SIT on production latency traces (docs/PROTOCOL_P.md, docs/PROTOCOL_P2.md).
 
     python -m experiments.production.run freeinference --rehearsal   # dev weeks only
     python -m experiments.production.run freeinference --test        # the registered run, once
+    python -m experiments.production.run burstgpt --rehearsal|--test
 
-Each analysed (model, provider) stratum is evaluated on its own, exactly like a testbed campaign:
-models fit on TRAIN, configurations selected on CAL-A, thresholds calibrated on CAL-B, detectors
-run on TEST, one run per UTC day. ``--rehearsal`` replaces TEST by CAL-B (in-sample, development
-weeks only) to exercise the whole pipeline and time it before the TEST weeks are read; its numbers
-are not results. ``--width`` other than the primary 300 s is the registered sensitivity analysis.
+Each analysed stratum is evaluated on its own, exactly like a testbed campaign: models fit on
+TRAIN, configurations selected on CAL-A, thresholds calibrated on CAL-B, detectors run on TEST,
+one run per day. ``--rehearsal`` replaces TEST by CAL-B (in-sample, development data only) to
+exercise the whole pipeline and time it before the TEST period is read; its numbers are not
+results. ``--width`` other than the primary 300 s and ``--slo-q`` other than 0.9 are the
+registered sensitivity analyses.
 """
 
 from __future__ import annotations
@@ -15,10 +17,12 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from collections.abc import Callable
 from typing import Any
 
 from experiments.data import HORIZON, N_MIN, REPO, Run
 from experiments.evaluate import Splits, evaluate, slo_rule
+from experiments.production import burstgpt as bg
 from experiments.production import freeinference as fi
 from experiments.registry import ALPHAS, METHODS, RULES
 from experiments.run_eval import save
@@ -31,7 +35,11 @@ FI_STRATA = (
     ("glm-5.2", "B"),
     ("minimax-m3", "C"),
 )
+#: Strata registered in PROTOCOL_P2 section 3 (same traffic rule).
+BG_STRATA = (("ChatGPT", "API log"), ("GPT-4", "API log"))
 KEEP_WINDOWS = ("sit-forecast", "sit-level", "sit-spread", "static")
+NAMES = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
+REHEARSAL = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "cal_b"}
 
 
 def _split_counts(runs: list[Run]) -> dict[str, dict[str, int]]:
@@ -47,60 +55,106 @@ def _split_counts(runs: list[Run]) -> dict[str, dict[str, int]]:
     return out
 
 
-def freeinference(mode: str, width: float = fi.WIDTH_S, alphas: tuple[float, ...] = ALPHAS) -> None:
-    weeks = fi.DEV_WEEKS if mode == "rehearsal" else fi.WEEKS
-    rec = fi.load(weeks)
+def run_strata(
+    dataset: str,
+    strata: dict[str, Callable[[], list[Run]]],
+    mode: str,
+    width: float,
+    alphas: tuple[float, ...],
+    slo_q: float,
+    extra_meta: dict[str, Any],
+) -> None:
     sub = "rehearsal" if mode == "rehearsal" else "test"
     if width != fi.WIDTH_S:
         sub += f"-w{int(width)}"
-    root = OUT / "freeinference" / sub
-    summary: dict[str, Any] = {"mode": mode, "width_s": width, "weeks": list(weeks), "strata": {}}
-    for model, prov in FI_STRATA:
+    if slo_q != 0.9:
+        sub += f"-q{slo_q:g}"
+    root = OUT / dataset / sub
+    summary: dict[str, Any] = {"mode": mode, "width_s": width, "slo_q": slo_q, "strata": {}}
+    for tag, make_runs in strata.items():
         t0 = time.time()
-        runs = fi.stratum_runs(rec, model, prov, width=width)
-        if mode == "rehearsal":
-            # TEST := CAL-B (development data); the TEST weeks were not loaded.
+        runs = make_runs()
+        if mode == "rehearsal":  # TEST := CAL-B (development data); the TEST period is not read
             runs = [r for r in runs if r.split != "test"]
-            names = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "cal_b"}
-        else:
-            names = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
-        splits = Splits.from_runs(runs, names)
-        slo = slo_rule(splits.train)
-        tag = f"fi-{model}-{prov}"
-        res = evaluate(METHODS, splits, slo, alphas, RULES, tag=tag, keep_methods=KEEP_WINDOWS)
+        splits = Splits.from_runs(runs, REHEARSAL if mode == "rehearsal" else NAMES)
+        slo = slo_rule(splits.train, slo_q)
+        try:
+            res = evaluate(METHODS, splits, slo, alphas, RULES, tag=tag, keep_methods=KEEP_WINDOWS)
+        except ValueError as e:  # e.g. no normal CAL-B window at a lower SLO: nothing to calibrate
+            if "calibration score" not in str(e):
+                raise
+            reason = f"not evaluable: {e} (SLO {slo:.2f}s, rule q{slo_q:g})"
+            (root / tag).mkdir(parents=True, exist_ok=True)
+            (root / tag / "not_evaluable.json").write_text(json.dumps({"reason": reason}))
+            summary["strata"][tag] = {"slo_s": slo, "not_evaluable": reason}
+            print(f"{tag}: {reason}", flush=True)
+            continue
         meta: dict[str, Any] = {
-            "dataset": "freeinference",
-            "revision": "bb26cf72c9c20f2b05f765d88548156a74d3c253",
-            "stratum": {"model": model, "provider": prov},
+            "dataset": dataset,
+            **extra_meta.get(tag, {}),
             "width_s": width,
             "horizon_windows": HORIZON,
             "n_min": N_MIN,
-            "slo_rule": "q0.9 of determined TRAIN-window p95",
+            "slo_rule": f"q{slo_q:g} of determined TRAIN-window p95",
             "slo_s": slo,
             "sensitivity_slo_s": {q: slo_rule(splits.train, q) for q in (0.8, 0.95)},
             "chosen": res.chosen,
             "counts": _split_counts(runs),
-            "splits": {k: [r.run_id for r in getattr(splits, k)] for k in names},
+            "splits": {k: [r.run_id for r in getattr(splits, k)] for k in NAMES},
         }
-        mine = rec[(rec["service"] == model) & (rec["deployment"] == prov)]
-        meta["requests_dropped_outside_release_week"] = int((~fi.in_week(mine)).sum())
         save(res, root / tag, meta, time.time() - t0)
         summary["strata"][tag] = {"slo_s": slo, "counts": meta["counts"]}
         print(f"{tag}: slo {slo:.2f}s, {time.time() - t0:.0f}s", flush=True)
     (root / "summary.json").write_text(json.dumps(summary, indent=1))
 
 
+def freeinference(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> None:
+    rec = fi.load(fi.DEV_WEEKS if mode == "rehearsal" else fi.WEEKS)
+    strata: dict[str, Callable[[], list[Run]]] = {}
+    meta: dict[str, Any] = {}
+    for model, prov in FI_STRATA:
+        tag = f"fi-{model}-{prov}"
+        strata[tag] = lambda m=model, p=prov: fi.stratum_runs(rec, m, p, width=width)
+        mine = rec[(rec["service"] == model) & (rec["deployment"] == prov)]
+        meta[tag] = {
+            "revision": "bb26cf72c9c20f2b05f765d88548156a74d3c253",
+            "stratum": {"model": model, "provider": prov},
+            "requests_dropped_outside_release_week": int((~fi.in_week(mine)).sum()),
+        }
+    run_strata("freeinference", strata, mode, width, alphas, slo_q, meta)
+
+
+def burstgpt(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> None:
+    raw = bg.read(bg.DEV_DAYS if mode == "rehearsal" else None)
+    t0 = float(raw.attrs["t0"])
+    rec = bg.to_records(raw)
+    strata: dict[str, Callable[[], list[Run]]] = {}
+    meta: dict[str, Any] = {}
+    for model, log_type in BG_STRATA:
+        tag = f"bg-{model}-{log_type.split()[0]}"
+        strata[tag] = lambda m=model, lt=log_type: bg.stratum_runs(rec, t0, m, lt, width=width)
+        meta[tag] = {
+            "release": "HPMLL/BurstGPT v2.0, BurstGPT_3.csv",
+            "latency": "end-to-end (submission to final token), whole seconds; not TTFT",
+            "stratum": {"model": model, "log_type": log_type},
+        }
+    run_strata("burstgpt", strata, mode, width, alphas, slo_q, meta)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("dataset", choices=["freeinference"])
+    ap.add_argument("dataset", choices=["freeinference", "burstgpt"])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--rehearsal", action="store_true")
     g.add_argument("--test", action="store_true")
     ap.add_argument("--width", type=float, default=fi.WIDTH_S)
     ap.add_argument("--primary-alpha-only", action="store_true")
+    ap.add_argument("--slo-q", type=float, default=0.9, help="0.9 primary; 0.8, 0.95 sensitivity")
     a = ap.parse_args()
     alphas = (0.05,) if a.primary_alpha_only else ALPHAS
-    freeinference("rehearsal" if a.rehearsal else "test", width=a.width, alphas=alphas)
+    mode = "rehearsal" if a.rehearsal else "test"
+    fn = freeinference if a.dataset == "freeinference" else burstgpt
+    fn(mode, a.width, alphas, a.slo_q)
 
 
 if __name__ == "__main__":
