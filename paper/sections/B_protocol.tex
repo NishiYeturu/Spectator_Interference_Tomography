@@ -4,7 +4,7 @@
 The full protocol (\texttt{docs/PROTOCOL.md} in the artifact) was committed before the main
 experiment ran; the repository's history provides the timestamp. Every departure from it is
 logged with its date and reason in \texttt{docs/DEVIATIONS.md}; all were decided before any
-TEST-split result was computed.
+TEST-split result was computed, and before any detector was run on campaign data.
 
 \begin{description}
   \item[D1] We added the chained variant of the tracking calibrator. Each 20-minute run contains
@@ -22,6 +22,17 @@ TEST-split result was computed.
   0 of the GBT forecaster; rates pool counts over TEST runs; the SLO-sensitivity runs use the
   primary $\alpha$ only; and a post-hoc sensitivity analysis removes windows that overlap logged
   activity of the build machine, which shared the testbed VM (\cref{app:results}).
+  \item[D4] The second campaign attempt was stopped during its third run because the request
+  builder had rescaled each trace segment by the whole trace's average rate, so per-run arrival
+  rates ranged from 1.8 to 3.2 requests per second instead of the target 2.5, and the fastest
+  segment overloaded the server. Every run now has exactly its target mean rate. The same
+  investigation showed that the code-trace transfer runs could not work on this host (more than
+  half of their windows would hold too few requests while bursts overloaded the server), so the
+  transfer runs serve a second model on the conversation trace instead, at a rate sized by one
+  excluded pilot.
+  \item[D5] Eight REPLICATION runs were added at the end of the campaign, evaluated with the TEST
+  analysis's detectors and calibration, alone and pooled with TEST, to give the paired tests
+  more power. The TEST analysis remains the primary one.
 \end{description}
 
 \restab{tab_grids}

@@ -28,7 +28,10 @@ end. Each run replays its own segment of the trace at a mean of 2.5 requests per
 further runs test transfer to a different model: the server instead runs Qwen2.5-0.5B-Instruct
 \citep{qwen2025qwen25} (4-bit weights), which is slower on this machine, at 1.8 requests per
 second, so that CPU utilization without interference is similar; one run recalibrates the
-thresholds (SHIFT-CAL) and three are held out (SHIFT-TEST). In total the campaign served
+thresholds (SHIFT-CAL) and three are held out (SHIFT-TEST). Eight last runs form a
+REPLICATION set, declared before any result was computed: the TEST analysis is repeated on
+them with the same fitted detectors and calibration data, and on TEST and REPLICATION pooled
+for more statistical power. In total the campaign served
 \res{TBNumRequests} requests, with \res{TBNumInjected} injected interference episodes. Breaches
 are defined from latency alone; the interference log is used only to attribute episodes to their
 causes.
