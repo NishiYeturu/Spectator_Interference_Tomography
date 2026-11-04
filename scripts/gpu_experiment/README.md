@@ -36,6 +36,9 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
    python scripts/gpu_experiment/run_gpu_campaign.py --rate-conv R1 --rate-code R2 --minimum
    ```
    **Full campaign** (20 runs, about 8 GPU-hours): drop `--minimum`.
+   Keep the host otherwise idle while a run is active: no builds, tests or analyses on the same
+   machine, not even at low priority (on the CPU testbed such commands disturbed two runs,
+   deviation D7). Analyse after the campaign or on another machine.
 4. **Analyse**: point `experiments/data.py:TESTBED_DIR` at `data/testbed/gpu-campaign` (or pass
    the directory through the environment variable `SIT_TESTBED_DIR`) and run
    `python -m experiments.run_eval testbed`.
