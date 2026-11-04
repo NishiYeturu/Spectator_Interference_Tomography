@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,7 +20,10 @@ import pandas as pd
 from sit.windows import WindowSeries, windows_from_requests
 
 REPO = Path(__file__).resolve().parents[1]
-TESTBED_DIR = REPO / "data" / "testbed" / "campaign-2026-11"
+#: Campaign folder; ``SIT_TESTBED_DIR`` points the analysis at another campaign (e.g. the GPU one).
+TESTBED_DIR = Path(
+    os.environ.get("SIT_TESTBED_DIR", str(REPO / "data" / "testbed" / "campaign-2026-11"))
+)
 
 WIDTH_S = 15.0
 HORIZON = 4
