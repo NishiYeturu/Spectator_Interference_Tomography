@@ -71,9 +71,9 @@ or file), **analysis** (answered by a pre-registered or labeled post-hoc analysi
     traces and hardware counters the testbed does not expose to the monitor.
 14. **minor — Native thresholds are strawmen.** *Disposition: framing.* They are reported as the
     uncalibrated defaults a practitioner would use, and all comparisons are made at matched
-    calibration. The static detector's native threshold (alarm when p95 > T) is the usual SLO
-    alert and cannot warn early by construction; the calibrated static detector ("warn at a
-    fraction of the SLO") is the strong simple baseline.
+    calibration. The static detector's native threshold is the common "warn at 80% of the SLO"
+    rule (alarm when p95 > 0.8 T); calibrated, it becomes "warn at whatever fraction of the SLO
+    gives the chosen false-alarm rate", the strong simple baseline.
 15. **minor — Only one shape feature family.** Other shape statistics (p99/p50 ratio, skewness,
     variance of the window) are not tested beyond the two spread pairs in SIT-spread's grid.
     *Disposition: limitation.*

@@ -61,9 +61,10 @@ gradient-boosted regression forecaster \citep{friedman2001greedy,pedregosa2011sk
 detector sees the same windows and has at most eight hyperparameter configurations
 (\cref{tab:grids}). Learned models are fit on TRAIN; the configuration with the highest early recall
 on CAL-A at $\alpha = 0.05$ is selected; thresholds are then calibrated on CAL-B normal windows
-with four rules: each detector's \emph{native} threshold (the default a practitioner would use,
-e.g.\ $z > 3$ or a CUSUM decision interval of 5), split conformal (G1), PAC with $\delta = 0.1$ (G2),
-and tracking (G3, $\eta = 0.02B$). Tracking restarts at every TEST run as pre-registered; we also
+with four rules: each detector's \emph{native} threshold (the default a practitioner would use:
+warn when the p95 exceeds 80\% of the SLO for the static detector, $z > 3$, a three-sigma EWMA
+limit, a CUSUM decision interval of 5, a forecast above the SLO for the forecasters), split
+conformal (G1), PAC with $\delta = 0.1$ (G2), and tracking (G3, $\eta = 0.02B$). Tracking restarts at every TEST run as pre-registered; we also
 report \emph{tracking (chained)}, which carries the threshold across TEST runs as a continuous
 deployment would (deviation D1, decided before any test result was computed). The
 gradient-boosted forecaster is trained with ten seeds; we report the mean and the range over seeds.
