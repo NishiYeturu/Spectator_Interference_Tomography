@@ -39,3 +39,17 @@ Paper authors: Ayaan Khan (first, corresponding) and Sreenishanth Yeturu (second
 the project owner. Sreenishanth's affiliation, email and CRediT contribution statement are left as
 marked placeholders for him to confirm; every author must approve the manuscript before
 submission.
+
+## D7 — Venue (2026-11-04)
+Submit the journal version to TMLR first ($0, open access, rolling submissions, double-blind,
+evidence-over-novelty acceptance criteria); IEEE TNSM (traditional route) or JSys are the
+fallbacks, and Cambridge open access was ruled out as a weak topical fit. The sourced comparison
+is in `docs/VENUE.md`. The 4-page version (`paper/workshop/`) is written for a non-archival
+workshop so it does not block the journal. *Reverse:* pick another row of `docs/VENUE.md`; the
+paper sources keep venue-specific parts in `paper/tmlr/` and `paper/workshop/` only.
+
+## D8 — Heavy work only between campaign runs (2026-11-04)
+After the harness was found to disturb two TRAIN runs (deviation D7 in `docs/DEVIATIONS.md`),
+every CPU-heavy step (evaluations, tests, document builds) runs only in the gaps between chunks
+of campaign runs. This lengthens the build by the gap time but keeps every CAL-B, TEST, transfer
+and replication run free of harness activity. *Reverse:* not applicable once the campaign ends.
