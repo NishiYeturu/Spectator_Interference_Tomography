@@ -125,8 +125,8 @@ def windows_from_requests(
     """
     if width <= 0:
         raise ValueError("width must be positive")
-    tc = np.asarray(t_complete, dtype=float).ravel()
-    lat = np.asarray(latency, dtype=float).ravel()
+    tc: FloatArray = np.asarray(t_complete, dtype=float).ravel()
+    lat: FloatArray = np.asarray(latency, dtype=float).ravel()
     if tc.shape != lat.shape:
         raise ValueError("t_complete and latency must have the same length")
     if np.any(~np.isfinite(lat)) or np.any(lat < 0):
@@ -143,7 +143,7 @@ def windows_from_requests(
         num = max(1, math.ceil((float(t1) - start) / width))
     keep = (tc >= start) & (tc < start + num * width)
     tc, lat = tc[keep], lat[keep]
-    idx = np.floor((tc - start) / width).astype(np.int64)
+    idx: IntArray = np.floor((tc - start) / width).astype(np.int64)
     order = np.argsort(idx, kind="stable")
     idx, lat = idx[order], lat[order]
     counts = np.bincount(idx, minlength=num).astype(np.int64)

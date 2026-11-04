@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from sit.calibrate import Calibrator, DelayedQuantileTracker, PACThreshold, SplitConformal
 from sit.features import FeatureConfig
@@ -31,7 +32,7 @@ __all__ = [
 BUNDLE_VERSION = 1
 
 
-def read_requests_csv(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
+def read_requests_csv(path: str | Path) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Read ``t_complete`` and ``latency`` columns (seconds) from a CSV with a header."""
     with open(path, newline="") as fh:
         rows = list(csv.DictReader(fh))

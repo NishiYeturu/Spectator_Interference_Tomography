@@ -14,7 +14,7 @@ import math
 from abc import ABC, abstractmethod
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 
 __all__ = [
@@ -31,8 +31,8 @@ __all__ = [
 ]
 
 
-def _clean(scores: ArrayLike) -> np.ndarray:
-    s = np.asarray(scores, dtype=float).ravel()
+def _clean(scores: ArrayLike) -> NDArray[np.float64]:
+    s: NDArray[np.float64] = np.asarray(scores, dtype=float).ravel()
     s = s[np.isfinite(s)]
     return np.sort(s)
 
