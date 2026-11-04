@@ -69,10 +69,7 @@ power for this one. At the pre-registered 80th-percentile SLO ($T = \res{TBSLOco
 \res{TBSLOEightyTrackVsSITLevelDiscordHi}\% and \res{TBSLOHarnessFreeTrackVsSITLevelDiscordHi}\%.
 
 On RCAEval (exploratory) the two made the same decision on all \res{RCTrackVsSITLevelEpisodes}
-eligible episodes under per-case tracking (upper bound on the discordant share
-\res{RCTrackVsSITLevelDiscordHi}\% if episodes are independent,
-\res{RCTrackVsSITLevelDiscordFirstHi}\% on each case's first episode) and on all but
-\res{RCChainVsSITLevelDiscord} chained; their AUROCs differed by \res{RCOBSITLevelAUROCDiff} and
+eligible episodes under per-case tracking and on all but \res{RCChainVsSITLevelDiscord} chained; their AUROCs differed by \res{RCOBSITLevelAUROCDiff} and
 \res{RCTTSITLevelAUROCDiff}, and the injection-based measure agrees (\cref{tab:rcaeval-injection}).
 The forecaster does use the spread: on the testbed's TRAIN runs, where level and spread features
 correlate at \res{TBConvLevelSpreadCorr}, it puts \res{TBConvSpreadWeightShare}\% of its squared
@@ -91,8 +88,7 @@ which statistic first exceeds its own 95th percentile over the run's normal wind
 before any testbed result). Of the \res{TBPoolInjected} injections, \res{TBPoolInjN} followed a
 determined, breach-free minute; after these the spread was unusual first \res{TBPoolInjSpreadFirst}
 times and the p95 \res{TBPoolInjPFirst} times (same window \res{TBPoolInjSame}, neither within two
-minutes \res{TBPoolInjNeither}; sign test $p = \res{TBPoolInjSignP}$; TEST runs alone
-\res{TBConvInjSpreadFirst} and \res{TBConvInjPFirst}), and after \res{TBPoolInjSpreadFirstPNever}
+minutes \res{TBPoolInjNeither}; sign test $p = \res{TBPoolInjSignP}$), and after \res{TBPoolInjSpreadFirstPNever}
 of the spread-first ones the p95 never became unusual. Where both did (\res{TBPoolInjBothN}
 injections) the median lag was \res{TBPoolInjPairedLag} window; on RCAEval the p95 was first more
 often (\res{RCOBInjPFirst} to \res{RCOBInjSpreadFirst} and \res{RCTTInjPFirst} to
@@ -104,6 +100,8 @@ warning horizon, so a detector of the level could warn in time. A pure change of
 predict the same null (\cref{sec:efficiency}) but would also make the higher-SNR p95 the first to
 become unusual, which it was not on the testbed; there the null is better explained by the p95
 crossing within the warning horizon.
+
+\restab{tab_summary}
 
 \input{../sections/fig_event_study.tex}
 
@@ -135,7 +133,6 @@ against \res{RCTTSITForecastTrackRecall}\% for SIT-forecast; $p_{\text{Holm}} =
 Boutique the order of the two reverses between per-case and chained tracking
 (\cref{app:rcaeval}).
 
-\restab{tab_summary}
 
 \subsection{Transfer, replication and overhead (H4, H5)}
 \label{sec:res-more}
