@@ -43,12 +43,14 @@
 The paper's section "What this does not show" is the authoritative list. In short: no GPU
 serving, no real co-tenants, one host and serving stack, small models, one window length and
 horizon, no deep sequence models, and no guarantee on recall or lead time. Most important: the
-testbed's pre-registered test is not well powered. The SLO rule, applied to TRAIN runs that the
-build machine disturbed (D7), set the threshold high enough that the TEST runs hold only a
-handful of eligible breach episodes and the transfer runs none; the lower thresholds, the
-replication runs and the public benchmark add episodes, so the results rule out a large effect
-of the spread, not a small one. On the public benchmark, faults stay on until a case ends, so
-most episodes there are repeated breaches during an active fault.
+testbed's pre-registered test could not have come out positive. The SLO rule set the threshold
+high enough (the build machine's activity in two TRAIN runs may have raised it, D7) that the
+TEST runs hold only a handful of eligible breach episodes, the CAL-A runs none (so every detector
+ran with the first configuration of its grid) and the transfer runs, whose threshold came from
+SHIFT-CAL, none; and the no-spread forecaster already warned for every TEST episode. No testbed
+setting rules out a large effect of the spread; only the exploratory public benchmark bounds it
+more tightly. On the public benchmark, faults stay on until a case ends, so most episodes there
+are repeated breaches during an active fault.
 
 ## Quality gates
 
@@ -58,15 +60,17 @@ most episodes there are repeated breaches during an active fault.
 
 All are dated and explained in `docs/DEVIATIONS.md`; none was made after a testbed TEST result
 was computed. Five exploratory RCAEval analyses (D3 items 8-12) were added or extended after
-the RCAEval results were known and are labeled exploratory in the paper.
+the RCAEval results were known and are labeled exploratory in the paper. Two later D3 items,
+recorded after the testbed results, change no analysis: the grid-order tie-break the selection
+code always used (13) and cells added to the report after the second review (14).
 
 | | What changed | Why |
 |---|---|---|
-| D1 | Added a chained variant of the tracker (threshold carried across TEST runs) | Per-run evaluation of H1 could not fail with ~70 normal windows per run |
+| D1 | Added a chained variant of the tracker (threshold carried across TEST runs) | Per-run evaluation of H1 could not fail with 39-66 normal windows per TEST run |
 | D2 | Testbed configuration corrected; campaign restarted | First run killed by the out-of-memory killer |
 | D3 | Clarified analysis details the protocol left open; exploratory analyses | Pooling, GBT seeds in paired tests, SLO sensitivity at the primary alpha; exploratory AUROC, event studies (breach- and injection-aligned), forecaster weights, first-episode recall, discordance bound |
 | D4 | Exact per-run arrival rate; transfer runs serve a second model on the same trace | A load-generator bug let rates drift up to 30%; the code trace was too bursty for this host |
-| D5 | Eight held-out replication runs, analyzed alone and pooled with TEST | Statistical power for the paired tests |
+| D5 | Eight held-out replication runs, analyzed alone and pooled with TEST | More episodes for the paired tests |
 | D6 | Fixes from an independent code review | SLO cap guard, exclusion rule enforcement, transfer native thresholds, tie-robust Wilcoxon, Holm on lead times, time-ordered chains |
 | D7 | No CPU-heavy build command during runs; drain-aware harness sensitivity; TEST analysis repeated at the harness-free SLO (post hoc) | Low-priority build commands disturbed two TRAIN runs and inflated the SLO |
 
