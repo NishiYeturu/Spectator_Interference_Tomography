@@ -241,7 +241,8 @@ def test_slo_sensitivity_with_harness_free_column(results: Path, tmp_path: Path)
     assert list(dict.fromkeys(df["setting"])) == ["q0.9", "q0.8", "harness-free"]
     tex = (tmp_path / "tab_slo_sensitivity.tex").read_text()
     # Columns in table order (0.8, primary, harness-free), the post-hoc one marked.
-    assert tex.index("$q = 0.8$") < tex.index("(primary)") < tex.index("harness-free$^\\dagger$")
+    head = tex[tex.index(r"\toprule") :]  # the caption also says "(primary)"
+    assert head.index("$q = 0.8$") < head.index("(primary)") < head.index("harness-free$^\\dagger$")
     assert "deviation D7" in tex and "Eligible episodes" in tex
     got = {n: v for n, v, _ in nums.rows}
     # The copies hold the same results, so every setting reports the same numbers.
