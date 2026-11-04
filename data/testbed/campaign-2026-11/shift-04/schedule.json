@@ -1,0 +1,23 @@
+[
+ {
+  "kind": "cpu",
+  "start_s": 275.8,
+  "ramp_s": 30.0,
+  "plateau_s": 35.1,
+  "intensity": 0.388
+ },
+ {
+  "kind": "cpu",
+  "start_s": 483.7,
+  "ramp_s": 60.0,
+  "plateau_s": 71.5,
+  "intensity": 0.589
+ },
+ {
+  "kind": "cpu",
+  "start_s": 797.4,
+  "ramp_s": 60.0,
+  "plateau_s": 24.6,
+  "intensity": 0.677
+ }
+]

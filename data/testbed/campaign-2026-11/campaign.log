@@ -1,0 +1,96 @@
+campaign attempt 3 (after D4) at commit 2b96d34, started 2026-11-04 02:03:28 MST
+start conv-01 split=train at 02:03:33
+{"run_id": "conv-01", "requests": 3000, "episodes": 4}
+end conv-01 after 1228s
+start conv-02 split=train at 02:24:01
+{"run_id": "conv-02", "requests": 3000, "episodes": 4}
+end conv-02 after 1228s
+start conv-03 split=train at 02:44:28
+{"run_id": "conv-03", "requests": 3000, "episodes": 4}
+end conv-03 after 1228s
+start conv-04 split=train at 03:04:56
+{"run_id": "conv-04", "requests": 3000, "episodes": 3}
+end conv-04 after 1228s
+start conv-05 split=cal_a at 03:25:24
+{"run_id": "conv-05", "requests": 3000, "episodes": 3}
+end conv-05 after 1228s
+chunk1 exit 0 at 03:45:52
+chunk 2 start 04:08:37 at commit b0324cc: conv-06 conv-07 conv-08 conv-09 conv-10
+start conv-06 split=cal_a at 04:08:37
+{"run_id": "conv-06", "requests": 3000, "episodes": 3}
+end conv-06 after 1228s
+start conv-07 split=cal_b at 04:29:04
+{"run_id": "conv-07", "requests": 3000, "episodes": 4}
+end conv-07 after 1229s
+start conv-08 split=cal_b at 04:49:33
+{"run_id": "conv-08", "requests": 3000, "episodes": 5}
+end conv-08 after 1228s
+start conv-09 split=test at 05:10:01
+{"run_id": "conv-09", "requests": 3000, "episodes": 3}
+end conv-09 after 1228s
+start conv-10 split=test at 05:30:29
+{"run_id": "conv-10", "requests": 3000, "episodes": 3}
+end conv-10 after 1229s
+chunk 2 exit 0 at 05:50:58
+chunk 3 start 05:53:37 at commit 0b8c7ab: conv-11 conv-12 conv-13 conv-14 conv-15
+start conv-11 split=test at 05:53:37
+{"run_id": "conv-11", "requests": 3000, "episodes": 4}
+end conv-11 after 1230s
+start conv-12 split=test at 06:14:07
+{"run_id": "conv-12", "requests": 3000, "episodes": 3}
+end conv-12 after 1228s
+start conv-13 split=test at 06:34:35
+{"run_id": "conv-13", "requests": 3000, "episodes": 3}
+end conv-13 after 1228s
+start conv-14 split=test at 06:55:04
+{"run_id": "conv-14", "requests": 3000, "episodes": 3}
+end conv-14 after 1228s
+start conv-15 split=test at 07:15:31
+{"run_id": "conv-15", "requests": 3000, "episodes": 3}
+end conv-15 after 1228s
+chunk 3 exit 0 at 07:35:59
+chunk 4 start 07:36:42 at commit 0b8c7ab: conv-16 shift-01 shift-02 shift-03 shift-04
+start conv-16 split=test at 07:36:42
+{"run_id": "conv-16", "requests": 3000, "episodes": 4}
+end conv-16 after 1228s
+start shift-01 split=shift_cal at 07:57:10
+{"run_id": "shift-01", "requests": 2160, "episodes": 3}
+end shift-01 after 1291s
+start shift-02 split=shift_test at 08:18:41
+{"run_id": "shift-02", "requests": 2160, "episodes": 3}
+end shift-02 after 1232s
+start shift-03 split=shift_test at 08:39:13
+{"run_id": "shift-03", "requests": 2160, "episodes": 4}
+end shift-03 after 1247s
+start shift-04 split=shift_test at 09:00:00
+{"run_id": "shift-04", "requests": 2160, "episodes": 3}
+end shift-04 after 1232s
+chunk 4 exit 0 at 09:20:32
+chunk 5 start 09:26:50 at commit 49fbc53: conv-17 conv-18 conv-19 conv-20 conv-21
+start conv-17 split=replication at 09:26:50
+{"run_id": "conv-17", "requests": 3000, "episodes": 4}
+end conv-17 after 1228s
+start conv-18 split=replication at 09:47:18
+{"run_id": "conv-18", "requests": 3000, "episodes": 4}
+end conv-18 after 1228s
+start conv-19 split=replication at 10:07:46
+{"run_id": "conv-19", "requests": 3000, "episodes": 3}
+end conv-19 after 1228s
+start conv-20 split=replication at 10:28:15
+{"run_id": "conv-20", "requests": 3000, "episodes": 5}
+end conv-20 after 1228s
+start conv-21 split=replication at 10:48:42
+{"run_id": "conv-21", "requests": 3000, "episodes": 2}
+end conv-21 after 1227s
+chunk 5 exit 0 at 11:09:10
+chunk 6 start 11:14:43 at commit b81fbce: conv-22 conv-23 conv-24
+start conv-22 split=replication at 11:14:43
+{"run_id": "conv-22", "requests": 3000, "episodes": 4}
+end conv-22 after 1228s
+start conv-23 split=replication at 11:35:11
+{"run_id": "conv-23", "requests": 3000, "episodes": 4}
+end conv-23 after 1228s
+start conv-24 split=replication at 11:55:39
+{"run_id": "conv-24", "requests": 3000, "episodes": 3}
+end conv-24 after 1227s
+chunk 6 exit 0 at 12:16:06

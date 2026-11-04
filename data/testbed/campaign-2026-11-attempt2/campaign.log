@@ -1,0 +1,8 @@
+start conv-01 split=train at 01:05:58
+{"run_id": "conv-01", "requests": 3787, "episodes": 4}
+end conv-01 after 1228s
+start conv-02 split=train at 01:26:25
+{"run_id": "conv-02", "requests": 3120, "episodes": 4}
+end conv-02 after 1228s
+start conv-03 split=train at 01:46:53
+stopped 01:55:06 conv-03 (partial) - rate bug (D4)

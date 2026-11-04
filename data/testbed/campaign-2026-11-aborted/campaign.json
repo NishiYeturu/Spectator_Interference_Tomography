@@ -1,0 +1,148 @@
+{
+ "runs": [
+  {
+   "run_id": "conv-01",
+   "seed": 1,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "train"
+  },
+  {
+   "run_id": "conv-02",
+   "seed": 2,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "train"
+  },
+  {
+   "run_id": "conv-03",
+   "seed": 3,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "train"
+  },
+  {
+   "run_id": "conv-04",
+   "seed": 4,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "train"
+  },
+  {
+   "run_id": "conv-05",
+   "seed": 5,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "cal_a"
+  },
+  {
+   "run_id": "conv-06",
+   "seed": 6,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "cal_a"
+  },
+  {
+   "run_id": "conv-07",
+   "seed": 7,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "cal_b"
+  },
+  {
+   "run_id": "conv-08",
+   "seed": 8,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "cal_b"
+  },
+  {
+   "run_id": "conv-09",
+   "seed": 9,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-10",
+   "seed": 10,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-11",
+   "seed": 11,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-12",
+   "seed": 12,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-13",
+   "seed": 13,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-14",
+   "seed": 14,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-15",
+   "seed": 15,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "conv-16",
+   "seed": 16,
+   "trace": "conv",
+   "rate": 3.5,
+   "split": "test"
+  },
+  {
+   "run_id": "code-01",
+   "seed": 101,
+   "trace": "code",
+   "rate": 2.2,
+   "split": "shift_cal"
+  },
+  {
+   "run_id": "code-02",
+   "seed": 102,
+   "trace": "code",
+   "rate": 2.2,
+   "split": "shift_test"
+  },
+  {
+   "run_id": "code-03",
+   "seed": 103,
+   "trace": "code",
+   "rate": 2.2,
+   "split": "shift_test"
+  },
+  {
+   "run_id": "code-04",
+   "seed": 104,
+   "trace": "code",
+   "rate": 2.2,
+   "split": "shift_test"
+  }
+ ],
+ "duration": 1200,
+ "length_scale": 32,
+ "parallel": 8,
+ "threads": 2
+}

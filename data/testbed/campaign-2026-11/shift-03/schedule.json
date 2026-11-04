@@ -1,0 +1,30 @@
+[
+ {
+  "kind": "cpu",
+  "start_s": 196.9,
+  "ramp_s": 0.0,
+  "plateau_s": 32.7,
+  "intensity": 0.902
+ },
+ {
+  "kind": "cpu",
+  "start_s": 412.2,
+  "ramp_s": 0.0,
+  "plateau_s": 40.2,
+  "intensity": 0.763
+ },
+ {
+  "kind": "membw",
+  "start_s": 654.6,
+  "ramp_s": 15.0,
+  "plateau_s": 53.7,
+  "intensity": 0.818
+ },
+ {
+  "kind": "cpu",
+  "start_s": 846.4,
+  "ramp_s": 60.0,
+  "plateau_s": 41.7,
+  "intensity": 0.378
+ }
+]
