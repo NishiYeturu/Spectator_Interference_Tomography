@@ -1,6 +1,23 @@
 \section{Proofs}
 \label{app:proofs}
 
+\begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
+\label{prop:split}
+If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
+then the split-conformal threshold (with $\tau = +\infty$ if $k > n$) satisfies
+$\Pr[S_{n+1} > \tau] \le \alpha$, and $\Pr[S_{n+1} > \tau] \ge \alpha - 1/(n+1)$ when the scores
+are almost surely distinct. The probability is over calibration and test windows jointly.
+\end{proposition}
+
+\begin{proposition}[G2, training-conditional; \citealt{vovk2012conditional,tong2018npumbrella}]
+\label{prop:pac}
+If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability
+at least $1 - \delta$ over the calibration set,
+$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$, with
+$\tau = +\infty$ if no rank $k \le n$ satisfies the rule (at $\alpha = 0.05$ and $\delta = 0.1$
+this needs $n \ge 45$).
+\end{proposition}
+
 \paragraph{Proposition~\ref{prop:split} (G1).}
 Let $S_1, \dots, S_{n+1}$ be exchangeable and $k = \lceil (n+1)(1-\alpha)\rceil \le n$. The test
 score exceeds $\tau = S_{(k)}$, the $k$-th smallest calibration score, only if $S_{n+1}$ is among

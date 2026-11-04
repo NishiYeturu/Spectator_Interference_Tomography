@@ -4,24 +4,11 @@
 The statements below are those of the artifact's \texttt{docs/GUARANTEE.md}; proofs are in
 \cref{app:proofs}. Throughout, ``normal'' is the label of \cref{sec:problem}.
 
-\begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
-\label{prop:split}
-If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
-then the split-conformal threshold (with $\tau = +\infty$ if $k > n$) satisfies
-$\Pr[S_{n+1} > \tau] \le \alpha$, and $\Pr[S_{n+1} > \tau] \ge \alpha - 1/(n+1)$ when the scores
-are almost surely distinct. The probability is over calibration and test windows jointly.
-\end{proposition}
-
-\begin{proposition}[G2, training-conditional; \citealt{vovk2012conditional,tong2018npumbrella}]
-\label{prop:pac}
-If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability
-at least $1 - \delta$ over the calibration set,
-$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$, with
-$\tau = +\infty$ if no rank $k \le n$ satisfies the rule (at $\alpha = 0.05$ and $\delta = 0.1$
-this needs $n \ge 45$).
-\end{proposition}
-
-Neither assumption holds for latency streams: consecutive windows are autocorrelated, and load
+Split conformal (G1) keeps the false-alarm probability at most $\alpha$ when calibration and test
+normal-window scores are exchangeable, and the PAC threshold (G2) keeps it at most $\alpha$ with
+probability $1 - \delta$ over the calibration set when they are i.i.d.\ (\cref{prop:split,prop:pac}
+in \cref{app:proofs}, with $\tau = +\infty$ when the rank rule has no solution; PAC needs
+$n \ge 45$ normal windows at $\alpha = 0.05$, $\delta = 0.1$). Neither assumption holds for latency streams: consecutive windows are autocorrelated, and load
 and interference drift. We therefore never claim G1 or G2 on real traces; we measure their
 false-alarm rates instead (\cref{sec:results}). The guarantee we do claim on real traffic needs
 no assumption on the data at all.

@@ -69,27 +69,22 @@ Let $S_1, \dots, S_n$ be the scores of the \emph{normal} windows in a calibratio
     The detector derives the label itself from the p95 values it has already seen, so no
     external feedback is needed.
 \end{itemize}
-Rule (\ref{eq:track}) is online quantile tracking \citep{angelopoulos2023pid}, i.e. adaptive
+Rule (\ref{eq:track}) is online quantile tracking \citep{angelopoulos2023pid}, i.e.\ adaptive
 conformal inference \citep{gibbs2021aci} on the threshold scale, applied only to windows later
-revealed to be breach-free and with feedback delayed by the horizon. Delayed-feedback variants
-of adaptive conformal inference have been analysed by splitting the delayed recursion into
-interleaved sequences \citep{szabadvary2024multistep,elhalabi2026delayedaci}; \cref{thm:track}
-instead bounds the overshoot of a single threshold, so the delay enters its bound additively.
-Updates restricted to a subset of rounds are also studied for intermittent feedback that arrives
-at random with known probability \citep{wang2025mirror}; here the subset is the windows the
-detector's own delayed labels mark normal, and no probabilities are needed.
+revealed to be breach-free and with feedback delayed by the horizon. Prior delayed-feedback
+analyses split the delayed recursion into interleaved sequences
+\citep{szabadvary2024multistep,elhalabi2026delayedaci}; \cref{thm:track} instead bounds the
+overshoot of one threshold, so the delay enters additively. Updates on a subset of rounds also
+appear with intermittent feedback that arrives at random with known probability
+\citep{wang2025mirror}; here the subset is chosen by the detector's own delayed labels.
 
 \subsection{Streaming implementation}
 \label{sec:streaming}
 
-Per stream, SIT stores one quantile sketch for the open window, a few lagged feature values,
-EWMA and slope state, and the pending alarms of the last $H$ windows: memory is constant in the
-request rate and the stream length. The window quantiles come from a DDSketch
-\citep{masson2019ddsketch} with 1\% relative accuracy and a bounded number of buckets that
-collapses the lowest buckets first, so upper quantiles keep their guarantee. All results in
-\cref{sec:results} use exact per-window quantiles; the sketch is what the overhead measurement
-(H5) times. A deployment that uses the sketch derives its labels from sketch quantiles, and
-\cref{thm:track} then holds for those labels. An
-adapter turns Prometheus latency histograms into window summaries with the same
-interpolation rule as PromQL's \texttt{histogram\_quantile}, so SIT can run beside an
-existing metrics stack without touching the serving system.
+Per stream, SIT stores one quantile sketch for the open window (a DDSketch
+\citep{masson2019ddsketch} with 1\% relative accuracy that collapses its lowest buckets first),
+a few lagged feature values, EWMA and slope state, and the pending alarms of the last $H$
+windows, so memory is constant in the request rate and the stream length; an adapter reads
+Prometheus latency histograms instead. All results in \cref{sec:results} use exact per-window
+quantiles; the sketch is what the overhead measurement (H5) times, and a deployment that uses it
+derives its labels, and the guarantee, from sketch quantiles.
