@@ -7,38 +7,33 @@
 \label{sec:not-shown}
 
 \begin{itemize}
-  \item \textbf{Not production GPU serving.} The testbed is a 2-vCPU VM running a 360M-parameter
-    model with llama.cpp. Production LLM serving runs larger models on GPUs with different
-    batching, memory and interference behavior (for example contention for GPU memory bandwidth
-    or PCIe rather than CPU caches). A GPU replication is scripted in the artifact but has not
-    been run, and nothing here should be read as a claim about GPU serving.
-  \item \textbf{Not real tenants.} Interference comes from a seeded stress generator (compute or
-    memory bandwidth), not from co-located production jobs. Its episodes have shapes we chose
-    (ramps, plateaus, intensities); real neighbors may change load more gradually or more
-    erratically.
+  \item \textbf{Not production GPU serving.} The testbed is a 2-vCPU VM serving 360M- and
+    0.5B-parameter models with llama.cpp; GPU serving batches, pages memory and suffers
+    interference differently (GPU memory bandwidth, PCIe). A GPU replication is scripted in the
+    artifact but has not been run.
+  \item \textbf{Not real tenants.} Interference comes from a seeded stress generator whose episode
+    shapes we chose; real neighbors may change load more gradually or more erratically.
   \item \textbf{Not a guarantee on recall or lead time.} \Cref{thm:track} controls the long-run
-    false-alarm rate only. Recall and lead time are empirical, measured on a few dozen eligible
-    episodes per setting, and their intervals are correspondingly wide.
-  \item \textbf{Not a statement about other shape features or horizons.} We test one family of
-    pre-tail features (inter-quantile spreads with two quantile pairs) at one window length
-    (15\,s) and one horizon (one minute). Other shape statistics, or a longer horizon, could
-    behave differently.
-  \item \textbf{Not a comparison with deep sequence models.} The strongest learned baseline is
-    a gradient-boosted forecaster under the same eight-configuration budget as every other
-    detector. Recurrent, attention-based or foundation time-series models were not tested.
-  \item \textbf{Not causal.} Breach episodes are attributed to injected interference only by
-    time overlap; the attribution is reported for context and never used for labels or metrics.
+    false-alarm rate only; recall and lead time are measured on a few dozen eligible episodes per
+    setting, with correspondingly wide intervals.
+  \item \textbf{Not other shape features, windows or horizons.} We test inter-quantile spreads
+    (p90--p75, and p90--p50 for SIT-spread) at one window length (15\,s) and one horizon (one
+    minute).
+  \item \textbf{Not deep sequence models.} The strongest learned baseline is a gradient-boosted
+    forecaster under the same eight-configuration budget; recurrent, attention-based or
+    foundation time-series models were not tested.
+  \item \textbf{Not causal.} Episodes are attributed to injected interference only by time
+    overlap, for context; the attribution never enters labels or metrics.
   \item \textbf{Not a test of the pre-tail mechanism on RCAEval.} Its faults stay on until a case
     ends, so most eligible episodes are repeated breaches during an active fault
     (\res{RCOBFirstEpisodes} of \res{RCOBEligible} and \res{RCTTFirstEpisodes} of
-    \res{RCTTEligible} are the first in their case), and in the minute before onset the median
-    Online Boutique episode's p95 is already \res{RCOBEvPRatioMOne} times its normal level. Lead
-    times sit at the one-minute cap. There the benchmark tests warning of repeated breaches more
-    than warning of a disturbance's onset; the injection-aligned view in \cref{sec:res-h2} is
-    the closer test.
+    \res{RCTTEligible} are the first in their case); in the minute before onset the median Online
+    Boutique episode's p95 is already \res{RCOBEvPRatioMOne} times its normal level, and lead
+    times sit at the one-minute cap. The injection-aligned view (\cref{sec:res-h2}) is the closer
+    test there.
   \item \textbf{Not a ranking across operating points.} Which detector warns most often depends on
-    $\alpha$ and on the tracker variant (\cref{tab:alpha-rcaeval-ob,tab:alpha-rcaeval-tt}); the
-    comparisons are at the pre-registered $\alpha = 5\%$.
+    $\alpha$ and on the tracker variant (\cref{tab:alpha-testbed,tab:alpha-rcaeval-ob,tab:alpha-rcaeval-tt});
+    the comparisons are at the pre-registered $\alpha = 5\%$.
 \end{itemize}
 
 \subsection{Threats to validity}
@@ -47,16 +42,14 @@
 \paragraph{Internal.} Labels depend only on measured latencies, testbed splits are by time, all
 choices use TRAIN and calibration runs, and every testbed TEST run was evaluated once by a script
 written before the evaluation; on RCAEval, the exploratory analyses of D3 items 9--12 were
-written after its primary results (\cref{app:protocol}). Seven departures from the protocol were decided after it was frozen and
-before any detector ran on campaign data; all are logged in \cref{app:protocol}. Two followed
-failed campaign attempts: an out-of-memory crash, and a request builder whose per-run arrival
-rate deviated from the target by up to 30\%, which also led us to replace the code-trace transfer
-runs with a model-shift setting. The build machine shared the testbed VM, and its heavy commands
-disturbed two TRAIN runs despite running at the lowest priority (D7); after that, no heavy
-command ran during a run. Both runs are kept as pre-registered; post hoc, one sensitivity
-analysis removes windows that overlap logged activity (\cref{app:results}) and another repeats
-the primary analysis at the SLO recomputed without the affected TRAIN windows
-(\cref{tab:slo-sensitivity}).
+written after its primary results. The seven logged departures from the protocol were all
+decided before any detector ran on testbed data (\cref{app:protocol}); two followed failed
+campaign attempts (an out-of-memory crash, and per-run arrival rates up to 30\% off target). The
+build machine shared the testbed VM, and its heavy commands disturbed two TRAIN runs despite
+running at the lowest priority (D7); after that no heavy command ran during a run. Both runs
+are kept as pre-registered; post hoc, one sensitivity analysis removes the windows that overlap
+logged activity (\cref{tab:harness}) and another repeats the primary analysis at the SLO
+recomputed without the affected TRAIN windows (\cref{tab:slo-sensitivity}).
 
 \paragraph{Construct.} The SLO threshold is set from data (the 90th percentile of TRAIN window
 p95), so ``breach'' means ``among the worst tenth of windows on this host'' rather than a
