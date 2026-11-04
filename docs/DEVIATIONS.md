@@ -241,7 +241,7 @@ procedure they have no overlapping command.
 (`conv-01`-`conv-05`, TRAIN and the first CAL-A run) and before any detector was run on campaign
 data or any CAL-B, TEST, transfer or replication run existed.
 
-**Addendum (2026-11-04, about 07:55 MST, before any detector was run on campaign data).** The
+**Addendum (2026-11-04, about 07:45 MST, before any detector was run on campaign data).** The
 harness-free SLO (`slo_unmarked_s` in `results/testbed/harness_train.csv`, the 90th percentile of
 TRAIN window p95 without every marked window) is well below the pre-registered one, so reporting
 only its value would leave open whether the conclusions depend on the threshold the harness

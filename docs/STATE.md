@@ -27,7 +27,7 @@ Re-read at the start of every session.
   (`phase-6/paper`) and `/home/claude/sit-release` (`phase-7/release`). Never switch branches in
   a checkout whose evaluation is running. `/home/claude/bin/gapwork <N>` runs the between-chunk
   tests, event study, forecaster weights, tables and figures.
-- **Done so far (07:55):** chunks 1-3; RCAEval and synthetic evaluations, event study,
+- **Done so far (07:50):** chunks 1-3; RCAEval and synthetic evaluations, event study,
   forecaster weights, first-episode recall and summary table (results committed); score
   cache; D7 and its addendum (post-hoc TEST analysis at the harness-free SLO,
   `run_eval testbed --slo-harness-free`, specified before any detector ran on campaign
