@@ -137,3 +137,43 @@ replication and pooled analyses are secondary and labeled as such.
 
 **When.** Decided at about 02:15 MST on 2026-11-04 (see the commit time), while `conv-01` of the third campaign attempt was
 running, before any detector had been run on any campaign data.
+
+## D6 (2026-11-04, about 02:30 MST) — fixes and clarifications from an independent code review
+
+An independent review of the analysis code (by a separate agent that had not written it) was run
+before any detector saw campaign data. It found no leakage, no off-by-one error and no flaw in
+the tracker or the bound check, and raised the following, all handled before any result:
+
+1. **SLO at the timeout cap.** If more than 10% of TRAIN windows sit at the 120 s timeout, the
+   SLO rule puts `T` at the cap and breaches become impossible. `run_eval` now stops the primary
+   analysis in that case, and marks an SLO-sensitivity setting or the transfer set as "not
+   evaluable" instead of reporting empty results. The share of TRAIN windows at the cap is
+   recorded in `meta.json`.
+2. **Which windows set `T`** (clarification). Protocol section 2 says "all post-warm-up windows";
+   the code uses all *determined* post-warm-up windows, because only determined windows can be
+   in breach. Kept as implemented.
+3. **The exclusion rule is enforced.** `load_campaign` refuses runs with more than 5% non-timeout
+   errors or whose server exited during the run (now recorded by `run_one.py` for runs from
+   `conv-06` on; earlier runs are checked by the error share, which a crash would exceed).
+4. **Native thresholds in the transfer (H4).** The native threshold is now the one each detector
+   was trained with (TRAIN, base SLO), carried over unchanged, as for every other SLO-relative
+   native constant; before, the spread score's native threshold was recomputed under the new SLO.
+5. **Lead-time tests.** The Wilcoxon test uses the normal approximation with tie correction
+   explicitly (lead times are multiples of 15 s, so ties are common), so p-values do not depend on
+   the SciPy version; Holm correction now also covers the H3 lead-time tests.
+6. **GBT seeds.** At this data size scikit-learn's gradient boosting uses its random state only
+   for early stopping and subsampled binning, neither of which is active, so the ten
+   pre-registered seeds give identical models (checked). They are still run as pre-registered;
+   the reported range is therefore zero.
+7. **Pre-breach wording.** An undetermined window is labeled undetermined even when a breach
+   follows; `docs/GUARANTEE.md` and the paper now say "determined, not in breach, and ...".
+   Recall and false-alarm rates are unaffected.
+8. **Precision wording.** Precision is alarms on pre-breach windows over alarms on normal or
+   pre-breach windows (in-breach windows excluded); captions now say so.
+9. **RCAEval split reading** (clarification of addendum A). "Position in alphabetical case order"
+   is the 0-based position among the repetition-2 cases of the same system, sorted by case name;
+   even positions are CAL-A.
+10. **Time order.** The chained tracker runs over TEST runs sorted by load-start time (testbed)
+    or case start time (RCAEval), so a re-run cannot silently reorder the chain.
+11. **Non-finite scores.** The tracker maps `+inf` to the top of its range (alarm) instead of the
+    bottom; NaN still maps to the bottom. The guarantee holds for any mapping into the range.

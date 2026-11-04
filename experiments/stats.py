@@ -32,7 +32,10 @@ def wilcoxon_paired(a: Sequence[float], b: Sequence[float]) -> dict[str, float]:
     d = x - y
     if len(d) == 0 or np.all(d == 0):
         return {"n": len(d), "median_diff": 0.0 if len(d) else float("nan"), "p": 1.0}
-    r = stats.wilcoxon(x, y, zero_method="wilcox", alternative="two-sided")
+    # Lead times are multiples of the window length, so ties and zero differences are common:
+    # zeros are dropped (Wilcoxon's original rule) and the normal approximation with tie
+    # correction is used explicitly, so the p-value does not depend on the SciPy version.
+    r = stats.wilcoxon(x, y, zero_method="wilcox", alternative="two-sided", method="approx")
     return {"n": len(d), "median_diff": float(np.median(d)), "p": float(r.pvalue)}
 
 
@@ -108,4 +111,5 @@ def paired_comparisons(ep: pd.DataFrame, reference: str, others: Sequence[str]) 
     out = pd.DataFrame(rows)
     if len(out):
         out["mcnemar_p_holm"] = holm(out["mcnemar_p"].tolist())
+        out["wilcoxon_p_holm"] = holm(out["wilcoxon_p"].tolist())
     return out

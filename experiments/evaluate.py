@@ -131,9 +131,17 @@ def select(
 
 
 def make_calibrator(
-    rule: str, alpha: float, method: Method, model: ScoreModel, splits: Splits, slo: float
+    rule: str,
+    alpha: float,
+    method: Method,
+    model: ScoreModel,
+    splits: Splits,
+    slo: float,
+    native_tau: float | None = None,
 ) -> Calibrator:
     if rule == "native":
+        if native_tau is not None:  # transfer: the threshold the detector was trained with
+            return FixedThreshold(native_tau, alpha)
         tau = method.native(model, [r.series for r in splits.train], slo, HORIZON, N_MIN)
         return FixedThreshold(tau, alpha)
     cal = normal_scores(model, splits.cal_b, slo)
@@ -189,8 +197,9 @@ def run_test(
     seed: int,
     keep_windows: bool,
     tag: str,
+    native_tau: float | None = None,
 ) -> None:
-    base = make_calibrator(rule, alpha, method, model, splits, slo)
+    base = make_calibrator(rule, alpha, method, model, splits, slo, native_tau)
     carried: Calibrator | None = None
     for r in splits.test:
         cal = carried if (rule == "track-chain" and carried is not None) else base

@@ -21,12 +21,22 @@ from typing import Any
 
 import pandas as pd
 
-from experiments.data import REPO, TESTBED_DIR, Run, load_campaign, load_rcaeval_case
+from experiments.data import (
+    HORIZON,
+    N_MIN,
+    REPO,
+    TESTBED_DIR,
+    TIMEOUT_S,
+    Run,
+    load_campaign,
+    load_rcaeval_case,
+)
 from experiments.evaluate import Results, Splits, evaluate, fit, run_test, slo_rule
 from experiments.registry import ALPHAS, GBT_SEEDS, METHODS, PRIMARY_ALPHA, RULES
 from sit.models import ScoreModel
 
 RESULTS = REPO / "results"
+CAP_S = TIMEOUT_S - 1.0  # a window p95 this high means the window is dominated by timeouts
 #: RCAEval RE2 cases (``python -m scripts.data.download_all``); ``SIT_RCAEVAL_DIR`` overrides.
 RCAEVAL_DIR = Path(os.environ.get("SIT_RCAEVAL_DIR", str(REPO / "data" / "external" / "rcaeval")))
 
@@ -75,14 +85,31 @@ def retest(
         seeds = GBT_SEEDS if method.stochastic else (0,)
         for seed in seeds:
             model = fit(method, cfg, splits.train, slo, seed=seed)
+            native_tau = None
             if target_slo is not None:
+                # The native threshold is the one the detector was trained with (TRAIN, base SLO).
+                native_tau = method.native(
+                    model, [r.series for r in splits.train], slo, HORIZON, N_MIN
+                )
                 model = retarget(model, target_slo)
             for alpha in alphas:
                 for rule in RULES:
                     if rule == "native" and alpha != PRIMARY_ALPHA:
                         continue
                     keep = seed == 0 and alpha == PRIMARY_ALPHA
-                    run_test(method, model, rule, alpha, splits, slo_eval, res, seed, keep, tag)
+                    run_test(
+                        method,
+                        model,
+                        rule,
+                        alpha,
+                        splits,
+                        slo_eval,
+                        res,
+                        seed,
+                        keep,
+                        tag,
+                        native_tau=native_tau,
+                    )
 
 
 def testbed(
@@ -99,12 +126,24 @@ def testbed(
     names = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
     splits = Splits.from_runs(conv, names)
     slo = slo_rule(splits.train, slo_q)
+    train_p95 = [r.series.quantile(0.95)[r.series.n >= N_MIN] for r in splits.train]
+    capped = float(sum((v >= CAP_S).sum() for v in train_p95) / sum(len(v) for v in train_p95))
+    if slo >= CAP_S:
+        # T at the client timeout makes breaches impossible (p95 > T never holds).
+        msg = f"SLO {slo:.2f}s at the {TIMEOUT_S:.0f}s timeout; {capped:.1%} TRAIN windows capped"
+        if out == "testbed":
+            raise SystemExit("primary analysis not evaluable: " + msg)
+        (RESULTS / out).mkdir(parents=True, exist_ok=True)
+        (RESULTS / out / "not_evaluable.json").write_text(json.dumps({"reason": msg}))
+        print("not evaluable:", msg)
+        return
     res = evaluate(METHODS, splits, slo, alphas, RULES, tag="testbed-conv")
     meta: dict[str, Any] = {
         "campaign_dir": str(root.relative_to(REPO)) if root.is_relative_to(REPO) else root.name,
         "slo_quantile": slo_q,
         "alphas": list(alphas),
         "slo_conv_s": slo,
+        "train_windows_at_timeout_share": capped,
         "chosen": res.chosen,
         "splits": {k: [r.run_id for r in getattr(splits, k)] for k in names},
         "sensitivity_slo_conv_s": {q: slo_rule(splits.train, q) for q in (0.8, 0.95)},
@@ -122,7 +161,10 @@ def testbed(
             "cal_b": [r.run_id for r in shift.cal_b],
             "test": [r.run_id for r in shift.test],
         }
-        retest(res, shift, slo, alphas, "testbed-shift", target_slo=slo_code)
+        if slo_code >= CAP_S:
+            meta["shift_not_evaluable"] = f"SLO {slo_code:.2f}s at the timeout"
+        else:
+            retest(res, shift, slo, alphas, "testbed-shift", target_slo=slo_code)
     rep = [r for r in runs if r.split == "replication"]
     if rep:
         # Deviation D5: a held-out replication set, declared before any result was computed,
@@ -182,6 +224,9 @@ def rcaeval(root: Path = RCAEVAL_DIR) -> None:
             if not (d / "traces.parquet").exists():
                 continue
             runs.append(load_rcaeval_case(d, split, system))
+        # Time order (for the chained tracker); the CAL-A/CAL-B assignment above used case names.
+        start = dict(zip(sub["case"], sub["time_start"], strict=True))
+        runs.sort(key=lambda r: (float(start.get(r.run_id, float("inf"))), r.run_id))
         splits = Splits.from_runs(
             runs, {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
         )

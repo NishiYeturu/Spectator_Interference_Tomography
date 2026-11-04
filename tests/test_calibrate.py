@@ -213,4 +213,7 @@ def test_tracker_handles_nonfinite_score() -> None:
     tr.fit(np.linspace(0, 1, 50))
     assert tr.clip(math.nan) == tr.lo
     assert tr.clip(1e9) == tr.hi
+    assert tr.clip(math.inf) == tr.hi
+    assert tr.clip(-math.inf) == tr.lo
     assert not tr.decide(math.nan)
+    assert tr.decide(math.inf)

@@ -162,3 +162,35 @@ def test_retest_reuses_selected_configs_on_new_runs() -> None:
     first = pd.DataFrame(res.runs[:n_before])
     tau0 = first[(first["rule"] == "track")]["tau_start"].iloc[0]
     assert new[(new["rule"] == "track")]["tau_start"].iloc[0] == pytest.approx(tau0)
+
+
+def test_exclusion_rule() -> None:
+    from experiments.data import exclusion_reason
+
+    s = _run(1, "test").series
+    ok = Run("a", "test", "conv", s, extra={"n_requests": 1000, "n_errors": 50})
+    bad = Run("b", "test", "conv", s, extra={"n_requests": 1000, "n_errors": 51})
+    crash = Run(
+        "c",
+        "test",
+        "conv",
+        s,
+        extra={"n_requests": 1000, "n_errors": 0, "server_exited_early": True},
+    )
+    assert exclusion_reason(ok) is None
+    assert "errors" in (exclusion_reason(bad) or "")
+    assert "server exited" in (exclusion_reason(crash) or "")
+
+
+def test_native_threshold_override_is_used() -> None:
+    from experiments.evaluate import make_calibrator
+
+    runs = [_run(i, "train") for i in range(2)] + [_run(10, "cal_a"), _run(11, "cal_b")]
+    sp = Splits.from_runs(runs, {k: k for k in ("train", "cal_a", "cal_b", "test")})
+    slo = slo_rule(sp.train, q=0.75)
+    method = BY_NAME["sit-spread"]
+    from experiments.evaluate import fit
+
+    model = fit(method, method.grid[0], sp.train, slo)
+    cal = make_calibrator("native", 0.05, method, model, sp, slo, native_tau=1.234)
+    assert cal.threshold == pytest.approx(1.234)

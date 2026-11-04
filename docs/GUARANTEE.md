@@ -14,8 +14,8 @@ wins and the paper is wrong.
 - The **horizon** is `H ≥ 1` windows.
 - Window `t` is **normal** when it is determined, not in breach, and windows `t+1, ..., t+H` are all
   determined and not in breach. Normal windows are the breach-free windows of the claims below.
-- Window `t` is **pre-breach** when it is not in breach and some window in `t+1, ..., t+H` is in
-  breach.
+- Window `t` is **pre-breach** when it is determined, not in breach, and some window in
+  `t+1, ..., t+H` is in breach. (An undetermined window is labeled undetermined whatever follows.)
 - At the end of window `t` the detector computes a **score** `s_t` from data available at that
   time and raises an **alarm** `A_t = 1{s_t > τ_t}`.
 - A **false alarm** is an alarm on a normal window. The **false-alarm rate** is the fraction of

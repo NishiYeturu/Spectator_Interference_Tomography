@@ -94,15 +94,45 @@ def load_testbed_run(run_dir: Path, split: str) -> Run:
     return Run(str(man["run_id"]), split, str(man["trace"]), series, eps, extra=man)
 
 
-def load_campaign(root: Path = TESTBED_DIR) -> list[Run]:
-    """All completed campaign runs in campaign order, with their pre-registered split."""
+MAX_ERROR_SHARE = 0.05  # protocol section 3.1: exclude runs with more non-timeout errors
+
+
+def exclusion_reason(run: Run) -> str | None:
+    """Why the protocol's exclusion rule removes this run (None if it is kept)."""
+    if run.extra.get("server_exited_early"):
+        return f"server exited during the run (code {run.extra.get('server_returncode')})"
+    n = int(run.extra.get("n_requests", 0) or 0)  # type: ignore[call-overload]
+    share = int(run.extra.get("n_errors", 0) or 0) / max(n, 1)  # type: ignore[call-overload]
+    if share > MAX_ERROR_SHARE:
+        return f"{share:.1%} of requests ended in non-timeout errors"
+    return None
+
+
+def load_campaign(root: Path = TESTBED_DIR, on_excluded: str = "raise") -> list[Run]:
+    """All completed campaign runs, in time order, with their pre-registered split.
+
+    Runs that meet the protocol's exclusion rule raise an error by default, because the protocol
+    requires re-running them with the same seed; ``on_excluded="skip"`` drops them instead.
+    """
     plan = json.loads((root / "campaign.json").read_text())
     runs = []
+    excluded = []
     for r in plan["runs"]:
         d = root / r["run_id"]
-        if (d / "manifest.json").exists():
-            runs.append(load_testbed_run(d, r["split"]))
-    return runs
+        if not (d / "manifest.json").exists():
+            continue
+        run = load_testbed_run(d, r["split"])
+        reason = exclusion_reason(run)
+        if reason is None:
+            runs.append(run)
+        else:
+            excluded.append(f"{run.run_id}: {reason}")
+    if excluded and on_excluded == "raise":
+        raise RuntimeError(
+            "runs meet the exclusion rule; re-run them with the same seed (protocol 3.1): "
+            + "; ".join(excluded)
+        )
+    return sorted(runs, key=lambda x: float(x.extra["t_load_start"]))  # type: ignore[arg-type]
 
 
 HTTP_PREFIXES = ("GET ", "POST ", "PUT ", "DELETE ")

@@ -127,6 +127,7 @@ class Numbers:
         if name in self._seen:
             raise ValueError(f"duplicate macro {name!r}")
         self._seen.add(name)
+        value = value.replace("%", r"\%").replace(r"\\%", r"\%")  # % starts a LaTeX comment
         self.rows.append((name, value, source))
 
     def write(self, gen: Path, summary: Path) -> None:
@@ -331,6 +332,10 @@ def _lead(c: pd.Series) -> str:
     return f"{c['lead_median_s']:.0f} ({c['lead_q25_s']:.0f}--{c['lead_q75_s']:.0f})"
 
 
+def _f1(x: float) -> str:
+    return "--" if not math.isfinite(x) else f"{x:.2f}"
+
+
 def _name(m: str) -> str:
     return LABEL[m] + (r"$^\dagger$" if m in STOCHASTIC else "")
 
@@ -355,7 +360,7 @@ def table_main(pool: pd.DataFrame, ds: str, rule: str, label: str, caption: str)
             f"{_name(m)} & {nat} & "
             f"{pct(c['fa_rate'])} [{pct(c['fa_lo'])}, {pct(c['fa_hi'])}] & "
             f"{pct(c['recall'])} [{pct(c['recall_lo'])}, {pct(c['recall_hi'])}] & "
-            f"{pct(c['precision'])} & {c['f1']:.2f} & {_lead(c)} \\\\"
+            f"{pct(c['precision'])} & {_f1(c['f1'])} & {_lead(c)} \\\\"
         )
     lines += _end()
     return "\n".join(lines) + "\n"
@@ -539,8 +544,8 @@ def table_runs(meta: dict[str, Any], ep: pd.DataFrame, label: str) -> str:
     lines = [
         r"\begin{table}[h]",
         r"\centering",
-        r"\caption{Testbed runs in campaign order: requests issued, client timeouts (no first "
-        r"token within 120\,s), HTTP errors, injected noisy-neighbor episodes, and breach "
+        r"\caption{Testbed runs in campaign order: requests issued, requests that hit the 120\,s "
+        r"client timeout, HTTP errors, injected noisy-neighbor episodes, and breach "
         r"episodes (eligible / all) on the runs where detectors are evaluated. Source: "
         r"\texttt{results/testbed/meta.json}, \texttt{episodes.csv}.}",
         rf"\label{{{label}}}",
@@ -578,7 +583,7 @@ def rcaeval_injection(windows: pd.DataFrame, meta: dict[str, Any]) -> pd.DataFra
             alarm = w["alarm"].to_numpy(dtype=bool)
             after = alarm & (t_dec > float(t_inj))
             before = t_dec <= float(t_inj)
-            delay = float(t_dec[after][0] - float(t_inj)) if after.any() else math.nan
+            delay = float(t_dec[after].min() - float(t_inj)) if after.any() else math.nan
             rows.append(
                 {
                     "dataset": ds,
@@ -730,6 +735,9 @@ def _load(folder: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]] | N
     if not (folder / "runs.csv").exists():
         return None
     runs = pd.read_csv(folder / "runs.csv")
+    key = [*KEYS, "seed", "run_id"]
+    if runs.duplicated(key).any():
+        raise ValueError(f"{folder}/runs.csv has duplicate {key} rows")
     ep_path = folder / "episodes.csv"
     if ep_path.exists() and ep_path.stat().st_size > 2:
         ep = pd.read_csv(ep_path)
@@ -843,8 +851,8 @@ def _testbed(results: Path, gen: Path, nums: Numbers, acc: dict[str, list[pd.Dat
             r"detector's native threshold. Right: thresholds calibrated on CAL-B and tracked "
             r"online (G3, restarted at each run as pre-registered), nominal false-alarm rate "
             r"$\alpha = 5\%$. FA: alarms on normal windows (\%); recall: eligible breach episodes "
-            r"warned 15--60\,s before onset (\%); Prec.: share of alarmed labeled windows that "
-            r"were pre-breach (\%); lead: median (IQR) seconds from first early alarm to onset. "
+            r"warned 15--60\,s before onset (\%); Prec.: share of alarms on normal or "
+            r"pre-breach windows that fell on pre-breach windows (\%); lead: median (IQR) seconds from first early alarm to onset. "
             r"$^\dagger$Mean over ten training seeds; brackets give the range. Source: "
             r"\texttt{results/testbed/}.",
         )
@@ -1218,6 +1226,19 @@ def _harness(results: Path, gen: Path, nums: Numbers) -> None:
 
 def _slo_sensitivity(results: Path, gen: Path, nums: Numbers) -> None:
     folders = [p for p in sorted(results.glob("testbed-slo*")) if (p / "runs.csv").exists()]
+    not_eval = {
+        int(p.name.removeprefix("testbed-slo")) / 100: json.loads(
+            (p / "not_evaluable.json").read_text()
+        )["reason"]
+        for p in sorted(results.glob("testbed-slo*"))
+        if (p / "not_evaluable.json").exists()
+    }
+    for q, reason in not_eval.items():
+        nums.add(
+            f"TBSLONotEvaluable{'Eighty' if q == 0.8 else 'NinetyFive'}",
+            reason,
+            "results/testbed-slo*/not_evaluable.json",
+        )
     if not folders:
         return
     rows: list[dict[str, Any]] = []

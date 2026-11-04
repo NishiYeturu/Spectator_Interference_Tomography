@@ -208,7 +208,12 @@ class DelayedQuantileTracker(Calibrator):
         self.updates = 0
 
     def clip(self, score: float) -> float:
-        if not math.isfinite(score):
+        """Clip into ``[lo, hi]``: NaN (no score yet) maps to ``lo``, ``+inf`` to ``hi``.
+
+        Any mapping into the range keeps the guarantee; NaN maps to the least alarming value so a
+        window without a score cannot alarm unless the threshold has fallen below every score.
+        """
+        if math.isnan(score):
             return self.lo
         return min(max(score, self.lo), self.hi)
 
