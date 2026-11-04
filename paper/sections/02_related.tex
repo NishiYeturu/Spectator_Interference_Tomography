@@ -6,34 +6,32 @@ Tail latency dominates user-perceived performance in large services \citep{dean2
 SLO alerts compare an error-budget burn rate or a percentile against a hand-tuned threshold
 \citep{beyer2016sre,thurgood2018alerting} and fire once the objective is already being missed;
 percentiles come from histogram buckets \citep{prometheus_histograms} or mergeable sketches
-\citep{masson2019ddsketch,dunning2021tdigest,karnin2016kll}. Co-located workloads contend for
-cores, caches and memory bandwidth; prior work detects or predicts such interference
-\citep{mars2011bubbleup,yang2013bubbleflux,zhang2013cpi2,novakovic2013deepdive} and manages it
-by placement or partitioning
-\citep{delimitrou2013paragon,delimitrou2014quasar,lo2015heracles,chen2019parties,patel2020clite}.
-These systems act on the interference; SIT only warns, and can sit beside them.
+\citep{masson2019ddsketch,dunning2021tdigest,karnin2016kll}. Prior work detects or predicts
+interference between co-located workloads
+\citep{mars2011bubbleup,yang2013bubbleflux,zhang2013cpi2,novakovic2013deepdive} and manages it by
+placement or partitioning
+\citep{delimitrou2013paragon,delimitrou2014quasar,lo2015heracles,chen2019parties,patel2020clite};
+SIT only warns, and can sit beside such systems.
 
 \paragraph{Predicting performance anomalies and SLO violations.}
 Earlier work forecasts anomalies with lead time from system metrics
-\citep{gu2009online,tan2012prepare,dean2012ubl}, and Seer and Sinan predict QoS violations in
-microservices with learned models over traces and hardware counters
-\citep{gan2019seer,zhang2021sinan}. FIRM uses the per-instance p99/p50 ratio, a distribution-shape
-signal, to localize SLO-violating microservices rather than to warn early \citep{qiu2020firm}.
-Alarm thresholds in these systems are chosen empirically. Sequential tests with controlled false
-detections exist for canary analysis of latency \citep{lindon2022rapid}, which compares a release
-with a baseline rather than warning of a breach, and a recent survey notes that calibration and
-uncertainty quantification remain under-addressed in SLO-violation prediction
+\citep{gu2009online,tan2012prepare,dean2012ubl}; Seer and Sinan predict QoS violations in
+microservices with learned models \citep{gan2019seer,zhang2021sinan}, and FIRM uses the
+per-instance p99/p50 ratio, a shape signal, to localize SLO violations rather than to warn
+\citep{qiu2020firm}. Their alarm thresholds are chosen empirically. Sequential tests with
+controlled false detections exist for canary analysis of latency \citep{lindon2022rapid}, and a
+recent survey notes that calibration remains under-addressed in SLO-violation prediction
 \citep{yu2026tracingslo}.
 
 \paragraph{LLM serving.}
 Serving engines batch requests continuously and page the key--value cache
 \citep{yu2022orca,kwon2023vllm}, or split and schedule prefill and decode to protect latency
 objectives \citep{agrawal2024sarathi,zhong2024distserve,patel2024splitwise,sun2024llumnix}.
-LatencyPrism alerts on latency anomalies in production LLM inference with a learned latency
-model and a three-sigma chart on its residuals \citep{du2026latencyprism}; CoTail measures how
-host-CPU co-location amplifies tail latency in LLM serving \citep{cheng2026cotail}; and
-\citet{darzi2025predictable} control noisy-neighbor interference on shared GPUs once p99 has
-crossed a threshold. None of these forecasts a breach with a controlled false-alarm rate.
+LatencyPrism alerts on latency anomalies in production LLM inference with a learned latency model
+and a three-sigma chart on its residuals \citep{du2026latencyprism}, CoTail measures how host-CPU
+co-location amplifies tail latency \citep{cheng2026cotail}, and \citet{darzi2025predictable}
+control noisy-neighbor interference on shared GPUs once p99 has crossed a threshold. None of these
+forecasts a breach with a controlled false-alarm rate.
 
 \paragraph{Conformal and sequential monitoring.}
 Conformal prediction gives distribution-free guarantees under exchangeability
@@ -42,17 +40,15 @@ alarms in outlier detection \citep{laxhammar2015icad,bates2023outliers}, and tra
 versions hold with high probability over the calibration set
 \citep{vovk2012conditional,bian2023training,tong2018npumbrella}. Under distribution shift,
 adaptive conformal inference and online quantile tracking give long-run guarantees for arbitrary
-sequences \citep{gibbs2021aci,zaffran2022agaci,gibbs2024dtaci,angelopoulos2023pid}, including
-with delayed feedback, treated by splitting the delayed recursion into interleaved sequences
-\citep{szabadvary2024multistep,elhalabi2026delayedaci}, and with intermittent feedback that
-arrives at random with known probability \citep{wang2025mirror}. Conformal test martingales
-detect changes in exchangeability with false-alarm control
-\citep{volkhonskiy2017icm,vovk2021testing,prinster2025watch}, and adaptive conformal anomaly
-detection has been applied to industrial time series \citep{martinez2026adaptivecad}. On the
-systems side, BACC calibrates workload forecasts conformally and adapts its risk tolerance with an
-update of the adaptive-conformal form driven by SLO outcomes \citep{liu2026bacc}; it controls
-capacity, not alarms. CUSUM, Page--Hinkley and EWMA charts remain the standard change detectors
+sequences \citep{gibbs2021aci,zaffran2022agaci,gibbs2024dtaci,angelopoulos2023pid}, also with
+delayed feedback \citep{szabadvary2024multistep,elhalabi2026delayedaci} and with intermittent
+feedback that arrives at random \citep{wang2025mirror}. Conformal test martingales detect changes
+in exchangeability \citep{volkhonskiy2017icm,vovk2021testing,prinster2025watch}, adaptive
+conformal anomaly detection has been applied to industrial time series
+\citep{martinez2026adaptivecad}, and BACC calibrates workload forecasts conformally and adapts its
+risk tolerance from SLO outcomes to control capacity, not alarms \citep{liu2026bacc}. CUSUM,
+Page--Hinkley and EWMA charts remain the standard change detectors
 \citep{page1954cusum,hinkley1971inference,roberts1959ewma,basseville1993detection}. We take this
-calibration machinery as given and contribute its use for early warning of tail-latency breaches,
-a test of whether distribution shape adds lead time, and an evaluation on real LLM serving under
-logged interference.
+machinery as given and contribute its use for early warning of tail-latency breaches, a test of
+whether distribution shape adds lead time, and an evaluation on real LLM serving under logged
+interference.

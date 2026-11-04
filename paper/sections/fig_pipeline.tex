@@ -11,7 +11,7 @@
 \node[box] (req) {requests\\[-1pt]\scriptsize latency observed};
 \node[box, right=of req] (win) {window $t$\\[-1pt]\scriptsize sketch, $\Delta = 15$\,s};
 \node[box, right=of win] (feat) {features\\[-1pt]\scriptsize level $\ell_t$, spread $r_t$};
-\node[hl, right=of feat] (score) {score $s_t$\\[-1pt]\scriptsize forecast of $\max_{h \le H} \ell_{t+h}$};
+\node[hl, right=of feat] (score) {score $s_t$\\[-1pt]\scriptsize forecast of $\max_{1 \le h \le H} \ell_{t+h}$};
 \node[hl, right=of score] (alarm) {alarm\\[-1pt]\scriptsize $A_t = \mathbf{1}\{s_t > \tau_t\}$};
 \draw[arr] (req) -- (win);
 \draw[arr] (win) -- (feat);

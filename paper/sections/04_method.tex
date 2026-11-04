@@ -74,17 +74,16 @@ conformal inference \citep{gibbs2021aci} on the threshold scale, applied only to
 revealed to be breach-free and with feedback delayed by the horizon. Prior delayed-feedback
 analyses split the delayed recursion into interleaved sequences
 \citep{szabadvary2024multistep,elhalabi2026delayedaci}; \cref{thm:track} instead bounds the
-overshoot of one threshold, so the delay enters additively. Updates on a subset of rounds also
-appear with intermittent feedback that arrives at random with known probability
-\citep{wang2025mirror}; here the subset is chosen by the detector's own delayed labels.
+overshoot of one threshold, so the delay enters additively. Unlike intermittent feedback that
+arrives at random \citep{wang2025mirror}, the updated subset is chosen by the detector's own
+delayed labels.
 
 \subsection{Streaming implementation}
 \label{sec:streaming}
 
-Per stream, SIT stores one quantile sketch for the open window (a DDSketch
-\citep{masson2019ddsketch} with 1\% relative accuracy that collapses its lowest buckets first),
-a few lagged feature values, EWMA and slope state, and the pending alarms of the last $H$
-windows, so memory is constant in the request rate and the stream length; an adapter reads
-Prometheus latency histograms instead. All results in \cref{sec:results} use exact per-window
-quantiles; the sketch is what the overhead measurement (H5) times, and a deployment that uses it
-derives its labels, and the guarantee, from sketch quantiles.
+Per stream, SIT stores a quantile sketch for the open window (a DDSketch
+\citep{masson2019ddsketch} with 1\% relative accuracy), a few lagged features, EWMA and slope
+state, and the pending alarms of the last $H$ windows, so memory is constant in the request rate
+and stream length; an adapter reads Prometheus histograms instead. All results use exact
+per-window quantiles; the overhead measurement (H5) times the sketch, and a deployment that uses
+it derives its labels, and the guarantee, from sketch quantiles.
