@@ -93,14 +93,15 @@ class _Baseline(ScoreModel):
     sd: float = field(default=1.0, init=False)
 
     def _normal_levels(self, train: Sequence[WindowSeries]) -> FloatArray:
-        vals = []
+        vals: list[FloatArray] = []
         for s in train:
             lvl = level_series(s, self.slo, self.n_min)
             b, d = breach_indicator(s.quantile(0.95), s.n, self.slo, self.n_min)
             cls = window_classes(b, d, self.horizon)
             vals.append(lvl[cls == WindowClass.NORMAL])
-        out = np.concatenate(vals) if vals else np.zeros(0)
-        return out[np.isfinite(out)]
+        out: FloatArray = np.concatenate(vals) if vals else np.zeros(0)
+        finite: FloatArray = out[np.isfinite(out)]
+        return finite
 
     def fit(self, train: Sequence[WindowSeries]) -> None:
         x = self._normal_levels(train)
