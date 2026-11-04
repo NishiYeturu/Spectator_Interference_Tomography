@@ -180,3 +180,37 @@ the tracker or the bound check, and raised the following, all handled before any
     or case start time (RCAEval), so a re-run cannot silently reorder the chain.
 11. **Non-finite scores.** The tracker maps `+inf` to the top of its range (alarm) instead of the
     bottom; NaN still maps to the bottom. The guarantee holds for any mapping into the range.
+
+## D7 (2026-11-04, about 04:00 MST) — harness activity raised latency in two TRAIN runs; heavy work moved between runs
+
+**What happened.** The build harness (tests, type checks, a check of the GBT seeds) ran on the
+same 2-vCPU VM as the campaign. Its CPU-heavy commands were run at the lowest scheduling priority
+and logged, on the assumption that they would not disturb the server. The first chunk of runs
+shows that assumption was wrong for long commands. In `conv-02` (TRAIN) a 161 s seed check, then
+20 s of tests, ran from 16 s to 197 s after load start; the server's deferred-request queue grew
+to 234 requests, 79 requests (2.6%) timed out, all of them scheduled in the first 81 s and
+before the run's first scheduled interference episode (189 s), and the backlog did not drain
+until about 300 s. In `conv-01` (TRAIN) eight logged commands overlapped the run; two test
+commands at 994-1031 s coincided with window p95 rising from about 1 s to 11-14 s during a
+CPU-contention episode that had not raised it before they started. No logged command overlapped
+`conv-03`, `conv-04` or `conv-05`.
+
+**Change in procedure.** From `conv-03` on, no CPU-heavy command runs while a campaign run is
+active. Heavy work (the RCAEval and synthetic evaluations, tests, document builds) runs only in
+the gaps between chunks of runs; each gap is marked in `harness_activity.log`
+(`--- gap after chunk N ...`) and its commands are logged as before. Only editing, reading files
+and git operations happen during runs.
+
+**Analysis.** The primary analysis is unchanged: both runs are kept (neither meets the exclusion
+rule, which counts non-timeout errors and server exits, not timeouts), and the SLO is computed
+from all TRAIN windows as pre-registered. Post hoc, `experiments/harness_sensitivity.py` now
+(a) extends each logged interval to 60 s after its end or until the server's deferred queue has
+drained, whichever is later (the `conv-02` backlog outlasted the 60 s margin), and (b) writes
+`results/testbed/harness_train.csv`: the TRAIN windows this marks and the SLO rule recomputed
+without them. The paper reports both SLO values next to the pre-registered SLO-sensitivity
+settings. TEST, transfer and replication runs are checked by the same script; under the new
+procedure they have no overlapping command.
+
+**When.** Found and decided at about 04:00 MST on 2026-11-04, after the first chunk
+(`conv-01`-`conv-05`, TRAIN and the first CAL-A run) and before any detector was run on campaign
+data or any CAL-B, TEST, transfer or replication run existed.
