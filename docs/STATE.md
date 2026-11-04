@@ -37,7 +37,7 @@ Re-read at the start of every session.
   12.68 s without only the marked windows outside injected episodes) leaves 6 eligible TEST
   episodes (SIT-forecast, SIT-level and static all 6/6; H2 McNemar p = 1, a test that could not
   reject); CAL-A held no eligible episode, so every detector used its first grid configuration;
-  80th percentile SLO: 20 episodes, 0 vs 1 discordant; harness-free: 14 episodes, 0 vs 1;
+  80th percentile SLO: 20 episodes, SIT-level alone detected 1, SIT-forecast alone 0; harness-free: 14 episodes, SIT-forecast alone 1, SIT-level alone 0;
   transfer SLO 71 s, no eligible episode (H4 recall not evaluable). Chained tracker 5.1-7.6% FA at
   5% on TEST. Injection-aligned: spread unusual first after 10 of 21 testbed injections, p95 first
   after 5 (p = 0.30); before the six eligible breaches the p95 crossed 2-3 windows ahead.
