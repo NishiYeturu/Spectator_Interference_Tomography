@@ -59,13 +59,9 @@ Use it from Python, streaming request completions in and one decision per window
 
 ```python
 import numpy as np
-from sit.calibrate import DelayedQuantileTracker
-from sit.detector import Detector
-from sit.features import FeatureConfig
-from sit.labels import WindowClass, breach_indicator, window_classes
-from sit.models import SITForecast
+from sit import (DelayedQuantileTracker, Detector, FeatureConfig, SITForecast, StreamingWindower,
+                 WindowClass, breach_indicator, window_classes, windows_from_requests)
 from sit.synthetic import SyntheticConfig, simulate
-from sit.windows import StreamingWindower, windows_from_requests
 
 # Labeled synthetic stand-in for your own request logs: (completion time, latency) pairs.
 runs = [simulate(SyntheticConfig(duration_s=1800.0), seed) for seed in range(4)]
