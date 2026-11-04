@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Signal-to-noise ratio, per unit relative increase $\kappa$ of the stochastic part of latency (a proportional slowdown for the scale families) and per $\sqrt{n}$, of the window p95 (level) and the p90$-$p75 spread, from (\ref{eq:snr}). Samples $\times$: the factor by which the spread alone needs more requests per window for the same SNR. Gain: the increase in effective sample size from adding the spread to the level (best linear combination, same joint covariance), which is what the ablation H2 measures. Monte Carlo values at $n = 50$ requests (synthetic) confirm the ordering. Source: \texttt{results/theory/efficiency.csv}.}
+\caption{Signal-to-noise ratio, per unit relative increase $\kappa$ of the stochastic part of latency (a proportional slowdown for the scale families) and per $\sqrt{n}$, of the window p95 (level) and the p90$-$p75 spread, from (\ref{eq:snr}). Samples $\times$: the factor by which the spread alone needs more requests per window for the same SNR. Gain: the increase in effective sample size from adding the spread to the level (best linear combination, same joint covariance, requests independent within a window), the single-window analogue of what the ablation H2 tests. Monte Carlo values at $n = 50$ requests (synthetic) confirm the ordering. Source: \texttt{results/theory/efficiency.csv}.}
 \label{tab:efficiency}
 \small
 \begin{tabular}{lrrrrrr}

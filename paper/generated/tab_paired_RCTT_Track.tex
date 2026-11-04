@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Paired per-episode comparison of early detection on RCAEval RE2 Train Ticket, rule Track (G3), $\alpha = 5\%$ (GBT: seed 0). Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole runs. $p$: exact two-sided McNemar. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
+\caption{Paired per-episode comparison of early detection on RCAEval RE2 Train Ticket, rule Track (G3), $\alpha = 5\%$ (GBT: seed 0), over 35 eligible episodes. Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole cases (the 15 cases with an eligible episode); --: no discordant episode, so nothing to estimate. $p$: exact two-sided McNemar, which treats episodes as independent. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
 \label{tab:paired-RCTT-Track}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -8,7 +8,7 @@
 \toprule
 SIT-forecast vs & Only SIT-fc. & Only other & $\Delta$ recall [95\% CI] & $p$ & $p_{\mathrm{Holm}}$ & $\Delta$ lead, s \\
 \midrule
-SIT-level (no spread) & 0 & 0 & +0.0 [+0.0, +0.0] & 1.000 & (H2) & +0 \\
+SIT-level (no spread) & 0 & 0 & -- & 1.000 & (H2) & +0 \\
 \midrule
 SIT-spread (pre-tail only) & 4 & 6 & -5.7 [-34.5, +23.1] & 0.754 & 1.000 & +0 \\
 Static p95 level & 0 & 7 & -20.0 [-38.7, +0.0] & 0.016 & 0.109 & +0 \\

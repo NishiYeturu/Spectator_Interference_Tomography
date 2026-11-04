@@ -1,16 +1,17 @@
 \begin{table}[t]
 \centering
-\caption{Sensitivity to the SLO threshold: $T$ at the 80th, 90th (primary) and 95th percentile of TRAIN window p95 (pre-registered), and $^\dagger$ at the 90th percentile of the TRAIN windows that no logged harness command could have affected (post hoc, deviation D7). G3 tracking (per run) at $\alpha = 5\%$; FA and early recall (\%), the eligible TEST episodes, and the H2 McNemar $p$ (per-run / chained tracking). Source: \texttt{results/summary/slo\_sensitivity.csv}.}
+\caption{Sensitivity to the SLO threshold: $T$ at the 80th, 90th (primary) and 95th percentile of TRAIN window p95 (pre-registered), and $^\ddagger$ at the 90th percentile of the TRAIN windows that no logged harness command could have affected (post hoc, deviation D7). Lower thresholds define milder breaches, with every detector refitted, reselected and recalibrated. FA and early recall (\%) at $\alpha = 5\%$ under per-run (pre-registered) and chained tracking, with the H2 McNemar $p$ for each; eligible episodes on the TEST runs and on the two CAL-A runs that select configurations, and the detectors whose configurations all tied there (they keep the first in grid order, deviation D3). $^\dagger$Mean over ten training seeds; the seeds gave identical results here (range zero), as expected at this data size (deviation D6). Source: \texttt{results/summary/slo\_sensitivity.csv}.}
 \label{tab:slo-sensitivity}
 \small
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
- & \multicolumn{2}{c}{$q = 0.8$} & \multicolumn{2}{c}{$q = 0.9$ (primary)} & \multicolumn{2}{c}{$q = 0.95$} & \multicolumn{2}{c}{harness-free$^\dagger$} \\
+ & \multicolumn{2}{c}{$q = 0.8$} & \multicolumn{2}{c}{$q = 0.9$ (primary)} & \multicolumn{2}{c}{$q = 0.95$} & \multicolumn{2}{c}{harness-free$^\ddagger$} \\
  & \multicolumn{2}{c}{$T = 2.42$\,s} & \multicolumn{2}{c}{$T = 13.49$\,s} & \multicolumn{2}{c}{$T = 32.38$\,s} & \multicolumn{2}{c}{$T = 5.70$\,s} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
 Detector & FA & Recall & FA & Recall & FA & Recall & FA & Recall \\
 \midrule
+\multicolumn{9}{l}{\emph{Tracking restarted at each run (pre-registered)}} \\
 SIT-forecast & 3.4 & 50.0 & 5.3 & 100.0 & 9.0 & 100.0 & 3.9 & 78.6 \\
 SIT-level (no spread) & 4.7 & 55.0 & 5.5 & 100.0 & 9.0 & 100.0 & 4.4 & 71.4 \\
 SIT-spread (pre-tail only) & 11.5 & 10.0 & 11.1 & 16.7 & 11.5 & 100.0 & 12.2 & 7.1 \\
@@ -21,9 +22,24 @@ CUSUM & 25.8 & 10.0 & 29.0 & 33.3 & 14.3 & 100.0 & 27.9 & 21.4 \\
 Page--Hinkley & 18.3 & 15.0 & 14.1 & 50.0 & 14.3 & 100.0 & 18.0 & 21.4 \\
 Holt forecast & 4.1 & 40.0 & 9.2 & 50.0 & 10.7 & 100.0 & 10.5 & 7.1 \\
 GBT forecaster$^\dagger$ & 8.1 & 55.0 & 3.2 & 83.3 & 7.0 & 100.0 & 2.5 & 57.1 \\
+H2 McNemar $p$ & \multicolumn{2}{c}{1.000} & \multicolumn{2}{c}{1.000} & \multicolumn{2}{c}{1.000} & \multicolumn{2}{c}{1.000} \\
 \midrule
-Eligible episodes & \multicolumn{2}{c}{20} & \multicolumn{2}{c}{6} & \multicolumn{2}{c}{2} & \multicolumn{2}{c}{14} \\
-H2 McNemar $p$ & \multicolumn{2}{c}{1.000 / 1.000} & \multicolumn{2}{c}{1.000 / 1.000} & \multicolumn{2}{c}{1.000 / 1.000} & \multicolumn{2}{c}{1.000 / 1.000} \\
+\multicolumn{9}{l}{\emph{Tracking carried across runs (deviation D1)}} \\
+SIT-forecast & 4.4 & 55.0 & 6.0 & 100.0 & 6.2 & 100.0 & 5.2 & 78.6 \\
+SIT-level (no spread) & 4.7 & 55.0 & 6.0 & 100.0 & 6.0 & 100.0 & 5.2 & 78.6 \\
+SIT-spread (pre-tail only) & 5.8 & 10.0 & 6.2 & 0.0 & 6.2 & 100.0 & 6.6 & 7.1 \\
+Static p95 level & 5.4 & 45.0 & 6.0 & 100.0 & 6.0 & 100.0 & 5.5 & 71.4 \\
+Rolling z-score & 5.8 & 50.0 & 5.1 & 50.0 & 5.1 & 0.0 & 5.0 & 57.1 \\
+EWMA chart & 7.5 & 0.0 & 6.7 & 16.7 & 6.8 & 50.0 & 6.9 & 7.1 \\
+CUSUM & 7.8 & 0.0 & 7.6 & 16.7 & 10.2 & 100.0 & 8.3 & 0.0 \\
+Page--Hinkley & 8.1 & 10.0 & 7.1 & 33.3 & 7.0 & 50.0 & 7.7 & 14.3 \\
+Holt forecast & 5.8 & 35.0 & 6.7 & 33.3 & 6.6 & 100.0 & 6.4 & 0.0 \\
+GBT forecaster$^\dagger$ & 6.8 & 45.0 & 5.8 & 100.0 & 5.8 & 100.0 & 5.0 & 78.6 \\
+H2 McNemar $p$ & \multicolumn{2}{c}{1.000} & \multicolumn{2}{c}{1.000} & \multicolumn{2}{c}{1.000} & \multicolumn{2}{c}{1.000} \\
+\midrule
+Eligible episodes, TEST & \multicolumn{2}{c}{20} & \multicolumn{2}{c}{6} & \multicolumn{2}{c}{2} & \multicolumn{2}{c}{14} \\
+Eligible episodes, CAL-A & \multicolumn{2}{c}{2} & \multicolumn{2}{c}{0} & \multicolumn{2}{c}{0} & \multicolumn{2}{c}{0} \\
+Grids tied on CAL-A & \multicolumn{2}{c}{6 of 10} & \multicolumn{2}{c}{10 of 10} & \multicolumn{2}{c}{9 of 10} & \multicolumn{2}{c}{10 of 10} \\
 \bottomrule
 \end{tabular}
 \end{table}

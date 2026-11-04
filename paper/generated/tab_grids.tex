@@ -1,11 +1,11 @@
 \begin{table}[h]
 \centering
-\caption{Hyperparameter grids (at most eight configurations per detector, fixed in the pre-registered protocol), the configuration selected on CAL-A of the testbed, and each detector's native alarm rule. Source: \texttt{experiments/registry.py}, \texttt{results/testbed/meta.json}.}
+\caption{Hyperparameter grids (at most eight configurations per detector, fixed in the pre-registered protocol), the configuration used on the testbed (CAL-A held no eligible episode, so every configuration of every detector tied on all three selection criteria and the first in grid order was kept), and each detector's native alarm rule. Source: \texttt{experiments/registry.py}, \texttt{results/testbed/meta.json}, \texttt{selection.csv}.}
 \label{tab:grids}
 \small
 \begin{tabular}{llrl}
 \toprule
-Detector & Selected configuration & Grid size & Native rule \\
+Detector & Configuration used & Grid size & Native rule \\
 \midrule
 SIT-forecast & \texttt{ridge=0.1, ewma=0.3} & 8 & forecast above the SLO \\
 SIT-level (no spread) & \texttt{ridge=0.1, ewma=0.3} & 8 & forecast above the SLO \\

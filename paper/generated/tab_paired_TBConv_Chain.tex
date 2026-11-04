@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Paired per-episode comparison of early detection on the testbed TEST runs (conversation workload), rule Track, chained, $\alpha = 5\%$ (GBT: seed 0). Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole runs. $p$: exact two-sided McNemar. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
+\caption{Paired per-episode comparison of early detection on the testbed TEST runs (conversation workload), rule Track, chained, $\alpha = 5\%$ (GBT: seed 0), over 6 eligible episodes. Only SIT-fc. / Only other: eligible episodes detected early by exactly one of the two. $\Delta$ recall: SIT-forecast minus the other; interval from 2000 bootstrap resamples of whole runs (the 4 runs with an eligible episode); --: no discordant episode, so nothing to estimate. $p$: exact two-sided McNemar, which treats episodes as independent. The first row is the pre-registered H2 test (spread ablation); the rest form the H3 family, Holm-corrected. $\Delta$ lead: median paired difference on episodes both detect (positive: SIT-forecast warns earlier).}
 \label{tab:paired-TBConv-Chain}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -8,16 +8,16 @@
 \toprule
 SIT-forecast vs & Only SIT-fc. & Only other & $\Delta$ recall [95\% CI] & $p$ & $p_{\mathrm{Holm}}$ & $\Delta$ lead, s \\
 \midrule
-SIT-level (no spread) & 0 & 0 & +0.0 [+0.0, +0.0] & 1.000 & (H2) & +0 \\
+SIT-level (no spread) & 0 & 0 & -- & 1.000 & (H2) & +0 \\
 \midrule
 SIT-spread (pre-tail only) & 6 & 0 & +100.0 [+100.0, +100.0] & 0.031 & 0.250 & -- \\
-Static p95 level & 0 & 0 & +0.0 [+0.0, +0.0] & 1.000 & 1.000 & +0 \\
+Static p95 level & 0 & 0 & -- & 1.000 & 1.000 & +0 \\
 Rolling z-score & 3 & 0 & +50.0 [+20.0, +80.0] & 0.250 & 0.750 & +0 \\
 EWMA chart & 5 & 0 & +83.3 [+57.1, +100.0] & 0.062 & 0.438 & +30 \\
 CUSUM & 5 & 0 & +83.3 [+57.1, +100.0] & 0.062 & 0.438 & +30 \\
 Page--Hinkley & 4 & 0 & +66.7 [+25.0, +100.0] & 0.125 & 0.625 & +8 \\
 Holt forecast & 4 & 0 & +66.7 [+25.0, +100.0] & 0.125 & 0.625 & +30 \\
-GBT forecaster & 0 & 0 & +0.0 [+0.0, +0.0] & 1.000 & 1.000 & +0 \\
+GBT forecaster & 0 & 0 & -- & 1.000 & 1.000 & +0 \\
 \bottomrule
 \end{tabular}
 \end{table}

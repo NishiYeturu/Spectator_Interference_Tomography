@@ -2,7 +2,9 @@ macro,value,source
 TBNumRuns,20,results/testbed/meta.json
 TBNumRequests,"56{,}640",results/testbed/meta.json
 TBNumInjected,69,results/testbed/meta.json
+TBConvInjected,26,results/testbed/meta.json
 TBNumTimeouts,79,results/testbed/meta.json
+TBTimeoutRuns,conv-02,results/testbed/meta.json
 TBNumErrors,3,results/testbed/meta.json
 TBSLOconv,13.49,results/testbed/meta.json
 TBSLOshift,71.09,results/testbed/meta.json
@@ -16,6 +18,7 @@ TBConvSITForecastNativeRecallHi,56.4,results/summary/pooled.csv testbed-conv/sit
 TBConvSITForecastNativePrec,100.0,results/summary/pooled.csv testbed-conv/sit-forecast/native/alpha=0.05
 TBConvSITForecastNativeFone,0.29,results/summary/pooled.csv testbed-conv/sit-forecast/native/alpha=0.05
 TBConvSITForecastNativeLead,15,results/summary/pooled.csv testbed-conv/sit-forecast/native/alpha=0.05
+TBConvSITForecastNativeChanceRecall,0.0,results/summary/pooled.csv testbed-conv/sit-forecast/native/alpha=0.05
 TBConvSITForecastSplitFA,5.8,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
 TBConvSITForecastSplitFAhour,13.8,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
 TBConvSITForecastSplitRecall,100.0,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
@@ -24,6 +27,7 @@ TBConvSITForecastSplitRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit
 TBConvSITForecastSplitPrec,28.6,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
 TBConvSITForecastSplitFone,0.44,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
 TBConvSITForecastSplitLead,30,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
+TBConvSITForecastSplitChanceRecall,21.1,results/summary/pooled.csv testbed-conv/sit-forecast/split/alpha=0.05
 TBConvSITForecastPACFA,5.1,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
 TBConvSITForecastPACFAhour,12.2,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
 TBConvSITForecastPACRecall,100.0,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
@@ -32,6 +36,7 @@ TBConvSITForecastPACRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit-f
 TBConvSITForecastPACPrec,31.2,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
 TBConvSITForecastPACFone,0.48,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
 TBConvSITForecastPACLead,30,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
+TBConvSITForecastPACChanceRecall,18.8,results/summary/pooled.csv testbed-conv/sit-forecast/pac/alpha=0.05
 TBConvSITForecastTrackFA,5.3,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
 TBConvSITForecastTrackFAhour,12.7,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
 TBConvSITForecastTrackRecall,100.0,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
@@ -40,6 +45,7 @@ TBConvSITForecastTrackRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit
 TBConvSITForecastTrackPrec,34.3,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
 TBConvSITForecastTrackFone,0.51,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
 TBConvSITForecastTrackLead,30,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
+TBConvSITForecastTrackChanceRecall,19.6,results/summary/pooled.csv testbed-conv/sit-forecast/track/alpha=0.05
 TBConvSITForecastChainFA,6.0,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
 TBConvSITForecastChainFAhour,14.4,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
 TBConvSITForecastChainRecall,100.0,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
@@ -48,6 +54,7 @@ TBConvSITForecastChainRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit
 TBConvSITForecastChainPrec,31.6,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
 TBConvSITForecastChainFone,0.48,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
 TBConvSITForecastChainLead,30,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
+TBConvSITForecastChainChanceRecall,21.9,results/summary/pooled.csv testbed-conv/sit-forecast/track-chain/alpha=0.05
 TBConvSITLevelNativeFA,0.0,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
 TBConvSITLevelNativeFAhour,0.0,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
 TBConvSITLevelNativeRecall,16.7,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
@@ -56,6 +63,7 @@ TBConvSITLevelNativeRecallHi,56.4,results/summary/pooled.csv testbed-conv/sit-le
 TBConvSITLevelNativePrec,100.0,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
 TBConvSITLevelNativeFone,0.29,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
 TBConvSITLevelNativeLead,15,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
+TBConvSITLevelNativeChanceRecall,0.0,results/summary/pooled.csv testbed-conv/sit-level/native/alpha=0.05
 TBConvSITLevelSplitFA,5.5,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
 TBConvSITLevelSplitFAhour,13.3,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
 TBConvSITLevelSplitRecall,100.0,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
@@ -64,6 +72,7 @@ TBConvSITLevelSplitRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit-le
 TBConvSITLevelSplitPrec,35.1,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
 TBConvSITLevelSplitFone,0.52,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
 TBConvSITLevelSplitLead,30,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
+TBConvSITLevelSplitChanceRecall,20.4,results/summary/pooled.csv testbed-conv/sit-level/split/alpha=0.05
 TBConvSITLevelPACFA,5.3,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
 TBConvSITLevelPACFAhour,12.7,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
 TBConvSITLevelPACRecall,100.0,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
@@ -72,6 +81,7 @@ TBConvSITLevelPACRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit-leve
 TBConvSITLevelPACPrec,36.1,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
 TBConvSITLevelPACFone,0.53,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
 TBConvSITLevelPACLead,30,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
+TBConvSITLevelPACChanceRecall,19.6,results/summary/pooled.csv testbed-conv/sit-level/pac/alpha=0.05
 TBConvSITLevelTrackFA,5.5,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
 TBConvSITLevelTrackFAhour,13.3,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
 TBConvSITLevelTrackRecall,100.0,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
@@ -80,6 +90,7 @@ TBConvSITLevelTrackRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit-le
 TBConvSITLevelTrackPrec,36.8,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
 TBConvSITLevelTrackFone,0.54,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
 TBConvSITLevelTrackLead,30,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
+TBConvSITLevelTrackChanceRecall,20.4,results/summary/pooled.csv testbed-conv/sit-level/track/alpha=0.05
 TBConvSITLevelChainFA,6.0,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
 TBConvSITLevelChainFAhour,14.4,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
 TBConvSITLevelChainRecall,100.0,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
@@ -88,6 +99,7 @@ TBConvSITLevelChainRecallHi,100.0,results/summary/pooled.csv testbed-conv/sit-le
 TBConvSITLevelChainPrec,35.0,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
 TBConvSITLevelChainFone,0.52,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
 TBConvSITLevelChainLead,30,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
+TBConvSITLevelChainChanceRecall,21.9,results/summary/pooled.csv testbed-conv/sit-level/track-chain/alpha=0.05
 TBConvSITSpreadNativeFA,0.0,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
 TBConvSITSpreadNativeFAhour,0.0,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
 TBConvSITSpreadNativeRecall,0.0,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
@@ -96,6 +108,7 @@ TBConvSITSpreadNativeRecallHi,39.0,results/summary/pooled.csv testbed-conv/sit-s
 TBConvSITSpreadNativePrec,--,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
 TBConvSITSpreadNativeFone,--,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
 TBConvSITSpreadNativeLead,--,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
+TBConvSITSpreadNativeChanceRecall,0.0,results/summary/pooled.csv testbed-conv/sit-spread/native/alpha=0.05
 TBConvSITSpreadSplitFA,16.6,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
 TBConvSITSpreadSplitFAhour,39.8,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
 TBConvSITSpreadSplitRecall,16.7,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
@@ -104,6 +117,7 @@ TBConvSITSpreadSplitRecallHi,56.4,results/summary/pooled.csv testbed-conv/sit-sp
 TBConvSITSpreadSplitPrec,1.4,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
 TBConvSITSpreadSplitFone,0.03,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
 TBConvSITSpreadSplitLead,15,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
+TBConvSITSpreadSplitChanceRecall,51.6,results/summary/pooled.csv testbed-conv/sit-spread/split/alpha=0.05
 TBConvSITSpreadPACFA,13.6,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
 TBConvSITSpreadPACFAhour,32.6,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
 TBConvSITSpreadPACRecall,16.7,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
@@ -112,6 +126,7 @@ TBConvSITSpreadPACRecallHi,56.4,results/summary/pooled.csv testbed-conv/sit-spre
 TBConvSITSpreadPACPrec,1.7,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
 TBConvSITSpreadPACFone,0.03,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
 TBConvSITSpreadPACLead,15,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
+TBConvSITSpreadPACChanceRecall,44.3,results/summary/pooled.csv testbed-conv/sit-spread/pac/alpha=0.05
 TBConvSITSpreadTrackFA,11.1,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
 TBConvSITSpreadTrackFAhour,26.5,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
 TBConvSITSpreadTrackRecall,16.7,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
@@ -120,6 +135,7 @@ TBConvSITSpreadTrackRecallHi,56.4,results/summary/pooled.csv testbed-conv/sit-sp
 TBConvSITSpreadTrackPrec,4.0,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
 TBConvSITSpreadTrackFone,0.06,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
 TBConvSITSpreadTrackLead,30,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
+TBConvSITSpreadTrackChanceRecall,37.4,results/summary/pooled.csv testbed-conv/sit-spread/track/alpha=0.05
 TBConvSITSpreadChainFA,6.2,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
 TBConvSITSpreadChainFAhour,14.9,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
 TBConvSITSpreadChainRecall,0.0,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
@@ -128,6 +144,7 @@ TBConvSITSpreadChainRecallHi,39.0,results/summary/pooled.csv testbed-conv/sit-sp
 TBConvSITSpreadChainPrec,0.0,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
 TBConvSITSpreadChainFone,0.00,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
 TBConvSITSpreadChainLead,--,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
+TBConvSITSpreadChainChanceRecall,22.7,results/summary/pooled.csv testbed-conv/sit-spread/track-chain/alpha=0.05
 TBConvStaticNativeFA,0.2,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
 TBConvStaticNativeFAhour,0.6,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
 TBConvStaticNativeRecall,50.0,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
@@ -136,6 +153,7 @@ TBConvStaticNativeRecallHi,81.2,results/summary/pooled.csv testbed-conv/static/n
 TBConvStaticNativePrec,75.0,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
 TBConvStaticNativeFone,0.60,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
 TBConvStaticNativeLead,15,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
+TBConvStaticNativeChanceRecall,0.9,results/summary/pooled.csv testbed-conv/static/native/alpha=0.05
 TBConvStaticSplitFA,6.7,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
 TBConvStaticSplitFAhour,16.0,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
 TBConvStaticSplitRecall,100.0,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
@@ -144,6 +162,7 @@ TBConvStaticSplitRecallHi,100.0,results/summary/pooled.csv testbed-conv/static/s
 TBConvStaticSplitPrec,25.6,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
 TBConvStaticSplitFone,0.41,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
 TBConvStaticSplitLead,30,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
+TBConvStaticSplitChanceRecall,24.2,results/summary/pooled.csv testbed-conv/static/split/alpha=0.05
 TBConvStaticPACFA,5.1,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
 TBConvStaticPACFAhour,12.2,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
 TBConvStaticPACRecall,100.0,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
@@ -152,6 +171,7 @@ TBConvStaticPACRecallHi,100.0,results/summary/pooled.csv testbed-conv/static/pac
 TBConvStaticPACPrec,29.0,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
 TBConvStaticPACFone,0.45,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
 TBConvStaticPACLead,22,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
+TBConvStaticPACChanceRecall,18.8,results/summary/pooled.csv testbed-conv/static/pac/alpha=0.05
 TBConvStaticTrackFA,5.5,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
 TBConvStaticTrackFAhour,13.3,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
 TBConvStaticTrackRecall,100.0,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
@@ -160,6 +180,7 @@ TBConvStaticTrackRecallHi,100.0,results/summary/pooled.csv testbed-conv/static/t
 TBConvStaticTrackPrec,29.4,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
 TBConvStaticTrackFone,0.45,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
 TBConvStaticTrackLead,30,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
+TBConvStaticTrackChanceRecall,20.4,results/summary/pooled.csv testbed-conv/static/track/alpha=0.05
 TBConvStaticChainFA,6.0,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
 TBConvStaticChainFAhour,14.4,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
 TBConvStaticChainRecall,100.0,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
@@ -168,6 +189,7 @@ TBConvStaticChainRecallHi,100.0,results/summary/pooled.csv testbed-conv/static/t
 TBConvStaticChainPrec,27.8,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
 TBConvStaticChainFone,0.43,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
 TBConvStaticChainLead,30,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
+TBConvStaticChainChanceRecall,21.9,results/summary/pooled.csv testbed-conv/static/track-chain/alpha=0.05
 TBConvZscoreNativeFA,9.4,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
 TBConvZscoreNativeFAhour,22.7,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
 TBConvZscoreNativeRecall,100.0,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
@@ -176,6 +198,7 @@ TBConvZscoreNativeRecallHi,100.0,results/summary/pooled.csv testbed-conv/zscore/
 TBConvZscoreNativePrec,14.6,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
 TBConvZscoreNativeFone,0.25,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
 TBConvZscoreNativeLead,45,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
+TBConvZscoreNativeChanceRecall,32.8,results/summary/pooled.csv testbed-conv/zscore/native/alpha=0.05
 TBConvZscoreSplitFA,6.2,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
 TBConvZscoreSplitFAhour,14.9,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
 TBConvZscoreSplitRecall,66.7,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
@@ -184,6 +207,7 @@ TBConvZscoreSplitRecallHi,90.3,results/summary/pooled.csv testbed-conv/zscore/sp
 TBConvZscoreSplitPrec,12.9,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
 TBConvZscoreSplitFone,0.22,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
 TBConvZscoreSplitLead,38,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
+TBConvZscoreSplitChanceRecall,22.7,results/summary/pooled.csv testbed-conv/zscore/split/alpha=0.05
 TBConvZscorePACFA,5.8,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
 TBConvZscorePACFAhour,13.8,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
 TBConvZscorePACRecall,33.3,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
@@ -192,6 +216,7 @@ TBConvZscorePACRecallHi,70.0,results/summary/pooled.csv testbed-conv/zscore/pac/
 TBConvZscorePACPrec,7.4,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
 TBConvZscorePACFone,0.12,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
 TBConvZscorePACLead,38,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
+TBConvZscorePACChanceRecall,21.1,results/summary/pooled.csv testbed-conv/zscore/pac/alpha=0.05
 TBConvZscoreTrackFA,6.0,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
 TBConvZscoreTrackFAhour,14.4,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
 TBConvZscoreTrackRecall,50.0,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
@@ -200,6 +225,7 @@ TBConvZscoreTrackRecallHi,81.2,results/summary/pooled.csv testbed-conv/zscore/tr
 TBConvZscoreTrackPrec,10.3,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
 TBConvZscoreTrackFone,0.17,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
 TBConvZscoreTrackLead,45,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
+TBConvZscoreTrackChanceRecall,21.9,results/summary/pooled.csv testbed-conv/zscore/track/alpha=0.05
 TBConvZscoreChainFA,5.1,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
 TBConvZscoreChainFAhour,12.2,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
 TBConvZscoreChainRecall,50.0,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
@@ -208,6 +234,7 @@ TBConvZscoreChainRecallHi,81.2,results/summary/pooled.csv testbed-conv/zscore/tr
 TBConvZscoreChainPrec,12.0,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
 TBConvZscoreChainFone,0.19,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
 TBConvZscoreChainLead,45,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
+TBConvZscoreChainChanceRecall,18.8,results/summary/pooled.csv testbed-conv/zscore/track-chain/alpha=0.05
 TBConvEWMANativeFA,31.1,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
 TBConvEWMANativeFAhour,74.7,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
 TBConvEWMANativeRecall,50.0,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
@@ -216,6 +243,7 @@ TBConvEWMANativeRecallHi,81.2,results/summary/pooled.csv testbed-conv/ewma/nativ
 TBConvEWMANativePrec,3.6,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
 TBConvEWMANativeFone,0.07,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
 TBConvEWMANativeLead,30,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
+TBConvEWMANativeChanceRecall,77.5,results/summary/pooled.csv testbed-conv/ewma/native/alpha=0.05
 TBConvEWMASplitFA,19.8,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
 TBConvEWMASplitFAhour,47.6,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
 TBConvEWMASplitRecall,33.3,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
@@ -224,6 +252,7 @@ TBConvEWMASplitRecallHi,70.0,results/summary/pooled.csv testbed-conv/ewma/split/
 TBConvEWMASplitPrec,2.3,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
 TBConvEWMASplitFone,0.04,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
 TBConvEWMASplitLead,15,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
+TBConvEWMASplitChanceRecall,58.7,results/summary/pooled.csv testbed-conv/ewma/split/alpha=0.05
 TBConvEWMAPACFA,16.1,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
 TBConvEWMAPACFAhour,38.7,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
 TBConvEWMAPACRecall,33.3,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
@@ -232,6 +261,7 @@ TBConvEWMAPACRecallHi,70.0,results/summary/pooled.csv testbed-conv/ewma/pac/alph
 TBConvEWMAPACPrec,2.8,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
 TBConvEWMAPACFone,0.05,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
 TBConvEWMAPACLead,15,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
+TBConvEWMAPACChanceRecall,50.5,results/summary/pooled.csv testbed-conv/ewma/pac/alpha=0.05
 TBConvEWMATrackFA,14.5,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
 TBConvEWMATrackFAhour,34.8,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
 TBConvEWMATrackRecall,33.3,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
@@ -240,6 +270,7 @@ TBConvEWMATrackRecallHi,70.0,results/summary/pooled.csv testbed-conv/ewma/track/
 TBConvEWMATrackPrec,3.1,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
 TBConvEWMATrackFone,0.06,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
 TBConvEWMATrackLead,15,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
+TBConvEWMATrackChanceRecall,46.6,results/summary/pooled.csv testbed-conv/ewma/track/alpha=0.05
 TBConvEWMAChainFA,6.7,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
 TBConvEWMAChainFAhour,16.0,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
 TBConvEWMAChainRecall,16.7,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
@@ -248,6 +279,7 @@ TBConvEWMAChainRecallHi,56.4,results/summary/pooled.csv testbed-conv/ewma/track-
 TBConvEWMAChainPrec,3.3,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
 TBConvEWMAChainFone,0.06,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
 TBConvEWMAChainLead,15,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
+TBConvEWMAChainChanceRecall,24.2,results/summary/pooled.csv testbed-conv/ewma/track-chain/alpha=0.05
 TBConvCUSUMNativeFA,64.1,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
 TBConvCUSUMNativeFAhour,153.7,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
 TBConvCUSUMNativeRecall,100.0,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
@@ -256,6 +288,7 @@ TBConvCUSUMNativeRecallHi,100.0,results/summary/pooled.csv testbed-conv/cusum/na
 TBConvCUSUMNativePrec,5.4,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
 TBConvCUSUMNativeFone,0.10,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
 TBConvCUSUMNativeLead,45,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
+TBConvCUSUMNativeChanceRecall,98.3,results/summary/pooled.csv testbed-conv/cusum/native/alpha=0.05
 TBConvCUSUMSplitFA,40.1,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
 TBConvCUSUMSplitFAhour,96.2,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
 TBConvCUSUMSplitRecall,33.3,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
@@ -264,6 +297,7 @@ TBConvCUSUMSplitRecallHi,70.0,results/summary/pooled.csv testbed-conv/cusum/spli
 TBConvCUSUMSplitPrec,3.3,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
 TBConvCUSUMSplitFone,0.06,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
 TBConvCUSUMSplitLead,45,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
+TBConvCUSUMSplitChanceRecall,87.1,results/summary/pooled.csv testbed-conv/cusum/split/alpha=0.05
 TBConvCUSUMPACFA,28.8,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
 TBConvCUSUMPACFAhour,69.1,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
 TBConvCUSUMPACRecall,16.7,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
@@ -272,6 +306,7 @@ TBConvCUSUMPACRecallHi,56.4,results/summary/pooled.csv testbed-conv/cusum/pac/al
 TBConvCUSUMPACPrec,1.6,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
 TBConvCUSUMPACFone,0.03,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
 TBConvCUSUMPACLead,30,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
+TBConvCUSUMPACChanceRecall,74.3,results/summary/pooled.csv testbed-conv/cusum/pac/alpha=0.05
 TBConvCUSUMTrackFA,29.0,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
 TBConvCUSUMTrackFAhour,69.7,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
 TBConvCUSUMTrackRecall,33.3,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
@@ -280,6 +315,7 @@ TBConvCUSUMTrackRecallHi,70.0,results/summary/pooled.csv testbed-conv/cusum/trac
 TBConvCUSUMTrackPrec,3.8,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
 TBConvCUSUMTrackFone,0.07,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
 TBConvCUSUMTrackLead,38,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
+TBConvCUSUMTrackChanceRecall,74.6,results/summary/pooled.csv testbed-conv/cusum/track/alpha=0.05
 TBConvCUSUMChainFA,7.6,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
 TBConvCUSUMChainFAhour,18.2,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
 TBConvCUSUMChainRecall,16.7,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
@@ -288,6 +324,7 @@ TBConvCUSUMChainRecallHi,56.4,results/summary/pooled.csv testbed-conv/cusum/trac
 TBConvCUSUMChainPrec,2.9,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
 TBConvCUSUMChainFone,0.05,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
 TBConvCUSUMChainLead,15,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
+TBConvCUSUMChainChanceRecall,27.1,results/summary/pooled.csv testbed-conv/cusum/track-chain/alpha=0.05
 TBConvPageHinkleyNativeFA,0.0,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
 TBConvPageHinkleyNativeFAhour,0.0,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
 TBConvPageHinkleyNativeRecall,0.0,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
@@ -296,6 +333,7 @@ TBConvPageHinkleyNativeRecallHi,39.0,results/summary/pooled.csv testbed-conv/pag
 TBConvPageHinkleyNativePrec,--,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
 TBConvPageHinkleyNativeFone,--,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
 TBConvPageHinkleyNativeLead,--,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
+TBConvPageHinkleyNativeChanceRecall,0.0,results/summary/pooled.csv testbed-conv/page-hinkley/native/alpha=0.05
 TBConvPageHinkleySplitFA,16.1,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
 TBConvPageHinkleySplitFAhour,38.7,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
 TBConvPageHinkleySplitRecall,66.7,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
@@ -304,6 +342,7 @@ TBConvPageHinkleySplitRecallHi,90.3,results/summary/pooled.csv testbed-conv/page
 TBConvPageHinkleySplitPrec,6.7,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
 TBConvPageHinkleySplitFone,0.12,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
 TBConvPageHinkleySplitLead,15,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
+TBConvPageHinkleySplitChanceRecall,50.5,results/summary/pooled.csv testbed-conv/page-hinkley/split/alpha=0.05
 TBConvPageHinkleyPACFA,12.0,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
 TBConvPageHinkleyPACFAhour,28.8,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
 TBConvPageHinkleyPACRecall,16.7,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
@@ -312,6 +351,7 @@ TBConvPageHinkleyPACRecallHi,56.4,results/summary/pooled.csv testbed-conv/page-h
 TBConvPageHinkleyPACPrec,3.7,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
 TBConvPageHinkleyPACFone,0.06,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
 TBConvPageHinkleyPACLead,30,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
+TBConvPageHinkleyPACChanceRecall,40.0,results/summary/pooled.csv testbed-conv/page-hinkley/pac/alpha=0.05
 TBConvPageHinkleyTrackFA,14.1,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
 TBConvPageHinkleyTrackFAhour,33.7,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
 TBConvPageHinkleyTrackRecall,50.0,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
@@ -320,6 +360,7 @@ TBConvPageHinkleyTrackRecallHi,81.2,results/summary/pooled.csv testbed-conv/page
 TBConvPageHinkleyTrackPrec,6.2,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
 TBConvPageHinkleyTrackFone,0.11,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
 TBConvPageHinkleyTrackLead,15,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
+TBConvPageHinkleyTrackChanceRecall,45.4,results/summary/pooled.csv testbed-conv/page-hinkley/track/alpha=0.05
 TBConvPageHinkleyChainFA,7.1,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
 TBConvPageHinkleyChainFAhour,17.1,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
 TBConvPageHinkleyChainRecall,33.3,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
@@ -328,6 +369,7 @@ TBConvPageHinkleyChainRecallHi,70.0,results/summary/pooled.csv testbed-conv/page
 TBConvPageHinkleyChainPrec,8.8,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
 TBConvPageHinkleyChainFone,0.14,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
 TBConvPageHinkleyChainLead,22,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
+TBConvPageHinkleyChainChanceRecall,25.7,results/summary/pooled.csv testbed-conv/page-hinkley/track-chain/alpha=0.05
 TBConvHoltNativeFA,0.2,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
 TBConvHoltNativeFAhour,0.6,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
 TBConvHoltNativeRecall,0.0,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
@@ -336,6 +378,7 @@ TBConvHoltNativeRecallHi,39.0,results/summary/pooled.csv testbed-conv/holt/nativ
 TBConvHoltNativePrec,0.0,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
 TBConvHoltNativeFone,0.00,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
 TBConvHoltNativeLead,--,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
+TBConvHoltNativeChanceRecall,0.9,results/summary/pooled.csv testbed-conv/holt/native/alpha=0.05
 TBConvHoltSplitFA,11.1,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
 TBConvHoltSplitFAhour,26.5,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
 TBConvHoltSplitRecall,50.0,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
@@ -344,6 +387,7 @@ TBConvHoltSplitRecallHi,81.2,results/summary/pooled.csv testbed-conv/holt/split/
 TBConvHoltSplitPrec,5.9,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
 TBConvHoltSplitFone,0.11,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
 TBConvHoltSplitLead,15,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
+TBConvHoltSplitChanceRecall,37.4,results/summary/pooled.csv testbed-conv/holt/split/alpha=0.05
 TBConvHoltPACFA,9.9,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
 TBConvHoltPACFAhour,23.8,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
 TBConvHoltPACRecall,16.7,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
@@ -352,6 +396,7 @@ TBConvHoltPACRecallHi,56.4,results/summary/pooled.csv testbed-conv/holt/pac/alph
 TBConvHoltPACPrec,2.3,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
 TBConvHoltPACFone,0.04,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
 TBConvHoltPACLead,15,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
+TBConvHoltPACChanceRecall,34.1,results/summary/pooled.csv testbed-conv/holt/pac/alpha=0.05
 TBConvHoltTrackFA,9.2,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
 TBConvHoltTrackFAhour,22.1,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
 TBConvHoltTrackRecall,50.0,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
@@ -360,6 +405,7 @@ TBConvHoltTrackRecallHi,81.2,results/summary/pooled.csv testbed-conv/holt/track/
 TBConvHoltTrackPrec,7.0,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
 TBConvHoltTrackFone,0.12,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
 TBConvHoltTrackLead,15,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
+TBConvHoltTrackChanceRecall,32.1,results/summary/pooled.csv testbed-conv/holt/track/alpha=0.05
 TBConvHoltChainFA,6.7,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
 TBConvHoltChainFAhour,16.0,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
 TBConvHoltChainRecall,33.3,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
@@ -368,6 +414,7 @@ TBConvHoltChainRecallHi,70.0,results/summary/pooled.csv testbed-conv/holt/track-
 TBConvHoltChainPrec,6.5,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
 TBConvHoltChainFone,0.11,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
 TBConvHoltChainLead,15,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
+TBConvHoltChainChanceRecall,24.2,results/summary/pooled.csv testbed-conv/holt/track-chain/alpha=0.05
 TBConvGBTNativeFA,0.2,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
 TBConvGBTNativeFAhour,0.6,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
 TBConvGBTNativeRecall,16.7,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
@@ -376,6 +423,7 @@ TBConvGBTNativeRecallHi,56.4,results/summary/pooled.csv testbed-conv/gbt/native/
 TBConvGBTNativePrec,66.7,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
 TBConvGBTNativeFone,0.27,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
 TBConvGBTNativeLead,30,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
+TBConvGBTNativeChanceRecall,0.9,results/summary/pooled.csv testbed-conv/gbt/native/alpha=0.05
 TBConvGBTSplitFA,3.0,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
 TBConvGBTSplitFAhour,7.2,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
 TBConvGBTSplitRecall,83.3,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
@@ -384,6 +432,7 @@ TBConvGBTSplitRecallHi,97.0,results/summary/pooled.csv testbed-conv/gbt/split/al
 TBConvGBTSplitPrec,38.1,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
 TBConvGBTSplitFone,0.52,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
 TBConvGBTSplitLead,30,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
+TBConvGBTSplitChanceRecall,11.5,results/summary/pooled.csv testbed-conv/gbt/split/alpha=0.05
 TBConvGBTPACFA,1.8,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
 TBConvGBTPACFAhour,4.4,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
 TBConvGBTPACRecall,66.7,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
@@ -392,6 +441,7 @@ TBConvGBTPACRecallHi,90.3,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=
 TBConvGBTPACPrec,42.9,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
 TBConvGBTPACFone,0.52,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
 TBConvGBTPACLead,22,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
+TBConvGBTPACChanceRecall,7.2,results/summary/pooled.csv testbed-conv/gbt/pac/alpha=0.05
 TBConvGBTTrackFA,3.2,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
 TBConvGBTTrackFAhour,7.7,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
 TBConvGBTTrackRecall,83.3,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
@@ -400,6 +450,7 @@ TBConvGBTTrackRecallHi,97.0,results/summary/pooled.csv testbed-conv/gbt/track/al
 TBConvGBTTrackPrec,41.7,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
 TBConvGBTTrackFone,0.56,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
 TBConvGBTTrackLead,30,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
+TBConvGBTTrackChanceRecall,12.3,results/summary/pooled.csv testbed-conv/gbt/track/alpha=0.05
 TBConvGBTChainFA,5.8,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
 TBConvGBTChainFAhour,13.8,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
 TBConvGBTChainRecall,100.0,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
@@ -408,24 +459,30 @@ TBConvGBTChainRecallHi,100.0,results/summary/pooled.csv testbed-conv/gbt/track-c
 TBConvGBTChainPrec,32.4,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
 TBConvGBTChainFone,0.49,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
 TBConvGBTChainLead,30,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
+TBConvGBTChainChanceRecall,21.1,results/summary/pooled.csv testbed-conv/gbt/track-chain/alpha=0.05
 TBConvNativeFAMin,0.0,results/summary/pooled.csv testbed-conv/native
 TBConvNativeFAMax,64.1,results/summary/pooled.csv testbed-conv/native
 TBConvSplitFAMin,3.0,results/summary/pooled.csv testbed-conv/split
 TBConvSplitFAMax,40.1,results/summary/pooled.csv testbed-conv/split
 TBConvSplitMaxDevAll,35.1,results/summary/pooled.csv testbed-conv/split
+TBConvSplitNumOffTen,4,results/summary/pooled.csv testbed-conv/split
 TBConvPACFAMin,1.8,results/summary/pooled.csv testbed-conv/pac
 TBConvPACFAMax,28.8,results/summary/pooled.csv testbed-conv/pac
 TBConvPACMaxDevAll,30.8,results/summary/pooled.csv testbed-conv/pac
+TBConvPACNumOffTen,2,results/summary/pooled.csv testbed-conv/pac
 TBConvTrackFAMin,3.2,results/summary/pooled.csv testbed-conv/track
 TBConvTrackFAMax,29.0,results/summary/pooled.csv testbed-conv/track
 TBConvTrackMaxDevAll,24.0,results/summary/pooled.csv testbed-conv/track
+TBConvTrackNumOffTen,1,results/summary/pooled.csv testbed-conv/track
 TBConvChainFAMin,5.1,results/summary/pooled.csv testbed-conv/track-chain
 TBConvChainFAMax,7.6,results/summary/pooled.csv testbed-conv/track-chain
 TBConvChainMaxDevAll,2.9,results/summary/pooled.csv testbed-conv/track-chain
+TBConvChainNumOffTen,0,results/summary/pooled.csv testbed-conv/track-chain
 TBConvEligible,6,results/summary/pooled.csv testbed-conv
 TBConvNormal,434,results/summary/pooled.csv testbed-conv
 TBConvRuns,8,results/summary/pooled.csv testbed-conv
 TBConvNormalHours,1.8,results/summary/pooled.csv testbed-conv
+TBConvPACInfMaxAlpha,1.0,results/testbed/runs.csv
 TBConvEpisodes,6,results/testbed/episodes.csv testbed-conv
 TBConvEligibleInjected,6,results/testbed/episodes.csv testbed-conv
 TBConvEligibleOther,0,results/testbed/episodes.csv testbed-conv
@@ -537,6 +594,10 @@ TBConvTrackVsGBTDiffHi,+60.0,results/summary/paired.csv testbed-conv/track
 TBConvTrackVsGBTLeadDiff,0,results/summary/paired.csv testbed-conv/track
 TBConvTrackVsGBTLeadP,1.000,results/summary/paired.csv testbed-conv/track
 TBConvTrackVsGBTLeadBoth,5,results/summary/paired.csv testbed-conv/track
+TBConvTrackMinHolmP,0.250,results/summary/paired.csv testbed-conv/track
+TBConvTrackVsSITLevelLeadEarlier,0,results/testbed/episodes.csv testbed-conv/track
+TBConvTrackVsSITLevelLeadLater,2,results/testbed/episodes.csv testbed-conv/track
+TBConvTrackVsSITLevelLeadSame,4,results/testbed/episodes.csv testbed-conv/track
 TBConvChainVsSITLevelP,1.000,results/summary/paired.csv testbed-conv/track-chain
 TBConvChainVsSITLevelPHolm,1.000,results/summary/paired.csv testbed-conv/track-chain
 TBConvChainVsSITLevelOnlyRef,0,results/summary/paired.csv testbed-conv/track-chain
@@ -645,6 +706,10 @@ TBConvChainVsGBTDiffHi,+0.0,results/summary/paired.csv testbed-conv/track-chain
 TBConvChainVsGBTLeadDiff,0,results/summary/paired.csv testbed-conv/track-chain
 TBConvChainVsGBTLeadP,0.157,results/summary/paired.csv testbed-conv/track-chain
 TBConvChainVsGBTLeadBoth,6,results/summary/paired.csv testbed-conv/track-chain
+TBConvChainMinHolmP,0.250,results/summary/paired.csv testbed-conv/track-chain
+TBConvChainVsSITLevelLeadEarlier,0,results/testbed/episodes.csv testbed-conv/track-chain
+TBConvChainVsSITLevelLeadLater,2,results/testbed/episodes.csv testbed-conv/track-chain
+TBConvChainVsSITLevelLeadSame,4,results/testbed/episodes.csv testbed-conv/track-chain
 TBShiftSITForecastNativeFA,26.7,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
 TBShiftSITForecastNativeFAhour,64.1,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
 TBShiftSITForecastNativeRecall,--,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
@@ -653,6 +718,7 @@ TBShiftSITForecastNativeRecallHi,--,results/summary/pooled.csv testbed-shift/sit
 TBShiftSITForecastNativePrec,6.1,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
 TBShiftSITForecastNativeFone,--,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
 TBShiftSITForecastNativeLead,--,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
+TBShiftSITForecastNativeChanceRecall,71.2,results/summary/pooled.csv testbed-shift/sit-forecast/native/alpha=0.05
 TBShiftSITForecastSplitFA,33.6,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
 TBShiftSITForecastSplitFAhour,80.7,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
 TBShiftSITForecastSplitRecall,--,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
@@ -661,6 +727,7 @@ TBShiftSITForecastSplitRecallHi,--,results/summary/pooled.csv testbed-shift/sit-
 TBShiftSITForecastSplitPrec,4.9,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
 TBShiftSITForecastSplitFone,--,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
 TBShiftSITForecastSplitLead,--,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
+TBShiftSITForecastSplitChanceRecall,80.6,results/summary/pooled.csv testbed-shift/sit-forecast/split/alpha=0.05
 TBShiftSITForecastPACFA,0.0,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
 TBShiftSITForecastPACFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
 TBShiftSITForecastPACRecall,--,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
@@ -669,6 +736,7 @@ TBShiftSITForecastPACRecallHi,--,results/summary/pooled.csv testbed-shift/sit-fo
 TBShiftSITForecastPACPrec,--,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
 TBShiftSITForecastPACFone,--,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
 TBShiftSITForecastPACLead,--,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
+TBShiftSITForecastPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-forecast/pac/alpha=0.05
 TBShiftSITForecastTrackFA,14.7,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
 TBShiftSITForecastTrackFAhour,35.2,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
 TBShiftSITForecastTrackRecall,--,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
@@ -677,6 +745,7 @@ TBShiftSITForecastTrackRecallHi,--,results/summary/pooled.csv testbed-shift/sit-
 TBShiftSITForecastTrackPrec,0.0,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
 TBShiftSITForecastTrackFone,--,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
 TBShiftSITForecastTrackLead,--,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
+TBShiftSITForecastTrackChanceRecall,46.9,results/summary/pooled.csv testbed-shift/sit-forecast/track/alpha=0.05
 TBShiftSITForecastChainFA,7.8,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
 TBShiftSITForecastChainFAhour,18.6,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
 TBShiftSITForecastChainRecall,--,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
@@ -685,6 +754,7 @@ TBShiftSITForecastChainRecallHi,--,results/summary/pooled.csv testbed-shift/sit-
 TBShiftSITForecastChainPrec,0.0,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
 TBShiftSITForecastChainFone,--,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
 TBShiftSITForecastChainLead,--,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
+TBShiftSITForecastChainChanceRecall,27.6,results/summary/pooled.csv testbed-shift/sit-forecast/track-chain/alpha=0.05
 TBShiftSITLevelNativeFA,1.7,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
 TBShiftSITLevelNativeFAhour,4.1,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
 TBShiftSITLevelNativeRecall,--,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
@@ -693,6 +763,7 @@ TBShiftSITLevelNativeRecallHi,--,results/summary/pooled.csv testbed-shift/sit-le
 TBShiftSITLevelNativePrec,0.0,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
 TBShiftSITLevelNativeFone,--,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
 TBShiftSITLevelNativeLead,--,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
+TBShiftSITLevelNativeChanceRecall,6.7,results/summary/pooled.csv testbed-shift/sit-level/native/alpha=0.05
 TBShiftSITLevelSplitFA,35.3,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
 TBShiftSITLevelSplitFAhour,84.8,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
 TBShiftSITLevelSplitRecall,--,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
@@ -701,6 +772,7 @@ TBShiftSITLevelSplitRecallHi,--,results/summary/pooled.csv testbed-shift/sit-lev
 TBShiftSITLevelSplitPrec,4.7,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
 TBShiftSITLevelSplitFone,--,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
 TBShiftSITLevelSplitLead,--,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
+TBShiftSITLevelSplitChanceRecall,82.5,results/summary/pooled.csv testbed-shift/sit-level/split/alpha=0.05
 TBShiftSITLevelPACFA,0.0,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
 TBShiftSITLevelPACFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
 TBShiftSITLevelPACRecall,--,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
@@ -709,6 +781,7 @@ TBShiftSITLevelPACRecallHi,--,results/summary/pooled.csv testbed-shift/sit-level
 TBShiftSITLevelPACPrec,--,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
 TBShiftSITLevelPACFone,--,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
 TBShiftSITLevelPACLead,--,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
+TBShiftSITLevelPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-level/pac/alpha=0.05
 TBShiftSITLevelTrackFA,10.3,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
 TBShiftSITLevelTrackFAhour,24.8,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
 TBShiftSITLevelTrackRecall,--,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
@@ -717,6 +790,7 @@ TBShiftSITLevelTrackRecallHi,--,results/summary/pooled.csv testbed-shift/sit-lev
 TBShiftSITLevelTrackPrec,0.0,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
 TBShiftSITLevelTrackFone,--,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
 TBShiftSITLevelTrackLead,--,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
+TBShiftSITLevelTrackChanceRecall,35.4,results/summary/pooled.csv testbed-shift/sit-level/track/alpha=0.05
 TBShiftSITLevelChainFA,6.9,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
 TBShiftSITLevelChainFAhour,16.6,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
 TBShiftSITLevelChainRecall,--,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
@@ -725,6 +799,7 @@ TBShiftSITLevelChainRecallHi,--,results/summary/pooled.csv testbed-shift/sit-lev
 TBShiftSITLevelChainPrec,0.0,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
 TBShiftSITLevelChainFone,--,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
 TBShiftSITLevelChainLead,--,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
+TBShiftSITLevelChainChanceRecall,24.9,results/summary/pooled.csv testbed-shift/sit-level/track-chain/alpha=0.05
 TBShiftSITSpreadNativeFA,0.0,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
 TBShiftSITSpreadNativeFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
 TBShiftSITSpreadNativeRecall,--,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
@@ -733,6 +808,7 @@ TBShiftSITSpreadNativeRecallHi,--,results/summary/pooled.csv testbed-shift/sit-s
 TBShiftSITSpreadNativePrec,--,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
 TBShiftSITSpreadNativeFone,--,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
 TBShiftSITSpreadNativeLead,--,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
+TBShiftSITSpreadNativeChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-spread/native/alpha=0.05
 TBShiftSITSpreadSplitFA,0.0,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
 TBShiftSITSpreadSplitFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
 TBShiftSITSpreadSplitRecall,--,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
@@ -741,6 +817,7 @@ TBShiftSITSpreadSplitRecallHi,--,results/summary/pooled.csv testbed-shift/sit-sp
 TBShiftSITSpreadSplitPrec,--,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
 TBShiftSITSpreadSplitFone,--,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
 TBShiftSITSpreadSplitLead,--,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
+TBShiftSITSpreadSplitChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-spread/split/alpha=0.05
 TBShiftSITSpreadPACFA,0.0,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
 TBShiftSITSpreadPACFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
 TBShiftSITSpreadPACRecall,--,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
@@ -749,6 +826,7 @@ TBShiftSITSpreadPACRecallHi,--,results/summary/pooled.csv testbed-shift/sit-spre
 TBShiftSITSpreadPACPrec,--,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
 TBShiftSITSpreadPACFone,--,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
 TBShiftSITSpreadPACLead,--,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
+TBShiftSITSpreadPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-spread/pac/alpha=0.05
 TBShiftSITSpreadTrackFA,0.0,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
 TBShiftSITSpreadTrackFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
 TBShiftSITSpreadTrackRecall,--,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
@@ -757,6 +835,7 @@ TBShiftSITSpreadTrackRecallHi,--,results/summary/pooled.csv testbed-shift/sit-sp
 TBShiftSITSpreadTrackPrec,--,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
 TBShiftSITSpreadTrackFone,--,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
 TBShiftSITSpreadTrackLead,--,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
+TBShiftSITSpreadTrackChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-spread/track/alpha=0.05
 TBShiftSITSpreadChainFA,0.0,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
 TBShiftSITSpreadChainFAhour,0.0,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
 TBShiftSITSpreadChainRecall,--,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
@@ -765,6 +844,7 @@ TBShiftSITSpreadChainRecallHi,--,results/summary/pooled.csv testbed-shift/sit-sp
 TBShiftSITSpreadChainPrec,--,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
 TBShiftSITSpreadChainFone,--,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
 TBShiftSITSpreadChainLead,--,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
+TBShiftSITSpreadChainChanceRecall,0.0,results/summary/pooled.csv testbed-shift/sit-spread/track-chain/alpha=0.05
 TBShiftStaticNativeFA,9.5,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
 TBShiftStaticNativeFAhour,22.8,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
 TBShiftStaticNativeRecall,--,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
@@ -773,6 +853,7 @@ TBShiftStaticNativeRecallHi,--,results/summary/pooled.csv testbed-shift/static/n
 TBShiftStaticNativePrec,15.4,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
 TBShiftStaticNativeFone,--,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
 TBShiftStaticNativeLead,--,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
+TBShiftStaticNativeChanceRecall,32.9,results/summary/pooled.csv testbed-shift/static/native/alpha=0.05
 TBShiftStaticSplitFA,35.3,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
 TBShiftStaticSplitFAhour,84.8,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
 TBShiftStaticSplitRecall,--,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
@@ -781,6 +862,7 @@ TBShiftStaticSplitRecallHi,--,results/summary/pooled.csv testbed-shift/static/sp
 TBShiftStaticSplitPrec,4.7,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
 TBShiftStaticSplitFone,--,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
 TBShiftStaticSplitLead,--,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
+TBShiftStaticSplitChanceRecall,82.5,results/summary/pooled.csv testbed-shift/static/split/alpha=0.05
 TBShiftStaticPACFA,0.0,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
 TBShiftStaticPACFAhour,0.0,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
 TBShiftStaticPACRecall,--,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
@@ -789,6 +871,7 @@ TBShiftStaticPACRecallHi,--,results/summary/pooled.csv testbed-shift/static/pac/
 TBShiftStaticPACPrec,--,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
 TBShiftStaticPACFone,--,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
 TBShiftStaticPACLead,--,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
+TBShiftStaticPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/static/pac/alpha=0.05
 TBShiftStaticTrackFA,11.2,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
 TBShiftStaticTrackFAhour,26.9,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
 TBShiftStaticTrackRecall,--,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
@@ -797,6 +880,7 @@ TBShiftStaticTrackRecallHi,--,results/summary/pooled.csv testbed-shift/static/tr
 TBShiftStaticTrackPrec,0.0,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
 TBShiftStaticTrackFone,--,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
 TBShiftStaticTrackLead,--,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
+TBShiftStaticTrackChanceRecall,37.8,results/summary/pooled.csv testbed-shift/static/track/alpha=0.05
 TBShiftStaticChainFA,6.0,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
 TBShiftStaticChainFAhour,14.5,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
 TBShiftStaticChainRecall,--,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
@@ -805,6 +889,7 @@ TBShiftStaticChainRecallHi,--,results/summary/pooled.csv testbed-shift/static/tr
 TBShiftStaticChainPrec,0.0,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
 TBShiftStaticChainFone,--,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
 TBShiftStaticChainLead,--,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
+TBShiftStaticChainChanceRecall,22.0,results/summary/pooled.csv testbed-shift/static/track-chain/alpha=0.05
 TBShiftZscoreNativeFA,9.5,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
 TBShiftZscoreNativeFAhour,22.8,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
 TBShiftZscoreNativeRecall,--,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
@@ -813,6 +898,7 @@ TBShiftZscoreNativeRecallHi,--,results/summary/pooled.csv testbed-shift/zscore/n
 TBShiftZscoreNativePrec,8.3,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
 TBShiftZscoreNativeFone,--,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
 TBShiftZscoreNativeLead,--,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
+TBShiftZscoreNativeChanceRecall,32.9,results/summary/pooled.csv testbed-shift/zscore/native/alpha=0.05
 TBShiftZscoreSplitFA,11.2,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
 TBShiftZscoreSplitFAhour,26.9,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
 TBShiftZscoreSplitRecall,--,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
@@ -821,6 +907,7 @@ TBShiftZscoreSplitRecallHi,--,results/summary/pooled.csv testbed-shift/zscore/sp
 TBShiftZscoreSplitPrec,7.1,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
 TBShiftZscoreSplitFone,--,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
 TBShiftZscoreSplitLead,--,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
+TBShiftZscoreSplitChanceRecall,37.8,results/summary/pooled.csv testbed-shift/zscore/split/alpha=0.05
 TBShiftZscorePACFA,0.0,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
 TBShiftZscorePACFAhour,0.0,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
 TBShiftZscorePACRecall,--,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
@@ -829,6 +916,7 @@ TBShiftZscorePACRecallHi,--,results/summary/pooled.csv testbed-shift/zscore/pac/
 TBShiftZscorePACPrec,--,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
 TBShiftZscorePACFone,--,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
 TBShiftZscorePACLead,--,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
+TBShiftZscorePACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/zscore/pac/alpha=0.05
 TBShiftZscoreTrackFA,10.3,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
 TBShiftZscoreTrackFAhour,24.8,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
 TBShiftZscoreTrackRecall,--,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
@@ -837,6 +925,7 @@ TBShiftZscoreTrackRecallHi,--,results/summary/pooled.csv testbed-shift/zscore/tr
 TBShiftZscoreTrackPrec,7.7,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
 TBShiftZscoreTrackFone,--,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
 TBShiftZscoreTrackLead,--,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
+TBShiftZscoreTrackChanceRecall,35.4,results/summary/pooled.csv testbed-shift/zscore/track/alpha=0.05
 TBShiftZscoreChainFA,8.6,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
 TBShiftZscoreChainFAhour,20.7,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
 TBShiftZscoreChainRecall,--,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
@@ -845,6 +934,7 @@ TBShiftZscoreChainRecallHi,--,results/summary/pooled.csv testbed-shift/zscore/tr
 TBShiftZscoreChainPrec,9.1,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
 TBShiftZscoreChainFone,--,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
 TBShiftZscoreChainLead,--,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
+TBShiftZscoreChainChanceRecall,30.3,results/summary/pooled.csv testbed-shift/zscore/track-chain/alpha=0.05
 TBShiftEWMANativeFA,34.5,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
 TBShiftEWMANativeFAhour,82.8,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
 TBShiftEWMANativeRecall,--,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
@@ -853,6 +943,7 @@ TBShiftEWMANativeRecallHi,--,results/summary/pooled.csv testbed-shift/ewma/nativ
 TBShiftEWMANativePrec,4.8,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
 TBShiftEWMANativeFone,--,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
 TBShiftEWMANativeLead,--,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
+TBShiftEWMANativeChanceRecall,81.6,results/summary/pooled.csv testbed-shift/ewma/native/alpha=0.05
 TBShiftEWMASplitFA,27.6,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
 TBShiftEWMASplitFAhour,66.2,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
 TBShiftEWMASplitRecall,--,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
@@ -861,6 +952,7 @@ TBShiftEWMASplitRecallHi,--,results/summary/pooled.csv testbed-shift/ewma/split/
 TBShiftEWMASplitPrec,5.9,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
 TBShiftEWMASplitFone,--,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
 TBShiftEWMASplitLead,--,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
+TBShiftEWMASplitChanceRecall,72.5,results/summary/pooled.csv testbed-shift/ewma/split/alpha=0.05
 TBShiftEWMAPACFA,0.0,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
 TBShiftEWMAPACFAhour,0.0,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
 TBShiftEWMAPACRecall,--,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
@@ -869,6 +961,7 @@ TBShiftEWMAPACRecallHi,--,results/summary/pooled.csv testbed-shift/ewma/pac/alph
 TBShiftEWMAPACPrec,--,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
 TBShiftEWMAPACFone,--,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
 TBShiftEWMAPACLead,--,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
+TBShiftEWMAPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/ewma/pac/alpha=0.05
 TBShiftEWMATrackFA,26.7,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
 TBShiftEWMATrackFAhour,64.1,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
 TBShiftEWMATrackRecall,--,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
@@ -877,6 +970,7 @@ TBShiftEWMATrackRecallHi,--,results/summary/pooled.csv testbed-shift/ewma/track/
 TBShiftEWMATrackPrec,6.1,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
 TBShiftEWMATrackFone,--,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
 TBShiftEWMATrackLead,--,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
+TBShiftEWMATrackChanceRecall,71.2,results/summary/pooled.csv testbed-shift/ewma/track/alpha=0.05
 TBShiftEWMAChainFA,12.9,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
 TBShiftEWMAChainFAhour,31.0,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
 TBShiftEWMAChainRecall,--,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
@@ -885,6 +979,7 @@ TBShiftEWMAChainRecallHi,--,results/summary/pooled.csv testbed-shift/ewma/track-
 TBShiftEWMAChainPrec,11.8,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
 TBShiftEWMAChainFone,--,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
 TBShiftEWMAChainLead,--,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
+TBShiftEWMAChainChanceRecall,42.5,results/summary/pooled.csv testbed-shift/ewma/track-chain/alpha=0.05
 TBShiftCUSUMNativeFA,44.0,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
 TBShiftCUSUMNativeFAhour,105.5,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
 TBShiftCUSUMNativeRecall,--,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
@@ -893,6 +988,7 @@ TBShiftCUSUMNativeRecallHi,--,results/summary/pooled.csv testbed-shift/cusum/nat
 TBShiftCUSUMNativePrec,3.8,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
 TBShiftCUSUMNativeFone,--,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
 TBShiftCUSUMNativeLead,--,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
+TBShiftCUSUMNativeChanceRecall,90.1,results/summary/pooled.csv testbed-shift/cusum/native/alpha=0.05
 TBShiftCUSUMSplitFA,19.8,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
 TBShiftCUSUMSplitFAhour,47.6,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
 TBShiftCUSUMSplitRecall,--,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
@@ -901,6 +997,7 @@ TBShiftCUSUMSplitRecallHi,--,results/summary/pooled.csv testbed-shift/cusum/spli
 TBShiftCUSUMSplitPrec,4.2,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
 TBShiftCUSUMSplitFone,--,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
 TBShiftCUSUMSplitLead,--,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
+TBShiftCUSUMSplitChanceRecall,58.7,results/summary/pooled.csv testbed-shift/cusum/split/alpha=0.05
 TBShiftCUSUMPACFA,0.0,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
 TBShiftCUSUMPACFAhour,0.0,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
 TBShiftCUSUMPACRecall,--,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
@@ -909,6 +1006,7 @@ TBShiftCUSUMPACRecallHi,--,results/summary/pooled.csv testbed-shift/cusum/pac/al
 TBShiftCUSUMPACPrec,--,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
 TBShiftCUSUMPACFone,--,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
 TBShiftCUSUMPACLead,--,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
+TBShiftCUSUMPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/cusum/pac/alpha=0.05
 TBShiftCUSUMTrackFA,19.0,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
 TBShiftCUSUMTrackFAhour,45.5,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
 TBShiftCUSUMTrackRecall,--,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
@@ -917,6 +1015,7 @@ TBShiftCUSUMTrackRecallHi,--,results/summary/pooled.csv testbed-shift/cusum/trac
 TBShiftCUSUMTrackPrec,4.3,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
 TBShiftCUSUMTrackFone,--,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
 TBShiftCUSUMTrackLead,--,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
+TBShiftCUSUMTrackChanceRecall,56.9,results/summary/pooled.csv testbed-shift/cusum/track/alpha=0.05
 TBShiftCUSUMChainFA,12.9,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
 TBShiftCUSUMChainFAhour,31.0,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
 TBShiftCUSUMChainRecall,--,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
@@ -925,6 +1024,7 @@ TBShiftCUSUMChainRecallHi,--,results/summary/pooled.csv testbed-shift/cusum/trac
 TBShiftCUSUMChainPrec,6.2,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
 TBShiftCUSUMChainFone,--,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
 TBShiftCUSUMChainLead,--,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
+TBShiftCUSUMChainChanceRecall,42.5,results/summary/pooled.csv testbed-shift/cusum/track-chain/alpha=0.05
 TBShiftPageHinkleyNativeFA,13.8,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
 TBShiftPageHinkleyNativeFAhour,33.1,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
 TBShiftPageHinkleyNativeRecall,--,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
@@ -933,6 +1033,7 @@ TBShiftPageHinkleyNativeRecallHi,--,results/summary/pooled.csv testbed-shift/pag
 TBShiftPageHinkleyNativePrec,0.0,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
 TBShiftPageHinkleyNativeFone,--,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
 TBShiftPageHinkleyNativeLead,--,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
+TBShiftPageHinkleyNativeChanceRecall,44.8,results/summary/pooled.csv testbed-shift/page-hinkley/native/alpha=0.05
 TBShiftPageHinkleySplitFA,13.8,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
 TBShiftPageHinkleySplitFAhour,33.1,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
 TBShiftPageHinkleySplitRecall,--,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
@@ -941,6 +1042,7 @@ TBShiftPageHinkleySplitRecallHi,--,results/summary/pooled.csv testbed-shift/page
 TBShiftPageHinkleySplitPrec,0.0,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
 TBShiftPageHinkleySplitFone,--,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
 TBShiftPageHinkleySplitLead,--,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
+TBShiftPageHinkleySplitChanceRecall,44.8,results/summary/pooled.csv testbed-shift/page-hinkley/split/alpha=0.05
 TBShiftPageHinkleyPACFA,0.0,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
 TBShiftPageHinkleyPACFAhour,0.0,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
 TBShiftPageHinkleyPACRecall,--,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
@@ -949,6 +1051,7 @@ TBShiftPageHinkleyPACRecallHi,--,results/summary/pooled.csv testbed-shift/page-h
 TBShiftPageHinkleyPACPrec,--,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
 TBShiftPageHinkleyPACFone,--,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
 TBShiftPageHinkleyPACLead,--,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
+TBShiftPageHinkleyPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/page-hinkley/pac/alpha=0.05
 TBShiftPageHinkleyTrackFA,14.7,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
 TBShiftPageHinkleyTrackFAhour,35.2,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
 TBShiftPageHinkleyTrackRecall,--,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
@@ -957,6 +1060,7 @@ TBShiftPageHinkleyTrackRecallHi,--,results/summary/pooled.csv testbed-shift/page
 TBShiftPageHinkleyTrackPrec,5.6,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
 TBShiftPageHinkleyTrackFone,--,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
 TBShiftPageHinkleyTrackLead,--,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
+TBShiftPageHinkleyTrackChanceRecall,46.9,results/summary/pooled.csv testbed-shift/page-hinkley/track/alpha=0.05
 TBShiftPageHinkleyChainFA,14.7,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
 TBShiftPageHinkleyChainFAhour,35.2,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
 TBShiftPageHinkleyChainRecall,--,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
@@ -965,6 +1069,7 @@ TBShiftPageHinkleyChainRecallHi,--,results/summary/pooled.csv testbed-shift/page
 TBShiftPageHinkleyChainPrec,5.6,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
 TBShiftPageHinkleyChainFone,--,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
 TBShiftPageHinkleyChainLead,--,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
+TBShiftPageHinkleyChainChanceRecall,46.9,results/summary/pooled.csv testbed-shift/page-hinkley/track-chain/alpha=0.05
 TBShiftHoltNativeFA,20.7,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
 TBShiftHoltNativeFAhour,49.7,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
 TBShiftHoltNativeRecall,--,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
@@ -973,6 +1078,7 @@ TBShiftHoltNativeRecallHi,--,results/summary/pooled.csv testbed-shift/holt/nativ
 TBShiftHoltNativePrec,7.7,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
 TBShiftHoltNativeFone,--,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
 TBShiftHoltNativeLead,--,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
+TBShiftHoltNativeChanceRecall,60.4,results/summary/pooled.csv testbed-shift/holt/native/alpha=0.05
 TBShiftHoltSplitFA,27.6,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
 TBShiftHoltSplitFAhour,66.2,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
 TBShiftHoltSplitRecall,--,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
@@ -981,6 +1087,7 @@ TBShiftHoltSplitRecallHi,--,results/summary/pooled.csv testbed-shift/holt/split/
 TBShiftHoltSplitPrec,5.9,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
 TBShiftHoltSplitFone,--,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
 TBShiftHoltSplitLead,--,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
+TBShiftHoltSplitChanceRecall,72.5,results/summary/pooled.csv testbed-shift/holt/split/alpha=0.05
 TBShiftHoltPACFA,0.0,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
 TBShiftHoltPACFAhour,0.0,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
 TBShiftHoltPACRecall,--,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
@@ -989,6 +1096,7 @@ TBShiftHoltPACRecallHi,--,results/summary/pooled.csv testbed-shift/holt/pac/alph
 TBShiftHoltPACPrec,--,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
 TBShiftHoltPACFone,--,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
 TBShiftHoltPACLead,--,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
+TBShiftHoltPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/holt/pac/alpha=0.05
 TBShiftHoltTrackFA,19.8,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
 TBShiftHoltTrackFAhour,47.6,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
 TBShiftHoltTrackRecall,--,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
@@ -997,6 +1105,7 @@ TBShiftHoltTrackRecallHi,--,results/summary/pooled.csv testbed-shift/holt/track/
 TBShiftHoltTrackPrec,8.0,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
 TBShiftHoltTrackFone,--,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
 TBShiftHoltTrackLead,--,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
+TBShiftHoltTrackChanceRecall,58.7,results/summary/pooled.csv testbed-shift/holt/track/alpha=0.05
 TBShiftHoltChainFA,9.5,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
 TBShiftHoltChainFAhour,22.8,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
 TBShiftHoltChainRecall,--,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
@@ -1005,6 +1114,7 @@ TBShiftHoltChainRecallHi,--,results/summary/pooled.csv testbed-shift/holt/track-
 TBShiftHoltChainPrec,15.4,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
 TBShiftHoltChainFone,--,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
 TBShiftHoltChainLead,--,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
+TBShiftHoltChainChanceRecall,32.9,results/summary/pooled.csv testbed-shift/holt/track-chain/alpha=0.05
 TBShiftGBTNativeFA,0.0,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
 TBShiftGBTNativeFAhour,0.0,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
 TBShiftGBTNativeRecall,--,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
@@ -1013,6 +1123,7 @@ TBShiftGBTNativeRecallHi,--,results/summary/pooled.csv testbed-shift/gbt/native/
 TBShiftGBTNativePrec,--,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
 TBShiftGBTNativeFone,--,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
 TBShiftGBTNativeLead,--,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
+TBShiftGBTNativeChanceRecall,0.0,results/summary/pooled.csv testbed-shift/gbt/native/alpha=0.05
 TBShiftGBTSplitFA,28.4,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
 TBShiftGBTSplitFAhour,68.3,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
 TBShiftGBTSplitRecall,--,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
@@ -1021,6 +1132,7 @@ TBShiftGBTSplitRecallHi,--,results/summary/pooled.csv testbed-shift/gbt/split/al
 TBShiftGBTSplitPrec,5.7,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
 TBShiftGBTSplitFone,--,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
 TBShiftGBTSplitLead,--,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
+TBShiftGBTSplitChanceRecall,73.8,results/summary/pooled.csv testbed-shift/gbt/split/alpha=0.05
 TBShiftGBTPACFA,0.0,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
 TBShiftGBTPACFAhour,0.0,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
 TBShiftGBTPACRecall,--,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
@@ -1029,6 +1141,7 @@ TBShiftGBTPACRecallHi,--,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=
 TBShiftGBTPACPrec,--,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
 TBShiftGBTPACFone,--,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
 TBShiftGBTPACLead,--,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
+TBShiftGBTPACChanceRecall,0.0,results/summary/pooled.csv testbed-shift/gbt/pac/alpha=0.05
 TBShiftGBTTrackFA,14.7,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
 TBShiftGBTTrackFAhour,35.2,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
 TBShiftGBTTrackRecall,--,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
@@ -1037,6 +1150,7 @@ TBShiftGBTTrackRecallHi,--,results/summary/pooled.csv testbed-shift/gbt/track/al
 TBShiftGBTTrackPrec,0.0,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
 TBShiftGBTTrackFone,--,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
 TBShiftGBTTrackLead,--,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
+TBShiftGBTTrackChanceRecall,46.9,results/summary/pooled.csv testbed-shift/gbt/track/alpha=0.05
 TBShiftGBTChainFA,9.5,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
 TBShiftGBTChainFAhour,22.8,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
 TBShiftGBTChainRecall,--,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
@@ -1045,27 +1159,37 @@ TBShiftGBTChainRecallHi,--,results/summary/pooled.csv testbed-shift/gbt/track-ch
 TBShiftGBTChainPrec,0.0,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
 TBShiftGBTChainFone,--,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
 TBShiftGBTChainLead,--,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
+TBShiftGBTChainChanceRecall,32.9,results/summary/pooled.csv testbed-shift/gbt/track-chain/alpha=0.05
 TBShiftNativeFAMin,0.0,results/summary/pooled.csv testbed-shift/native
 TBShiftNativeFAMax,44.0,results/summary/pooled.csv testbed-shift/native
 TBShiftSplitFAMin,0.0,results/summary/pooled.csv testbed-shift/split
 TBShiftSplitFAMax,35.3,results/summary/pooled.csv testbed-shift/split
 TBShiftSplitMaxDevAll,30.3,results/summary/pooled.csv testbed-shift/split
+TBShiftSplitNumOffTen,7,results/summary/pooled.csv testbed-shift/split
 TBShiftPACFAMin,0.0,results/summary/pooled.csv testbed-shift/pac
 TBShiftPACFAMax,0.0,results/summary/pooled.csv testbed-shift/pac
 TBShiftPACMaxDevAll,25.3,results/summary/pooled.csv testbed-shift/pac
+TBShiftPACNumOffTen,0,results/summary/pooled.csv testbed-shift/pac
 TBShiftTrackFAMin,0.0,results/summary/pooled.csv testbed-shift/track
 TBShiftTrackFAMax,26.7,results/summary/pooled.csv testbed-shift/track
 TBShiftTrackMaxDevAll,21.7,results/summary/pooled.csv testbed-shift/track
+TBShiftTrackNumOffTen,3,results/summary/pooled.csv testbed-shift/track
 TBShiftChainFAMin,0.0,results/summary/pooled.csv testbed-shift/track-chain
 TBShiftChainFAMax,14.7,results/summary/pooled.csv testbed-shift/track-chain
 TBShiftChainMaxDevAll,13.1,results/summary/pooled.csv testbed-shift/track-chain
+TBShiftChainNumOffTen,0,results/summary/pooled.csv testbed-shift/track-chain
 TBShiftEligible,0,results/summary/pooled.csv testbed-shift
 TBShiftNormal,116,results/summary/pooled.csv testbed-shift
 TBShiftRuns,3,results/summary/pooled.csv testbed-shift
 TBShiftNormalHours,0.5,results/summary/pooled.csv testbed-shift
+TBShiftPACInfMaxAlpha,5.0,results/testbed/runs.csv
 TBShiftEpisodes,1,results/testbed/episodes.csv testbed-shift
 TBShiftEligibleInjected,0,results/testbed/episodes.csv testbed-shift
 TBShiftEligibleOther,0,results/testbed/episodes.csv testbed-shift
+TBCalAEligible,0,results/testbed/selection.csv
+TBCalATied,10/10,results/testbed/selection.csv
+RCOBCalAEligible,2,results/rcaeval/selection.csv
+RCOBCalATied,7/10,results/rcaeval/selection.csv
 RCOBSLO,2.06,results/rcaeval/meta.json
 RCOBCases,90,results/rcaeval/meta.json
 RCOBTestCases,30,results/rcaeval/meta.json
@@ -1077,6 +1201,7 @@ RCOBSITForecastNativeRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/sit-for
 RCOBSITForecastNativePrec,57.7,results/summary/pooled.csv rcaeval-ob/sit-forecast/native/alpha=0.05
 RCOBSITForecastNativeFone,0.52,results/summary/pooled.csv rcaeval-ob/sit-forecast/native/alpha=0.05
 RCOBSITForecastNativeLead,60,results/summary/pooled.csv rcaeval-ob/sit-forecast/native/alpha=0.05
+RCOBSITForecastNativeChanceRecall,8.7,results/summary/pooled.csv rcaeval-ob/sit-forecast/native/alpha=0.05
 RCOBSITForecastSplitFA,7.0,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
 RCOBSITForecastSplitFAhour,16.8,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
 RCOBSITForecastSplitRecall,61.9,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
@@ -1085,6 +1210,7 @@ RCOBSITForecastSplitRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/sit-fore
 RCOBSITForecastSplitPrec,37.8,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
 RCOBSITForecastSplitFone,0.47,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
 RCOBSITForecastSplitLead,60,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
+RCOBSITForecastSplitChanceRecall,25.3,results/summary/pooled.csv rcaeval-ob/sit-forecast/split/alpha=0.05
 RCOBSITForecastPACFA,6.8,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
 RCOBSITForecastPACFAhour,16.3,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
 RCOBSITForecastPACRecall,61.9,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
@@ -1093,6 +1219,7 @@ RCOBSITForecastPACRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/sit-foreca
 RCOBSITForecastPACPrec,38.5,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
 RCOBSITForecastPACFone,0.47,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
 RCOBSITForecastPACLead,60,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
+RCOBSITForecastPACChanceRecall,24.6,results/summary/pooled.csv rcaeval-ob/sit-forecast/pac/alpha=0.05
 RCOBSITForecastTrackFA,3.7,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
 RCOBSITForecastTrackFAhour,8.9,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
 RCOBSITForecastTrackRecall,52.4,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
@@ -1101,6 +1228,7 @@ RCOBSITForecastTrackRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/sit-fore
 RCOBSITForecastTrackPrec,51.1,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
 RCOBSITForecastTrackFone,0.52,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
 RCOBSITForecastTrackLead,60,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
+RCOBSITForecastTrackChanceRecall,14.0,results/summary/pooled.csv rcaeval-ob/sit-forecast/track/alpha=0.05
 RCOBSITForecastChainFA,4.9,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
 RCOBSITForecastChainFAhour,11.8,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
 RCOBSITForecastChainRecall,57.1,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
@@ -1109,6 +1237,7 @@ RCOBSITForecastChainRecallHi,75.5,results/summary/pooled.csv rcaeval-ob/sit-fore
 RCOBSITForecastChainPrec,43.6,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
 RCOBSITForecastChainFone,0.49,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
 RCOBSITForecastChainLead,60,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
+RCOBSITForecastChainChanceRecall,18.2,results/summary/pooled.csv rcaeval-ob/sit-forecast/track-chain/alpha=0.05
 RCOBSITLevelNativeFA,2.0,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
 RCOBSITLevelNativeFAhour,4.9,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
 RCOBSITLevelNativeRecall,52.4,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
@@ -1117,6 +1246,7 @@ RCOBSITLevelNativeRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/sit-level/
 RCOBSITLevelNativePrec,61.2,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
 RCOBSITLevelNativeFone,0.56,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
 RCOBSITLevelNativeLead,60,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
+RCOBSITLevelNativeChanceRecall,7.9,results/summary/pooled.csv rcaeval-ob/sit-level/native/alpha=0.05
 RCOBSITLevelSplitFA,7.0,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
 RCOBSITLevelSplitFAhour,16.7,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
 RCOBSITLevelSplitRecall,61.9,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
@@ -1125,6 +1255,7 @@ RCOBSITLevelSplitRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/sit-level/s
 RCOBSITLevelSplitPrec,37.9,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
 RCOBSITLevelSplitFone,0.47,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
 RCOBSITLevelSplitLead,60,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
+RCOBSITLevelSplitChanceRecall,25.1,results/summary/pooled.csv rcaeval-ob/sit-level/split/alpha=0.05
 RCOBSITLevelPACFA,6.8,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
 RCOBSITLevelPACFAhour,16.4,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
 RCOBSITLevelPACRecall,61.9,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
@@ -1133,6 +1264,7 @@ RCOBSITLevelPACRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/sit-level/pac
 RCOBSITLevelPACPrec,38.4,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
 RCOBSITLevelPACFone,0.47,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
 RCOBSITLevelPACLead,60,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
+RCOBSITLevelPACChanceRecall,24.7,results/summary/pooled.csv rcaeval-ob/sit-level/pac/alpha=0.05
 RCOBSITLevelTrackFA,3.8,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
 RCOBSITLevelTrackFAhour,9.2,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
 RCOBSITLevelTrackRecall,52.4,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
@@ -1141,6 +1273,7 @@ RCOBSITLevelTrackRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/sit-level/t
 RCOBSITLevelTrackPrec,50.3,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
 RCOBSITLevelTrackFone,0.51,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
 RCOBSITLevelTrackLead,60,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
+RCOBSITLevelTrackChanceRecall,14.5,results/summary/pooled.csv rcaeval-ob/sit-level/track/alpha=0.05
 RCOBSITLevelChainFA,4.9,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
 RCOBSITLevelChainFAhour,11.8,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
 RCOBSITLevelChainRecall,52.4,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
@@ -1149,6 +1282,7 @@ RCOBSITLevelChainRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/sit-level/t
 RCOBSITLevelChainPrec,43.3,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
 RCOBSITLevelChainFone,0.47,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
 RCOBSITLevelChainLead,60,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
+RCOBSITLevelChainChanceRecall,18.2,results/summary/pooled.csv rcaeval-ob/sit-level/track-chain/alpha=0.05
 RCOBSITSpreadNativeFA,0.1,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
 RCOBSITSpreadNativeFAhour,0.2,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
 RCOBSITSpreadNativeRecall,9.5,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
@@ -1157,6 +1291,7 @@ RCOBSITSpreadNativeRecallHi,28.9,results/summary/pooled.csv rcaeval-ob/sit-sprea
 RCOBSITSpreadNativePrec,88.2,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
 RCOBSITSpreadNativeFone,0.17,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
 RCOBSITSpreadNativeLead,60,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
+RCOBSITSpreadNativeChanceRecall,0.3,results/summary/pooled.csv rcaeval-ob/sit-spread/native/alpha=0.05
 RCOBSITSpreadSplitFA,7.9,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
 RCOBSITSpreadSplitFAhour,18.9,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
 RCOBSITSpreadSplitRecall,57.1,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
@@ -1165,6 +1300,7 @@ RCOBSITSpreadSplitRecallHi,75.5,results/summary/pooled.csv rcaeval-ob/sit-spread
 RCOBSITSpreadSplitPrec,34.2,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
 RCOBSITSpreadSplitFone,0.43,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
 RCOBSITSpreadSplitLead,60,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
+RCOBSITSpreadSplitChanceRecall,28.0,results/summary/pooled.csv rcaeval-ob/sit-spread/split/alpha=0.05
 RCOBSITSpreadPACFA,5.9,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
 RCOBSITSpreadPACFAhour,14.3,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
 RCOBSITSpreadPACRecall,47.6,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
@@ -1173,6 +1309,7 @@ RCOBSITSpreadPACRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/sit-spread/p
 RCOBSITSpreadPACPrec,38.4,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
 RCOBSITSpreadPACFone,0.43,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
 RCOBSITSpreadPACLead,60,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
+RCOBSITSpreadPACChanceRecall,21.7,results/summary/pooled.csv rcaeval-ob/sit-spread/pac/alpha=0.05
 RCOBSITSpreadTrackFA,4.1,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
 RCOBSITSpreadTrackFAhour,9.9,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
 RCOBSITSpreadTrackRecall,47.6,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
@@ -1181,6 +1318,7 @@ RCOBSITSpreadTrackRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/sit-spread
 RCOBSITSpreadTrackPrec,47.3,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
 RCOBSITSpreadTrackFone,0.47,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
 RCOBSITSpreadTrackLead,60,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
+RCOBSITSpreadTrackChanceRecall,15.5,results/summary/pooled.csv rcaeval-ob/sit-spread/track/alpha=0.05
 RCOBSITSpreadChainFA,5.0,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
 RCOBSITSpreadChainFAhour,11.9,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
 RCOBSITSpreadChainRecall,47.6,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
@@ -1189,6 +1327,7 @@ RCOBSITSpreadChainRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/sit-spread
 RCOBSITSpreadChainPrec,39.2,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
 RCOBSITSpreadChainFone,0.43,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
 RCOBSITSpreadChainLead,60,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
+RCOBSITSpreadChainChanceRecall,18.4,results/summary/pooled.csv rcaeval-ob/sit-spread/track-chain/alpha=0.05
 RCOBStaticNativeFA,1.7,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
 RCOBStaticNativeFAhour,4.1,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
 RCOBStaticNativeRecall,61.9,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
@@ -1197,6 +1336,7 @@ RCOBStaticNativeRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/static/nativ
 RCOBStaticNativePrec,63.3,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
 RCOBStaticNativeFone,0.63,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
 RCOBStaticNativeLead,60,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
+RCOBStaticNativeChanceRecall,6.7,results/summary/pooled.csv rcaeval-ob/static/native/alpha=0.05
 RCOBStaticSplitFA,7.6,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
 RCOBStaticSplitFAhour,18.2,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
 RCOBStaticSplitRecall,76.2,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
@@ -1205,6 +1345,7 @@ RCOBStaticSplitRecallHi,89.4,results/summary/pooled.csv rcaeval-ob/static/split/
 RCOBStaticSplitPrec,36.7,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
 RCOBStaticSplitFone,0.50,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
 RCOBStaticSplitLead,60,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
+RCOBStaticSplitChanceRecall,27.0,results/summary/pooled.csv rcaeval-ob/static/split/alpha=0.05
 RCOBStaticPACFA,7.1,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
 RCOBStaticPACFAhour,17.2,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
 RCOBStaticPACRecall,76.2,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
@@ -1213,6 +1354,7 @@ RCOBStaticPACRecallHi,89.4,results/summary/pooled.csv rcaeval-ob/static/pac/alph
 RCOBStaticPACPrec,38.1,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
 RCOBStaticPACFone,0.51,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
 RCOBStaticPACLead,60,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
+RCOBStaticPACChanceRecall,25.7,results/summary/pooled.csv rcaeval-ob/static/pac/alpha=0.05
 RCOBStaticTrackFA,4.6,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
 RCOBStaticTrackFAhour,11.1,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
 RCOBStaticTrackRecall,66.7,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
@@ -1221,6 +1363,7 @@ RCOBStaticTrackRecallHi,82.8,results/summary/pooled.csv rcaeval-ob/static/track/
 RCOBStaticTrackPrec,46.0,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
 RCOBStaticTrackFone,0.54,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
 RCOBStaticTrackLead,60,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
+RCOBStaticTrackChanceRecall,17.2,results/summary/pooled.csv rcaeval-ob/static/track/alpha=0.05
 RCOBStaticChainFA,5.0,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
 RCOBStaticChainFAhour,12.0,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
 RCOBStaticChainRecall,52.4,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
@@ -1229,6 +1372,7 @@ RCOBStaticChainRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/static/track-
 RCOBStaticChainPrec,37.3,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
 RCOBStaticChainFone,0.44,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
 RCOBStaticChainLead,60,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
+RCOBStaticChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-ob/static/track-chain/alpha=0.05
 RCOBZscoreNativeFA,9.4,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
 RCOBZscoreNativeFAhour,22.6,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
 RCOBZscoreNativeRecall,42.9,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
@@ -1237,6 +1381,7 @@ RCOBZscoreNativeRecallHi,63.5,results/summary/pooled.csv rcaeval-ob/zscore/nativ
 RCOBZscoreNativePrec,3.9,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
 RCOBZscoreNativeFone,0.07,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
 RCOBZscoreNativeLead,30,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
+RCOBZscoreNativeChanceRecall,32.7,results/summary/pooled.csv rcaeval-ob/zscore/native/alpha=0.05
 RCOBZscoreSplitFA,4.9,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
 RCOBZscoreSplitFAhour,11.7,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
 RCOBZscoreSplitRecall,38.1,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
@@ -1245,6 +1390,7 @@ RCOBZscoreSplitRecallHi,59.1,results/summary/pooled.csv rcaeval-ob/zscore/split/
 RCOBZscoreSplitPrec,6.6,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
 RCOBZscoreSplitFone,0.11,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
 RCOBZscoreSplitLead,30,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
+RCOBZscoreSplitChanceRecall,18.1,results/summary/pooled.csv rcaeval-ob/zscore/split/alpha=0.05
 RCOBZscorePACFA,4.0,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
 RCOBZscorePACFAhour,9.7,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
 RCOBZscorePACRecall,23.8,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
@@ -1253,6 +1399,7 @@ RCOBZscorePACRecallHi,45.1,results/summary/pooled.csv rcaeval-ob/zscore/pac/alph
 RCOBZscorePACPrec,5.1,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
 RCOBZscorePACFone,0.08,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
 RCOBZscorePACLead,30,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
+RCOBZscorePACChanceRecall,15.2,results/summary/pooled.csv rcaeval-ob/zscore/pac/alpha=0.05
 RCOBZscoreTrackFA,5.3,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
 RCOBZscoreTrackFAhour,12.6,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
 RCOBZscoreTrackRecall,23.8,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
@@ -1261,6 +1408,7 @@ RCOBZscoreTrackRecallHi,45.1,results/summary/pooled.csv rcaeval-ob/zscore/track/
 RCOBZscoreTrackPrec,3.9,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
 RCOBZscoreTrackFone,0.07,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
 RCOBZscoreTrackLead,30,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
+RCOBZscoreTrackChanceRecall,19.4,results/summary/pooled.csv rcaeval-ob/zscore/track/alpha=0.05
 RCOBZscoreChainFA,5.0,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
 RCOBZscoreChainFAhour,12.0,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
 RCOBZscoreChainRecall,23.8,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
@@ -1269,6 +1417,7 @@ RCOBZscoreChainRecallHi,45.1,results/summary/pooled.csv rcaeval-ob/zscore/track-
 RCOBZscoreChainPrec,4.1,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
 RCOBZscoreChainFone,0.07,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
 RCOBZscoreChainLead,30,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
+RCOBZscoreChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-ob/zscore/track-chain/alpha=0.05
 RCOBEWMANativeFA,5.0,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
 RCOBEWMANativeFAhour,12.1,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
 RCOBEWMANativeRecall,57.1,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
@@ -1277,6 +1426,7 @@ RCOBEWMANativeRecallHi,75.5,results/summary/pooled.csv rcaeval-ob/ewma/native/al
 RCOBEWMANativePrec,43.8,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
 RCOBEWMANativeFone,0.50,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
 RCOBEWMANativeLead,60,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
+RCOBEWMANativeChanceRecall,18.7,results/summary/pooled.csv rcaeval-ob/ewma/native/alpha=0.05
 RCOBEWMASplitFA,7.1,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
 RCOBEWMASplitFAhour,17.2,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
 RCOBEWMASplitRecall,57.1,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
@@ -1285,6 +1435,7 @@ RCOBEWMASplitRecallHi,75.5,results/summary/pooled.csv rcaeval-ob/ewma/split/alph
 RCOBEWMASplitPrec,37.1,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
 RCOBEWMASplitFone,0.45,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
 RCOBEWMASplitLead,60,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
+RCOBEWMASplitChanceRecall,25.7,results/summary/pooled.csv rcaeval-ob/ewma/split/alpha=0.05
 RCOBEWMAPACFA,5.7,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
 RCOBEWMAPACFAhour,13.7,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
 RCOBEWMAPACRecall,57.1,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
@@ -1293,6 +1444,7 @@ RCOBEWMAPACRecallHi,75.5,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.
 RCOBEWMAPACPrec,41.7,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
 RCOBEWMAPACFone,0.48,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
 RCOBEWMAPACLead,60,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
+RCOBEWMAPACChanceRecall,21.0,results/summary/pooled.csv rcaeval-ob/ewma/pac/alpha=0.05
 RCOBEWMATrackFA,3.7,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
 RCOBEWMATrackFAhour,8.9,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
 RCOBEWMATrackRecall,52.4,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
@@ -1301,6 +1453,7 @@ RCOBEWMATrackRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/ewma/track/alph
 RCOBEWMATrackPrec,51.4,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
 RCOBEWMATrackFone,0.52,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
 RCOBEWMATrackLead,60,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
+RCOBEWMATrackChanceRecall,14.0,results/summary/pooled.csv rcaeval-ob/ewma/track/alpha=0.05
 RCOBEWMAChainFA,4.9,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
 RCOBEWMAChainFAhour,11.7,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
 RCOBEWMAChainRecall,47.6,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
@@ -1309,6 +1462,7 @@ RCOBEWMAChainRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/ewma/track-chai
 RCOBEWMAChainPrec,41.8,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
 RCOBEWMAChainFone,0.44,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
 RCOBEWMAChainLead,60,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
+RCOBEWMAChainChanceRecall,18.1,results/summary/pooled.csv rcaeval-ob/ewma/track-chain/alpha=0.05
 RCOBCUSUMNativeFA,6.8,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
 RCOBCUSUMNativeFAhour,16.4,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
 RCOBCUSUMNativeRecall,61.9,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
@@ -1317,6 +1471,7 @@ RCOBCUSUMNativeRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/cusum/native/
 RCOBCUSUMNativePrec,39.1,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
 RCOBCUSUMNativeFone,0.48,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
 RCOBCUSUMNativeLead,60,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
+RCOBCUSUMNativeChanceRecall,24.7,results/summary/pooled.csv rcaeval-ob/cusum/native/alpha=0.05
 RCOBCUSUMSplitFA,6.7,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
 RCOBCUSUMSplitFAhour,16.1,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
 RCOBCUSUMSplitRecall,61.9,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
@@ -1325,6 +1480,7 @@ RCOBCUSUMSplitRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/cusum/split/al
 RCOBCUSUMSplitPrec,39.5,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
 RCOBCUSUMSplitFone,0.48,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
 RCOBCUSUMSplitLead,60,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
+RCOBCUSUMSplitChanceRecall,24.3,results/summary/pooled.csv rcaeval-ob/cusum/split/alpha=0.05
 RCOBCUSUMPACFA,5.9,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
 RCOBCUSUMPACFAhour,14.2,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
 RCOBCUSUMPACRecall,61.9,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
@@ -1333,6 +1489,7 @@ RCOBCUSUMPACRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=
 RCOBCUSUMPACPrec,42.2,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
 RCOBCUSUMPACFone,0.50,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
 RCOBCUSUMPACLead,60,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
+RCOBCUSUMPACChanceRecall,21.6,results/summary/pooled.csv rcaeval-ob/cusum/pac/alpha=0.05
 RCOBCUSUMTrackFA,9.6,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
 RCOBCUSUMTrackFAhour,22.9,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
 RCOBCUSUMTrackRecall,61.9,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
@@ -1341,6 +1498,7 @@ RCOBCUSUMTrackRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/cusum/track/al
 RCOBCUSUMTrackPrec,29.7,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
 RCOBCUSUMTrackFone,0.40,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
 RCOBCUSUMTrackLead,60,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
+RCOBCUSUMTrackChanceRecall,33.1,results/summary/pooled.csv rcaeval-ob/cusum/track/alpha=0.05
 RCOBCUSUMChainFA,5.0,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
 RCOBCUSUMChainFAhour,12.1,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
 RCOBCUSUMChainRecall,52.4,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
@@ -1349,6 +1507,7 @@ RCOBCUSUMChainRecallHi,71.7,results/summary/pooled.csv rcaeval-ob/cusum/track-ch
 RCOBCUSUMChainPrec,41.5,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
 RCOBCUSUMChainFone,0.46,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
 RCOBCUSUMChainLead,60,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
+RCOBCUSUMChainChanceRecall,18.7,results/summary/pooled.csv rcaeval-ob/cusum/track-chain/alpha=0.05
 RCOBPageHinkleyNativeFA,0.3,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
 RCOBPageHinkleyNativeFAhour,0.6,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
 RCOBPageHinkleyNativeRecall,19.0,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
@@ -1357,6 +1516,7 @@ RCOBPageHinkleyNativeRecallHi,40.0,results/summary/pooled.csv rcaeval-ob/page-hi
 RCOBPageHinkleyNativePrec,83.3,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
 RCOBPageHinkleyNativeFone,0.31,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
 RCOBPageHinkleyNativeLead,60,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
+RCOBPageHinkleyNativeChanceRecall,1.0,results/summary/pooled.csv rcaeval-ob/page-hinkley/native/alpha=0.05
 RCOBPageHinkleySplitFA,6.7,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
 RCOBPageHinkleySplitFAhour,16.0,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
 RCOBPageHinkleySplitRecall,61.9,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
@@ -1365,6 +1525,7 @@ RCOBPageHinkleySplitRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/page-hin
 RCOBPageHinkleySplitPrec,39.0,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
 RCOBPageHinkleySplitFone,0.48,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
 RCOBPageHinkleySplitLead,60,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
+RCOBPageHinkleySplitChanceRecall,24.1,results/summary/pooled.csv rcaeval-ob/page-hinkley/split/alpha=0.05
 RCOBPageHinkleyPACFA,6.2,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
 RCOBPageHinkleyPACFAhour,15.0,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
 RCOBPageHinkleyPACRecall,61.9,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
@@ -1373,6 +1534,7 @@ RCOBPageHinkleyPACRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/page-hinkl
 RCOBPageHinkleyPACPrec,40.6,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
 RCOBPageHinkleyPACFone,0.49,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
 RCOBPageHinkleyPACLead,60,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
+RCOBPageHinkleyPACChanceRecall,22.7,results/summary/pooled.csv rcaeval-ob/page-hinkley/pac/alpha=0.05
 RCOBPageHinkleyTrackFA,4.3,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
 RCOBPageHinkleyTrackFAhour,10.3,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
 RCOBPageHinkleyTrackRecall,47.6,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
@@ -1381,6 +1543,7 @@ RCOBPageHinkleyTrackRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/page-hin
 RCOBPageHinkleyTrackPrec,47.4,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
 RCOBPageHinkleyTrackFone,0.47,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
 RCOBPageHinkleyTrackLead,60,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
+RCOBPageHinkleyTrackChanceRecall,16.1,results/summary/pooled.csv rcaeval-ob/page-hinkley/track/alpha=0.05
 RCOBPageHinkleyChainFA,4.9,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
 RCOBPageHinkleyChainFAhour,11.8,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
 RCOBPageHinkleyChainRecall,47.6,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
@@ -1389,6 +1552,7 @@ RCOBPageHinkleyChainRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/page-hin
 RCOBPageHinkleyChainPrec,40.0,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
 RCOBPageHinkleyChainFone,0.43,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
 RCOBPageHinkleyChainLead,60,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
+RCOBPageHinkleyChainChanceRecall,18.2,results/summary/pooled.csv rcaeval-ob/page-hinkley/track-chain/alpha=0.05
 RCOBHoltNativeFA,1.9,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
 RCOBHoltNativeFAhour,4.4,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
 RCOBHoltNativeRecall,47.6,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
@@ -1397,6 +1561,7 @@ RCOBHoltNativeRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/holt/native/al
 RCOBHoltNativePrec,64.2,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
 RCOBHoltNativeFone,0.55,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
 RCOBHoltNativeLead,60,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
+RCOBHoltNativeChanceRecall,7.2,results/summary/pooled.csv rcaeval-ob/holt/native/alpha=0.05
 RCOBHoltSplitFA,7.0,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
 RCOBHoltSplitFAhour,16.8,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
 RCOBHoltSplitRecall,61.9,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
@@ -1405,6 +1570,7 @@ RCOBHoltSplitRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/holt/split/alph
 RCOBHoltSplitPrec,38.0,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
 RCOBHoltSplitFone,0.47,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
 RCOBHoltSplitLead,60,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
+RCOBHoltSplitChanceRecall,25.3,results/summary/pooled.csv rcaeval-ob/holt/split/alpha=0.05
 RCOBHoltPACFA,6.8,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
 RCOBHoltPACFAhour,16.4,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
 RCOBHoltPACRecall,61.9,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
@@ -1413,6 +1579,7 @@ RCOBHoltPACRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.
 RCOBHoltPACPrec,38.4,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
 RCOBHoltPACFone,0.47,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
 RCOBHoltPACLead,60,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
+RCOBHoltPACChanceRecall,24.7,results/summary/pooled.csv rcaeval-ob/holt/pac/alpha=0.05
 RCOBHoltTrackFA,4.2,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
 RCOBHoltTrackFAhour,10.1,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
 RCOBHoltTrackRecall,47.6,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
@@ -1421,6 +1588,7 @@ RCOBHoltTrackRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/holt/track/alph
 RCOBHoltTrackPrec,47.9,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
 RCOBHoltTrackFone,0.48,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
 RCOBHoltTrackLead,60,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
+RCOBHoltTrackChanceRecall,15.8,results/summary/pooled.csv rcaeval-ob/holt/track/alpha=0.05
 RCOBHoltChainFA,5.0,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
 RCOBHoltChainFAhour,11.9,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
 RCOBHoltChainRecall,47.6,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
@@ -1429,6 +1597,7 @@ RCOBHoltChainRecallHi,67.6,results/summary/pooled.csv rcaeval-ob/holt/track-chai
 RCOBHoltChainPrec,41.6,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
 RCOBHoltChainFone,0.44,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
 RCOBHoltChainLead,60,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
+RCOBHoltChainChanceRecall,18.4,results/summary/pooled.csv rcaeval-ob/holt/track-chain/alpha=0.05
 RCOBGBTNativeFA,0.2,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
 RCOBGBTNativeFAhour,0.4,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
 RCOBGBTNativeRecall,14.3,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
@@ -1437,6 +1606,7 @@ RCOBGBTNativeRecallHi,34.6,results/summary/pooled.csv rcaeval-ob/gbt/native/alph
 RCOBGBTNativePrec,90.7,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
 RCOBGBTNativeFone,0.25,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
 RCOBGBTNativeLead,60,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
+RCOBGBTNativeChanceRecall,0.7,results/summary/pooled.csv rcaeval-ob/gbt/native/alpha=0.05
 RCOBGBTSplitFA,7.4,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
 RCOBGBTSplitFAhour,17.7,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
 RCOBGBTSplitRecall,71.4,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
@@ -1445,6 +1615,7 @@ RCOBGBTSplitRecallHi,86.2,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=
 RCOBGBTSplitPrec,37.6,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
 RCOBGBTSplitFone,0.49,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
 RCOBGBTSplitLead,60,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
+RCOBGBTSplitChanceRecall,26.4,results/summary/pooled.csv rcaeval-ob/gbt/split/alpha=0.05
 RCOBGBTPACFA,7.2,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
 RCOBGBTPACFAhour,17.3,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
 RCOBGBTPACRecall,71.4,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
@@ -1453,6 +1624,7 @@ RCOBGBTPACRecallHi,86.2,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
 RCOBGBTPACPrec,38.1,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
 RCOBGBTPACFone,0.50,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
 RCOBGBTPACLead,60,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
+RCOBGBTPACChanceRecall,25.8,results/summary/pooled.csv rcaeval-ob/gbt/pac/alpha=0.05
 RCOBGBTTrackFA,4.1,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
 RCOBGBTTrackFAhour,9.9,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
 RCOBGBTTrackRecall,61.9,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
@@ -1461,6 +1633,7 @@ RCOBGBTTrackRecallHi,79.2,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=
 RCOBGBTTrackPrec,49.2,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
 RCOBGBTTrackFone,0.55,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
 RCOBGBTTrackLead,60,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
+RCOBGBTTrackChanceRecall,15.5,results/summary/pooled.csv rcaeval-ob/gbt/track/alpha=0.05
 RCOBGBTChainFA,4.9,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
 RCOBGBTChainFAhour,11.8,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
 RCOBGBTChainRecall,42.9,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
@@ -1469,20 +1642,25 @@ RCOBGBTChainRecallHi,63.5,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/
 RCOBGBTChainPrec,40.3,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
 RCOBGBTChainFone,0.42,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
 RCOBGBTChainLead,60,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
+RCOBGBTChainChanceRecall,18.2,results/summary/pooled.csv rcaeval-ob/gbt/track-chain/alpha=0.05
 RCOBNativeFAMin,0.1,results/summary/pooled.csv rcaeval-ob/native
 RCOBNativeFAMax,9.4,results/summary/pooled.csv rcaeval-ob/native
 RCOBSplitFAMin,4.9,results/summary/pooled.csv rcaeval-ob/split
 RCOBSplitFAMax,7.9,results/summary/pooled.csv rcaeval-ob/split
 RCOBSplitMaxDevAll,5.2,results/summary/pooled.csv rcaeval-ob/split
+RCOBSplitNumOffTen,0,results/summary/pooled.csv rcaeval-ob/split
 RCOBPACFAMin,4.0,results/summary/pooled.csv rcaeval-ob/pac
 RCOBPACFAMax,7.2,results/summary/pooled.csv rcaeval-ob/pac
 RCOBPACMaxDevAll,5.2,results/summary/pooled.csv rcaeval-ob/pac
+RCOBPACNumOffTen,0,results/summary/pooled.csv rcaeval-ob/pac
 RCOBTrackFAMin,3.7,results/summary/pooled.csv rcaeval-ob/track
 RCOBTrackFAMax,9.6,results/summary/pooled.csv rcaeval-ob/track
 RCOBTrackMaxDevAll,4.9,results/summary/pooled.csv rcaeval-ob/track
+RCOBTrackNumOffTen,0,results/summary/pooled.csv rcaeval-ob/track
 RCOBChainFAMin,4.9,results/summary/pooled.csv rcaeval-ob/track-chain
 RCOBChainFAMax,5.0,results/summary/pooled.csv rcaeval-ob/track-chain
 RCOBChainMaxDevAll,0.2,results/summary/pooled.csv rcaeval-ob/track-chain
+RCOBChainNumOffTen,0,results/summary/pooled.csv rcaeval-ob/track-chain
 RCOBEligible,21,results/summary/pooled.csv rcaeval-ob
 RCOBNormal,"2{,}322",results/summary/pooled.csv rcaeval-ob
 RCOBRuns,30,results/summary/pooled.csv rcaeval-ob
@@ -1595,6 +1773,7 @@ RCOBTrackVsGBTDiffHi,+0.0,results/summary/paired.csv rcaeval-ob/track
 RCOBTrackVsGBTLeadDiff,0,results/summary/paired.csv rcaeval-ob/track
 RCOBTrackVsGBTLeadP,0.317,results/summary/paired.csv rcaeval-ob/track
 RCOBTrackVsGBTLeadBoth,11,results/summary/paired.csv rcaeval-ob/track
+RCOBTrackMinHolmP,<0.001,results/summary/paired.csv rcaeval-ob/track
 RCOBChainVsSITLevelP,1.000,results/summary/paired.csv rcaeval-ob/track-chain
 RCOBChainVsSITLevelPHolm,1.000,results/summary/paired.csv rcaeval-ob/track-chain
 RCOBChainVsSITLevelOnlyRef,1,results/summary/paired.csv rcaeval-ob/track-chain
@@ -1703,6 +1882,9 @@ RCOBChainVsGBTDiffHi,+37.5,results/summary/paired.csv rcaeval-ob/track-chain
 RCOBChainVsGBTLeadDiff,0,results/summary/paired.csv rcaeval-ob/track-chain
 RCOBChainVsGBTLeadP,0.317,results/summary/paired.csv rcaeval-ob/track-chain
 RCOBChainVsGBTLeadBoth,8,results/summary/paired.csv rcaeval-ob/track-chain
+RCOBChainMinHolmP,<0.001,results/summary/paired.csv rcaeval-ob/track-chain
+RCTTCalAEligible,20,results/rcaeval/selection.csv
+RCTTCalATied,1/10,results/rcaeval/selection.csv
 RCTTSLO,1.85,results/rcaeval/meta.json
 RCTTCases,90,results/rcaeval/meta.json
 RCTTTestCases,30,results/rcaeval/meta.json
@@ -1714,6 +1896,7 @@ RCTTSITForecastNativeRecallHi,45.1,results/summary/pooled.csv rcaeval-tt/sit-for
 RCTTSITForecastNativePrec,70.7,results/summary/pooled.csv rcaeval-tt/sit-forecast/native/alpha=0.05
 RCTTSITForecastNativeFone,0.41,results/summary/pooled.csv rcaeval-tt/sit-forecast/native/alpha=0.05
 RCTTSITForecastNativeLead,52,results/summary/pooled.csv rcaeval-tt/sit-forecast/native/alpha=0.05
+RCTTSITForecastNativeChanceRecall,4.3,results/summary/pooled.csv rcaeval-tt/sit-forecast/native/alpha=0.05
 RCTTSITForecastSplitFA,5.9,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
 RCTTSITForecastSplitFAhour,14.2,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
 RCTTSITForecastSplitRecall,54.3,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
@@ -1722,6 +1905,7 @@ RCTTSITForecastSplitRecallHi,69.5,results/summary/pooled.csv rcaeval-tt/sit-fore
 RCTTSITForecastSplitPrec,42.5,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
 RCTTSITForecastSplitFone,0.48,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
 RCTTSITForecastSplitLead,60,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
+RCTTSITForecastSplitChanceRecall,21.7,results/summary/pooled.csv rcaeval-tt/sit-forecast/split/alpha=0.05
 RCTTSITForecastPACFA,2.8,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
 RCTTSITForecastPACFAhour,6.7,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
 RCTTSITForecastPACRecall,48.6,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
@@ -1730,6 +1914,7 @@ RCTTSITForecastPACRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/sit-foreca
 RCTTSITForecastPACPrec,54.7,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
 RCTTSITForecastPACFone,0.51,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
 RCTTSITForecastPACLead,60,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
+RCTTSITForecastPACChanceRecall,10.8,results/summary/pooled.csv rcaeval-tt/sit-forecast/pac/alpha=0.05
 RCTTSITForecastTrackFA,3.9,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
 RCTTSITForecastTrackFAhour,9.5,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
 RCTTSITForecastTrackRecall,37.1,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
@@ -1738,6 +1923,7 @@ RCTTSITForecastTrackRecallHi,53.7,results/summary/pooled.csv rcaeval-tt/sit-fore
 RCTTSITForecastTrackPrec,46.0,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
 RCTTSITForecastTrackFone,0.41,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
 RCTTSITForecastTrackLead,60,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
+RCTTSITForecastTrackChanceRecall,14.9,results/summary/pooled.csv rcaeval-tt/sit-forecast/track/alpha=0.05
 RCTTSITForecastChainFA,5.0,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
 RCTTSITForecastChainFAhour,12.1,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
 RCTTSITForecastChainRecall,31.4,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
@@ -1746,6 +1932,7 @@ RCTTSITForecastChainRecallHi,48.0,results/summary/pooled.csv rcaeval-tt/sit-fore
 RCTTSITForecastChainPrec,38.7,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
 RCTTSITForecastChainFone,0.35,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
 RCTTSITForecastChainLead,60,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
+RCTTSITForecastChainChanceRecall,18.6,results/summary/pooled.csv rcaeval-tt/sit-forecast/track-chain/alpha=0.05
 RCTTSITLevelNativeFA,1.4,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
 RCTTSITLevelNativeFAhour,3.4,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
 RCTTSITLevelNativeRecall,28.6,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
@@ -1754,6 +1941,7 @@ RCTTSITLevelNativeRecallHi,45.1,results/summary/pooled.csv rcaeval-tt/sit-level/
 RCTTSITLevelNativePrec,65.6,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
 RCTTSITLevelNativeFone,0.40,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
 RCTTSITLevelNativeLead,52,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
+RCTTSITLevelNativeChanceRecall,5.5,results/summary/pooled.csv rcaeval-tt/sit-level/native/alpha=0.05
 RCTTSITLevelSplitFA,6.0,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
 RCTTSITLevelSplitFAhour,14.5,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
 RCTTSITLevelSplitRecall,57.1,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
@@ -1762,6 +1950,7 @@ RCTTSITLevelSplitRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/sit-level/s
 RCTTSITLevelSplitPrec,43.4,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
 RCTTSITLevelSplitFone,0.49,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
 RCTTSITLevelSplitLead,60,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
+RCTTSITLevelSplitChanceRecall,22.0,results/summary/pooled.csv rcaeval-tt/sit-level/split/alpha=0.05
 RCTTSITLevelPACFA,2.9,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
 RCTTSITLevelPACFAhour,6.8,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
 RCTTSITLevelPACRecall,48.6,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
@@ -1770,6 +1959,7 @@ RCTTSITLevelPACRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/sit-level/pac
 RCTTSITLevelPACPrec,55.3,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
 RCTTSITLevelPACFone,0.52,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
 RCTTSITLevelPACLead,60,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
+RCTTSITLevelPACChanceRecall,10.9,results/summary/pooled.csv rcaeval-tt/sit-level/pac/alpha=0.05
 RCTTSITLevelTrackFA,3.9,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
 RCTTSITLevelTrackFAhour,9.5,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
 RCTTSITLevelTrackRecall,37.1,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
@@ -1778,6 +1968,7 @@ RCTTSITLevelTrackRecallHi,53.7,results/summary/pooled.csv rcaeval-tt/sit-level/t
 RCTTSITLevelTrackPrec,46.3,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
 RCTTSITLevelTrackFone,0.41,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
 RCTTSITLevelTrackLead,60,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
+RCTTSITLevelTrackChanceRecall,14.9,results/summary/pooled.csv rcaeval-tt/sit-level/track/alpha=0.05
 RCTTSITLevelChainFA,5.0,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
 RCTTSITLevelChainFAhour,12.1,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
 RCTTSITLevelChainRecall,34.3,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
@@ -1786,6 +1977,7 @@ RCTTSITLevelChainRecallHi,50.8,results/summary/pooled.csv rcaeval-tt/sit-level/t
 RCTTSITLevelChainPrec,40.0,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
 RCTTSITLevelChainFone,0.37,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
 RCTTSITLevelChainLead,60,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
+RCTTSITLevelChainChanceRecall,18.6,results/summary/pooled.csv rcaeval-tt/sit-level/track-chain/alpha=0.05
 RCTTSITSpreadNativeFA,0.0,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
 RCTTSITSpreadNativeFAhour,0.0,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
 RCTTSITSpreadNativeRecall,0.0,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
@@ -1794,6 +1986,7 @@ RCTTSITSpreadNativeRecallHi,9.9,results/summary/pooled.csv rcaeval-tt/sit-spread
 RCTTSITSpreadNativePrec,--,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
 RCTTSITSpreadNativeFone,--,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
 RCTTSITSpreadNativeLead,--,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
+RCTTSITSpreadNativeChanceRecall,0.0,results/summary/pooled.csv rcaeval-tt/sit-spread/native/alpha=0.05
 RCTTSITSpreadSplitFA,5.6,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
 RCTTSITSpreadSplitFAhour,13.5,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
 RCTTSITSpreadSplitRecall,51.4,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
@@ -1802,6 +1995,7 @@ RCTTSITSpreadSplitRecallHi,67.0,results/summary/pooled.csv rcaeval-tt/sit-spread
 RCTTSITSpreadSplitPrec,35.8,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
 RCTTSITSpreadSplitFone,0.42,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
 RCTTSITSpreadSplitLead,52,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
+RCTTSITSpreadSplitChanceRecall,20.6,results/summary/pooled.csv rcaeval-tt/sit-spread/split/alpha=0.05
 RCTTSITSpreadPACFA,4.7,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
 RCTTSITSpreadPACFAhour,11.2,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
 RCTTSITSpreadPACRecall,48.6,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
@@ -1810,6 +2004,7 @@ RCTTSITSpreadPACRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/sit-spread/p
 RCTTSITSpreadPACPrec,39.1,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
 RCTTSITSpreadPACFone,0.43,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
 RCTTSITSpreadPACLead,45,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
+RCTTSITSpreadPACChanceRecall,17.4,results/summary/pooled.csv rcaeval-tt/sit-spread/pac/alpha=0.05
 RCTTSITSpreadTrackFA,4.4,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
 RCTTSITSpreadTrackFAhour,10.7,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
 RCTTSITSpreadTrackRecall,42.9,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
@@ -1818,6 +2013,7 @@ RCTTSITSpreadTrackRecallHi,59.1,results/summary/pooled.csv rcaeval-tt/sit-spread
 RCTTSITSpreadTrackPrec,37.2,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
 RCTTSITSpreadTrackFone,0.40,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
 RCTTSITSpreadTrackLead,45,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
+RCTTSITSpreadTrackChanceRecall,16.6,results/summary/pooled.csv rcaeval-tt/sit-spread/track/alpha=0.05
 RCTTSITSpreadChainFA,5.0,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
 RCTTSITSpreadChainFAhour,12.0,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
 RCTTSITSpreadChainRecall,40.0,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
@@ -1826,6 +2022,7 @@ RCTTSITSpreadChainRecallHi,56.4,results/summary/pooled.csv rcaeval-tt/sit-spread
 RCTTSITSpreadChainPrec,34.5,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
 RCTTSITSpreadChainFone,0.37,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
 RCTTSITSpreadChainLead,52,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
+RCTTSITSpreadChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-tt/sit-spread/track-chain/alpha=0.05
 RCTTStaticNativeFA,2.6,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
 RCTTStaticNativeFAhour,6.2,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
 RCTTStaticNativeRecall,57.1,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
@@ -1834,6 +2031,7 @@ RCTTStaticNativeRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/static/nativ
 RCTTStaticNativePrec,54.8,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
 RCTTStaticNativeFone,0.56,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
 RCTTStaticNativeLead,52,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
+RCTTStaticNativeChanceRecall,9.9,results/summary/pooled.csv rcaeval-tt/static/native/alpha=0.05
 RCTTStaticSplitFA,3.6,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
 RCTTStaticSplitFAhour,8.7,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
 RCTTStaticSplitRecall,57.1,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
@@ -1842,6 +2040,7 @@ RCTTStaticSplitRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/static/split/
 RCTTStaticSplitPrec,48.1,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
 RCTTStaticSplitFone,0.52,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
 RCTTStaticSplitLead,52,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
+RCTTStaticSplitChanceRecall,13.7,results/summary/pooled.csv rcaeval-tt/static/split/alpha=0.05
 RCTTStaticPACFA,3.3,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
 RCTTStaticPACFAhour,7.8,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
 RCTTStaticPACRecall,57.1,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
@@ -1850,6 +2049,7 @@ RCTTStaticPACRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/static/pac/alph
 RCTTStaticPACPrec,49.7,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
 RCTTStaticPACFone,0.53,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
 RCTTStaticPACLead,52,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
+RCTTStaticPACChanceRecall,12.4,results/summary/pooled.csv rcaeval-tt/static/pac/alpha=0.05
 RCTTStaticTrackFA,3.5,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
 RCTTStaticTrackFAhour,8.4,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
 RCTTStaticTrackRecall,57.1,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
@@ -1858,6 +2058,7 @@ RCTTStaticTrackRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/static/track/
 RCTTStaticTrackPrec,46.2,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
 RCTTStaticTrackFone,0.51,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
 RCTTStaticTrackLead,52,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
+RCTTStaticTrackChanceRecall,13.2,results/summary/pooled.csv rcaeval-tt/static/track/alpha=0.05
 RCTTStaticChainFA,5.0,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
 RCTTStaticChainFAhour,12.0,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
 RCTTStaticChainRecall,60.0,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
@@ -1866,6 +2067,7 @@ RCTTStaticChainRecallHi,74.4,results/summary/pooled.csv rcaeval-tt/static/track-
 RCTTStaticChainPrec,40.2,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
 RCTTStaticChainFone,0.48,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
 RCTTStaticChainLead,60,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
+RCTTStaticChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-tt/static/track-chain/alpha=0.05
 RCTTZscoreNativeFA,6.4,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
 RCTTZscoreNativeFAhour,15.3,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
 RCTTZscoreNativeRecall,11.4,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
@@ -1874,6 +2076,7 @@ RCTTZscoreNativeRecallHi,26.0,results/summary/pooled.csv rcaeval-tt/zscore/nativ
 RCTTZscoreNativePrec,2.8,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
 RCTTZscoreNativeFone,0.04,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
 RCTTZscoreNativeLead,15,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
+RCTTZscoreNativeChanceRecall,23.2,results/summary/pooled.csv rcaeval-tt/zscore/native/alpha=0.05
 RCTTZscoreSplitFA,4.5,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
 RCTTZscoreSplitFAhour,10.9,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
 RCTTZscoreSplitRecall,8.6,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
@@ -1882,6 +2085,7 @@ RCTTZscoreSplitRecallHi,22.4,results/summary/pooled.csv rcaeval-tt/zscore/split/
 RCTTZscoreSplitPrec,2.9,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
 RCTTZscoreSplitFone,0.04,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
 RCTTZscoreSplitLead,15,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
+RCTTZscoreSplitChanceRecall,16.9,results/summary/pooled.csv rcaeval-tt/zscore/split/alpha=0.05
 RCTTZscorePACFA,4.2,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
 RCTTZscorePACFAhour,10.1,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
 RCTTZscorePACRecall,8.6,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
@@ -1890,6 +2094,7 @@ RCTTZscorePACRecallHi,22.4,results/summary/pooled.csv rcaeval-tt/zscore/pac/alph
 RCTTZscorePACPrec,3.1,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
 RCTTZscorePACFone,0.05,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
 RCTTZscorePACLead,15,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
+RCTTZscorePACChanceRecall,15.8,results/summary/pooled.csv rcaeval-tt/zscore/pac/alpha=0.05
 RCTTZscoreTrackFA,5.2,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
 RCTTZscoreTrackFAhour,12.5,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
 RCTTZscoreTrackRecall,8.6,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
@@ -1898,6 +2103,7 @@ RCTTZscoreTrackRecallHi,22.4,results/summary/pooled.csv rcaeval-tt/zscore/track/
 RCTTZscoreTrackPrec,2.5,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
 RCTTZscoreTrackFone,0.04,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
 RCTTZscoreTrackLead,15,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
+RCTTZscoreTrackChanceRecall,19.3,results/summary/pooled.csv rcaeval-tt/zscore/track/alpha=0.05
 RCTTZscoreChainFA,5.0,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
 RCTTZscoreChainFAhour,12.1,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
 RCTTZscoreChainRecall,11.4,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
@@ -1906,6 +2112,7 @@ RCTTZscoreChainRecallHi,26.0,results/summary/pooled.csv rcaeval-tt/zscore/track-
 RCTTZscoreChainPrec,3.5,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
 RCTTZscoreChainFone,0.05,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
 RCTTZscoreChainLead,15,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
+RCTTZscoreChainChanceRecall,18.6,results/summary/pooled.csv rcaeval-tt/zscore/track-chain/alpha=0.05
 RCTTEWMANativeFA,1.0,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
 RCTTEWMANativeFAhour,2.3,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
 RCTTEWMANativeRecall,28.6,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
@@ -1914,6 +2121,7 @@ RCTTEWMANativeRecallHi,45.1,results/summary/pooled.csv rcaeval-tt/ewma/native/al
 RCTTEWMANativePrec,73.1,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
 RCTTEWMANativeFone,0.41,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
 RCTTEWMANativeLead,45,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
+RCTTEWMANativeChanceRecall,3.8,results/summary/pooled.csv rcaeval-tt/ewma/native/alpha=0.05
 RCTTEWMASplitFA,6.2,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
 RCTTEWMASplitFAhour,15.0,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
 RCTTEWMASplitRecall,54.3,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
@@ -1922,6 +2130,7 @@ RCTTEWMASplitRecallHi,69.5,results/summary/pooled.csv rcaeval-tt/ewma/split/alph
 RCTTEWMASplitPrec,42.7,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
 RCTTEWMASplitFone,0.48,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
 RCTTEWMASplitLead,60,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
+RCTTEWMASplitChanceRecall,22.8,results/summary/pooled.csv rcaeval-tt/ewma/split/alpha=0.05
 RCTTEWMAPACFA,4.6,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
 RCTTEWMAPACFAhour,11.0,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
 RCTTEWMAPACRecall,51.4,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
@@ -1930,6 +2139,7 @@ RCTTEWMAPACRecallHi,67.0,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.
 RCTTEWMAPACPrec,46.8,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
 RCTTEWMAPACFone,0.49,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
 RCTTEWMAPACLead,52,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
+RCTTEWMAPACChanceRecall,17.1,results/summary/pooled.csv rcaeval-tt/ewma/pac/alpha=0.05
 RCTTEWMATrackFA,3.9,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
 RCTTEWMATrackFAhour,9.5,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
 RCTTEWMATrackRecall,42.9,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
@@ -1938,6 +2148,7 @@ RCTTEWMATrackRecallHi,59.1,results/summary/pooled.csv rcaeval-tt/ewma/track/alph
 RCTTEWMATrackPrec,46.6,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
 RCTTEWMATrackFone,0.45,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
 RCTTEWMATrackLead,60,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
+RCTTEWMATrackChanceRecall,14.9,results/summary/pooled.csv rcaeval-tt/ewma/track/alpha=0.05
 RCTTEWMAChainFA,5.0,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
 RCTTEWMAChainFAhour,12.0,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
 RCTTEWMAChainRecall,34.3,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
@@ -1946,6 +2157,7 @@ RCTTEWMAChainRecallHi,50.8,results/summary/pooled.csv rcaeval-tt/ewma/track-chai
 RCTTEWMAChainPrec,39.2,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
 RCTTEWMAChainFone,0.37,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
 RCTTEWMAChainLead,60,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
+RCTTEWMAChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-tt/ewma/track-chain/alpha=0.05
 RCTTCUSUMNativeFA,4.3,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
 RCTTCUSUMNativeFAhour,10.2,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
 RCTTCUSUMNativeRecall,57.1,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
@@ -1954,6 +2166,7 @@ RCTTCUSUMNativeRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/cusum/native/
 RCTTCUSUMNativePrec,57.7,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
 RCTTCUSUMNativeFone,0.57,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
 RCTTCUSUMNativeLead,60,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
+RCTTCUSUMNativeChanceRecall,16.0,results/summary/pooled.csv rcaeval-tt/cusum/native/alpha=0.05
 RCTTCUSUMSplitFA,1.4,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
 RCTTCUSUMSplitFAhour,3.4,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
 RCTTCUSUMSplitRecall,14.3,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
@@ -1962,6 +2175,7 @@ RCTTCUSUMSplitRecallHi,29.4,results/summary/pooled.csv rcaeval-tt/cusum/split/al
 RCTTCUSUMSplitPrec,60.3,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
 RCTTCUSUMSplitFone,0.23,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
 RCTTCUSUMSplitLead,60,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
+RCTTCUSUMSplitChanceRecall,5.5,results/summary/pooled.csv rcaeval-tt/cusum/split/alpha=0.05
 RCTTCUSUMPACFA,1.0,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
 RCTTCUSUMPACFAhour,2.3,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
 RCTTCUSUMPACRecall,11.4,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
@@ -1970,6 +2184,7 @@ RCTTCUSUMPACRecallHi,26.0,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=
 RCTTCUSUMPACPrec,64.4,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
 RCTTCUSUMPACFone,0.19,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
 RCTTCUSUMPACLead,60,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
+RCTTCUSUMPACChanceRecall,3.8,results/summary/pooled.csv rcaeval-tt/cusum/pac/alpha=0.05
 RCTTCUSUMTrackFA,1.8,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
 RCTTCUSUMTrackFAhour,4.3,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
 RCTTCUSUMTrackRecall,28.6,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
@@ -1978,6 +2193,7 @@ RCTTCUSUMTrackRecallHi,45.1,results/summary/pooled.csv rcaeval-tt/cusum/track/al
 RCTTCUSUMTrackPrec,62.6,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
 RCTTCUSUMTrackFone,0.39,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
 RCTTCUSUMTrackLead,60,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
+RCTTCUSUMTrackChanceRecall,7.1,results/summary/pooled.csv rcaeval-tt/cusum/track/alpha=0.05
 RCTTCUSUMChainFA,4.6,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
 RCTTCUSUMChainFAhour,11.1,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
 RCTTCUSUMChainRecall,48.6,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
@@ -1986,6 +2202,7 @@ RCTTCUSUMChainRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/cusum/track-ch
 RCTTCUSUMChainPrec,50.7,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
 RCTTCUSUMChainFone,0.50,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
 RCTTCUSUMChainLead,60,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
+RCTTCUSUMChainChanceRecall,17.2,results/summary/pooled.csv rcaeval-tt/cusum/track-chain/alpha=0.05
 RCTTPageHinkleyNativeFA,0.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
 RCTTPageHinkleyNativeFAhour,0.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
 RCTTPageHinkleyNativeRecall,0.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
@@ -1994,6 +2211,7 @@ RCTTPageHinkleyNativeRecallHi,9.9,results/summary/pooled.csv rcaeval-tt/page-hin
 RCTTPageHinkleyNativePrec,100.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
 RCTTPageHinkleyNativeFone,0.00,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
 RCTTPageHinkleyNativeLead,--,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
+RCTTPageHinkleyNativeChanceRecall,0.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/native/alpha=0.05
 RCTTPageHinkleySplitFA,3.8,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
 RCTTPageHinkleySplitFAhour,9.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
 RCTTPageHinkleySplitRecall,48.6,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
@@ -2002,6 +2220,7 @@ RCTTPageHinkleySplitRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/page-hin
 RCTTPageHinkleySplitPrec,55.6,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
 RCTTPageHinkleySplitFone,0.52,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
 RCTTPageHinkleySplitLead,60,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
+RCTTPageHinkleySplitChanceRecall,14.2,results/summary/pooled.csv rcaeval-tt/page-hinkley/split/alpha=0.05
 RCTTPageHinkleyPACFA,2.9,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
 RCTTPageHinkleyPACFAhour,7.1,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
 RCTTPageHinkleyPACRecall,45.7,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
@@ -2010,6 +2229,7 @@ RCTTPageHinkleyPACRecallHi,61.8,results/summary/pooled.csv rcaeval-tt/page-hinkl
 RCTTPageHinkleyPACPrec,59.1,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
 RCTTPageHinkleyPACFone,0.52,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
 RCTTPageHinkleyPACLead,60,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
+RCTTPageHinkleyPACChanceRecall,11.3,results/summary/pooled.csv rcaeval-tt/page-hinkley/pac/alpha=0.05
 RCTTPageHinkleyTrackFA,4.3,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
 RCTTPageHinkleyTrackFAhour,10.2,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
 RCTTPageHinkleyTrackRecall,42.9,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
@@ -2018,6 +2238,7 @@ RCTTPageHinkleyTrackRecallHi,59.1,results/summary/pooled.csv rcaeval-tt/page-hin
 RCTTPageHinkleyTrackPrec,50.3,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
 RCTTPageHinkleyTrackFone,0.46,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
 RCTTPageHinkleyTrackLead,60,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
+RCTTPageHinkleyTrackChanceRecall,16.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/track/alpha=0.05
 RCTTPageHinkleyChainFA,5.1,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
 RCTTPageHinkleyChainFAhour,12.3,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
 RCTTPageHinkleyChainRecall,48.6,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
@@ -2026,6 +2247,7 @@ RCTTPageHinkleyChainRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/page-hin
 RCTTPageHinkleyChainPrec,45.4,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
 RCTTPageHinkleyChainFone,0.47,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
 RCTTPageHinkleyChainLead,60,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
+RCTTPageHinkleyChainChanceRecall,19.0,results/summary/pooled.csv rcaeval-tt/page-hinkley/track-chain/alpha=0.05
 RCTTHoltNativeFA,0.3,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
 RCTTHoltNativeFAhour,0.7,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
 RCTTHoltNativeRecall,8.6,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
@@ -2034,6 +2256,7 @@ RCTTHoltNativeRecallHi,22.4,results/summary/pooled.csv rcaeval-tt/holt/native/al
 RCTTHoltNativePrec,80.6,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
 RCTTHoltNativeFone,0.15,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
 RCTTHoltNativeLead,60,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
+RCTTHoltNativeChanceRecall,1.1,results/summary/pooled.csv rcaeval-tt/holt/native/alpha=0.05
 RCTTHoltSplitFA,6.7,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
 RCTTHoltSplitFAhour,16.0,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
 RCTTHoltSplitRecall,60.0,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
@@ -2042,6 +2265,7 @@ RCTTHoltSplitRecallHi,74.4,results/summary/pooled.csv rcaeval-tt/holt/split/alph
 RCTTHoltSplitPrec,39.5,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
 RCTTHoltSplitFone,0.48,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
 RCTTHoltSplitLead,45,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
+RCTTHoltSplitChanceRecall,24.1,results/summary/pooled.csv rcaeval-tt/holt/split/alpha=0.05
 RCTTHoltPACFA,4.3,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
 RCTTHoltPACFAhour,10.3,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
 RCTTHoltPACRecall,48.6,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
@@ -2050,6 +2274,7 @@ RCTTHoltPACRecallHi,64.4,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.
 RCTTHoltPACPrec,46.6,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
 RCTTHoltPACFone,0.48,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
 RCTTHoltPACLead,60,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
+RCTTHoltPACChanceRecall,16.1,results/summary/pooled.csv rcaeval-tt/holt/pac/alpha=0.05
 RCTTHoltTrackFA,4.0,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
 RCTTHoltTrackFAhour,9.6,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
 RCTTHoltTrackRecall,45.7,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
@@ -2058,6 +2283,7 @@ RCTTHoltTrackRecallHi,61.8,results/summary/pooled.csv rcaeval-tt/holt/track/alph
 RCTTHoltTrackPrec,47.3,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
 RCTTHoltTrackFone,0.46,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
 RCTTHoltTrackLead,60,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
+RCTTHoltTrackChanceRecall,15.0,results/summary/pooled.csv rcaeval-tt/holt/track/alpha=0.05
 RCTTHoltChainFA,5.0,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
 RCTTHoltChainFAhour,12.0,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
 RCTTHoltChainRecall,34.3,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
@@ -2066,6 +2292,7 @@ RCTTHoltChainRecallHi,50.8,results/summary/pooled.csv rcaeval-tt/holt/track-chai
 RCTTHoltChainPrec,37.9,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
 RCTTHoltChainFone,0.36,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
 RCTTHoltChainLead,60,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
+RCTTHoltChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-tt/holt/track-chain/alpha=0.05
 RCTTGBTNativeFA,0.7,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
 RCTTGBTNativeFAhour,1.7,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
 RCTTGBTNativeRecall,25.7,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
@@ -2074,6 +2301,7 @@ RCTTGBTNativeRecallHi,42.1,results/summary/pooled.csv rcaeval-tt/gbt/native/alph
 RCTTGBTNativePrec,75.0,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
 RCTTGBTNativeFone,0.38,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
 RCTTGBTNativeLead,60,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
+RCTTGBTNativeChanceRecall,2.9,results/summary/pooled.csv rcaeval-tt/gbt/native/alpha=0.05
 RCTTGBTSplitFA,3.3,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
 RCTTGBTSplitFAhour,7.8,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
 RCTTGBTSplitRecall,62.9,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
@@ -2082,6 +2310,7 @@ RCTTGBTSplitRecallHi,76.8,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=
 RCTTGBTSplitPrec,60.9,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
 RCTTGBTSplitFone,0.62,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
 RCTTGBTSplitLead,60,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
+RCTTGBTSplitChanceRecall,12.4,results/summary/pooled.csv rcaeval-tt/gbt/split/alpha=0.05
 RCTTGBTPACFA,2.7,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
 RCTTGBTPACFAhour,6.4,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
 RCTTGBTPACRecall,57.1,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
@@ -2090,6 +2319,7 @@ RCTTGBTPACRecallHi,72.0,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
 RCTTGBTPACPrec,63.6,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
 RCTTGBTPACFone,0.60,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
 RCTTGBTPACLead,60,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
+RCTTGBTPACChanceRecall,10.3,results/summary/pooled.csv rcaeval-tt/gbt/pac/alpha=0.05
 RCTTGBTTrackFA,3.7,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
 RCTTGBTTrackFAhour,8.8,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
 RCTTGBTTrackRecall,51.4,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
@@ -2098,6 +2328,7 @@ RCTTGBTTrackRecallHi,67.0,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=
 RCTTGBTTrackPrec,49.7,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
 RCTTGBTTrackFone,0.51,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
 RCTTGBTTrackLead,60,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
+RCTTGBTTrackChanceRecall,13.9,results/summary/pooled.csv rcaeval-tt/gbt/track/alpha=0.05
 RCTTGBTChainFA,5.0,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
 RCTTGBTChainFAhour,12.0,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
 RCTTGBTChainRecall,42.9,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
@@ -2106,20 +2337,25 @@ RCTTGBTChainRecallHi,59.1,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/
 RCTTGBTChainPrec,40.5,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
 RCTTGBTChainFone,0.42,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
 RCTTGBTChainLead,60,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
+RCTTGBTChainChanceRecall,18.5,results/summary/pooled.csv rcaeval-tt/gbt/track-chain/alpha=0.05
 RCTTNativeFAMin,0.0,results/summary/pooled.csv rcaeval-tt/native
 RCTTNativeFAMax,6.4,results/summary/pooled.csv rcaeval-tt/native
 RCTTSplitFAMin,1.4,results/summary/pooled.csv rcaeval-tt/split
 RCTTSplitFAMax,6.7,results/summary/pooled.csv rcaeval-tt/split
 RCTTSplitMaxDevAll,3.6,results/summary/pooled.csv rcaeval-tt/split
+RCTTSplitNumOffTen,0,results/summary/pooled.csv rcaeval-tt/split
 RCTTPACFAMin,1.0,results/summary/pooled.csv rcaeval-tt/pac
 RCTTPACFAMax,4.7,results/summary/pooled.csv rcaeval-tt/pac
 RCTTPACMaxDevAll,4.0,results/summary/pooled.csv rcaeval-tt/pac
+RCTTPACNumOffTen,0,results/summary/pooled.csv rcaeval-tt/pac
 RCTTTrackFAMin,1.8,results/summary/pooled.csv rcaeval-tt/track
 RCTTTrackFAMax,5.2,results/summary/pooled.csv rcaeval-tt/track
 RCTTTrackMaxDevAll,5.2,results/summary/pooled.csv rcaeval-tt/track
+RCTTTrackNumOffTen,0,results/summary/pooled.csv rcaeval-tt/track
 RCTTChainFAMin,4.6,results/summary/pooled.csv rcaeval-tt/track-chain
 RCTTChainFAMax,5.1,results/summary/pooled.csv rcaeval-tt/track-chain
 RCTTChainMaxDevAll,0.4,results/summary/pooled.csv rcaeval-tt/track-chain
+RCTTChainNumOffTen,0,results/summary/pooled.csv rcaeval-tt/track-chain
 RCTTEligible,35,results/summary/pooled.csv rcaeval-tt
 RCTTNormal,"2{,}208",results/summary/pooled.csv rcaeval-tt
 RCTTRuns,30,results/summary/pooled.csv rcaeval-tt
@@ -2232,6 +2468,7 @@ RCTTTrackVsGBTDiffHi,+4.2,results/summary/paired.csv rcaeval-tt/track
 RCTTTrackVsGBTLeadDiff,0,results/summary/paired.csv rcaeval-tt/track
 RCTTTrackVsGBTLeadP,1.000,results/summary/paired.csv rcaeval-tt/track
 RCTTTrackVsGBTLeadBoth,11,results/summary/paired.csv rcaeval-tt/track
+RCTTTrackMinHolmP,<0.001,results/summary/paired.csv rcaeval-tt/track
 RCTTChainVsSITLevelP,1.000,results/summary/paired.csv rcaeval-tt/track-chain
 RCTTChainVsSITLevelPHolm,1.000,results/summary/paired.csv rcaeval-tt/track-chain
 RCTTChainVsSITLevelOnlyRef,0,results/summary/paired.csv rcaeval-tt/track-chain
@@ -2340,6 +2577,7 @@ RCTTChainVsGBTDiffHi,+0.0,results/summary/paired.csv rcaeval-tt/track-chain
 RCTTChainVsGBTLeadDiff,0,results/summary/paired.csv rcaeval-tt/track-chain
 RCTTChainVsGBTLeadP,0.317,results/summary/paired.csv rcaeval-tt/track-chain
 RCTTChainVsGBTLeadBoth,11,results/summary/paired.csv rcaeval-tt/track-chain
+RCTTChainMinHolmP,<0.001,results/summary/paired.csv rcaeval-tt/track-chain
 RCOBSITForecastInjAlarmed,16/30,results/summary/rcaeval_injection.csv
 RCOBSITForecastInjDelay,45,results/summary/rcaeval_injection.csv
 RCOBSITForecastInjPreRate,0.1,results/summary/rcaeval_injection.csv
@@ -2439,6 +2677,8 @@ TBConvTrackBoundInformative,209/760,results/summary/h1_bound.csv
 TBConvTrackK,54,results/summary/h1_bound.csv
 TBConvTrackKMin,39,results/summary/h1_bound.csv
 TBConvTrackKMax,66,results/summary/h1_bound.csv
+TBConvTrackBoundMin,0.83,results/summary/h1_bound.csv
+TBConvTrackBoundMax,1.41,results/summary/h1_bound.csv
 TBConvTrackBound,1.020,results/summary/h1_bound.csv
 TBConvTrackDev,0.086,results/summary/h1_bound.csv
 TBConvChainBoundHolds,95/95,results/summary/h1_bound.csv
@@ -2446,6 +2686,8 @@ TBConvChainBoundInformative,95/95,results/summary/h1_bound.csv
 TBConvChainK,434,results/summary/h1_bound.csv
 TBConvChainKMin,434,results/summary/h1_bound.csv
 TBConvChainKMax,434,results/summary/h1_bound.csv
+TBConvChainBoundMin,0.13,results/summary/h1_bound.csv
+TBConvChainBoundMax,0.13,results/summary/h1_bound.csv
 TBConvChainBound,0.127,results/summary/h1_bound.csv
 TBConvChainDev,0.010,results/summary/h1_bound.csv
 TBShiftTrackBoundHolds,285/285,results/summary/h1_bound.csv
@@ -2453,6 +2695,8 @@ TBShiftTrackBoundInformative,0/285,results/summary/h1_bound.csv
 TBShiftTrackK,37,results/summary/h1_bound.csv
 TBShiftTrackKMin,24,results/summary/h1_bound.csv
 TBShiftTrackKMax,55,results/summary/h1_bound.csv
+TBShiftTrackBoundMin,1.00,results/summary/h1_bound.csv
+TBShiftTrackBoundMax,2.29,results/summary/h1_bound.csv
 TBShiftTrackBound,1.486,results/summary/h1_bound.csv
 TBShiftTrackDev,0.325,results/summary/h1_bound.csv
 TBShiftChainBoundHolds,95/95,results/summary/h1_bound.csv
@@ -2460,6 +2704,8 @@ TBShiftChainBoundInformative,95/95,results/summary/h1_bound.csv
 TBShiftChainK,116,results/summary/h1_bound.csv
 TBShiftChainKMin,116,results/summary/h1_bound.csv
 TBShiftChainKMax,116,results/summary/h1_bound.csv
+TBShiftChainBoundMin,0.47,results/summary/h1_bound.csv
+TBShiftChainBoundMax,0.47,results/summary/h1_bound.csv
 TBShiftChainBound,0.474,results/summary/h1_bound.csv
 TBShiftChainDev,0.028,results/summary/h1_bound.csv
 RCOBTrackBoundHolds,2850/2850,results/summary/h1_bound.csv
@@ -2467,6 +2713,8 @@ RCOBTrackBoundInformative,2280/2850,results/summary/h1_bound.csv
 RCOBTrackK,87,results/summary/h1_bound.csv
 RCOBTrackKMin,40,results/summary/h1_bound.csv
 RCOBTrackKMax,88,results/summary/h1_bound.csv
+RCOBTrackBoundMin,0.63,results/summary/h1_bound.csv
+RCOBTrackBoundMax,1.38,results/summary/h1_bound.csv
 RCOBTrackBound,0.632,results/summary/h1_bound.csv
 RCOBTrackDev,0.145,results/summary/h1_bound.csv
 RCOBChainBoundHolds,95/95,results/summary/h1_bound.csv
@@ -2474,6 +2722,8 @@ RCOBChainBoundInformative,95/95,results/summary/h1_bound.csv
 RCOBChainK,"2{,}322",results/summary/h1_bound.csv
 RCOBChainKMin,"2{,}322",results/summary/h1_bound.csv
 RCOBChainKMax,"2{,}322",results/summary/h1_bound.csv
+RCOBChainBoundMin,0.02,results/summary/h1_bound.csv
+RCOBChainBoundMax,0.02,results/summary/h1_bound.csv
 RCOBChainBound,0.024,results/summary/h1_bound.csv
 RCOBChainDev,0.001,results/summary/h1_bound.csv
 RCTTTrackBoundHolds,2850/2850,results/summary/h1_bound.csv
@@ -2481,6 +2731,8 @@ RCTTTrackBoundInformative,2071/2850,results/summary/h1_bound.csv
 RCTTTrackK,82,results/summary/h1_bound.csv
 RCTTTrackKMin,40,results/summary/h1_bound.csv
 RCTTTrackKMax,88,results/summary/h1_bound.csv
+RCTTTrackBoundMin,0.63,results/summary/h1_bound.csv
+RCTTTrackBoundMax,1.38,results/summary/h1_bound.csv
 RCTTTrackBound,0.667,results/summary/h1_bound.csv
 RCTTTrackDev,0.083,results/summary/h1_bound.csv
 RCTTChainBoundHolds,95/95,results/summary/h1_bound.csv
@@ -2488,6 +2740,8 @@ RCTTChainBoundInformative,95/95,results/summary/h1_bound.csv
 RCTTChainK,"2{,}208",results/summary/h1_bound.csv
 RCTTChainKMin,"2{,}208",results/summary/h1_bound.csv
 RCTTChainKMax,"2{,}208",results/summary/h1_bound.csv
+RCTTChainBoundMin,0.02,results/summary/h1_bound.csv
+RCTTChainBoundMax,0.02,results/summary/h1_bound.csv
 RCTTChainBound,0.025,results/summary/h1_bound.csv
 RCTTChainDev,0.000,results/summary/h1_bound.csv
 TBConvSITForecastAUROC,0.837,results/summary/auroc.csv
@@ -2647,6 +2901,9 @@ RCTTTrackVsSITLevelDiscordHi,10.0,results/summary/paired.csv
 RCTrackVsSITLevelDiscord,0,results/summary/paired.csv
 RCTrackVsSITLevelEpisodes,56,results/summary/paired.csv
 RCTrackVsSITLevelDiscordHi,6.4,results/summary/paired.csv
+RCChainVsSITLevelDiscord,2,results/summary/paired.csv
+RCChainVsSITLevelEpisodes,56,results/summary/paired.csv
+RCChainVsSITLevelDiscordHi,12.3,results/summary/paired.csv
 SynDriftSplitFA,5.1,results/synthetic/s2_drift.csv
 SynDriftSplitFAMin,1.2,results/synthetic/s2_drift.csv
 SynDriftSplitFAMax,9.6,results/synthetic/s2_drift.csv
@@ -2678,50 +2935,128 @@ HarnessOverlapWindows,0,results/testbed/harness_sensitivity.csv
 HarnessTestWindows,560,results/testbed/harness_sensitivity.csv
 HarnessOverlapEpisodes,0,results/testbed/harness_sensitivity.csv
 TBSLOEightyEligible,20,results/summary/slo_sensitivity.csv
+TBSLOEightyCalAEligible,2,results/summary/slo_sensitivity.csv
+TBSLOEightyCalATied,6/10,results/summary/slo_sensitivity.csv
 TBSLOEightySITForecastRecall,50.0,results/summary/slo_sensitivity.csv
+TBSLOEightySITForecastDetected,10,results/summary/slo_sensitivity.csv
 TBSLOEightySITLevelRecall,55.0,results/summary/slo_sensitivity.csv
+TBSLOEightySITLevelDetected,11,results/summary/slo_sensitivity.csv
 TBSLOEightyStaticRecall,60.0,results/summary/slo_sensitivity.csv
+TBSLOEightyStaticDetected,12,results/summary/slo_sensitivity.csv
+TBSLOEightyTrackBestDetected,12,results/summary/slo_sensitivity.csv
+TBSLOEightyTrackStaticGap,0,results/summary/slo_sensitivity.csv
 TBSLOEightyTrackVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLOEightyTrackVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLOEightyTrackVsSITLevelOnlyOther,1,results/summary/slo_sensitivity.csv
+TBSLOEightyTrackVsSITLevelDiscordHi,24.9,results/summary/slo_sensitivity.csv
+TBSLOEightySITForecastChainRecall,55.0,results/summary/slo_sensitivity.csv
+TBSLOEightySITForecastChainDetected,11,results/summary/slo_sensitivity.csv
+TBSLOEightySITLevelChainRecall,55.0,results/summary/slo_sensitivity.csv
+TBSLOEightySITLevelChainDetected,11,results/summary/slo_sensitivity.csv
+TBSLOEightyStaticChainRecall,45.0,results/summary/slo_sensitivity.csv
+TBSLOEightyStaticChainDetected,9,results/summary/slo_sensitivity.csv
+TBSLOEightyChainBestDetected,11,results/summary/slo_sensitivity.csv
+TBSLOEightyChainStaticGap,2,results/summary/slo_sensitivity.csv
 TBSLOEightyChainVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLOEightyChainVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLOEightyChainVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLOEightyChainVsSITLevelDiscordHi,16.8,results/summary/slo_sensitivity.csv
 TBSLONinetyEligible,6,results/summary/slo_sensitivity.csv
+TBSLONinetyCalAEligible,0,results/summary/slo_sensitivity.csv
+TBSLONinetyCalATied,10/10,results/summary/slo_sensitivity.csv
 TBSLONinetySITForecastRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetySITForecastDetected,6,results/summary/slo_sensitivity.csv
 TBSLONinetySITLevelRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetySITLevelDetected,6,results/summary/slo_sensitivity.csv
 TBSLONinetyStaticRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyStaticDetected,6,results/summary/slo_sensitivity.csv
+TBSLONinetyTrackBestDetected,6,results/summary/slo_sensitivity.csv
+TBSLONinetyTrackStaticGap,0,results/summary/slo_sensitivity.csv
 TBSLONinetyTrackVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLONinetyTrackVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLONinetyTrackVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLONinetyTrackVsSITLevelDiscordHi,45.9,results/summary/slo_sensitivity.csv
+TBSLONinetySITForecastChainRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetySITForecastChainDetected,6,results/summary/slo_sensitivity.csv
+TBSLONinetySITLevelChainRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetySITLevelChainDetected,6,results/summary/slo_sensitivity.csv
+TBSLONinetyStaticChainRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyStaticChainDetected,6,results/summary/slo_sensitivity.csv
+TBSLONinetyChainBestDetected,6,results/summary/slo_sensitivity.csv
+TBSLONinetyChainStaticGap,0,results/summary/slo_sensitivity.csv
 TBSLONinetyChainVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLONinetyChainVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLONinetyChainVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLONinetyChainVsSITLevelDiscordHi,45.9,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveEligible,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveCalAEligible,0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveCalATied,9/10,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveSITForecastRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveSITForecastDetected,2,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveSITLevelRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveSITLevelDetected,2,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveStaticRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveStaticDetected,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveTrackBestDetected,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveTrackStaticGap,0,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveTrackVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveTrackVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveTrackVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveTrackVsSITLevelDiscordHi,84.2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveSITForecastChainRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveSITForecastChainDetected,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveSITLevelChainRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveSITLevelChainDetected,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveStaticChainRecall,100.0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveStaticChainDetected,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveChainBestDetected,2,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveChainStaticGap,0,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveChainVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveChainVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLONinetyFiveChainVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLONinetyFiveChainVsSITLevelDiscordHi,84.2,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeEligible,14,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeCalAEligible,0,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeCalATied,10/10,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeSITForecastRecall,78.6,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeSITForecastDetected,11,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeSITLevelRecall,71.4,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeSITLevelDetected,10,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeStaticRecall,71.4,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeStaticDetected,10,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeTrackBestDetected,11,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeTrackStaticGap,1,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeTrackVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeTrackVsSITLevelOnlyRef,1,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeTrackVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeTrackVsSITLevelDiscordHi,33.9,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeSITForecastChainRecall,78.6,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeSITForecastChainDetected,11,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeSITLevelChainRecall,78.6,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeSITLevelChainDetected,11,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeStaticChainRecall,71.4,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeStaticChainDetected,10,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeChainBestDetected,11,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeChainStaticGap,1,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeChainVsSITLevelP,1.000,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeChainVsSITLevelOnlyRef,0,results/summary/slo_sensitivity.csv
 TBSLOHarnessFreeChainVsSITLevelOnlyOther,0,results/summary/slo_sensitivity.csv
+TBSLOHarnessFreeChainVsSITLevelDiscordHi,23.2,results/summary/slo_sensitivity.csv
+TBSLOStaticMaxGapTrack,1,results/summary/slo_sensitivity.csv
+TBSLOStaticMaxGapChain,2,results/summary/slo_sensitivity.csv
 TBConvEvEpisodes,6,results/summary/event_study.csv
 TBConvEvPRatioMFour,1.33,results/summary/event_study.csv
 TBConvEvSRatioMFour,0.92,results/summary/event_study.csv
 TBConvEvSpreadFasterMFour,16.7,results/summary/event_study.csv
 TBConvEvSpreadFasterNMFour,1/6,results/summary/event_study.csv
+TBConvEvPRatioMThree,4.39,results/summary/event_study.csv
+TBConvEvSRatioMThree,5.32,results/summary/event_study.csv
+TBConvEvSpreadFasterMThree,50.0,results/summary/event_study.csv
+TBConvEvSpreadFasterNMThree,3/6,results/summary/event_study.csv
+TBConvEvPRatioMTwo,11.00,results/summary/event_study.csv
+TBConvEvSRatioMTwo,4.47,results/summary/event_study.csv
+TBConvEvSpreadFasterMTwo,0.0,results/summary/event_study.csv
+TBConvEvSpreadFasterNMTwo,0/6,results/summary/event_study.csv
 TBConvEvPRatioMOne,17.64,results/summary/event_study.csv
 TBConvEvSRatioMOne,5.05,results/summary/event_study.csv
 TBConvEvSpreadFasterMOne,0.0,results/summary/event_study.csv
@@ -2735,6 +3070,14 @@ RCOBEvPRatioMFour,6.20,results/summary/event_study.csv
 RCOBEvSRatioMFour,4.42,results/summary/event_study.csv
 RCOBEvSpreadFasterMFour,61.9,results/summary/event_study.csv
 RCOBEvSpreadFasterNMFour,13/21,results/summary/event_study.csv
+RCOBEvPRatioMThree,5.21,results/summary/event_study.csv
+RCOBEvSRatioMThree,4.13,results/summary/event_study.csv
+RCOBEvSpreadFasterMThree,66.7,results/summary/event_study.csv
+RCOBEvSpreadFasterNMThree,14/21,results/summary/event_study.csv
+RCOBEvPRatioMTwo,6.45,results/summary/event_study.csv
+RCOBEvSRatioMTwo,6.15,results/summary/event_study.csv
+RCOBEvSpreadFasterMTwo,47.6,results/summary/event_study.csv
+RCOBEvSpreadFasterNMTwo,10/21,results/summary/event_study.csv
 RCOBEvPRatioMOne,6.17,results/summary/event_study.csv
 RCOBEvSRatioMOne,7.23,results/summary/event_study.csv
 RCOBEvSpreadFasterMOne,47.6,results/summary/event_study.csv
@@ -2748,6 +3091,14 @@ RCTTEvPRatioMFour,1.32,results/summary/event_study.csv
 RCTTEvSRatioMFour,1.14,results/summary/event_study.csv
 RCTTEvSpreadFasterMFour,54.3,results/summary/event_study.csv
 RCTTEvSpreadFasterNMFour,19/35,results/summary/event_study.csv
+RCTTEvPRatioMThree,1.48,results/summary/event_study.csv
+RCTTEvSRatioMThree,1.38,results/summary/event_study.csv
+RCTTEvSpreadFasterMThree,48.6,results/summary/event_study.csv
+RCTTEvSpreadFasterNMThree,17/35,results/summary/event_study.csv
+RCTTEvPRatioMTwo,1.60,results/summary/event_study.csv
+RCTTEvSRatioMTwo,1.32,results/summary/event_study.csv
+RCTTEvSpreadFasterMTwo,45.7,results/summary/event_study.csv
+RCTTEvSpreadFasterNMTwo,16/35,results/summary/event_study.csv
 RCTTEvPRatioMOne,1.48,results/summary/event_study.csv
 RCTTEvSRatioMOne,1.54,results/summary/event_study.csv
 RCTTEvSpreadFasterMOne,54.3,results/summary/event_study.csv
@@ -2764,6 +3115,20 @@ TBConvInjNeither,5,results/summary/injection_first.csv
 TBConvInjSignP,0.302,results/summary/injection_first.csv
 TBConvInjPMedK,3.0,results/summary/injection_first.csv
 TBConvInjSpreadMedK,2.0,results/summary/injection_first.csv
+TBConvInjBothN,12,results/summary/injection_first.csv
+TBConvInjBothSpreadFirst,7,results/summary/injection_first.csv
+TBConvInjBothPFirst,4,results/summary/injection_first.csv
+TBConvInjBothSame,1,results/summary/injection_first.csv
+TBConvInjSpreadFirstPNever,3,results/summary/injection_first.csv
+TBConvInjBreachN,6,results/summary/injection_first.csv
+TBConvInjBreachSpreadFirst,4,results/summary/injection_first.csv
+TBConvInjBreachPFirst,1,results/summary/injection_first.csv
+TBConvInjBreachSame,1,results/summary/injection_first.csv
+TBConvInjBreachPBefore,6,results/summary/injection_first.csv
+TBConvInjBothSignP,0.549,results/summary/injection_first.csv
+TBConvInjPairedLag,1.0,results/summary/injection_first.csv
+TBConvInjBreachPLeadMin,2,results/summary/injection_first.csv
+TBConvInjBreachPLeadMax,3,results/summary/injection_first.csv
 RCOBInjN,30,results/summary/injection_first.csv
 RCOBInjSpreadFirst,3,results/summary/injection_first.csv
 RCOBInjPFirst,6,results/summary/injection_first.csv
@@ -2772,6 +3137,20 @@ RCOBInjNeither,10,results/summary/injection_first.csv
 RCOBInjSignP,0.508,results/summary/injection_first.csv
 RCOBInjPMedK,2.0,results/summary/injection_first.csv
 RCOBInjSpreadMedK,2.0,results/summary/injection_first.csv
+RCOBInjBothN,17,results/summary/injection_first.csv
+RCOBInjBothSpreadFirst,2,results/summary/injection_first.csv
+RCOBInjBothPFirst,4,results/summary/injection_first.csv
+RCOBInjBothSame,11,results/summary/injection_first.csv
+RCOBInjSpreadFirstPNever,1,results/summary/injection_first.csv
+RCOBInjBreachN,7,results/summary/injection_first.csv
+RCOBInjBreachSpreadFirst,1,results/summary/injection_first.csv
+RCOBInjBreachPFirst,3,results/summary/injection_first.csv
+RCOBInjBreachSame,3,results/summary/injection_first.csv
+RCOBInjBreachPBefore,7,results/summary/injection_first.csv
+RCOBInjBothSignP,0.688,results/summary/injection_first.csv
+RCOBInjPairedLag,0.0,results/summary/injection_first.csv
+RCOBInjBreachPLeadMin,0,results/summary/injection_first.csv
+RCOBInjBreachPLeadMax,5,results/summary/injection_first.csv
 RCTTInjN,30,results/summary/injection_first.csv
 RCTTInjSpreadFirst,4,results/summary/injection_first.csv
 RCTTInjPFirst,9,results/summary/injection_first.csv
@@ -2780,9 +3159,29 @@ RCTTInjNeither,6,results/summary/injection_first.csv
 RCTTInjSignP,0.267,results/summary/injection_first.csv
 RCTTInjPMedK,3.0,results/summary/injection_first.csv
 RCTTInjSpreadMedK,3.0,results/summary/injection_first.csv
+RCTTInjBothN,18,results/summary/injection_first.csv
+RCTTInjBothSpreadFirst,2,results/summary/injection_first.csv
+RCTTInjBothPFirst,5,results/summary/injection_first.csv
+RCTTInjBothSame,11,results/summary/injection_first.csv
+RCTTInjSpreadFirstPNever,2,results/summary/injection_first.csv
+RCTTInjBreachN,9,results/summary/injection_first.csv
+RCTTInjBreachSpreadFirst,0,results/summary/injection_first.csv
+RCTTInjBreachPFirst,4,results/summary/injection_first.csv
+RCTTInjBreachSame,5,results/summary/injection_first.csv
+RCTTInjBreachPBefore,9,results/summary/injection_first.csv
+RCTTInjBothSignP,0.453,results/summary/injection_first.csv
+RCTTInjPairedLag,0.0,results/summary/injection_first.csv
+RCTTInjBreachPLeadMin,0,results/summary/injection_first.csv
+RCTTInjBreachPLeadMax,4,results/summary/injection_first.csv
 TBConvSpreadWeightShare,13.1,results/summary/forecast_weights.csv
 TBConvLevelSpreadCorr,0.79,results/summary/forecast_weights.csv
+TBConvSpreadWeightSum,-0.24,results/summary/forecast_weights.csv
+TBConvSpreadEWMAWeight,-0.55,results/summary/forecast_weights.csv
 RCOBSpreadWeightShare,46.7,results/summary/forecast_weights.csv
 RCOBLevelSpreadCorr,0.93,results/summary/forecast_weights.csv
+RCOBSpreadWeightSum,+0.03,results/summary/forecast_weights.csv
+RCOBSpreadEWMAWeight,+0.60,results/summary/forecast_weights.csv
 RCTTSpreadWeightShare,1.3,results/summary/forecast_weights.csv
 RCTTLevelSpreadCorr,0.66,results/summary/forecast_weights.csv
+RCTTSpreadWeightSum,-0.03,results/summary/forecast_weights.csv
+RCTTSpreadEWMAWeight,+0.00,results/summary/forecast_weights.csv
