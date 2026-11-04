@@ -45,9 +45,15 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
 11. **Submit to TMLR** (anonymous build: `make -C paper tmlr`). TMLR review is double-blind:
     make an anonymized mirror of the repository (for example with an anonymizing GitHub
     mirror service), put its link in the review branch of `\repourl` in
-    `paper/tmlr/main.tex`, and check the PDF for names, emails and the real repository URL. Keep the AI-assistance statement
-    ("Use of AI tools" after the broader impact statement); IEEE and ACM ask for it in the
-    acknowledgments.
+    `paper/tmlr/main.tex`, and check the PDF for names, emails and the real repository URL. In the
+    mirror, also anonymize the files that name the authors or the repository owner
+    (`CITATION.cff`, `.zenodo.json`, `docs/DECISIONS.md`, `docs/CAREER.md`, `README.md`) and the
+    git history (commit names and emails). Keep the AI-assistance statement ("Use of AI tools"
+    after the broader impact statement): TMLR allows LLMs as general-purpose assistive tools,
+    excludes them from authorship and holds the authors fully responsible for the content
+    ([TMLR editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html)), so both
+    authors must review all code, data and text first (`paper/sections/ai_use.tex`); IEEE and
+    ACM ask for the statement in the acknowledgments.
 12. **Re-run the novelty search** within a month of submission (`docs/NOVELTY.md`, last section)
     and `make verify-refs`.
 13. **Fallback venues** if TMLR declines: IEEE TNSM (non-open-access route, no fee up to 10
