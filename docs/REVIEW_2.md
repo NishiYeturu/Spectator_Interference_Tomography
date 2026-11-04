@@ -107,10 +107,10 @@ presentation. Dispositions, applied at about 10:10-10:45 MST:
 | F10 | minor | Breach-aligned claim picks the favorable offset | **fixed** in 07 (both jump at -3; macros at -3 and -2) |
 | F11 | minor | "Tens of points"; native thresholds have no target | **fixed** in 08 (`TBConvSplitNumOffTen`, `TBConvTrackNumOffTen`) and 09 ("up to `TBConvSplitMaxDevAll` points") |
 | F12 | minor | Tracker qualifier missing ("at most one decision"; 54 of 56 chained) | **fixed** in abstract, 01, workshop; 07 adds the chained count (`RCChainVsSITLevelDiscord`) |
-| F13 | minor | Efficiency result stated too generally | **fixed** ("in `EffNumModels` common latency models"; caption "single-window analogue of what H2 tests") |
+| F13 | minor | Efficiency result stated too generally | **fixed** ("in `EffNumModels` common latency models"; caption "single-window analogue of what H2 tests"; the table moved to Appendix A for length) |
 | F14 | minor | Abstract realism | **fixed** (constraints an operator faces; arrival times and token counts) in abstract, 01, 06, workshop |
 | F15 | minor | D1 window counts | **fixed** (`TBConvTrackKMin`-`KMax`, `TBConvTrackBoundMin`-`Max`) |
-| F16 | minor | Pass-A items 3.6, 3.9, 3.12, 3.13, 1.5(d) missing | **fixed** in 07 (SIT-spread AUROC, K range, Train Ticket z-score below chance, injection-measure counts and pre-injection rates, RCAEval PAC ranges) |
+| F16 | minor | Pass-A items 3.6, 3.9, 3.12, 3.13, 1.5(d) missing | **fixed**: 07 (SIT-spread AUROC, K range) and the new RCAEval details paragraph of Appendix C (`app:rcaeval`: Train Ticket z-score below chance, injection-measure counts and pre-injection rates, PAC ranges), cited from 07; the main text keeps the RCAEval headline only, to stay within 12 pages |
 | F17 | minor | D3 item ranges | **fixed** ("items 8-12" in 08 and B) |
 | F18 | minor | Sign of the spread weight | **fixed** in 07 (`TBConvSpreadEWMAWeight`, `TBConvSpreadWeightSum`; "never made a warning earlier" on TEST) |
 | F19 | minor | SIT-spread at chance; CUSUM and EWMA below chance for their rates | **fixed** in 07 (`*TrackChanceRecall` at each detector's realized rate) |
