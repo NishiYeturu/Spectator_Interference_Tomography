@@ -1103,7 +1103,8 @@ def _synthetic(results: Path, gen: Path, nums: Numbers) -> None:
         r"of the split-conformal threshold, and how often the PAC threshold's false-alarm "
         r"probability exceeds $\alpha$ (target at most $\delta = 0.1$), over 20{,}000 "
         r"independent calibration draws of exchangeable scores. Right (G3): six-hour synthetic "
-        r"streams with slow drift, fixed split threshold versus delayed-feedback tracking. "
+        r"streams with slow drift, fixed split threshold versus delayed-feedback tracking, at "
+        r"$\alpha = 5\%$; Bound is the mean of \cref{thm:track}'s per-stream bound. "
         r"Source: \texttt{results/synthetic/}.}",
         r"\label{tab:synthetic}",
         r"\small",
@@ -1119,23 +1120,30 @@ def _synthetic(results: Path, gen: Path, nums: Numbers) -> None:
     if s2 is not None and len(s2):
         lines += [
             r"\quad",
-            r"\begin{tabular}{lrr}",
+            r"\begin{tabular}{lrrr}",
             r"\toprule",
-            r"Rule & FA & Bound on $|\mathrm{FA}-\alpha|$ \\",
+            r"Rule & FA (range over streams) & max $|\mathrm{FA}-\alpha|$ & Bound \\",
             r"\midrule",
         ]
+        s2src = "results/synthetic/s2_drift.csv"
+        alpha = PRIMARY_ALPHA
         for rule, g in s2.groupby("rule", sort=False):
             b = float(g["bound"].mean()) if "bound" in g else math.nan
             bs = "--" if not math.isfinite(b) else f"{b:.3f}"
             label = RULE_LABEL.get(str(rule), str(rule))
-            lines.append(f"{label} & {g['fa_rate'].mean():.3f} & {bs} \\\\")
+            fa = g["fa_rate"].astype(float)
+            dev = float((fa - alpha).abs().max())
+            lines.append(
+                f"{label} & {fa.mean():.3f} ({fa.min():.3f}--{fa.max():.3f}) & {dev:.3f} & "
+                f"{bs} \\\\"
+            )
             tag = R_TAG.get(str(rule))
             if tag:
-                nums.add(
-                    f"SynDrift{tag}FA",
-                    pct(float(g["fa_rate"].mean())),
-                    "results/synthetic/s2_drift.csv",
-                )
+                nums.add(f"SynDrift{tag}FA", pct(float(fa.mean())), s2src)
+                nums.add(f"SynDrift{tag}FAMin", pct(float(fa.min())), s2src)
+                nums.add(f"SynDrift{tag}FAMax", pct(float(fa.max())), s2src)
+                nums.add(f"SynDrift{tag}MaxDev", pct(dev), s2src)
+        nums.add("SynDriftStreams", str(int(s2["rep"].nunique())), s2src)
         lines += [r"\bottomrule", r"\end{tabular}"]
     lines.append(r"\end{table}")
     (gen / "tab_synthetic.tex").write_text("\n".join(lines) + "\n")
