@@ -1,0 +1,56 @@
+# Release checklist (owner actions, in order)
+
+Items marked **legal** are not engineering decisions; confirm them with a qualified person.
+
+## A. Before anything becomes public
+
+1. **Establish the first public disclosure date of SIT (legal).** Collect the dates of the
+   science-fair presentations (AzSEF/ISEF), posters, slides, abstracts, social-media posts and any
+   public repository. In the US, an inventor's own public disclosure starts a one-year window for
+   filing a patent application; many other countries have no grace period at all. What counts as a
+   disclosure, and what it covered, is a legal question: confirm with a patent attorney or the ASU
+   law school's IP clinic before relying on any date.
+2. **Decide whether to file a provisional patent application (legal).** If yes, file it before
+   steps 3-6. Note that the repository is licensed Apache-2.0, which includes an explicit patent
+   license to users of the code; discuss with the attorney whether that fits the patent plan before
+   the repository becomes public.
+3. **Confirm authorship.** Sreenishanth Yeturu is listed as second author. Confirm his affiliation,
+   email and contribution statement (CRediT roles), and get both authors' written approval of the
+   manuscript. TMLR does not allow adding or removing authors after submission.
+4. **Fill the placeholders in the paper:** author emails and affiliations
+   (`paper/tmlr/main.tex`), the acknowledgments (`paper/sections/acknowledgments.tex`), and the
+   repository URL once it is public.
+
+## B. Repository
+
+5. **Rename and clean up the repository (optional).** Settings → General: rename `SIT-2` to a
+   descriptive name (for example `sit`), set the default branch to `main`, then delete the
+   auto-generated `claude/sit-interference-tomography-aXymH` branch. (This build session could not
+   change repository settings.)
+6. **Turn on "Include private contributions"** in your GitHub profile settings now, so commits in
+   this private repository count on the contribution graph before it is public.
+7. **Make the repository public** only after A1-A3. Then add the description and topics
+   (`tail-latency`, `conformal-prediction`, `llm-serving`, `slo`, `anomaly-detection`).
+8. **Archive the data and code with a DOI.** Create a Zenodo deposit of the tagged release
+   (`.zenodo.json` is provided) and add the DOI badge to the README.
+
+## C. Paper
+
+9. **arXiv endorsement.** Since January 2026 an institutional email alone no longer qualifies a
+   first-time submitter; you need a personal endorsement from an established arXiv author in the
+   category. Ask an ASU faculty member who publishes in cs.DC or cs.LG early (for example a
+   professor you already work with, who can then point you to the right endorser).
+10. **Post the preprint** (`make -C paper arxiv` builds the source bundle; primary category cs.DC
+    or cs.PF, cross-list cs.LG).
+11. **Submit to TMLR** (anonymous build: `make -C paper tmlr`). Keep the AI-assistance disclosure:
+    TMLR asks for a first-page footnote; IEEE and ACM ask for a statement in the acknowledgments.
+12. **Re-run the novelty search** within a month of submission (`docs/NOVELTY.md`, last section)
+    and `make verify-refs`.
+13. **Fallback venues** if TMLR declines: IEEE TNSM (non-open-access route, no fee up to 10
+    pages) or JSys (next deadline 1 March 2027). Submit to one venue at a time.
+
+## D. Stronger evidence (raises the venue tier)
+
+14. **Run the GPU replication** (`scripts/gpu_experiment/README.md`; the minimum viable campaign
+    costs a few dollars of GPU time). Record the chosen rates in `docs/DEVIATIONS.md` before the
+    first evaluation run, then rerun `python -m experiments.run_eval testbed` on the GPU data.
