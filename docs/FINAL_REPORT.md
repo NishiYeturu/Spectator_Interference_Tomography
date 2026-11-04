@@ -135,7 +135,10 @@ code always used (13) and cells added to the report after the second review (14)
 
 ## Owner actions before anything becomes public
 
-In order; the full list with reasons is `docs/RELEASE_CHECKLIST.md`.
+In order; the full list with reasons is `docs/RELEASE_CHECKLIST.md`. First, three repository
+steps the build session could not do (it may not change settings or create tags and releases):
+set `main` as the default branch (Settings, Branches); create tag `v0.1.0` on `main`; and publish
+the GitHub release with the four files in `paper/pdf/` attached. Then:
 
 1. **Legal first.** Establish the first public disclosure date of SIT and decide on a provisional
    patent application with a patent attorney or the ASU law school's IP clinic, before the

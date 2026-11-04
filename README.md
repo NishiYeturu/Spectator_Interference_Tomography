@@ -139,6 +139,9 @@ summaries with PromQL's `histogram_quantile` interpolation.
 
 ## Reproduce the paper
 
+The built papers are in `paper/pdf/` (TMLR submission, named preprint, workshop version and
+the arXiv source bundle). To rebuild everything from the raw data:
+
 ```bash
 python -m pip install -e ".[dev,eval,testbed]"
 make data            # verify the Azure traces; fetch RCAEval RE2 OB/TT (about 2.5 GB)

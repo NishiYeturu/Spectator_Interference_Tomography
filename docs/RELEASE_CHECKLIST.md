@@ -27,6 +27,10 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
    descriptive name (for example `sit`), set the default branch to `main`, then delete the
    auto-generated `claude/sit-interference-tomography-aXymH` branch. (This build session could not
    change repository settings.)
+5b. **Tag and release v0.1.0** (the build session may not create tags or releases). On GitHub:
+   Releases → Draft a new release → Choose a tag: `v0.1.0`, target `main` → title `SIT v0.1.0` →
+   attach the four files in `paper/pdf/` (checksums in `paper/pdf/SHA256SUMS`) → Publish. The
+   release notes are in `docs/FINAL_REPORT.md` (evidence section) and `CHANGELOG.md`.
 6. **Turn on "Include private contributions"** in your GitHub profile settings now, so commits in
    this private repository count on the contribution graph before it is public.
 7. **Make the repository public** only after A1-A3. Then add the description and topics
