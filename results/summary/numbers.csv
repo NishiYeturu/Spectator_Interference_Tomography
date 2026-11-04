@@ -1,0 +1,6 @@
+macro,value,source
+EffSampleRatioMin,2.2,results/theory/efficiency.csv
+EffSampleRatioMax,6.4,results/theory/efficiency.csv
+EffSNRRatioMin,1.5,results/theory/efficiency.csv
+EffSNRRatioMax,2.5,results/theory/efficiency.csv
+EffNumModels,5,results/theory/efficiency.csv

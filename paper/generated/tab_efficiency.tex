@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Signal-to-noise ratio, per unit proportional slowdown and per $\sqrt{n}$, of the window p95 (level) and the p90$-$p75 spread, from (\ref{eq:snr}). The last column is the factor by which the spread needs more requests per window for the same SNR. Monte Carlo values at $n = 50$ requests (synthetic) confirm the ordering. Source: \texttt{results/theory/efficiency.csv}.}
+\label{tab:efficiency}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Latency model & SNR level & SNR spread & MC level & MC spread & Samples $\times$ \\
+\midrule
+Normal (scale about the mean) & 0.78 & 0.42 & 0.81 & 0.43 & 3.4 \\
+Shifted exponential (queueing delay) & 0.69 & 0.37 & 0.72 & 0.37 & 3.4 \\
+Gamma, shape 2 & 0.90 & 0.39 & 0.95 & 0.39 & 5.4 \\
+Log-normal, sigma = 0.5 & 0.95 & 0.38 & 1.01 & 0.38 & 6.4 \\
+Log-normal, sigma = 1.0 & 0.47 & 0.32 & 0.48 & 0.32 & 2.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
