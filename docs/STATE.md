@@ -6,20 +6,25 @@ Re-read at the start of every session.
   After each merge the old default branch `claude/sit-interference-tomography-aXymH` is
   fast-forwarded to `main` (the session cannot change the default branch; owner action in
   `docs/DECISIONS.md` D2).
-- **In progress:** Phase 5b (`phase-5b/evaluation`): harness committed; results pending.
-- **Campaign:** 20 runs started 2026-11-04 01:06 MST from a worktree pinned at commit 237b5c2
-  (`/home/claude/sit-campaign`), writing to `data/testbed/campaign-2026-11/` there; about 7 hours.
-  Log: `/home/claude/campaign-logs/campaign.log`. CPU-heavy work during the campaign is wrapped by
-  `/home/claude/bin/heavy`, which logs intervals to `/home/claude/campaign-logs/harness_activity.log`.
-  The aborted first attempt is in `/home/claude/campaign-2026-11-aborted/` (deviation D2).
-- **External data:** RCAEval RE2 OB+TT (180 cases) in `/home/claude/data_ext/rcaeval/`;
-  analysis waits until the campaign ends (CPU contention).
-- **Paper:** sections drafted in `paper/sections/` (problem, method, guarantees, related, setup,
-  proofs, protocol appendix); results-dependent sections wait for data. TMLR style in
-  `paper/tmlr/`. `paper/references.bib` has three verified additions (McNemar, Wilson,
-  SmolLM2) not yet committed.
-- **Blockers:** none.
-- **Next 3 actions:** (1) when the campaign ends: copy data into the repo, run
-  `python -m experiments.run_eval testbed`, then RCAEval and synthetic; (2) generate tables,
-  figures and `paper/generated/numbers.tex`; write results, abstract, intro, discussion; (3) Phase 6
-  review files, Phase 7 career assets, release checklist, final report.
+- **Open, stacked:** `phase-5b/evaluation` (draft PR #7: harness, testbed fix D4, replication
+  set D5, review fixes D6; results pending) <- `phase-6/paper` (manuscript, reviews) <-
+  `phase-7/release` (README, API, career assets). Rebase the later branches after each change
+  to an earlier one.
+- **Campaign (attempt 3):** started 2026-11-04 02:03 MST from the worktree
+  `/home/claude/sit-campaign` (commit 2b96d34 for chunk 1; update the worktree to the head of
+  `phase-5b/evaluation` before each later chunk). 28 runs: `conv-01`-`conv-16` (SmolLM2,
+  2.5 req/s), `shift-01`-`shift-04` (Qwen2.5-0.5B, 1.8 req/s), `conv-17`-`conv-24`
+  (replication). Run in background chunks of at most five runs (2 h tool limit):
+  `run_campaign.py ... --only <ids>`, appending to `/home/claude/campaign-logs/campaign.log`.
+  CPU-heavy commands during the campaign go through `/home/claude/bin/heavy`
+  (logged in `/home/claude/campaign-logs/harness_activity.log`).
+- **Earlier attempts (unused):** `/home/claude/campaign-2026-11-aborted/` (D2) and
+  `/home/claude/campaign-2026-11-attempt2/` (D4). Copy both into `data/testbed/` with the final
+  campaign.
+- **Between chunks (machine otherwise idle):** run the CPU-heavy analyses that do not need the
+  testbed: theory, synthetic, RCAEval (`data/external/rcaeval` links to
+  `/home/claude/data_ext/rcaeval`).
+- **Next actions:** (1) at each chunk boundary update the worktree and launch the next chunk;
+  (2) after the transfer runs, run the primary testbed analysis between chunks; (3) after the
+  replication runs: copy data, `python -m experiments.reproduce_all --overhead`, write results,
+  abstract, discussion, conclusion, workshop body, `REVIEW_2.md`, career numbers, final report.
