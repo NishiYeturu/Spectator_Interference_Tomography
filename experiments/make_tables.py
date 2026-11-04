@@ -1187,6 +1187,15 @@ def _overhead(results: Path, gen: Path, nums: Numbers) -> None:
 
 
 def _harness(results: Path, gen: Path, nums: Numbers) -> None:
+    tr = results / "testbed" / "harness_train.csv"
+    if tr.exists():
+        t = pd.read_csv(tr)
+        tsrc = "results/testbed/harness_train.csv"
+        nums.add("HarnessTrainMarked", str(int(t["marked"].sum())), tsrc)
+        nums.add("HarnessTrainWindows", str(int(t["windows"].sum())), tsrc)
+        nums.add("HarnessTrainRunsMarked", str(int((t["marked"] > 0).sum())), tsrc)
+        nums.add("HarnessTrainRuns", str(len(t)), tsrc)
+        nums.add("TBSLOHarnessFree", f"{float(t['slo_unmarked_s'].iloc[0]):.2f}", tsrc)
     hs = results / "testbed" / "harness_sensitivity.csv"
     if not hs.exists():
         return
@@ -1201,7 +1210,8 @@ def _harness(results: Path, gen: Path, nums: Numbers) -> None:
         r"\caption{Sensitivity to build-harness activity on the testbed VM during the campaign "
         r"(post hoc, not pre-registered): pooled TEST metrics (G3 tracking, $\alpha = 5\%$, "
         r"seed 0) with all windows, and with every normal window and episode that overlaps a "
-        r"logged harness interval (plus 60\,s) removed. Source: "
+        r"logged harness interval removed (each interval extended to 60\,s after its end or "
+        r"until the server's deferred-request queue drained, whichever is later). Source: "
         r"\texttt{results/testbed/harness\_sensitivity.csv}.}",
         r"\label{tab:harness}",
         r"\small",

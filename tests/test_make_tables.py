@@ -8,7 +8,7 @@ import pytest
 
 from experiments.data import WIDTH_S, Run
 from experiments.evaluate import Splits, evaluate, slo_rule
-from experiments.make_tables import Numbers, build, h1_bound, pooled
+from experiments.make_tables import Numbers, _harness, build, h1_bound, pooled
 from experiments.registry import BY_NAME
 from experiments.run_eval import save
 from sit.synthetic import SyntheticConfig, simulate
@@ -139,3 +139,26 @@ def test_auroc_matches_definition(results: Path, tmp_path: Path) -> None:
     au = pd.read_csv(results / "summary" / "auroc.csv")
     assert set(au["method"]) >= {"sit-forecast", "sit-level"}
     assert ((au["auroc_lo"] <= au["auroc"]) & (au["auroc"] <= au["auroc_hi"])).all()
+
+
+def test_harness_train_macros(tmp_path: Path) -> None:
+    (tmp_path / "testbed").mkdir()
+    pd.DataFrame(
+        {
+            "run_id": ["a", "b", "c"],
+            "windows": [70, 70, 70],
+            "marked": [32, 16, 0],
+            "slo_all_s": [13.49, 13.49, 13.49],
+            "slo_unmarked_s": [5.697, 5.697, 5.697],
+        }
+    ).to_csv(tmp_path / "testbed" / "harness_train.csv", index=False)
+    nums = Numbers()
+    _harness(tmp_path, tmp_path, nums)
+    got = {n: v for n, v, _ in nums.rows}
+    assert got == {
+        "HarnessTrainMarked": "48",
+        "HarnessTrainWindows": "210",
+        "HarnessTrainRunsMarked": "2",
+        "HarnessTrainRuns": "3",
+        "TBSLOHarnessFree": "5.70",
+    }
