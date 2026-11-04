@@ -54,12 +54,12 @@ def make_schedule(
     seed: int,
     duration_s: float,
     warmup_s: float = 150.0,
-    mean_gap_s: float = 120.0,
-    min_gap_s: float = 75.0,
+    mean_gap_s: float = 150.0,
+    min_gap_s: float = 90.0,
     tail_s: float = 60.0,
     kinds: tuple[str, ...] = ("cpu", "membw"),
-    ramps: tuple[float, ...] = (0.0, 30.0, 60.0, 90.0),
-    plateau: tuple[float, float] = (30.0, 120.0),
+    ramps: tuple[float, ...] = (0.0, 15.0, 30.0, 60.0),
+    plateau: tuple[float, float] = (20.0, 90.0),
     intensity: tuple[float, float] = (0.3, 1.0),
 ) -> list[Episode]:
     """Random episodes separated by exponential quiet gaps (at least ``min_gap_s``)."""
@@ -96,7 +96,8 @@ def _worker(kind: str, shared: mp.Value, stop: mp.Event, seed: int) -> None:  # 
         busy = level * PERIOD_S
         while time.perf_counter() - t0 < busy:
             if kind == "cpu":
-                a = (a @ b) * 1e-3 + a
+                a = a @ b
+                a /= float(np.abs(a).max()) + 1e-12  # keep values finite
             else:
                 np.copyto(dst, src)
                 np.copyto(src, dst)
@@ -173,7 +174,7 @@ def main() -> None:
     ap.add_argument("--schedule", required=True)
     ap.add_argument("--t-load-start", type=float, required=True)
     ap.add_argument("--duration", type=float, required=True)
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--log", required=True)
     a = ap.parse_args()
     sched = [Episode(**e) for e in json.loads(Path(a.schedule).read_text())]

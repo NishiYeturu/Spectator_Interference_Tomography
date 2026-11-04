@@ -22,6 +22,23 @@ def _cpu() -> list[int]:
     return [int(x) for x in parts]
 
 
+def _server_rss_mb() -> float:
+    """Resident memory of llama-server (MB), or NaN if it is not running."""
+    import glob
+
+    for status in glob.glob("/proc/[0-9]*/status"):
+        try:
+            with open(status) as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        if "\nName:\tllama-server" in "\n" + text[:200]:
+            for line in text.splitlines():
+                if line.startswith("VmRSS:"):
+                    return int(line.split()[1]) / 1024.0
+    return float("nan")
+
+
 def _metrics(url: str) -> dict[str, float]:
     out: dict[str, float] = {}
     try:
@@ -45,7 +62,7 @@ def main() -> None:
     prev = _cpu()
     with open(Path(a.out), "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["t", "cpu_busy", "cpu_steal", "load1", *GAUGES])
+        w.writerow(["t", "cpu_busy", "cpu_steal", "load1", *GAUGES, "server_rss_mb"])
         while time.time() < a.until:
             time.sleep(1.0)
             cur = _cpu()
@@ -64,6 +81,7 @@ def main() -> None:
                     f"{steal / total:.4f}",
                     load1,
                     *(g.get(k, "") for k in GAUGES),
+                    f"{_server_rss_mb():.1f}",
                 ]
             )
             fh.flush()

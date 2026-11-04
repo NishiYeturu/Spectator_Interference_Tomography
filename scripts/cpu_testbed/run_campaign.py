@@ -19,15 +19,15 @@ REPO = HERE.parents[1]
 
 # (run_id, seed, trace, rate req/s, split)
 RUNS: list[tuple[str, int, str, float, str]] = (
-    [(f"conv-{i:02d}", i, "conv", 3.5, "train") for i in range(1, 5)]
-    + [(f"conv-{i:02d}", i, "conv", 3.5, "cal_a") for i in range(5, 7)]
-    + [(f"conv-{i:02d}", i, "conv", 3.5, "cal_b") for i in range(7, 9)]
-    + [(f"conv-{i:02d}", i, "conv", 3.5, "test") for i in range(9, 17)]
+    [(f"conv-{i:02d}", i, "conv", 2.5, "train") for i in range(1, 5)]
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "cal_a") for i in range(5, 7)]
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "cal_b") for i in range(7, 9)]
+    + [(f"conv-{i:02d}", i, "conv", 2.5, "test") for i in range(9, 17)]
     + [("code-01", 101, "code", 2.2, "shift_cal")]
     + [(f"code-{i:02d}", 100 + i, "code", 2.2, "shift_test") for i in range(2, 5)]
 )
 
-COMMON = {"duration": 1200, "length_scale": 32, "parallel": 8, "threads": 2}
+COMMON = {"duration": 1200, "length_scale": 32, "parallel": 8, "threads": 2, "workers": 1}
 
 
 def main() -> None:
@@ -80,6 +80,8 @@ def main() -> None:
             str(COMMON["parallel"]),
             "--threads",
             str(COMMON["threads"]),
+            "--workers",
+            str(COMMON["workers"]),
             "--model",
             a.model,
             "--server-bin",

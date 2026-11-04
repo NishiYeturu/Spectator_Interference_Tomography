@@ -90,7 +90,8 @@ def main() -> None:
     ap.add_argument("--ctx", type=int, default=4096)
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--no-interference", action="store_true")
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--schedule-file", default="", help="override the seeded schedule (pilots)")
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args()
 
@@ -99,7 +100,12 @@ def main() -> None:
     base = f"http://127.0.0.1:{a.port}"
     reqs = build_requests(a.trace, a.duration, a.rate, a.seed, a.length_scale)
     save_requests(reqs, out / "requests_plan.jsonl")
-    sched = [] if a.no_interference else make_schedule(a.seed, a.duration)
+    if a.schedule_file:
+        from interferer import Episode
+
+        sched = [Episode(**e) for e in json.loads(Path(a.schedule_file).read_text())]
+    else:
+        sched = [] if a.no_interference else make_schedule(a.seed, a.duration)
     (out / "schedule.json").write_text(json.dumps([asdict(e) for e in sched], indent=1))
 
     server_cmd = [
@@ -119,6 +125,8 @@ def main() -> None:
         "--metrics",
         "--no-webui",
         "-cb",
+        "--cache-ram",
+        "0",
     ]
     with open(out / "server.log", "w") as slog:
         server = subprocess.Popen(server_cmd, stdout=slog, stderr=subprocess.STDOUT)

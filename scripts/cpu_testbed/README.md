@@ -21,7 +21,7 @@ python -m pip install -e ".[testbed]"
 ## One run
 
 ```bash
-python scripts/cpu_testbed/run_one.py --run-id demo --seed 1 --trace conv --rate 3.5 \
+python scripts/cpu_testbed/run_one.py --run-id demo --seed 1 --trace conv --rate 2.5 \
   --duration 1200 --length-scale 32 --parallel 8 --threads 2 \
   --model smollm2-360m-instruct-q8_0.gguf --server-bin llama.cpp/build/bin/llama-server \
   --llama-dir llama.cpp --out-dir data/testbed/demo
@@ -35,7 +35,7 @@ python scripts/cpu_testbed/run_campaign.py --model ... --server-bin ... --llama-
 
 20 runs of 20 minutes, executed in order (about 7 hours on a 2-vCPU VM). Splits and parameters
 are fixed in `run_campaign.py` and `docs/PROTOCOL.md`. Rates were sized for a 2-vCPU host
-(about 75% CPU busy without interference); on a different machine, re-size `--rate` with a short
+(about 60-70% CPU busy without interference; see `docs/DEVIATIONS.md`, D2); on a different machine, re-size `--rate` with a short
 pilot so quiet utilization is similar, and record it as a deviation.
 
 ## Files per run
