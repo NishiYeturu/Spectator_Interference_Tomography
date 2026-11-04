@@ -1,0 +1,125 @@
+"""The table generator on a tiny labeled-synthetic results folder (same schema as run_eval)."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from experiments.data import WIDTH_S, Run
+from experiments.evaluate import Splits, evaluate, slo_rule
+from experiments.make_tables import Numbers, build, h1_bound, pooled
+from experiments.registry import BY_NAME
+from experiments.run_eval import save
+from sit.synthetic import SyntheticConfig, simulate
+from sit.windows import windows_from_requests
+
+
+def _run(seed: int, split: str) -> Run:
+    cfg = SyntheticConfig(duration_s=900.0, warmup_s=120.0, rate=6.0, episodes_per_hour=12.0)
+    r = simulate(cfg, seed)
+    s = windows_from_requests(
+        r.t_complete, r.latency, WIDTH_S, t0=120.0, t1=900.0, run_id=f"syn-{seed}"
+    )
+    eps = [
+        {"start": e.start_s - 120.0, "end": e.end_s - 120.0, "kind": "synthetic"}
+        for e in r.episodes
+    ]
+    return Run(f"syn-{seed}", split, "conv", s, eps, extra={"n_requests": len(r.latency)})
+
+
+@pytest.fixture(scope="module")
+def results(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("results")
+    layout = [("train", range(3)), ("cal_a", [10]), ("cal_b", [11]), ("test", range(20, 23))]
+    runs = [_run(seed, split) for split, seeds in layout for seed in seeds]
+    sp = Splits.from_runs(runs, {k: k for k, _ in layout})
+    slo = slo_rule(sp.train, q=0.75)
+    methods = [BY_NAME[m] for m in ("sit-forecast", "sit-level", "static")]
+    res = evaluate(
+        methods, sp, slo, (0.05, 0.1), ("native", "split", "track", "track-chain"), "testbed-conv"
+    )
+    meta = {
+        "slo_conv_s": slo,
+        "chosen": res.chosen,
+        "splits": {
+            k: [r.run_id for r in getattr(sp, k)] for k in ("train", "cal_a", "cal_b", "test")
+        },
+        "run_summary": [
+            {
+                "run_id": r.run_id,
+                "split": r.split,
+                "workload": r.workload,
+                "windows": len(r.series),
+                "requests": r.extra["n_requests"],
+                "timeouts": 0,
+                "errors": 0,
+                "injected_episodes": len(r.episodes),
+            }
+            for r in runs
+        ],
+    }
+    save(res, root / "testbed", meta)
+    return root
+
+
+def test_build_writes_tables_and_numbers(results: Path, tmp_path: Path) -> None:
+    gen = tmp_path / "gen"
+    nums = build(results, gen)
+    for name in ("tab_main.tex", "tab_rules_fa.tex", "tab_h1.tex", "tab_runs.tex", "numbers.tex"):
+        assert (gen / name).exists(), name
+    text = (gen / "numbers.tex").read_text()
+    assert r"\newcommand{\TBConvSITForecastTrackRecall}" in text
+    assert r"\newcommand{\TBNumRuns}{8}" in text
+    names = [n for n, _, _ in nums.rows]
+    assert len(names) == len(set(names))
+    assert (results / "summary" / "numbers.csv").exists()
+
+
+def test_pooled_matches_raw_sums(results: Path) -> None:
+    runs = pd.read_csv(results / "testbed" / "runs.csv")
+    ep = pd.read_csv(results / "testbed" / "episodes.csv")
+    pool = pooled(runs, ep)
+    sub = runs[
+        (runs["method"] == "sit-forecast")
+        & (runs["rule"] == "track")
+        & np.isclose(runs["alpha"], 0.05)
+    ]
+    row = pool[
+        (pool["method"] == "sit-forecast")
+        & (pool["rule"] == "track")
+        & np.isclose(pool["alpha"], 0.05)
+    ].iloc[0]
+    assert row["fa_rate"] == pytest.approx(sub["fa_count"].sum() / sub["n_normal"].sum())
+    if sub["n_eligible"].sum():
+        assert row["recall"] == pytest.approx(sub["early_detected"].sum() / sub["n_eligible"].sum())
+        assert row["recall_lo"] <= row["recall"] <= row["recall_hi"]
+    assert row["fa_lo"] <= row["fa_rate"] <= row["fa_hi"]
+
+
+def test_theorem3_holds_in_every_tracking_cell(results: Path) -> None:
+    # The bound is deterministic: it must hold on any data, synthetic or real.
+    h1 = h1_bound(pd.read_csv(results / "testbed" / "runs.csv"))
+    assert len(h1) > 0
+    assert h1["holds"].all()
+    assert set(h1["unit"][h1["rule"] == "track-chain"]) == {"chain"}
+
+
+def test_numbers_rejects_bad_or_duplicate_macros() -> None:
+    n = Numbers()
+    n.add("Fine", "1", "x")
+    with pytest.raises(ValueError):
+        n.add("Fine", "2", "x")
+    with pytest.raises(ValueError):
+        n.add("Bad1", "1", "x")
+
+
+def test_figures_render_from_results(results: Path, tmp_path: Path) -> None:
+    from experiments.make_figures import build as build_figures
+    from experiments.make_tables import build as build_tables
+
+    build_tables(results, tmp_path / "gen")
+    made = build_figures(results, tmp_path / "figs")
+    for name in ("fig_tradeoff", "fig_calibration", "fig_rolling_fa"):
+        assert name in made
+        assert (tmp_path / "figs" / f"{name}.pdf").stat().st_size > 1000
