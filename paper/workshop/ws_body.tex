@@ -12,14 +12,13 @@ unusual a window before the p95, but the p95 becomes unusual within the warning 
 \end{abstract}
 
 \section{Introduction}
-A provider of an interactive LLM service promises that 95\% of requests in every 15-second
-window receive their first token within $T$ seconds. On shared machines, co-located jobs slow the
-service down without any change to its configuration, and a standard SLO alert fires only once
-the promise is broken. A natural intuition holds that contention first \emph{widens} the latency
-distribution---the gap between p90 and p75, the \emph{pre-tail spread}, grows---before the p95
-crosses $T$. We test it fairly: every detector's alarm threshold is set by the same calibration
-rule for the same false-alarm target, and that rule keeps the long-run false-alarm rate within a
-bound that shrinks as $1/K$ on any traffic.
+An LLM service promises that 95\% of requests in every 15-second window receive their first
+token within $T$ seconds. On shared machines, co-located jobs slow it down, and a standard SLO
+alert fires only once the promise is broken. A natural intuition holds that contention first
+\emph{widens} the latency distribution---the gap between p90 and p75, the \emph{pre-tail
+spread}, grows---before the p95 crosses $T$. We test it fairly: every detector's threshold is set
+by the same calibration rule for the same false-alarm target, with a long-run error bound that
+shrinks as $1/K$ on any traffic.
 
 \section{Method}
 \textbf{Labels.} A window is in breach if its p95 exceeds $T$; it is \emph{normal} if it and the
@@ -95,7 +94,7 @@ normal windows, which these medians do not show.}
 \end{figure}
 
 \section{Limitations}
-CPU-only testbed with small models and synthetic neighbors, and few breaches at the
-pre-registered SLO, where hyperparameter selection also had no episode to choose by; a GPU
-replication is scripted but not run. The guarantee covers only the long-run false-alarm rate;
-recall and lead time are measured on few episodes. One window length and horizon.
+CPU-only testbed with small models and synthetic neighbors; few breaches at the pre-registered
+SLO, where hyperparameter selection also had no episode to choose by; a GPU replication is
+scripted, not run. The guarantee covers only the long-run false-alarm rate. One window length
+and horizon.
