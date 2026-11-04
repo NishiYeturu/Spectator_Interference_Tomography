@@ -20,9 +20,14 @@ Re-read at the start of every session.
   (deviation D7, decision D8): tests, builds and evaluations run only in the gaps between chunks,
   through `/home/claude/bin/heavy`, logged in `/home/claude/campaign-logs/harness_activity.log`
   with a `--- gap after chunk N` marker. During runs: editing, reading and git only.
-- **Worktrees:** `/home/claude/sit-2` (main checkout), `/home/claude/sit-campaign` (detached,
-  runs the campaign), `/home/claude/sit-paper` (`phase-6/paper`, for writing while an evaluation
-  runs in the main checkout). Never switch branches in a checkout whose evaluation is running.
+- **Worktrees:** `/home/claude/sit-2` (main checkout, `phase-5b/evaluation`),
+  `/home/claude/sit-campaign` (detached, runs the campaign), `/home/claude/sit-paper`
+  (`phase-6/paper`) and `/home/claude/sit-release` (`phase-7/release`). Never switch branches in
+  a checkout whose evaluation is running. `/home/claude/bin/gapwork <N>` runs the between-chunk
+  tests, event study, forecaster weights, tables and figures.
+- **Done so far (04:40):** chunk 1; RCAEval and synthetic evaluations (results committed);
+  score cache (exact, tested); D7; abstract and RCAEval/synthetic results drafted; release
+  version 0.1.0, changelog, career templates and `experiments/fill_docs.py` on `phase-7`.
 - **Earlier attempts (unused):** `/home/claude/campaign-2026-11-aborted/` (D2) and
   `/home/claude/campaign-2026-11-attempt2/` (D4). Copy both into `data/testbed/` with the final
   campaign.
