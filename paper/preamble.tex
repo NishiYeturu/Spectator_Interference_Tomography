@@ -1,0 +1,22 @@
+% Shared preamble for every version of the paper.
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{sitblue}{HTML}{2A78D6}
+\definecolor{sitorange}{HTML}{EB6834}
+\hypersetup{colorlinks=true,linkcolor=sitblue!70!black,citecolor=sitblue!70!black,urlcolor=sitblue!70!black}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\crefname{proposition}{Proposition}{Propositions}
+\graphicspath{{../figures/}}
+\input{../generated/numbers.tex}
+% \res{Name} prints a generated number (experiments/make_tables.py -> generated/numbers.tex) and
+% flags any number whose experiment has not been run, so the paper never shows an invented value.
+\newcommand{\res}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\textbf{[NOT YET RUN: #1]}\fi}

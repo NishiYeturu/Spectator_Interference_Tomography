@@ -1,0 +1,85 @@
+\section{What is guaranteed, and what is not}
+\label{sec:guarantees}
+
+The statements below are those of the artifact's \texttt{docs/GUARANTEE.md}; proofs are in
+\cref{app:proofs}. Throughout, ``normal'' is the label of \cref{sec:problem}.
+
+\begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
+\label{prop:split}
+If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
+then the split-conformal threshold satisfies
+$\Pr[S_{n+1} > \tau] \le \alpha$, and $\Pr[S_{n+1} > \tau] \ge \alpha - 1/(n+1)$ when the scores
+are almost surely distinct. The probability is over calibration and test windows jointly.
+\end{proposition}
+
+\begin{proposition}[G2, training-conditional; \citealt{vovk2012conditional,tong2018npumbrella}]
+\label{prop:pac}
+If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability
+at least $1 - \delta$ over the calibration set,
+$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$.
+\end{proposition}
+
+Neither assumption holds for latency streams: consecutive windows are autocorrelated, and load
+and interference drift. We therefore never claim G1 or G2 on real traces; we measure their
+false-alarm rates instead (\cref{sec:results}). The guarantee we do claim on real traffic needs
+no assumption on the data at all.
+
+\begin{theorem}[G3, delayed-feedback tracking]
+\label{thm:track}
+Run rule (\ref{eq:track}) with scores clipped to $[0, B]$, step $\eta > 0$, initial threshold in
+$[0, B]$, and labels revealed $H$ windows late. For \emph{every} sequence of scores and breach
+labels, the threshold always lies in
+$[-\eta\alpha(H+1),\ B + \eta(1-\alpha)(H+1)]$, and once the labels of the first $K$ normal windows
+are known,
+\begin{equation}
+  \Bigl| \frac{1}{K}\sum_{k=1}^{K} A_{(k)} - \alpha \Bigr|
+  \;\le\; \frac{B/\eta + H + 1}{K},
+  \label{eq:bound}
+\end{equation}
+where $A_{(k)}$ is the alarm on the $k$-th normal window.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+An upward step requires $A_u = 1$, so $\tau_u < s_u \le B$ when window $u$ was decided. Between
+that decision and $u$'s own update, at most $H$ other updates arrive, each at most
+$\eta(1-\alpha)$; hence $\tau < B + \eta(1-\alpha)(H+1)$ immediately after any upward step, and
+the threshold only decreases in between. The lower bound is symmetric. Summing the updates
+telescopes, $\tau_{\mathrm{final}} - \tau_1 = \eta \sum_k (A_{(k)} - \alpha)$, and both
+thresholds lie in the bounded interval.
+\end{proof}
+
+\paragraph{What \cref{thm:track} does not say.}
+It bounds the \emph{long-run average}; over a short stretch, especially right after an abrupt
+change, the false-alarm rate can differ from $\alpha$ by much more. It is not a probability
+statement about any single window. It says nothing about recall or lead time: alarming on every
+non-normal window, and at random with probability $\alpha$ on normal ones, would also satisfy it.
+Usefulness is the empirical question of \cref{sec:results}. Finally, the bound degrades as
+$B/\eta$ grows: a small step gives a smooth threshold but slow convergence of the average. With
+our pre-registered $\eta = 0.02B$ and $H = 4$, the right side of (\ref{eq:bound}) is $55/K$,
+informative only once $K$ reaches a few hundred normal windows.
+
+\subsection{Is the spread a statistically efficient precursor?}
+\label{sec:efficiency}
+
+Before looking at data, it is worth asking what the spread can buy. Suppose window latencies are
+i.i.d.\ from a location--scale family and contention multiplies the stochastic part by
+$1+\delta$. By the Bahadur representation of sample quantiles \citep{bahadur1966note,serfling1980approximation},
+the signal-to-noise ratio of a quantile-based statistic, per unit $\delta$ and per
+$\sqrt{n}$ requests in the window, is
+\begin{equation}
+  \mathrm{SNR}_{\mathrm{level}} = \frac{z_{0.95}\, f(z_{0.95})}{\sqrt{0.95 \cdot 0.05}},
+  \qquad
+  \mathrm{SNR}_{\mathrm{spread}} = \frac{z_{0.90} - z_{0.75}}{\sqrt{v}},\quad
+  v = \tfrac{0.09}{f(z_{0.90})^2} + \tfrac{0.1875}{f(z_{0.75})^2}
+      - \tfrac{0.15}{f(z_{0.75}) f(z_{0.90})},
+  \label{eq:snr}
+\end{equation}
+where $z_p$ and $f$ are the standardized quantile function and density.
+\Cref{tab:efficiency} evaluates (\ref{eq:snr}) for common latency models. In every case the p95
+level has the higher signal-to-noise ratio: the spread needs 2--6 times as many requests per
+window to see the same proportional slowdown. So the pre-tail hypothesis can only pay off if
+contention changes the \emph{shape} of the distribution in a way these families do not capture,
+for example by delaying a subset of requests. Whether it does on real serving traffic is
+hypothesis H2.
+
+\input{../generated/tab_efficiency.tex}

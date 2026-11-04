@@ -1,0 +1,75 @@
+\section{Experimental design}
+\label{sec:setup}
+
+The evaluation protocol was written and committed to the artifact's git repository before the
+main experiment ran; deviations are logged with dates and reasons (\cref{app:protocol}). Every number
+in \cref{sec:results} is produced by a script from saved raw data.
+
+\subsection{Data}
+\label{sec:data}
+
+\paragraph{Real LLM serving under scheduled interference (primary).}
+We built a testbed that runs on any Linux machine. An open-source inference server
+\citep[llama.cpp,][]{llamacpp} serves SmolLM2-360M-Instruct \citep{allal2025smollm2} (8-bit
+weights) with eight concurrent slots and continuous batching on a 2-vCPU cloud VM. An open-loop
+client replays a public production trace of LLM requests \citep{azurellmtrace,patel2024splitwise}:
+arrival times keep the trace's burstiness (rescaled to a target mean rate) and prompt and output
+lengths are the trace's token counts divided by 32. A noisy-neighbor process on the same VM
+executes a seeded schedule of contention episodes---compute-bound (in-cache matrix
+multiplication) or memory-bandwidth-bound (streaming copies of large arrays)---each with a random
+ramp, plateau and intensity, separated by quiet periods, and logs the actual start and end times.
+A monitor records CPU busy and hypervisor steal time, the server's queue gauges and its resident
+memory once per second. The latency metric is time to first token (TTFT), measured client-side.
+
+The campaign has \res{TBNumRuns} runs of 20 minutes executed back to back, so every split is a
+split in time: four TRAIN runs fit learned models and set the SLO, two CAL-A runs select
+hyperparameters, two CAL-B runs calibrate thresholds, and eight TEST runs are used once, at the
+end. Four further runs replay the trace's code-completion workload---longer prompts, shorter
+outputs, burstier arrivals---to test transfer: one recalibrates the threshold (SHIFT-CAL) and three
+are held out (SHIFT-TEST). In total the campaign served \res{TBNumRequests} requests, with
+\res{TBNumInjected} injected interference episodes. Breaches are defined from latency alone; the
+interference log is used only to attribute episodes to their causes.
+
+\paragraph{Public microservice fault benchmark (secondary).}
+To test whether conclusions carry over to a different system, kind of fault and operator, we use
+RCAEval RE2 \citep{pham2025rcaeval}: 180 runs of two microservice applications (Online Boutique and
+Train Ticket), each about 24 minutes long with one fault---CPU, memory, disk or socket stress, or
+network delay or loss---injected into one service partway through. From per-request traces we
+take the end-to-end latency of user-facing requests and apply the same windowing. Repetitions
+1, 2 and 3 of each fault form the TRAIN, CAL and TEST splits.
+
+\paragraph{Synthetic streams.}
+A labeled synthetic queueing simulator checks the guarantees where their assumptions hold
+(exchangeable scores) and where they are violated on purpose (strong drift). Synthetic results
+are never headline evidence and are marked as such.
+
+\subsection{Windows, SLO and labels}
+Windows are $\Delta = 15$\,s long; the horizon is $H = 4$ windows (one minute); a window needs
+$n_{\min} = 20$ requests to be determined. The SLO threshold $T$ is the 90th percentile of window
+p95 TTFT over the TRAIN runs (\res{TBSLOconv}\,s for the conversation workload; \res{TBSLOcode}\,s for the
+code workload, from its calibration run). We report sensitivity to the 80th and 95th percentiles.
+
+\subsection{Detectors and a fair comparison}
+We compare SIT-forecast, its level-only ablation SIT-level, the original pre-tail score
+SIT-spread, and seven classical detectors: a static p95 level, a rolling z-score, an EWMA control
+chart \citep{roberts1959ewma}, one-sided CUSUM \citep{page1954cusum}, Page--Hinkley
+\citep{hinkley1971inference}, Holt's linear-trend forecast \citep{holt2004forecasting}, and a
+gradient-boosted regression forecaster \citep{friedman2001greedy,pedregosa2011sklearn}. Every
+detector sees the same windows and has at most eight hyperparameter configurations
+(\cref{tab:grids}). Learned models are fit on TRAIN; the configuration with the highest early recall
+on CAL-A at $\alpha = 0.05$ is selected; thresholds are then calibrated on CAL-B normal windows
+with four rules: each detector's \emph{native} threshold (the default a practitioner would use,
+e.g.\ $z > 3$ or a CUSUM decision interval of 5), split conformal (G1), PAC with $\delta = 0.1$ (G2),
+and tracking (G3, $\eta = 0.02B$). Tracking restarts at every TEST run as pre-registered; we also
+report \emph{tracking (chained)}, which carries the threshold across TEST runs as a continuous
+deployment would (deviation D1, decided before any test result was computed). The
+gradient-boosted forecaster is trained with ten seeds; we report the mean and the range over seeds.
+
+\subsection{Statistics}
+The unit for recall and lead time is the eligible breach episode; the unit for false alarms is the
+normal window. We test paired differences in early detection with exact McNemar tests
+\citep{mcnemar1947note} and paired lead times with Wilcoxon signed-rank tests
+\citep{wilcoxon1945individual}, correcting the eight comparisons with SIT-forecast for multiplicity
+\citep{holm1979simple}. Intervals for proportions are Wilson intervals \citep{wilson1927probable};
+intervals for differences in recall resample whole runs (2000 bootstrap draws) to respect
+within-run dependence.

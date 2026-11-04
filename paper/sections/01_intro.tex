@@ -1,0 +1,69 @@
+\section{Introduction}
+\label{sec:intro}
+
+Interactive LLM services are judged by their tail latency. A provider promises, for example,
+that 95\% of requests in every 15-second window receive their first token within $T$ seconds,
+and an operator is paged when the promise is broken. On shared machines a common cause of such
+breaches is not the service itself but its neighbors: co-located jobs compete for cores, caches
+and memory bandwidth \citep{mars2011bubbleup,lo2015heracles,cheng2026cotail}, and the service
+slows down without any change to its own configuration. By the time a p95 alert fires, users
+have already waited. A warning a minute earlier would leave time to shed or reroute load, or to
+throttle the neighbor.
+
+A widely shared intuition is that contention shows up in the latency distribution before it
+shows up in the tail: queues lengthen, the body of the distribution stretches, and only then does
+the 95th percentile cross the objective. If that were so, the gap between upper-middle
+quantiles---p90 minus p75, which we call the \emph{pre-tail spread}---would be a natural
+precursor, and a cheap one, since monitoring systems already keep latency histograms or quantile
+sketches \citep{prometheus_histograms,masson2019ddsketch}. Rising variance before a regime shift
+is a well-documented early-warning signal in other complex systems \citep{scheffer2009early}.
+We are not aware of a test of the idea for latency SLOs under the conditions that matter to an
+operator: real serving traffic, realistic interference, and a false-alarm rate fixed in advance.
+
+Such a test is harder than it looks, for three reasons. First, any detector warns earlier if its
+threshold is lowered, so detectors can only be compared at matched false-alarm rates, which
+hand-tuned thresholds do not provide. Second, the standard way to fix a false-alarm rate in
+advance, conformal calibration \citep{vovk2005alrw,bates2023outliers}, assumes exchangeable
+data, and latency streams are autocorrelated and drift with load. Third, whether a window was
+``normal'' depends on whether a breach followed it, so labels arrive late, and labels derived
+from anything but the measured latencies can leak detector behavior into the evaluation.
+
+We address these difficulties with SIT, an observe-only monitor that separates \emph{what} looks
+alarming---a score---from \emph{when} to alarm---a threshold---and with a pre-registered
+evaluation. The score of our primary detector, SIT-forecast, is a ridge forecast of the peak p95
+level over the next minute from causal level and spread features; its ablation, SIT-level, is the
+same model without the spread. The threshold of \emph{any} detector is set by delayed-feedback
+quantile tracking: it moves only on windows that turned out to be breach-free, using labels the
+detector derives itself $H$ windows later. For every sequence of scores and labels, the
+false-alarm rate over the first $K$ normal windows is then within $(B/\eta + H + 1)/K$ of the
+target $\alpha$ (\cref{thm:track}), an adaptation of known results for adaptive conformal
+inference with delayed feedback \citep{gibbs2021aci,angelopoulos2023pid,szabadvary2024multistep,elhalabi2026delayedaci}
+to a one-sided, label-selected threshold. With every detector calibrated the same way, the
+pre-tail hypothesis becomes a clean ablation.
+
+To run it on real serving traffic we built an open testbed: an open-source inference server
+\citep{llamacpp} serving a small language model \citep{allal2025smollm2} on a 2-vCPU VM, driven
+open-loop by a public production trace of LLM requests \citep{azurellmtrace}, with a seeded noisy
+neighbor that injects compute and memory-bandwidth contention and logs when it does. Hypotheses,
+splits, tuning budgets and statistical tests were fixed in a protocol committed before the main
+experiment, and we report every cell of the evaluation. A public microservice fault benchmark
+\citep{pham2025rcaeval} checks whether the conclusions carry over to a different system, fault
+model and latency metric.
+
+%RESULTS-PARAGRAPH
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A precise statement of early warning for tail-latency SLO breaches, with labels computed
+    from measured latencies alone, and a calibration layer that gives any score a false-alarm
+    guarantee holding for every data sequence (\cref{sec:problem,sec:method,sec:guarantees}).
+  \item A pre-registered test of the pre-tail hypothesis against nine detectors at matched
+    false-alarm rates, on real LLM serving under scheduled interference and on a public
+    microservice benchmark (\cref{sec:setup,sec:results}).
+  \item An efficiency analysis based on the Bahadur representation of sample quantiles that
+    explains the result: for proportional slowdowns in common latency models, the p95 level
+    carries more information per request than the p90--p75 spread (\cref{sec:efficiency}).
+  \item An open artifact: the testbed, \res{TBNumRequests} logged requests with their interference
+    schedules, the protocol and its deviation log, and scripts that regenerate every number,
+    table and figure.
+\end{itemize}

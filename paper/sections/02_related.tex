@@ -1,0 +1,63 @@
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Tail latency and SLO alerting.}
+Tail latency dominates user-perceived performance in large services \citep{dean2013tail,li2014tales}.
+In practice, SLO alerts compare an error-budget burn rate or a percentile against a threshold
+\citep{beyer2016sre,thurgood2018alerting}; such alerts fire once the objective is already being
+missed, and their thresholds are tuned by hand. Percentiles are often estimated from histogram
+buckets \citep{prometheus_histograms} or mergeable sketches
+\citep{masson2019ddsketch,dunning2021tdigest,karnin2016kll}.
+
+\paragraph{Interference on shared machines.}
+Co-located workloads contend for cores, caches and memory bandwidth. Prior work detects or
+predicts such interference \citep{mars2011bubbleup,yang2013bubbleflux,zhang2013cpi2,novakovic2013deepdive}
+and manages it with interference-aware placement or resource partitioning
+\citep{delimitrou2013paragon,delimitrou2014quasar,lo2015heracles,chen2019parties,patel2020clite}.
+These systems act on the interference; SIT only warns, and is designed to sit beside them.
+
+\paragraph{Predicting performance anomalies and SLO violations.}
+A long line of work forecasts anomalies with lead time from system metrics
+\citep{gu2009online,tan2012prepare,dean2012ubl}, and Seer and Sinan predict QoS violations in
+microservices with learned models over traces and hardware counters
+\citep{gan2019seer,zhang2021sinan}. FIRM uses the ratio p99/p50 per instance as a feature to
+localise SLO-violating microservices \citep{qiu2020firm}, a distribution-shape signal used for
+localisation rather than early warning. Alarm thresholds in these systems are chosen empirically.
+Sequential tests with strictly controlled false detections exist for canary analysis of latency
+\citep{lindon2022rapid}, but they compare a new release with a baseline rather than warn of an
+upcoming breach in a live service. A recent survey of SLO-violation prediction notes that
+calibration and uncertainty quantification remain under-addressed in this area
+\citep{yu2026tracingslo}.
+
+\paragraph{LLM serving.}
+Serving engines batch requests continuously and page the key--value cache
+\citep{yu2022orca,kwon2023vllm}; others split or schedule prefill and decode to protect latency
+objectives \citep{agrawal2024sarathi,zhong2024distserve,patel2024splitwise,sun2024llumnix}.
+LatencyPrism alerts on latency anomalies in production LLM inference with a learned latency
+model and a three-sigma chart on its residuals \citep{du2026latencyprism}. CoTail measures how
+host-CPU co-location amplifies tail latency in LLM serving \citep{cheng2026cotail}, and
+\citet{darzi2025predictable} control noisy-neighbor interference on shared GPUs once p99 has
+crossed a threshold. None of these forecasts a breach ahead of time with a controlled false-alarm
+rate.
+
+\paragraph{Conformal and sequential monitoring.}
+Conformal prediction gives distribution-free guarantees under exchangeability
+\citep{vovk2005alrw,lei2018distribution,angelopoulos2023gentle}; conformal p-values control false
+alarms in outlier detection \citep{laxhammar2015icad,bates2023outliers}, and training-conditional
+versions hold with high probability over the calibration set
+\citep{vovk2012conditional,bian2023training,tong2018npumbrella}. Under distribution shift, adaptive
+conformal inference and online quantile tracking give long-run guarantees for arbitrary sequences
+\citep{gibbs2021aci,zaffran2022agaci,gibbs2024dtaci,angelopoulos2023pid}, including with delayed
+feedback \citep{szabadvary2024multistep,elhalabi2026delayedaci}. Conformal test martingales and
+weighted variants detect changes in exchangeability with false-alarm control
+\citep{volkhonskiy2017icm,vovk2021testing,prinster2025watch}, and adaptive conformal anomaly
+detection has recently been applied to industrial time series \citep{martinez2026adaptivecad}.
+Closest in spirit on the systems side, BACC uses adaptive conformal inference to calibrate load
+forecasts for SLO-driven autoscaling \citep{liu2026bacc}; it controls capacity, not alarms.
+Classical change detectors (CUSUM, Page--Hinkley, EWMA charts) remain the standard monitoring
+baselines \citep{page1954cusum,hinkley1971inference,roberts1959ewma,basseville1993detection}.
+
+\paragraph{Position of this work.}
+We take the calibration machinery as given and contribute its use for early warning of
+tail-latency breaches, a test of whether the shape of the latency distribution adds lead time,
+and an evaluation on real LLM serving under controlled, logged interference.

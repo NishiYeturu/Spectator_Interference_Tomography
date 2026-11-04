@@ -1,0 +1,33 @@
+% Pipeline of the streaming detector (TikZ; no external image).
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small, node distance=4mm,
+  box/.style={draw=black!55, rounded corners=2pt, align=center, inner sep=3pt,
+              minimum height=10mm, fill=black!3},
+  hl/.style={box, draw=sitblue, fill=sitblue!8},
+  arr/.style={-{Latex[length=2mm]}, black!70},
+  fb/.style={-{Latex[length=2mm]}, sitorange, thick}]
+\node[box] (req) {requests\\[-1pt]\scriptsize latency observed};
+\node[box, right=of req] (win) {window $t$\\[-1pt]\scriptsize sketch, $\Delta = 15$\,s};
+\node[box, right=of win] (feat) {features\\[-1pt]\scriptsize level $\ell_t$, spread $r_t$};
+\node[hl, right=of feat] (score) {score $s_t$\\[-1pt]\scriptsize forecast of $\max_{h \le H} \ell_{t+h}$};
+\node[hl, right=of score] (alarm) {alarm\\[-1pt]\scriptsize $A_t = \mathbf{1}\{s_t > \tau_t\}$};
+\draw[arr] (req) -- (win);
+\draw[arr] (win) -- (feat);
+\draw[arr] (feat) -- (score);
+\draw[arr] (score) -- (alarm);
+\node[box, below=8mm of score.south east, anchor=north, fill=sitorange!8, draw=sitorange,
+      minimum width=82mm] (label)
+  {delayed label of window $t-H$, computed from its own and the next $H$ p95 values:\\[-1pt]
+   \scriptsize if normal, $\tau \leftarrow \tau + \eta\,(A_{t-H} - \alpha)$};
+\draw[fb] (win.south) |- (label.west);
+\draw[fb] (alarm.south |- label.north) -- (alarm.south);
+\end{tikzpicture}
+\caption{The streaming detector. Each window is summarized by a quantile sketch, turned into
+level and spread features, and scored by a forecast of the peak level over the next $H$ windows.
+The alarm threshold adapts only on windows that turned out to be normal, using labels the
+detector derives itself $H$ windows later (update rule in \cref{sec:rules}); this is what makes
+the false-alarm guarantee of \cref{thm:track} hold without any assumption on the data.}
+\label{fig:pipeline}
+\end{figure}

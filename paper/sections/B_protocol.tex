@@ -1,0 +1,27 @@
+\section{Protocol, deviations and hyperparameters}
+\label{app:protocol}
+
+The full protocol (\texttt{docs/PROTOCOL.md} in the artifact) was committed before the main
+experiment ran; the repository's history provides the timestamp. Every departure from it is
+logged with its date and reason in \texttt{docs/DEVIATIONS.md}; all were decided before any
+TEST-split result was computed.
+
+\begin{description}
+  \item[D1] We added the chained variant of the tracking calibrator. Each 20-minute run contains
+  only about 50--70 normal windows, while the bound of \cref{thm:track} is $55/K$ with the
+  pre-registered step size, so per-run evaluation of hypothesis H1 could not fail and would be
+  uninformative. The pre-registered per-run results are reported unchanged.
+  \item[D2] The first campaign run was killed by the operating system's out-of-memory killer
+  after the inference server's host prompt cache (8\,GB by default) outgrew the VM, following
+  sustained overload from a burst in the trace. We disabled the cache, lowered the
+  conversation-trace rate from 3.5 to 2.5 requests per second, used one noisy-neighbor worker
+  instead of two, and shortened episodes, then restarted the campaign from its first run. The
+  aborted runs are kept but unused.
+  \item[D3] Clarifications of details the protocol left open: the pre-registered per-run tracking
+  rule carries the H2 and H3 tests (the chained rule is secondary); paired tests use training seed
+  0 of the GBT forecaster; rates pool counts over TEST runs; the SLO-sensitivity runs use the
+  primary $\alpha$ only; and a post-hoc sensitivity analysis removes windows that overlap logged
+  activity of the build machine, which shared the testbed VM (\cref{app:results}).
+\end{description}
+
+\input{../generated/tab_grids.tex}
