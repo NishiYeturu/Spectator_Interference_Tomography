@@ -87,9 +87,10 @@ correction over the eight comparisons); with the chained tracker the difference 
 \res{RCTTChainVsStaticPHolm}$; difference in recall \res{RCTTChainVsStaticDiff} points, run-bootstrap
 interval [\res{RCTTChainVsStaticDiffLo}, \res{RCTTChainVsStaticDiffHi}]). No other comparison on
 RCAEval was significant after correction. These tests treat episodes as independent, but
-faults on RCAEval persist until a case ends, and more than half of its eligible episodes are
-repeated breaches within a case; counting only each case's first eligible episode
-(\res{RCOBFirstEpisodes} and \res{RCTTFirstEpisodes} episodes; exploratory), the static detector
+faults on RCAEval persist until a case ends: only \res{RCOBFirstEpisodes} of the \res{RCOBEligible}
+eligible Online Boutique episodes and \res{RCTTFirstEpisodes} of the \res{RCTTEligible} Train
+Ticket episodes are the first in their case, and the rest are repeated breaches during the same
+fault. Counting only each case's first eligible episode (exploratory), the static detector
 warned early for \res{RCOBStaticTrackRecallFirst}\% and \res{RCTTStaticTrackRecallFirst}\% and
 SIT-forecast for \res{RCOBSITForecastTrackRecallFirst}\% and \res{RCTTSITForecastTrackRecallFirst}\%
 (\cref{tab:first-episode}). The threshold-free view disagrees: SIT-forecast's
@@ -112,7 +113,7 @@ warning.
 \label{sec:res-synthetic}
 On \textsc{synthetic} exchangeable scores the realized false-alarm probability of the
 split-conformal threshold exceeded $\alpha$ by at most \res{SynSplitMaxExcess}, within the
-Monte Carlo error of 20{,}000 calibration draws, and the PAC threshold's false-alarm probability
+Monte Carlo error of \res{SynReps} calibration draws, and the PAC threshold's false-alarm probability
 exceeded $\alpha$ in at most a fraction \res{SynPACMaxViolation} of draws, below $\delta = 0.1$
 (\cref{tab:synthetic}). On \res{SynDriftStreams} six-hour \textsc{synthetic} streams whose
 latency drifts upward, the fixed split threshold's false-alarm rate ranged from
