@@ -31,7 +31,15 @@ from experiments.data import (
     load_campaign,
     load_rcaeval_case,
 )
-from experiments.evaluate import Results, Splits, evaluate, fit, run_test, slo_rule
+from experiments.evaluate import (
+    Results,
+    ScoreCache,
+    Splits,
+    evaluate,
+    fit,
+    run_test,
+    slo_rule,
+)
 from experiments.registry import ALPHAS, GBT_SEEDS, METHODS, PRIMARY_ALPHA, RULES
 from sit.models import ScoreModel
 
@@ -92,6 +100,7 @@ def retest(
                     model, [r.series for r in splits.train], slo, HORIZON, N_MIN
                 )
                 model = retarget(model, target_slo)
+            cache = ScoreCache(model)
             for alpha in alphas:
                 for rule in RULES:
                     if rule == "native" and alpha != PRIMARY_ALPHA:
@@ -109,6 +118,7 @@ def retest(
                         keep,
                         tag,
                         native_tau=native_tau,
+                        cache=cache,
                     )
 
 

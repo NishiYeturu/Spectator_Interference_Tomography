@@ -8,7 +8,16 @@ import pandas as pd
 import pytest
 
 from experiments.data import WIDTH_S, Run, rcaeval_entry_latency, read_testbed_requests
-from experiments.evaluate import Splits, evaluate, labels, slo_rule
+from experiments.evaluate import (
+    Results,
+    ScoreCache,
+    Splits,
+    evaluate,
+    fit,
+    labels,
+    run_test,
+    slo_rule,
+)
 from experiments.registry import ALPHAS, BY_NAME, METHODS, RULES
 from experiments.stats import holm, mcnemar_exact, paired_comparisons, wilcoxon_paired
 from sit.synthetic import SyntheticConfig, simulate
@@ -56,6 +65,28 @@ def test_evaluate_end_to_end_and_label_independence() -> None:
     for r in sp.test:
         lab = labels(r.series, slo)
         assert len(lab.classes) == len(r.series)
+
+
+def test_score_cache_gives_identical_results() -> None:
+    """Replaying cached scores must reproduce re-scoring exactly, for every method and rule."""
+    runs = (
+        [_run(i, "train") for i in range(3)]
+        + [_run(10, "cal_a"), _run(11, "cal_b")]
+        + [_run(20 + i, "test") for i in range(2)]
+    )
+    sp = Splits.from_runs(runs, {k: k for k in ("train", "cal_a", "cal_b", "test")})
+    slo = slo_rule(sp.train, q=0.75)
+    for method in METHODS:
+        model = fit(method, method.grid[0], sp.train, slo, seed=0)
+        cache = ScoreCache(model)
+        for rule in RULES:
+            a, b = Results(), Results()
+            run_test(method, model, rule, 0.05, sp, slo, a, 0, True, "t", cache=cache)
+            run_test(method, model, rule, 0.05, sp, slo, b, 0, True, "t")
+            fa, fb = a.frames(), b.frames()
+            for name in ("runs", "episodes", "windows"):
+                pd.testing.assert_frame_equal(fa[name], fb[name])
+            assert len(fa["windows"]) == sum(len(r.series) for r in sp.test)
 
 
 def test_stats_helpers() -> None:

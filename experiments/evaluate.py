@@ -32,8 +32,8 @@ from sit.calibrate import (
 from sit.detector import Detector
 from sit.labels import Episode, WindowClass, breach_indicator, episodes, window_classes
 from sit.metrics import evaluate_alarms
-from sit.models import ScoreModel
-from sit.windows import WindowSeries
+from sit.models import ScoreModel, ScoreStream
+from sit.windows import WindowSeries, WindowSummary
 
 
 @dataclass
@@ -77,10 +77,58 @@ def fit(
     return model
 
 
-def normal_scores(model: ScoreModel, runs: Sequence[Run], slo: float) -> np.ndarray:
+class ScoreCache:
+    """The scores one fitted model gives each run, computed once.
+
+    A fitted model's score stream depends only on the windows it is fed (every stream keeps its
+    state in the stream object, and fitted models are never modified while scoring), not on the
+    threshold or calibration rule. Replaying the cached scores is therefore exactly what
+    re-scoring would give; it only saves time, mainly for the GBT forecaster, which predicts one
+    row per window. ``tests/test_experiments.py`` checks the equivalence on every method.
+    """
+
+    def __init__(self, model: ScoreModel) -> None:
+        self.model = model
+        self._cache: dict[int, tuple[WindowSeries, np.ndarray]] = {}
+
+    def scores(self, series: WindowSeries) -> np.ndarray:
+        hit = self._cache.get(id(series))
+        if hit is not None and hit[0] is series:
+            return hit[1]
+        sc = self.model.score_series(series)
+        self._cache[id(series)] = (series, sc)
+        return sc
+
+
+class _ReplayStream(ScoreStream):
+    def __init__(self, scores: np.ndarray) -> None:
+        self._it = iter(scores.tolist())
+
+    def update(self, w: WindowSummary) -> float:
+        return float(next(self._it))
+
+
+class _Replay(ScoreModel):
+    """Stands in for a fitted model on one series by replaying its cached scores in order."""
+
+    def __init__(self, name: str, scores: np.ndarray) -> None:
+        self.name = name
+        self._scores = scores
+
+    def stream(self) -> ScoreStream:
+        return _ReplayStream(self._scores)
+
+
+def _score(model: ScoreModel, series: WindowSeries, cache: ScoreCache | None) -> np.ndarray:
+    return cache.scores(series) if cache is not None else model.score_series(series)
+
+
+def normal_scores(
+    model: ScoreModel, runs: Sequence[Run], slo: float, cache: ScoreCache | None = None
+) -> np.ndarray:
     out = []
     for r in runs:
-        sc = model.score_series(r.series)
+        sc = _score(model, r.series, cache)
         lab = labels(r.series, slo)
         out.append(sc[(lab.classes == WindowClass.NORMAL) & np.isfinite(sc)])
     return np.concatenate(out) if out else np.zeros(0)
@@ -138,13 +186,14 @@ def make_calibrator(
     splits: Splits,
     slo: float,
     native_tau: float | None = None,
+    cache: ScoreCache | None = None,
 ) -> Calibrator:
     if rule == "native":
         if native_tau is not None:  # transfer: the threshold the detector was trained with
             return FixedThreshold(native_tau, alpha)
         tau = method.native(model, [r.series for r in splits.train], slo, HORIZON, N_MIN)
         return FixedThreshold(tau, alpha)
-    cal = normal_scores(model, splits.cal_b, slo)
+    cal = normal_scores(model, splits.cal_b, slo, cache)
     c: Calibrator
     if rule == "split":
         c = SplitConformal(alpha)
@@ -198,12 +247,14 @@ def run_test(
     keep_windows: bool,
     tag: str,
     native_tau: float | None = None,
+    cache: ScoreCache | None = None,
 ) -> None:
-    base = make_calibrator(rule, alpha, method, model, splits, slo, native_tau)
+    base = make_calibrator(rule, alpha, method, model, splits, slo, native_tau, cache)
     carried: Calibrator | None = None
     for r in splits.test:
         cal = carried if (rule == "track-chain" and carried is not None) else base
-        det = Detector(model, cal, slo=slo, n_min=N_MIN, horizon=HORIZON)
+        scorer = model if cache is None else _Replay(model.name, cache.scores(r.series))
+        det = Detector(scorer, cal, slo=slo, n_min=N_MIN, horizon=HORIZON)
         decisions = list(det.run(r.series))
         carried = det.calibrator
         alarms = np.array([d.alarm for d in decisions], dtype=bool)
@@ -265,6 +316,7 @@ def evaluate(
     alphas: Sequence[float],
     rules: Sequence[str],
     tag: str,
+    cache_scores: bool = True,
 ) -> Results:
     res = Results()
     for method in methods:
@@ -275,10 +327,13 @@ def evaluate(
         seeds = GBT_SEEDS if method.stochastic else (0,)
         for seed in seeds:
             model = fit(method, cfg, splits.train, slo, seed=seed)
+            cache = ScoreCache(model) if cache_scores else None
             for alpha in alphas:
                 for rule in rules:
                     if rule == "native" and alpha != PRIMARY_ALPHA:
                         continue  # the native threshold does not depend on alpha
                     keep = seed == 0 and alpha == PRIMARY_ALPHA
-                    run_test(method, model, rule, alpha, splits, slo, res, seed, keep, tag)
+                    run_test(
+                        method, model, rule, alpha, splits, slo, res, seed, keep, tag, cache=cache
+                    )
     return res
