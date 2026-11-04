@@ -103,8 +103,8 @@ its ratio to that quiet median.
 
 - **HB2-equivalence.** The one-sided 95% upper bound on P(only SIT-forecast) is below 10 points
   only if at most k episodes are detected by SIT-forecast alone, with k = 0 for n = 30-45, k = 1
-  for n = 46-61, k = 2 for n = 62-75 and k = 3 for n = 76-89. Below n = 30 the margin cannot be
-  reached at all; v0.1's n = 6 gives a bound of 39.3 points even with no discordant episode. If
+  for n = 46-61, k = 2 for n = 62-75 and k = 3 for n = 76-89 (corrected in C1). Below n = 30
+  the margin cannot be reached at all (corrected in C1); v0.1's n = 6 gives a bound of 39.3 points even with no discordant episode. If
   the spread truly never helps (P = 0), the margin is shown with certainty for n >= 30; if it
   helps in 1% of episodes, with probability 0.74 (n = 30), 0.91 (n = 50) or 0.88 (n = 60).
 - **HB2 (McNemar, two-sided, level 0.05).** Power against a 10-point gain with no losses is 0.21
@@ -164,4 +164,9 @@ CAL-A; HB2 and HB2-equivalence whatever their result; any run excluded and why.
 
 ## Deviation log
 
-(none)
+- **C1 (2026-11-04 15:20 MST, correction of section 6; before run `b-01`).** The bands of k in
+  section 6 came from a scan over even n only. The exact bands are k = 0 for n = 29-45, 1 for
+  46-60, 2 for 61-75, 3 for 76-88 and 4 from 89 on; the 10-point margin is reachable from n = 29
+  (1 - 0.05^(1/29) = 0.098), not 30. No decision depended on the boundaries: the projected n of
+  about 56 lies in the k = 1 band either way. Found while writing the production protocol's
+  tests (`tests/test_production.py`).

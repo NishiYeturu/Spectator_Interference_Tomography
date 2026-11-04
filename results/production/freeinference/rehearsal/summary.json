@@ -1,0 +1,136 @@
+{
+ "mode": "rehearsal",
+ "width_s": 300.0,
+ "weeks": [
+  "2026-05-17_2026-05-23",
+  "2026-05-24_2026-05-30",
+  "2026-05-31_2026-06-06",
+  "2026-06-07_2026-06-13",
+  "2026-06-14_2026-06-20",
+  "2026-06-21_2026-06-27",
+  "2026-06-28_2026-07-04",
+  "2026-07-05_2026-07-11",
+  "2026-07-12_2026-07-18",
+  "2026-07-19_2026-07-25",
+  "2026-07-26_2026-08-01",
+  "2026-08-02_2026-08-08"
+ ],
+ "strata": {
+  "fi-deepseek-v4-flash-A": {
+   "slo_s": 47.89429999999988,
+   "counts": {
+    "train": {
+     "days": 10,
+     "windows": 2880,
+     "determined": 767,
+     "requests": 38727
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 467,
+     "requests": 24350
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 1728,
+     "determined": 762,
+     "requests": 42109
+    },
+    "test": {
+     "days": 0,
+     "windows": 0,
+     "determined": 0,
+     "requests": 0
+    }
+   }
+  },
+  "fi-glm-5.1-B": {
+   "slo_s": 23.85741999999999,
+   "counts": {
+    "train": {
+     "days": 65,
+     "windows": 18720,
+     "determined": 1452,
+     "requests": 89809
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 344,
+     "requests": 18150
+    },
+    "cal_b": {
+     "days": 5,
+     "windows": 1440,
+     "determined": 265,
+     "requests": 13863
+    },
+    "test": {
+     "days": 0,
+     "windows": 0,
+     "determined": 0,
+     "requests": 0
+    }
+   }
+  },
+  "fi-glm-5.2-B": {
+   "slo_s": 30.427349999999997,
+   "counts": {
+    "train": {
+     "days": 37,
+     "windows": 10656,
+     "determined": 902,
+     "requests": 57497
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 218,
+     "requests": 14285
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 1728,
+     "determined": 275,
+     "requests": 14603
+    },
+    "test": {
+     "days": 0,
+     "windows": 0,
+     "determined": 0,
+     "requests": 0
+    }
+   }
+  },
+  "fi-minimax-m3-C": {
+   "slo_s": 12.471015,
+   "counts": {
+    "train": {
+     "days": 39,
+     "windows": 11232,
+     "determined": 720,
+     "requests": 42938
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 108,
+     "requests": 5675
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 1728,
+     "determined": 61,
+     "requests": 3659
+    },
+    "test": {
+     "days": 0,
+     "windows": 0,
+     "determined": 0,
+     "requests": 0
+    }
+   }
+  }
+ }
+}
