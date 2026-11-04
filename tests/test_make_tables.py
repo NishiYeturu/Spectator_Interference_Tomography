@@ -249,7 +249,7 @@ def test_slo_sensitivity_with_harness_free_column(results: Path, tmp_path: Path)
     assert "deviation D7" in tex and "Eligible episodes, TEST" in tex
     # Both tracker variants get a panel, each with its H2 row.
     assert head.index("restarted at each run") < head.index("carried across runs")
-    assert tex.count("H2 McNemar $p$") == 2 and "Eligible episodes, CAL-A" in tex
+    assert head.count("H2 McNemar $p$") == 2 and "Eligible episodes, CAL-A" in head
     got = {n: v for n, v, _ in nums.rows}
     # The copies hold the same results, so every setting reports the same numbers.
     for word in ("Eighty", "Ninety", "HarnessFree"):
