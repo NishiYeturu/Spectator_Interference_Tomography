@@ -5,6 +5,9 @@
 \ifpreprint\usepackage[preprint]{tmlr}\else\usepackage{tmlr}\fi
 \input{math_commands.tex}
 \input{../preamble.tex}
+% Repository link: shown in the named preprint, anonymized in the review version.
+\ifpreprint\newcommand{\repourl}{\url{https://github.com/ayaan-kk/SIT-2}}
+\else\newcommand{\repourl}{[anonymized for review]}\fi
 
 \title{Does the Latency Distribution Widen Before It Breaks?\\
 Calibrated Early Warning of Tail-Latency SLO Breaches in Shared LLM Serving}
