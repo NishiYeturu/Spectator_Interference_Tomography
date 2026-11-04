@@ -10,8 +10,8 @@ can be re-derived with `make reproduce-all`; if a number is not in this file, do
 
 Built and pre-registered an open, reproducible evaluation of early-warning monitors for
 tail-latency SLO breaches in LLM serving: a real inference testbed with injected noisy-neighbor
-interference, ten detectors at matched calibrated false-alarm rates, and a delayed-feedback
-threshold whose false-alarm rate is provably controlled under arbitrary drift.
+interference, ten detectors under the same calibrated false-alarm target, and a delayed-feedback
+threshold whose long-run false-alarm rate is provably controlled under arbitrary drift.
 
 ## Interview questions and answers
 
@@ -25,7 +25,7 @@ Check the numbers against the block at the top before quoting any of them.
 
 2. **Why separate the score from the threshold?** Any detector warns earlier if you lower its
    threshold, so comparing detectors at their own thresholds is meaningless. Giving every score
-   the same calibration layer makes the comparison fair (matched false-alarm rates) and isolates
+   the same calibration layer makes the comparison fair (one false-alarm target for all) and isolates
    what the score contributes.
 
 3. **What exactly is guaranteed?** Only the long-run false-alarm rate on windows that turned out
@@ -78,10 +78,11 @@ Check the numbers against the block at the top before quoting any of them.
     distribution, the Bahadur representation gives the asymptotic signal-to-noise ratio of any
     sample quantile statistic. Evaluated for normal, exponential, gamma and log-normal models,
     the p95 itself has 1.5 to 2.5 times the signal-to-noise ratio of the p90 minus p75 spread,
-    so the spread needs 2.2 to 6.4 times as many requests to see the same slowdown
-    (`results/theory/efficiency.csv`). A precursor can
-    still help if contention changes the *shape* of the distribution, which is the empirical
-    question.
+    so the spread needs 2.2 to 6.4 times as many requests to see the same slowdown. The ablation
+    asks something sharper, what the spread adds to a model that already has the p95: from the
+    same joint covariance, the best combination of the two gains at most 3.7% in effective sample
+    size (`results/theory/efficiency.csv`). A precursor can still help if contention changes the
+    *shape* of the distribution, which is the empirical question.
 
 11. **How is the streaming implementation efficient?** Per stream: one quantile sketch for the
     open window (DDSketch, 1% relative accuracy, bounded buckets), a few lagged features and the
@@ -114,24 +115,29 @@ Check the numbers against the block at the top before quoting any of them.
     and re-run `make reproduce-smoke` yourself.
 
 16. **Your main hypothesis failed. Is the project a failure?** No: the question was whether the
-    spread helps, and the answer is a well-supported no, explained by an efficiency argument
-    written down before the data. Because the hypotheses and tests were fixed in advance, the
-    negative result is credible, and the calibration layer that made the test fair is useful on
-    its own: it is what kept false-alarm rates near target on real traffic.
+    spread helps, and in this setting the answer is no, consistently: at every SLO threshold on
+    the testbed, on the public benchmark, in the raw latencies after each injected disturbance,
+    and in an efficiency argument. Say up front that the testbed's pre-registered test had only a
+    handful of breach episodes (the SLO rule was inflated by my own build activity, D7), so it
+    rules out a large effect, not a small one. Because the hypotheses and tests were fixed in
+    advance, the negative result is credible, and the calibration layer that made the test fair
+    is useful on its own: carried across runs, it kept false-alarm rates near target on real LLM
+    traffic where fixed thresholds were off by tens of points.
 
 17. **Why did the plain p95 threshold do so well?** A breach is defined by the p95 crossing the
     objective, and in the minute before a breach the p95 usually rises toward it; once its
     threshold is calibrated to the same false-alarm rate as everything else, that direct signal is
-    hard to beat. The learned forecasters rank windows slightly better on average (AUROC), but
+    hard to beat. On the testbed the forecasters tied with it; on the public benchmark they rank
+    windows slightly better on average (AUROC) but warned less often on one application, because
     early recall at a 5% budget depends only on the top of the normal-score distribution; a
-    likely reason they warn less often is that they smooth the last-minute rise.
+    likely reason is that they smooth the last-minute rise.
 
 18. **Couldn't the tracker hit its target by alarming at random?** Yes, the guarantee allows that,
     which is why it is never presented as evidence of usefulness. Usefulness is recall and lead
-    time at the matched rate, which are measured and reported for every detector. Random alarms
+    time at the common target, which are measured and reported for every detector. Random alarms
     at a 5% rate would warn for roughly one episode in five (at least one alarm among an
     episode's four warning windows); the calibrated level and forecast scores do clearly better,
-    while the rolling z-score does not.
+    while on the public benchmark the rolling z-score does not.
 
 ## Numbers you must not quote
 

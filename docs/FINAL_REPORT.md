@@ -42,8 +42,13 @@
 
 The paper's section "What this does not show" is the authoritative list. In short: no GPU
 serving, no real co-tenants, one host and serving stack, small models, one window length and
-horizon, no deep sequence models, and no guarantee on recall or lead time (those are measured on
-a few dozen episodes per setting, with correspondingly wide intervals).
+horizon, no deep sequence models, and no guarantee on recall or lead time. Most important: the
+testbed's pre-registered test is not well powered. The SLO rule, applied to TRAIN runs that the
+build machine disturbed (D7), set the threshold high enough that the TEST runs hold only a
+handful of eligible breach episodes and the transfer runs none; the lower thresholds, the
+replication runs and the public benchmark add episodes, so the results rule out a large effect
+of the spread, not a small one. On the public benchmark, faults stay on until a case ends, so
+most episodes there are repeated breaches during an active fault.
 
 ## Quality gates
 
@@ -51,18 +56,19 @@ a few dozen episodes per setting, with correspondingly wide intervals).
 
 ## Deviations from the plan
 
-All are dated and explained in `docs/DEVIATIONS.md`; none was made after a TEST result was
-computed.
+All are dated and explained in `docs/DEVIATIONS.md`; none was made after a testbed TEST result
+was computed. Five exploratory RCAEval analyses (D3 items 8-12) were added or extended after
+the RCAEval results were known and are labeled exploratory in the paper.
 
 | | What changed | Why |
 |---|---|---|
 | D1 | Added a chained variant of the tracker (threshold carried across TEST runs) | Per-run evaluation of H1 could not fail with ~70 normal windows per run |
 | D2 | Testbed configuration corrected; campaign restarted | First run killed by the out-of-memory killer |
-| D3 | Clarified analysis details the protocol left open | Pooling, GBT seeds in paired tests, SLO sensitivity at the primary alpha, exploratory AUROC and event study |
+| D3 | Clarified analysis details the protocol left open; exploratory analyses | Pooling, GBT seeds in paired tests, SLO sensitivity at the primary alpha; exploratory AUROC, event studies (breach- and injection-aligned), forecaster weights, first-episode recall, discordance bound |
 | D4 | Exact per-run arrival rate; transfer runs serve a second model on the same trace | A load-generator bug let rates drift up to 30%; the code trace was too bursty for this host |
 | D5 | Eight held-out replication runs, analyzed alone and pooled with TEST | Statistical power for the paired tests |
 | D6 | Fixes from an independent code review | SLO cap guard, exclusion rule enforcement, transfer native thresholds, tie-robust Wilcoxon, Holm on lead times, time-ordered chains |
-| D7 | No CPU-heavy build command during runs; drain-aware harness sensitivity | Low-priority build commands disturbed two TRAIN runs |
+| D7 | No CPU-heavy build command during runs; drain-aware harness sensitivity; TEST analysis repeated at the harness-free SLO (post hoc) | Low-priority build commands disturbed two TRAIN runs and inflated the SLO |
 
 ## Owner actions before anything becomes public
 

@@ -11,16 +11,24 @@ from `results/summary/numbers.csv`):
 | Realized false alarms, chained tracker, all ten detectors | {TBConvChainFAMin}-{TBConvChainFAMax}% | {RCOBChainFAMin}-{RCOBChainFAMax}% | {RCTTChainFAMin}-{RCTTChainFAMax}% |
 | Realized false alarms, default thresholds | {TBConvNativeFAMin}-{TBConvNativeFAMax}% | {RCOBNativeFAMin}-{RCOBNativeFAMax}% | {RCTTNativeFAMin}-{RCTTNativeFAMax}% |
 
-- **H1 (false-alarm control):** the delayed-feedback tracker's bound held in every cell, and
-  carried across test runs it kept every detector near the target; fixed thresholds did not.
+- **H1 (false-alarm control):** carried across test runs, the delayed-feedback tracker kept all
+  ten detectors at {TBConvChainFAMin}-{TBConvChainFAMax}% false alarms for a 5% target on the testbed,
+  where split-conformal thresholds fixed after calibration reached {TBConvSplitFAMax}% and tracking
+  restarted at every run {TBConvTrackFAMax}%; on RCAEval the chained tracker stayed within
+  {RCOBChainMaxDevAll} and {RCTTChainMaxDevAll} points of target at every level.
 - **H2 (does the spread help?):** SIT-forecast against its no-spread ablation on the testbed's
   TEST episodes: exact McNemar p = {TBConvTrackVsSITLevelP} ({TBConvTrackVsSITLevelOnlyRef} episodes
-  only SIT-forecast warned for, {TBConvTrackVsSITLevelOnlyOther} only SIT-level). On RCAEval the two
-  made the same decision on every eligible episode.
-- **H3 (classical detectors):** a calibrated threshold on the window p95 matched or beat every
-  learned forecaster at the operating point.
-- **Why:** for proportional slowdowns the p95 has {EffSNRRatioMin}-{EffSNRRatioMax} times the
-  signal-to-noise ratio of the p90-p75 spread (`results/theory/efficiency.csv`).
+  only SIT-forecast warned for, {TBConvTrackVsSITLevelOnlyOther} only SIT-level). The pre-registered
+  SLO left only {TBConvEligible} eligible TEST episodes; at the 80th-percentile and harness-free SLOs
+  ({TBSLOEightyEligible} and {TBSLOHarnessFreeEligible} episodes) the two differed on at most one, and on
+  RCAEval (exploratory, per-case tracking) on none.
+- **Mechanism:** after the testbed's injected disturbances the spread became unusual first in
+  {TBConvInjSpreadFirst} of {TBConvInjN} cases and the p95 in {TBConvInjPFirst}, but the p95 rises within the
+  warning horizon anyway; under a change of scale, adding the spread to the p95 raises its
+  effective sample size by at most {EffGainMax}% (`results/theory/efficiency.csv`).
+- **H3 (classical detectors):** a tracked threshold on the window p95 was within one episode of
+  the best detector in every testbed setting; on RCAEval it was best on Train Ticket, and on
+  Online Boutique the order depends on the tracker variant.
 
 The full tables, the transfer and replication results, and what the evidence does not show are
 in the paper (`paper/`).
