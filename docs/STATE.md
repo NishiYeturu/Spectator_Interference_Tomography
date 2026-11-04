@@ -27,25 +27,28 @@ Re-read at the start of every session.
   (`phase-6/paper`) and `/home/claude/sit-release` (`phase-7/release`). Never switch branches in
   a checkout whose evaluation is running. `/home/claude/bin/gapwork <N>` runs the between-chunk
   tests, event study, forecaster weights, tables and figures.
-- **Done so far (07:50):** chunks 1-3; RCAEval and synthetic evaluations, event study,
-  forecaster weights, first-episode recall and summary table (results committed); score
-  cache; D7 and its addendum (post-hoc TEST analysis at the harness-free SLO,
-  `run_eval testbed --slo-harness-free`, specified before any detector ran on campaign
-  data); paper RCAEval/synthetic results, abstract draft and workshop body; paper CI
-  (`.github/workflows/paper.yml`, `make -C paper pages`) on `phase-6`; release 0.1.0,
-  career templates and `experiments/fill_docs.py` on `phase-7`.
+- **Done so far (09:40):** chunks 1-4 (all TEST and transfer runs); primary testbed analysis,
+  SLO sensitivity, harness check, harness-free SLO, injection-aligned event study and incremental
+  SNR (results committed, `results/testbed*`); review 2 pass A (`docs/REVIEW_2.md`, every finding
+  dispositioned); paper and workshop rewritten from the testbed results (replication and H5
+  pending, claims to re-check marked `%TB-VERIFY`); release documents updated; review 2 pass B
+  running. Chunk 5 (`conv-17`-`conv-21`) started 09:27.
+- **Key results so far:** pre-registered SLO 13.49 s (inflated by D7; harness-free 5.70 s) leaves
+  6 eligible TEST episodes (SIT-forecast, SIT-level and static all 6/6; H2 McNemar p = 1); 80th
+  percentile SLO: 20 episodes, 0 vs 1 discordant; harness-free: 14 episodes, 1 vs 0; transfer SLO
+  71 s, no eligible episode (H4 recall not evaluable). Chained tracker 5.1-7.6% FA at 5% on TEST.
+  Injection-aligned: spread unusual first after 10 of 21 testbed injections, p95 first after 5.
 - **Earlier attempts (unused):** `/home/claude/campaign-2026-11-aborted/` (D2) and
   `/home/claude/campaign-2026-11-attempt2/` (D4). Copy both into `data/testbed/` with the final
   campaign.
 - **Between chunks (machine otherwise idle):** run the CPU-heavy analyses that do not need the
   testbed: theory, synthetic, RCAEval (`data/external/rcaeval` links to
   `/home/claude/data_ext/rcaeval`).
-- **Next actions:** (1) after chunk 4, run `/home/claude/bin/gap4` (primary testbed analysis,
-  SLO sensitivity, harness check and harness-free SLO, event study, weights, tables,
-  figures, tests), commit `results/`, update the campaign worktree, launch chunk 5
-  (`conv-17`-`conv-21`), then write the testbed results text while it runs; (2) chunk 6
-  (`conv-22`-`conv-24`), REVIEW_2 by an independent agent while it runs; (3) after the last
-  run: copy data and `harness_activity.log` into `data/testbed/campaign-2026-11/`,
-  `python -m experiments.reproduce_all --overhead`, then `--check`; replication and H5
-  text, conclusion, claims, career numbers, final report, builds, fresh-clone gates,
-  merges, tag v0.1.0.
+- **Next actions:** (1) fix pass B findings while chunk 5 runs; (2) at the chunk boundary
+  (about 11:09) launch chunk 6 (`conv-22`-`conv-24`) right away (`/home/claude/bin/chunk 6 ...`);
+  (3) after chunk 6: `/home/claude/bin/finalize_data`, commit the data, then
+  `/home/claude/bin/final_repro` (inventory, RCAEval manifest, `reproduce_all --overhead`, then
+  `--check`, lint, typecheck, test, smoke); write the replication and H5 text, resolve every
+  `%TB-VERIFY`, `claims --check`, `fill_docs`, builds and `make -C paper pages`, fresh-clone gates,
+  merges in order (#7, #8, #9), tag v0.1.0. Rebase the stacked branches with
+  `/home/claude/bin/restack` (it rebases only each branch's own commits).
