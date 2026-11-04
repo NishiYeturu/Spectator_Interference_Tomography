@@ -91,7 +91,7 @@ scope). The reviewer again ran nothing and read sources, CSVs and figures as tex
 found every macro defined and every cross-reference resolved, and the campaign totals, H1 numbers
 and efficiency table correct by hand. Its findings concern what six episodes can show, a
 selection step that did nothing, claims stated more generally than the data allow, and
-presentation. Dispositions, applied at about 10:10-10:45 MST:
+presentation. Dispositions, applied at about 10:10-11:20 MST. To keep the main text within 12 pages, the RCAEval details of 07 (rates by rule, the Online Boutique order, the injection measure, first episodes) moved to a paragraph of Appendix C (`app:rcaeval`) and the efficiency table to Appendix A; pass-A dispositions that cite 07 for those details now refer there.
 
 | # | Sev. | Finding | Disposition |
 |---|---|---|---|
