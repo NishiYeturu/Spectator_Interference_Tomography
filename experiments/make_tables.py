@@ -548,25 +548,45 @@ def paired_block(ep: pd.DataFrame, ds: str, rule: str) -> pd.DataFrame:
     return out
 
 
+#: Each detector's native (uncalibrated) alarm rule, the default a practitioner would use
+#: (``src/sit/baselines.py`` and ``experiments/registry.py``).
+NATIVE_RULE = {
+    "sit-forecast": "forecast above the SLO",
+    "sit-level": "forecast above the SLO",
+    "sit-spread": "mean + 3 sd on TRAIN",
+    "static": r"p95 above 80\% of the SLO",
+    "zscore": "$z > 3$",
+    "ewma": "three-sigma limit",
+    "cusum": "decision interval 5",
+    "page-hinkley": "threshold 25",
+    "holt": "forecast above the SLO",
+    "gbt": "forecast above the SLO",
+}
+
+
 def table_grids(meta: dict[str, Any]) -> str:
     lines = [
         r"\begin{table}[h]",
         r"\centering",
         r"\caption{Hyperparameter grids (at most eight configurations per detector, fixed in the "
-        r"pre-registered protocol) and the configuration selected on CAL-A of the testbed. "
-        r"Source: \texttt{experiments/registry.py}, \texttt{results/testbed/meta.json}.}",
+        r"pre-registered protocol), the configuration selected on CAL-A of the testbed, and "
+        r"each detector's native alarm rule. Source: \texttt{experiments/registry.py}, "
+        r"\texttt{results/testbed/meta.json}.}",
         r"\label{tab:grids}",
         r"\small",
-        r"\begin{tabular}{llr}",
+        r"\begin{tabular}{llrl}",
         r"\toprule",
-        r"Detector & Selected configuration & Grid size \\",
+        r"Detector & Selected configuration & Grid size & Native rule \\",
         r"\midrule",
     ]
     chosen = meta.get("chosen", {})
     for m in METHODS:
         cfg = chosen.get(m.name, {})
         txt = ", ".join(f"{k}={v}" for k, v in cfg.items()) or "(no parameters)"
-        lines.append(rf"{LABEL[m.name]} & \texttt{{{txt.replace('_', '-')}}} & {len(m.grid)} \\")
+        lines.append(
+            rf"{LABEL[m.name]} & \texttt{{{txt.replace('_', '-')}}} & {len(m.grid)} & "
+            rf"{NATIVE_RULE.get(m.name, '--')} \\"
+        )
     lines += _end()
     return "\n".join(lines) + "\n"
 
