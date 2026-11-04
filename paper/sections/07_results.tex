@@ -14,7 +14,6 @@ rule gives $T = \res{RCOBSLO}$\,s for Online Boutique and \res{RCTTSLO}\,s for T
 TEST cases (\res{RCOBTestCases} and \res{RCTTTestCases}) hold \res{RCOBEligible} and
 \res{RCTTEligible} eligible episodes and \res{RCOBNormal} and \res{RCTTNormal} normal windows.
 
-\input{../sections/fig_timeline.tex}
 
 \subsection{Tracking controls the false-alarm rate; fixed thresholds do not (H1)}
 \label{sec:res-h1}
@@ -43,7 +42,6 @@ the bound of \cref{thm:track} held in every tracking cell (\cref{tab:h1}); that 
 implementation, not the data.
 
 \input{../sections/fig_calibration.tex}
-\input{../sections/fig_rolling.tex}
 
 \subsection{Does the spread add early warning? (H2)}
 \label{sec:res-h2}
@@ -111,7 +109,6 @@ in \res{RCOBInjPFirst} and \res{RCTTInjPFirst}, both in the same window in \res{
 
 \restab{tab_summary}
 
-\restab{tab_main}
 
 On Train Ticket the simplest detector warned most often. A static threshold on the window's own
 p95, tracked like every other score, warned early in \res{RCTTStaticTrackRecall}\% of the
@@ -148,7 +145,6 @@ AUROC averages over every threshold and every pre-breach window, whereas early r
 target depends only on the top of the normal-score distribution and needs one alarm among an
 episode's four pre-breach windows.
 
-\input{../sections/fig_tradeoff.tex}
 
 %TB-H4
 
@@ -156,18 +152,4 @@ episode's four pre-breach windows.
 
 %TB-H5
 
-\subsection{Synthetic checks}
-\label{sec:res-synthetic}
-On \textsc{synthetic} i.i.d.\ Student-$t$ scores (exchangeable) the realized false-alarm probability of the
-split-conformal threshold exceeded $\alpha$ by at most \res{SynSplitMaxExcess}, within the
-Monte Carlo error of \res{SynReps} calibration draws, and the PAC threshold's false-alarm probability
-exceeded $\alpha$ in at most a fraction \res{SynPACMaxViolation} of draws, below $\delta = 0.1$
-(\cref{tab:synthetic}). On \res{SynDriftStreams} six-hour \textsc{synthetic} streams whose
-latency drifts upward by 8\% per hour, the fixed split threshold's false-alarm rate ranged from
-\res{SynDriftSplitFAMin}\% to \res{SynDriftSplitFAMax}\% across streams for a target of 5\%
-(mean \res{SynDriftSplitFA}\%: its problem is spread across streams, not bias), while the tracker
-stayed between \res{SynDriftTrackFAMin}\% and \res{SynDriftTrackFAMax}\%
-(\cref{tab:synthetic,fig:synthetic}).
-
-\input{../sections/fig_synthetic.tex}
-
+\paragraph{Synthetic checks.} On \textsc{synthetic} data the guarantees behave as stated: split conformal and PAC hold under exchangeability, and under drift only the tracker holds its target (\cref{app:synthetic}).

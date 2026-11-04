@@ -7,6 +7,10 @@ This appendix reports every remaining cell of the evaluation. All tables are gen
 
 \subsection{Testbed campaign}
 
+\restab{tab_main}
+
+\input{../sections/fig_timeline.tex}
+
 \restab{tab_runs}
 
 \restab{tab_main_chain}
@@ -24,6 +28,10 @@ This appendix reports every remaining cell of the evaluation. All tables are gen
 \restab{tab_paired_TBConv_Chain}
 
 \restab{tab_auroc}
+
+\input{../sections/fig_rolling.tex}
+
+\input{../sections/fig_tradeoff.tex}
 
 \input{../sections/fig_tradeoff_chain.tex}
 
@@ -76,10 +84,25 @@ This appendix reports every remaining cell of the evaluation. All tables are gen
 \restab{tab_first_episode}
 
 \FloatBarrier
-\subsection{Overhead and synthetic checks}
+\subsection{Overhead}
 
 \restab{tab_overhead}
 
+\subsection{Synthetic checks}
+\label{app:synthetic}
+On \textsc{synthetic} i.i.d.\ Student-$t$ scores (exchangeable) the realized false-alarm probability of the
+split-conformal threshold exceeded $\alpha$ by at most \res{SynSplitMaxExcess}, within the
+Monte Carlo error of \res{SynReps} calibration draws, and the PAC threshold's false-alarm probability
+exceeded $\alpha$ in at most a fraction \res{SynPACMaxViolation} of draws, below $\delta = 0.1$
+(\cref{tab:synthetic}). On \res{SynDriftStreams} six-hour \textsc{synthetic} streams whose
+latency drifts upward by 8\% per hour, the fixed split threshold's false-alarm rate ranged from
+\res{SynDriftSplitFAMin}\% to \res{SynDriftSplitFAMax}\% across streams for a target of 5\%
+(mean \res{SynDriftSplitFA}\%: its problem is spread across streams, not bias), while the tracker
+stayed between \res{SynDriftTrackFAMin}\% and \res{SynDriftTrackFAMax}\%
+(\cref{tab:synthetic,fig:synthetic}).
+
 \restab{tab_synthetic}
+
+\input{../sections/fig_synthetic.tex}
 
 %APPENDIX-EXTRA
