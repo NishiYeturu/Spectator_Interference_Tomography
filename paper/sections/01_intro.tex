@@ -54,7 +54,17 @@ tracker (\cref{app:protocol}). We report every cell of the evaluation. A public 
 fault benchmark \citep{pham2025rcaeval}, exploratory by protocol, checks whether the conclusions
 carry over to a different system, fault model and latency metric.
 
-%RESULTS-PARAGRAPH
+On the testbed, tracking carried across runs held every detector within
+\res{TBConvChainMaxDevAll} points of its false-alarm target, while fixed and per-run thresholds
+missed it by up to \res{TBConvSplitMaxDevAll} points for some detectors. The spread added no
+measurable early warning: SIT-forecast and SIT-level made the same decision on all
+\res{TBConvEligible} eligible test episodes at the pre-registered SLO, and on all but at most one
+under lower thresholds and on the public benchmark. The latencies show why
+(\cref{fig:event-study}): after a disturbance starts, the spread sometimes becomes unusual about
+one window before the p95, but the p95 rises within the warning horizon anyway, and under a
+change of scale the spread carries almost no information the p95 lacks
+(\cref{sec:efficiency}). A tracked threshold on the window's own p95 was as good as the learned
+forecasters, within one episode. %TB-VERIFY after the replication runs
 
 \paragraph{Contributions.}
 \begin{itemize}

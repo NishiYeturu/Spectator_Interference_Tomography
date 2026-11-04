@@ -1,12 +1,14 @@
 \begin{figure}[t]
 \centering
 \resfig{fig_event_study}{\linewidth}
-\caption{Does the distribution widen before it breaks? Each curve is the median, over the
-eligible breach episodes of a dataset (testbed: TEST and REPLICATION runs; RCAEval: TEST
-cases), of a window quantile or of the p90--p75 spread, as a log ratio to its run's median over
-normal windows, in the windows around the breach onset (0). Shaded: the windows in which an early
-warning counts. Under a pure scale (proportional) slowdown the spread and the p95 rise together; under the
-pre-tail hypothesis the spread would rise first. Measured latencies only; no detector is
-involved (exploratory). Source: \texttt{results/summary/event\_study.csv}.}
+\caption{Does the distribution widen before it breaks? Each curve is the median, over episodes,
+of a window quantile or of the p90--p75 spread, as a log ratio to its run's median over normal
+windows. Top: aligned on eligible breach onsets (0), with the warning windows shaded. Bottom:
+aligned on the start of each injected disturbance (testbed: noisy-neighbor episodes; RCAEval:
+fault injections) whose preceding minute was clean. Under a pure scale (proportional) slowdown
+the spread and the p95 rise together; under the pre-tail hypothesis the spread would rise
+first. Testbed: TEST and REPLICATION runs; RCAEval: TEST cases. Measured latencies only
+(exploratory). Sources: \texttt{results/summary/event\_study.csv},
+\texttt{injection\_study.csv}.}
 \label{fig:event-study}
 \end{figure}

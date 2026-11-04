@@ -1,7 +1,18 @@
 \section{Discussion}
 \label{sec:discussion}
 
-%DISCUSSION-FINDINGS
+\paragraph{What the evidence supports.} Three findings hold in every setting we tested. First,
+the calibration layer matters more than the score for an operator who wants a predictable alarm
+rate: carried across runs, delayed-feedback tracking kept every detector near its target on both
+datasets, whereas on the testbed native thresholds, thresholds fixed after calibration and
+tracking restarted for every run were off by tens of points for some detectors. Thresholds should be tracked online
+and not restarted. Second, the pre-tail spread did not add early warning to a forecaster that
+already sees the level; how large an effect could have been missed is bounded by the discordance
+counts and, for scale changes, by the efficiency analysis. Third, a tracked threshold on the
+window's own p95 is a baseline that learned forecasters matched but did not clearly beat. The
+injection-aligned view adds a nuance: under CPU and memory contention the distribution does
+sometimes widen a window before the tail rises, so the intuition is not wrong about the shape,
+only about its value for warning at a fixed false-alarm rate.
 
 \subsection{What this does not show}
 \label{sec:not-shown}
@@ -13,6 +24,11 @@
     artifact but has not been run.
   \item \textbf{Not real tenants.} Interference comes from a seeded stress generator whose episode
     shapes we chose; real neighbors may change load more gradually or more erratically.
+  \item \textbf{Not a well-powered test at the pre-registered threshold.} The SLO rule, applied to
+    TRAIN runs that the build machine disturbed (D7), set $T$ high enough that the TEST runs hold
+    only \res{TBConvEligible} eligible episodes; the pre-registered lower threshold, the
+    harness-free threshold and the REPLICATION runs add episodes but not independent hypotheses,
+    and the transfer runs hold none. The testbed results bound large effects, not small ones.
   \item \textbf{Not a guarantee on recall or lead time.} \Cref{thm:track} controls the long-run
     false-alarm rate only; recall and lead time are measured on a few dozen eligible episodes per
     setting, with correspondingly wide intervals.
@@ -53,17 +69,17 @@ recomputed without the affected TRAIN windows (\cref{tab:slo-sensitivity}).
 
 \paragraph{Construct.} The SLO threshold is set from data (the 90th percentile of TRAIN window
 p95), so ``breach'' means ``among the worst tenth of windows on this host'' rather than a
-product requirement; the pre-registered 80th and 95th percentile variants check how much the
-conclusions depend on this. Time to first token is measured by a client on the same host, so
+product requirement, and its value depends on what the TRAIN runs contain: here it was inflated
+by the build machine's activity (D7). The pre-registered 80th and 95th percentile variants and
+the post-hoc harness-free threshold check how much the conclusions depend on it. Time to first token is measured by a client on the same host, so
 the measurement includes any slowdown of the client process itself; a remote client would add
 network delay but would not itself be slowed by the neighbor.
 
 \paragraph{External.} One host, one serving stack, two small models and one public trace on
 the testbed, plus two microservice applications from a public benchmark. The secondary
 benchmark differs in system, fault model and latency metric, which is the point, but its faults
-persist until the end of each case %TB-VERIFY: "fewer and longer than the testbed's"
-and its TEST faults have counterparts of the same kind in TRAIN and calibration, so its splits
-are not splits in time.
+persist until the end of each case, and its TEST faults have counterparts of the same kind in
+TRAIN and calibration, so its splits are not splits in time.
 
 \paragraph{Statistical.} Windows within a run are dependent. Proportion intervals pool windows or
 episodes and therefore understate uncertainty; the differences in recall that carry our
