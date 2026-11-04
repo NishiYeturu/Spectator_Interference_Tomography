@@ -57,8 +57,11 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
    primary rule for the H2 and H3 tests; the chained rule from D1 is reported beside it as a
    secondary analysis.
 2. **GBT in paired tests.** McNemar and Wilcoxon need one detection per episode; for the GBT
-   forecaster they use training seed 0. Its metrics in the tables are the mean and range over the
-   ten seeds, as pre-registered.
+   forecaster they use training seed 0. Its metrics in the tables are the mean over the ten
+   seeds, as pre-registered; the range over seeds is in `results/summary/pooled.csv` and the text
+   (it is zero, see D6 item 6). The tables' brackets give every detector a Wilson interval, for
+   the GBT forecaster from seed 0 (changed at about 04:40 MST from showing the seed range in the
+   brackets, which looked like a zero-width confidence interval).
 3. **Pooling.** False-alarm rate = total false alarms / total normal windows over the TEST runs;
    early recall = total early-detected / total eligible episodes; precision = total alarmed
    pre-breach windows / total alarmed labeled windows. Wilson intervals use the pooled counts and
@@ -72,15 +75,38 @@ Decided while writing `experiments/make_tables.py`, before any TEST result was c
 6. **Build-harness activity** (post hoc). The campaign shares its 2-vCPU VM with the build
    session that wrote the analysis code. CPU-heavy commands during the campaign were wrapped to
    log their start and end times; `experiments/harness_sensitivity.py` repeats the primary
-   metrics without windows that overlap those intervals (plus 60 s). This is a sensitivity
-   analysis, labeled as post hoc wherever it is reported.
+   metrics without windows that overlap those intervals (plus 60 s, or until the server's queue
+   drained, D7). This is a sensitivity analysis, labeled as post hoc wherever it is reported.
 7. **Threshold-free score quality** (exploratory, added at about 02:20 MST, before any result):
    the AUROC of each detector's score for separating pre-breach from normal windows, with a
    bootstrap over whole runs, and its paired difference against SIT-forecast. It complements the
    matched-calibration comparison and carries no pre-registered hypothesis.
 8. **Event study** (descriptive, added at about 02:30 MST, before any result): the median
    quantile profile and p90-p75 spread around eligible breach onsets, from measured latencies
-   only (`results/testbed/event_study.csv`).
+   only (`results/testbed/event_study.csv`). Extended at about 04:40 MST, after the RCAEval
+   detector results were known and before any testbed result, to the RCAEval TEST cases, with a
+   per-offset summary: the share of episodes whose spread rose more than their p95, relative to
+   each run's normal windows (`experiments/event_study.py`, `results/summary/event_study.csv`).
+   Undetermined windows, and windows before the onset that are in breach (the end of an earlier
+   episode), are left out; a spread below 1/1000 of the run's normal spread is floored there and
+   flagged rather than dropped. It involves no detector and carries no hypothesis test.
+9. **Forecaster weights** (exploratory, added at about 04:50 MST, after the RCAEval results and
+   before any testbed result): SIT-forecast refit on TRAIN with its chosen configuration, its
+   standardized ridge coefficients, the share of their squared norm on spread features, and the
+   correlation of the current level and spread features on the rows the forecaster was fit on
+   (`experiments/forecast_weights.py`). It reads only TRAIN runs and checks that their list and
+   the SLO match the evaluation's.
+10. **First-episode recall** (exploratory, added at about 05:00 MST, after the RCAEval results
+    and before any testbed result): early recall restricted to the first eligible episode of
+    each run or case (`results/summary/first_episode.csv`). Later episodes of a run can be
+    repeated breaches during one ongoing disturbance (RCAEval's faults stay on until a case
+    ends; more than half of its eligible episodes are such repeats), so episodes within a run are
+    not independent; the McNemar tests treat them as independent, the run-level bootstrap does
+    not.
+11. **Discordance bound** (exploratory, same time): for SIT-forecast against SIT-level, the
+    number of eligible episodes on which their early-detection decisions differ and a two-sided
+    Clopper-Pearson 95% upper bound on that share, so that "no discordant episode" is reported
+    with the largest disagreement rate it is compatible with.
 
 ## D4 (2026-11-04) — exact per-run arrival rate; transfer runs serve a second model
 
