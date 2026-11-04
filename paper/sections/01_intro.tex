@@ -44,7 +44,7 @@ way, the pre-tail hypothesis becomes a clean ablation.
 
 We run it on an open testbed: an open-source inference server \citep{llamacpp} serving a small
 language model \citep{allal2025smollm2} on a 2-vCPU VM, driven open-loop by a public production
-trace of LLM requests \citep{azurellmtrace}, with a seeded noisy neighbor that injects compute and
+trace of LLM requests \citep{azurellmtrace} (arrival times and token counts), with a seeded noisy neighbor that injects compute and
 memory-bandwidth contention and logs when it does. Hypotheses, splits, tuning budgets and tests
 were fixed in a protocol committed before the main experiment; seven logged deviations, all
 decided before any detector was run on testbed data, changed the request rate and the transfer
@@ -52,17 +52,19 @@ setting and added a replication set and a chained tracker (\cref{app:protocol}).
 cell of the evaluation. A public microservice fault benchmark \citep{pham2025rcaeval},
 exploratory by protocol, checks whether the conclusions carry over to a different system.
 
-On the testbed, tracking carried across runs held every detector within
+On the testbed's TEST runs, tracking carried across runs held every detector within
 \res{TBConvChainMaxDevAll} points of its false-alarm target, while fixed and per-run thresholds
 missed it by up to \res{TBConvSplitMaxDevAll} points for some detectors. The spread added no
-measurable early warning: SIT-forecast and SIT-level made the same decision on all
-\res{TBConvEligible} eligible test episodes at the pre-registered SLO, and on all but at most one
-under lower thresholds and on the public benchmark. The latencies show why
-(\cref{fig:event-study}): after a disturbance starts, the spread sometimes becomes unusual about
-one window before the p95, but the p95 rises within the warning horizon anyway, and under a
-change of scale the spread carries almost no information the p95 lacks
-(\cref{sec:efficiency}). A tracked threshold on the window's own p95 was as good as the learned
-forecasters, within one episode. %TB-VERIFY after the replication runs
+measurable early warning, though the testbed could hardly have shown it: SIT-forecast and
+SIT-level both warned for all \res{TBConvEligible} eligible test episodes at the pre-registered
+SLO, and under the pre-registered tracker they disagreed on at most one episode at lower
+thresholds and on the public benchmark. In the latencies (\cref{fig:event-study}; exploratory),
+the spread sometimes becomes unusual about one window after a disturbance starts and before the
+p95 does, but the p95 itself becomes unusual within the warning horizon, so a detector of the
+level already warns in time; under a pure change of scale the spread carries almost no
+information the p95 lacks (\cref{sec:efficiency}). Under per-run tracking a threshold on the
+window's own p95 was never more than \res{TBSLOStaticMaxGapTrack} episode behind the best
+detector. %TB-VERIFY after the replication runs
 
 \paragraph{Contributions.}
 \begin{itemize}
@@ -75,7 +77,8 @@ forecasters, within one episode. %TB-VERIFY after the replication runs
     (\cref{sec:setup,sec:results}).
   \item An efficiency analysis based on the Bahadur representation of sample quantiles: when
     contention scales the stochastic part of latency, adding the p90--p75 spread to the p95
-    raises the effective sample size by at most \res{EffGainMax}\% (\cref{sec:efficiency}).
+    raises the effective sample size by at most \res{EffGainMax}\% in \res{EffNumModels} common
+    latency models (\cref{sec:efficiency}).
   \item An open artifact (\repourl): the testbed, \res{TBNumRequests} logged requests with their
     interference schedules, the protocol and its deviation log, and scripts that regenerate every
     number, table and figure.

@@ -3,22 +3,25 @@ On shared machines, co-located jobs slow interactive LLM services down, and an a
 95th-percentile latency fires only once the service-level objective (SLO) is already broken. A
 natural intuition holds that contention first widens the latency distribution, so the gap
 between upper-middle quantiles---the \emph{pre-tail spread}---should warn of a breach before the
-tail crosses the objective. We test this under the conditions an operator faces. Every
-detector's threshold is set by delayed-feedback quantile tracking, which learns from labels the
-detector derives itself one minute late and keeps the long-run false-alarm rate within
-$(B/\eta + H + 1)/K$ of its target for every data sequence. On an open LLM-serving testbed
-(\res{TBNumRuns} runs of a llama.cpp server replaying a production trace under injected CPU and
-memory-bandwidth contention; \res{TBNumRequests} requests), tracking carried across runs held ten
-detectors at \res{TBConvChainFAMin}--\res{TBConvChainFAMax}\% false alarms for a 5\% target, while
-fixed thresholds reached up to \res{TBConvSplitFAMax}\%. In the pre-registered test the spread
-changed no early-warning decision, though the pre-registered SLO left only \res{TBConvEligible}
-eligible test episodes; at lower thresholds (\res{TBSLOEightyEligible} and
-\res{TBSLOHarnessFreeEligible} episodes) and on a public microservice fault benchmark
+tail crosses the objective. We test this under the constraints an operator faces: a false-alarm
+rate fixed in advance, labels that arrive late, and non-stationary traffic. Every detector's
+threshold is set by delayed-feedback quantile tracking, which learns from labels the detector
+derives itself one minute late and keeps the long-run false-alarm rate within
+$(B/\eta + H + 1)/K$ of its target for every data sequence. On an open testbed (a llama.cpp server
+replaying the arrival times and token counts of a production trace under injected CPU and
+memory-bandwidth contention; \res{TBNumRequests} requests in \res{TBNumRuns} runs), tracking
+carried across the test runs held ten detectors at \res{TBConvChainFAMin}--\res{TBConvChainFAMax}\%
+false alarms for a 5\% target, while fixed thresholds reached \res{TBConvSplitFAMax}\%. In the
+pre-registered test the forecasters with and without the spread both warned early for all
+\res{TBConvEligible} eligible test episodes, so the spread could not change a decision; at lower
+thresholds, which define milder breaches (\res{TBSLOEightyEligible} episodes, pre-registered;
+\res{TBSLOHarnessFreeEligible}, post hoc), and on a public microservice fault benchmark
 (exploratory, \res{RCTrackVsSITLevelEpisodes} episodes) it changed at most one decision per
-setting. After an injected disturbance the spread sometimes becomes unusual a window before the
-p95, but the breaches that matter are preceded by a rising p95 anyway, and the Bahadur
-representation of sample quantiles shows that under a change of scale the spread adds at most
-\res{EffGainMax}\% to the effective sample size of the p95. A tracked threshold on the p95 itself
-was within one episode of the best detector in every testbed setting. We release the testbed, %TB-VERIFY after the replication runs: "within one episode", "at most one decision per setting"
-its raw data, the protocol and the code that regenerates every number.
+setting under the pre-registered tracker. After injected contention the spread sometimes becomes
+unusual a window before the p95, but the p95 becomes unusual within the warning horizon anyway,
+and in \res{EffNumModels} common latency models the spread adds at most \res{EffGainMax}\% to the
+p95's effective sample size. Under per-run tracking, a tracked threshold on the p95 itself was
+never more than \res{TBSLOStaticMaxGapTrack} episode behind the best testbed detector at any SLO
+threshold. We %TB-VERIFY after the replication runs
+release the testbed, its raw data, the protocol and the code that regenerates every number.
 \end{abstract}
