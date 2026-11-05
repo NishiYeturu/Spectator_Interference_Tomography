@@ -5,11 +5,12 @@
 ``fig_v2_guarantee``: what the calibration guarantee says on the production streams, from the
 exploratory study (``results/production/guarantee/``). Left: the chained tracker's running
 false-alarm error against the number of normal windows, for the densest TTFT stream (blue) and
-the other dense production streams (gray), with Theorem 1''s bound and the bound with the
-implemented start. Right: the same stream's error on each TEST day against that day's normal
-windows, with Corollary 4's block bound. Colors and styles follow ``experiments/make_figures.py``;
-series are told apart by line style and marker as well as color, and the numbers are in the CSV
-files the figure reads.
+the other dense production streams (gray), with the bound of the manuscript's Theorem 1 (Theorem 1'
+of ``docs/PROOFS_V2.md``) and the bound with the implemented start. Right: the same stream's error
+on each TEST day against that day's normal windows, with the block bound (the manuscript's
+Proposition 2; Corollary 4 of ``docs/PROOFS_V2.md``). Colors and styles follow
+``experiments/make_figures.py``; series are told apart by line style and marker as well as
+color, and the numbers are in the CSV files the figure reads.
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ def fig_guarantee() -> bool:
     a.plot(g["K"], 100 * g["abs_error"], color=BLUE, lw=1.8, marker="o", ms=3.5,
            label="densest TTFT stream")  # fmt: skip
     ks = pd.Series(sorted(conv["K"].unique()))
-    a.plot(ks, 100 * C_THM / ks, color=INK2, lw=1.2, ls="--", label="Theorem 1$'$ bound")
+    a.plot(ks, 100 * C_THM / ks, color=INK2, lw=1.2, ls="--", label="Theorem 1 bound")
     d = conv[conv["stratum"] == DENSE].iloc[-1]
     c_data = d["bound_data"] * d["K"]
     a.plot(ks, 100 * c_data / ks, color=INK2, lw=1.0, ls=":", label="bound, implemented start")
@@ -62,7 +63,7 @@ def fig_guarantee() -> bool:
     b.scatter(days["K"], 100 * days["error"].abs(), s=14, color=BLUE, edgecolor="white",
               linewidth=0.5, zorder=3, label="one TEST day")  # fmt: skip
     kd = pd.Series(range(max(1, int(days["K"].min()) - 10), int(days["K"].max()) + 20))
-    b.plot(kd, 100 * C_BLOCK / kd, color=INK2, lw=1.2, ls="--", label="Corollary 4 block bound")
+    b.plot(kd, 100 * C_BLOCK / kd, color=INK2, lw=1.2, ls="--", label="block bound (Proposition 2)")
     b.set_yscale("log")
     b.set_ylim(0.05, 100)
     b.set_xlabel("normal windows in the day")

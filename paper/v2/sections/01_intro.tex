@@ -49,9 +49,14 @@ re-derive its guarantee from the implementation and extend it.
     early recall, is below the 10-point margin only if episodes are independent; allowing for
     clustering by day it is \res{FIDeffDay} points. Under chained tracking the order reverses.
     A threshold on the p95 itself did as well.
-  \item \textbf{On a coding agent's call latency at 15-second windows}, \res{GHEligible}
-    episodes give a bound of \res{GHUpper} points (\res{GHDeffHour} with clustering by hour);
-    equivalence under the registered rule is \res{GHEquivalenceDependence}.
+  \item \textbf{On a coding agent's calls at 15-second windows, equivalence when pooled and a
+    split between models.} Pooled over the trace's two busiest models, \res{GHOnlyForecast} of
+    \res{GHEligible} episodes were detected early only with the spread and \res{GHOnlyLevel} only
+    without it, and the registered rule excludes a 10-point gain (bound \res{GHUpper} points, also
+    after clustering by hour). On the model whose test day was a sustained degradation, the
+    forecaster with the spread caught \res{GHAOnlyForecast} episodes early that the level-only one
+    missed, and never the reverse (Holm $p = \res{GHAHolmP}$). One day, \res{GHANormal}
+    breach-free windows and clustered episodes make this a hypothesis, not a finding.
   \item \textbf{On BurstGPT's end-to-end latency the test was underpowered} (fewer episodes than
     the margin requires), and the discordant episodes split differently under the two tracking
     rules.
@@ -61,7 +66,7 @@ re-derive its guarantee from the implementation and extend it.
     on the preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\% target. On sparse
     streams (\res{FISparseNormalMin}--\res{FISparseNormalMax} normal windows) the bound is
     uninformative, and so were the realized rates.
-  \item \textbf{Theory predicts the null result.} With exact quantiles, a spread adds information
+  \item \textbf{Theory says when a spread can help.} With exact quantiles, a spread adds information
     only along a degradation the p95 does not register, such as a body stretch under a slow
     subpopulation that holds the tail. Even then, with 50 requests per window the p95 crosses
     its own threshold first in \res{THPFirstFifty}\% of simulated ramps. The production windows
@@ -104,11 +109,12 @@ GPU study & -- & -- & -- & Specified, not executed \\
 \end{table}
 
 \paragraph{Contributions.} (1) A pre-registered, multi-source answer to whether latency
-distribution shape gives earlier warning of p95 SLO breaches than the p95 level, with its
-dependence between episodes stated: on production TTFT no detectable gain, and on a coding
-agent's calls at the original window width the result of \cref{sec:results-gh}. (2) A
-delayed-feedback calibration layer with re-derived and extended guarantees, and evidence of when
-the guarantee is and is not operationally useful. (3) Conditions under which a spread can carry
-information the p95 lacks, with the window sizes needed to use it. (4) An open artifact: a
-streaming library with checkpointing and fault injection, adapters for four public production
-traces, the protocols with their timestamps, and the GPU study's harness (\repourl).
+distribution shape gives earlier warning of p95 SLO breaches than the p95 level, with the
+dependence between episodes stated: no detectable gain on production TTFT, equivalence on a
+coding agent's pooled calls at the original window width, and one model's sustained degradation
+as a hypothesis for the next registered test. (2) A delayed-feedback calibration layer with
+re-derived and extended guarantees, and evidence of when the guarantee is and is not
+operationally useful. (3) Conditions under which a spread can carry information the p95 lacks.
+(4) An open artifact: a streaming library with checkpointing and fault injection, adapters for
+four public production traces, the protocols with their timestamps, and the GPU study's harness
+(\repourl).

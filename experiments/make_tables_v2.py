@@ -206,6 +206,7 @@ def robustness(name: str, prefix: str) -> None:
     per = {k: v for k, v in eq["per_stratum"].items() if v.get("n")}
     if per:
         dense = max(per, key=lambda k: per[k]["n"])
+        m(prefix + "DenseEligible", integer(per[dense]["n"]))
         m(prefix + "DenseEqP", pval(per[dense]["equivalence_p"]))
         m(prefix + "DenseEqHolmP", pval(per[dense]["equivalence_p_holm_strata"]))
         m(prefix + "DenseUpper", pct(per[dense]["upper95_p_only_forecast"]))
@@ -267,7 +268,7 @@ def guarantee() -> None:
     for tag, v in s["strata"].items():
         rows.append({"Stratum": tag.split("-", 1)[1], "Normal $K$": integer(v["K"]),
                      "Error (pts)": num(100 * v["abs_error"], 2),
-                     "Bound, Thm 1$'$ (pts)": num(100 * v["bound"], 1),
+                     "Bound, Thm 1 (pts)": num(100 * v["bound"], 1),
                      "Bound, implemented start": num(100 * v["bound_data"], 1),
                      "Days to $\\pm$5 pts": num(v["days_to_5pts"], 1),
                      "Daily FA, 10th--90th pct (\\%)": f"{pct(v['daily_fa_p10'], 1)}--{pct(v['daily_fa_p90'], 1)}"
@@ -482,6 +483,145 @@ def bench_table() -> None:
     table("v2_bench", pd.DataFrame(rows), "lrrrrrr")
 
 
+def hp2_table() -> None:
+    """The primary comparison on every source, one row each, and per model on the coding agent:
+    the main text's summary of HP2 (the per-source tables are in the appendix)."""
+    rows: list[dict[str, str]] = []
+
+    def row(label: str, eq: dict[str, Any], rob: dict[str, Any] | None,
+            ch: dict[str, Any] | None, holm: float | None = None) -> None:  # fmt: skip
+        if not eq or not eq.get("n"):
+            return
+        sd = (rob or {}).get("cluster_stratum_day") or {}
+        p = pval(eq["mcnemar_p"]) + (f" ({pval(holm)})" if holm is not None else "")
+        rows.append({
+            "Source": label, "Eligible": integer(eq["n"]),
+            "Both / only F / only L": f"{eq['both']} / {eq['only_forecast']} / {eq['only_level']}",
+            "Early recall F / L (\\%)": f"{pct(eq['recall_forecast'])} / {pct(eq['recall_level'])}",
+            "McNemar $p$": p, "Bound (pts)": pct(eq["upper95_p_only_forecast"]),
+            "Run clusters (pts)": f"{pct(sd['design_effect_upper95'])} / {pct(sd['bootstrap_upper95'])}" if sd else "--",
+            "Chained F / L": f"{ch['only_forecast']} / {ch['only_level']}" if ch and ch.get("n") else "--",
+        })  # fmt: skip
+
+    for label, root in (("Testbed, Campaign B (TTFT, 15 s)", RES / "testbed-b"),
+                        ("FreeInference (TTFT, 300 s)", PROD / "freeinference" / "test"),
+                        ("BurstGPT (end to end, 300 s)", PROD / "burstgpt" / "test"),
+                        ("Coding agent (end to end, 15 s)", PROD / "ghcp" / "test")):  # fmt: skip
+        eq, rob = load_json(root / "equivalence.json"), load_json(root / "robustness.json")
+        if not eq:
+            continue
+        row(label, eq["pooled"], rob, (rob or {}).get("chained_tracking"))
+        if root.parent.name == "ghcp":
+            per_ch = (rob or {}).get("chained_tracking_per_stratum", {})
+            for ds, v in sorted(eq["per_stratum"].items()):
+                row("\\quad " + ds.split("-", 1)[1].replace("-", " "), v, None, per_ch.get(ds),
+                    v.get("mcnemar_p_holm_strata"))  # fmt: skip
+    if rows:
+        table("v2_hp2", pd.DataFrame(rows), "lrrrrrrr")
+
+
+def ghcp_models() -> None:
+    """Per-model numbers of the coding-agent TEST run (registered per-stratum analyses, and
+    descriptions of each model's TEST regime)."""
+    root = PROD / "ghcp" / "test"
+    eq = load_json(root / "equivalence.json")
+    if not eq:
+        return
+    paired = pd.read_csv(root / "paired.csv")
+    cal = pd.read_csv(root / "calibration.csv")
+    convert = load_json(PROD / "ghcp" / "convert_all.json")
+    days = PROD / "ghcp" / "days.csv"
+    dd = pd.read_csv(days) if days.exists() else None
+    weekend_eligible = 0
+    for ds, v in sorted(eq["per_stratum"].items()):
+        tag = ds.split("-")[-1]  # "A" or "B"
+        p = f"GH{tag}"
+        m(p + "Eligible", integer(v["n"]))
+        m(p + "Both", integer(v["both"]))
+        m(p + "OnlyForecast", integer(v["only_forecast"]))
+        m(p + "OnlyLevel", integer(v["only_level"]))
+        m(p + "RecallForecast", pct(v["recall_forecast"]))
+        m(p + "RecallLevel", pct(v["recall_level"]))
+        m(p + "Upper", pct(v["upper95_p_only_forecast"]))
+        m(p + "McNemarP", pval(v["mcnemar_p"]))
+        m(p + "HolmP", pval(v["mcnemar_p_holm_strata"]))
+        pr = paired[paired["scope"] == ds].set_index("other")
+        for other, mac in (("static", "Static"), ("sit-spread", "Spread"), ("sit-level", "Level")):
+            if other in pr.index:
+                m(p + mac + "Recall", pct(pr.loc[other, "recall_other"]))
+                m(p + mac + "OnlyF", integer(pr.loc[other, "mcnemar_only_a"]))
+                m(p + mac + "OnlyOther", integer(pr.loc[other, "mcnemar_only_b"]))
+                m(p + mac + "HolmNine", pval(pr.loc[other, "mcnemar_p_holm"]))
+        c = cal[cal["dataset"] == ds]
+        tr = c[(c["rule"] == "track") & (c["alpha"] == 0.05)].set_index("method")
+        m(p + "Normal", integer(c["n_normal"].max()))
+        for meth, mac in (("sit-forecast", "FAForecast"), ("sit-level", "FALevel"), ("sit-spread", "FASpread"),
+                          ("cusum", "FACusum"), ("static", "FAStatic")):  # fmt: skip
+            m(p + mac, pct(tr.loc[meth, "fa_rate"], 1))
+        ch = c[c["rule"] == "track-chain"]
+        m(p + "MaxErr", num(100 * (ch["fa_rate"] - ch["alpha"]).abs().max(), 1))
+        m(p + "ThmBound", num(100 * ch["thm1_bound"].max(), 0))
+        # Episodes: mean length of eligible episodes (minutes) and the day holding most
+        # forecast-only ones, from the SIT-forecast and SIT-level rows of the primary rule.
+        ep = pd.read_csv(root / ds / "episodes.csv")
+        ep = ep[(ep["rule"] == "track") & (ep["alpha"] == 0.05) & ep["eligible"]]
+        f = ep[ep["method"] == "sit-forecast"].set_index(["run_id", "onset"])
+        lv = ep[ep["method"] == "sit-level"].set_index(["run_id", "onset"])
+        j = f[["early", "end"]].join(lv[["early"]], rsuffix="_level", how="inner")
+        length_min = (j["end"] - j.index.get_level_values("onset") + 1) * 15.0 / 60.0
+        m(p + "MeanLenMin", num(length_min.mean(), 1))
+        only = j[j["early"] & ~j["early_level"]]
+        if len(only):
+            m(p + "OnlyForecastTopDay", integer(only.groupby(level="run_id").size().max()))
+        weekend_eligible += int(sum(j.index.get_level_values("run_id").str.endswith(d).sum()
+                                    for d in ("2026-06-06", "2026-06-07")))  # fmt: skip
+        if dd is not None:
+            g = dd[dd["model"] == ds.split("-", 1)[1].replace("-", " ")].set_index("date")
+            for date, mac in (("2026-06-01", "Mon"), ("2026-06-02", "Tue"), ("2026-06-03", "Wed"),
+                              ("2026-06-04", "Thu"), ("2026-06-05", "Fri")):  # fmt: skip
+                if date in g.index and pd.notna(g.loc[date, "share_p95_above_slo_15s"]):
+                    m(p + "Breach" + mac, pct(g.loc[date, "share_p95_above_slo_15s"], 0))
+                    m(p + "CompTok" + mac, integer(g.loc[date, "p50_completion_tokens"]))
+                    m(p + "MsTok" + mac, num(g.loc[date, "p50_ms_per_completion_token"], 1))
+                    m(p + "Pfifty" + mac, num(g.loc[date, "p50_s"], 1))
+    m("GHWeekendEligible", integer(weekend_eligible))
+    if convert:
+        week = [convert[d]["calls"] for d in sorted(convert) if d < "2026-06-06"]
+        wkd = [convert[d]["calls"] for d in ("2026-06-06", "2026-06-07")]
+        m("GHCalls", integer(sum(v["calls"] for v in convert.values())))
+        m("GHSessions", integer(sum(v["sessions"] for v in convert.values())))
+        m("GHWeekendTraffic", pct(sum(wkd) / len(wkd) / (sum(week) / len(week)), 0))
+
+
+def ghcp_days_table() -> None:
+    """Each day of the two 15 s strata (descriptive, post hoc; experiments/production/ghcp_days.py)."""
+    p = PROD / "ghcp" / "days.csv"
+    if not p.exists():
+        return
+    d = pd.read_csv(p)
+    d = d[d["model"].isin(["Model A", "Model B"])]
+    split = {"train": "TRAIN", "cal_a": "CAL-A", "cal_b": "CAL-B", "test": "TEST"}
+    wday = dict(zip([f"2026-06-0{k}" for k in range(1, 8)],
+                    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], strict=True))  # fmt: skip
+
+    def i(x: float) -> str:
+        return "--" if pd.isna(x) else integer(x)
+
+    def q(x: float, dig: int = 0) -> str:
+        return "--" if pd.isna(x) else pct(x, dig)
+
+    rows = []
+    for _, r in d.iterrows():
+        rows.append({"Model": str(r["model"]).split()[-1], "Day": f"{wday[r['date']]} ({split.get(r['split'], '')})",
+                     "Calls": i(r["calls"]), "Errors (\\%)": q(r["error_share"], 1),
+                     "p50 / p95 (s)": f"{num(r['p50_s'], 1)} / {num(r['p95_s'], 1)}",
+                     "Output tokens": i(r["p50_completion_tokens"]),
+                     "ms per token": num(r["p50_ms_per_completion_token"], 1),
+                     "Determined windows": i(r["determined_15s"]),
+                     "p95 above SLO (\\%)": q(r["share_p95_above_slo_15s"])})  # fmt: skip
+    table("v2_ghcp_days", pd.DataFrame(rows), "llrrrrrrr")
+
+
 def provenance() -> None:
     """When the coding-agent TEST archives were first opened (written by the gap script)."""
     p = PROD / "ghcp" / "TEST_READ.txt"
@@ -515,6 +655,9 @@ def main() -> None:
     robustness("freeinference", "FI")
     robustness("burstgpt", "BG")
     robustness("ghcp", "GH")
+    ghcp_models()
+    ghcp_days_table()
+    hp2_table()
     guarantee()
     gentd26()
     theory()

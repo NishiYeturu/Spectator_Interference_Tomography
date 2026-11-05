@@ -50,14 +50,15 @@ the same traffic rule. The splits are by day: TRAIN 0--54, CAL-A 55--65, CAL-B 6
 77--109.
 
 \paragraph{Production end-to-end call latency (coding agent).} A uniformly sampled week of GitHub
-Copilot agent sessions, 2026-06-01 to 06-07, about 9.3 million LLM calls with their end-to-end
-durations, anonymized model labels and token counts \citep{liu2026copilot}. A probe of one
+Copilot agent sessions, 2026-06-01 to 06-07: \res{GHCalls} LLM calls in \res{GHSessions} sessions,
+with their end-to-end durations, anonymized model labels and token counts \citep{liu2026copilot}. A probe of one
 development day showed that a call's timestamp marks its end (99.95\% of consecutive call pairs
 agree), so a call becomes observable at its timestamp. On weekdays the two busiest models fill
 87--98\% of 15 s windows with at least 20 calls, so this trace can test SIT at its original window
 width; a registered secondary analysis uses 60 s windows on the nine models dense enough for
 them. The splits are by UTC day: TRAIN Monday--Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
-Friday--Sunday, so TEST holds the weekend's fall to about a fifth of weekday traffic. Like
+Friday--Sunday, so TEST holds the weekend's fall to \res{GHWeekendTraffic}\% of a weekday's calls
+(judged from archive sizes when the protocol was written). Like
 BurstGPT's, these latencies grow with response length (Spearman 0.69--0.89 against output
 tokens).
 

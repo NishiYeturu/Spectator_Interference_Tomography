@@ -54,7 +54,7 @@ latency had been read was broader than the facts. P2: after the TEST read, the G
 gained a faster batch scorer, tested equal to streaming; a repeated TEST run, and a third one
 during the v0.2 checks, reproduced every output file except wall-clock timing. The analysis
 script then gained the registered Holm correction for per-stratum equivalence, which its first
-version had omitted, and the post-hoc dependence checks of \cref{sec:results-fi}.
+version had omitted, and the post-hoc dependence checks of \cref{sec:results-prod}.
 
 \paragraph{Production end-to-end latency (P2).} Registered at 15:49:28 with the same design rules.
 The day boundaries of the splits were fixed in code before the development summary was first
@@ -75,6 +75,12 @@ made on development data:
   \item \emph{TEST traffic} was judged only from the archive sizes: the weekend holds about a
     fifth of a weekday's sessions.
 \end{itemize}
+The archive digests were pushed at 19:14:52 and the TEST archives were first opened at
+\res{GHTestReadTime}, by the registered conversion. One deviation (R1, before the TEST read)
+dropped unregistered models' calls before building records, to fit the host's memory; no result
+can change. After the TEST read, a descriptive table of each day (\cref{tab:gh-days}), the mean
+length of eligible episodes and the design effect for clustering by model and day were added to
+describe what the registered analyses met; none of them is a test.
 
 \paragraph{Hyperparameters.} Every study uses the same detectors and grids
 (\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC
