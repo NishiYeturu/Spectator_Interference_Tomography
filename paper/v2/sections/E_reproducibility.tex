@@ -35,11 +35,13 @@ The v0.2 studies use these commands:
   \item \texttt{python -m experiments.campaign\_b} for Campaign B;
   \item \texttt{python -m experiments.production.run freeinference --test},
     \texttt{\dots\ burstgpt --test} and \texttt{\dots\ ghcp --test} (after
-    \texttt{python -m experiments.production.ghcp all}), then
+    \texttt{python -m experiments.production.ghcp all}), with \texttt{--width} and
+    \texttt{--slo-q} for the secondary and sensitivity runs, then
     \texttt{experiments.production.analyze}, for the production traces;
   \item \texttt{python -m experiments.production.guarantee} for the exploratory study of what the
-    guarantee is worth in operation, and \texttt{experiments.production.ghcp\_days} for the
-    descriptive table of the coding agent's days;
+    guarantee is worth in operation; \texttt{experiments.production.ghcp\_days},
+    \texttt{episode\_lengths} and \texttt{spread\_vs\_static} for the descriptive and post-hoc
+    analyses;
   \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
     \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
 \end{itemize}
@@ -55,7 +57,7 @@ machine-specific and excluded from the manifests.
   \item Code, data and protocols with their commit history: \repourl.
   \item Hardware: 2-vCPU VM (testbed and benchmarks); exact versions in each run's manifest.
   \item Seeds: fixed per run and recorded; the learned detectors are deterministic given their
-    seed (GBT over 10 seeds).
+    seed (GBT over 10 seeds, which differ on the coding agent's 15 s data, deviation R2).
   \item Statistical tests and their unit of independence: \cref{sec:evidence}.
   \item Negative and null results: all reported, with the analyses that could not reject.
   \item What was not run: the GPU study (\cref{app:gpu}); BurstGPT replay through a server

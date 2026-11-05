@@ -2,27 +2,24 @@
 An alert on the 95th-percentile latency of an LLM service fires only once its service-level
 objective (SLO) is broken. A common intuition holds that degradation first widens the latency
 distribution, so the gap between upper-middle quantiles (the p90--p75 \emph{spread}) should warn
-before the tail crosses the objective. We test this intuition under an operator's constraints:
-a false-alarm rate fixed in advance, labels that arrive late, and shifting traffic. Every
-detector's threshold is set by delayed-feedback quantile tracking; we re-derive its long-run
-false-alarm bound from the code, sharpen it, and bound its adaptation speed and runs of false
-alarms. The evidence comes from a contention testbed with two pre-registered campaigns and three
-public production traces (time to first token, TTFT, of agentic requests; end-to-end latency of
-API requests and of a coding agent's calls), each registered before its held-out period was
-read. On \res{FIEligible} TTFT breach episodes, the forecaster that sees the spread warned early
-for \res{FIRecallForecast}\% and the level-only forecaster for \res{FIRecallLevel}\% (exact
-McNemar $p = \res{FIMcNemarP}$); the registered bound on the gain, \res{FIUpper} points, excludes
-a 10-point gain only if episodes are independent, and is \res{FIDeffDay} points allowing for
-their clustering by day. On \res{GHEligible} episodes of the coding agent at the original
-15-second windows, the registered rule excluded a 10-point gain (bound \res{GHUpper} points, also
-after clustering by hour), but one model's test day, a sustained degradation, favoured the
-spread (\res{GHAOnlyForecast} episodes against none; Holm $p = \res{GHAHolmP}$), which we report
-as a hypothesis. A plain p95 threshold did as well as both forecasters. Tracking held every
-detector within \res{FIDenseMaxErr} points of every target on the busiest TTFT stream, while
-thresholds fixed on the preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\% target;
-on sparse streams the bound is vacuous or weak. An analysis of latency mixtures explains why the
-spread rarely helps: with exact quantiles it adds information only along a degradation the p95
-does not register, and with 50 requests per window the p95 still crosses its own threshold first
-in \res{THPFirstFifty}\% of simulated ramps. We release the data adapters, the protocols, the
-streaming library and an executable but unexecuted GPU study.
+earlier. We test this under an operator's constraints: a false-alarm rate fixed in advance,
+labels that arrive late, and shifting traffic. Every detector's threshold is set by
+delayed-feedback quantile tracking, whose long-run false-alarm bound we re-derive from the code,
+sharpen, and extend to adaptation speed and runs of false alarms. The evidence comes from a
+contention testbed and three public production traces, each study registered before its
+held-out data were read. On \res{FIEligible} time-to-first-token breach episodes of agentic
+requests, the forecaster that sees the spread warned early for \res{FIRecallForecast}\% and the
+level-only forecaster for \res{FIRecallLevel}\% (McNemar $p = \res{FIMcNemarP}$); the registered
+bound excludes a 10-point gain only if episodes are independent. On \res{GHEligible} episodes of
+a coding agent's calls at the original 15-second windows, the registered rule excluded a
+10-point gain (bound \res{GHUpper} points), as did a registered 60-second analysis over nine
+models; one model's split in the spread's favour (\res{GHAOnlyForecast} episodes to none) did not
+survive the registered sensitivity analyses. A threshold on the window p95 did as well as both
+forecasters, and a threshold on the spread itself never did significantly better (post hoc).
+Tracking held every detector within \res{FIDenseMaxErr} points of every target on the busiest
+stream, while thresholds fixed on the preceding days reached up to \res{BGFixedFAMax}\% false
+alarms at a 5\% target; on sparse streams the bound is vacuous or weak. A mixture analysis
+explains why the spread rarely helps: with exact quantiles it adds information only along
+degradations the p95 does not register. We release the adapters, protocols, a streaming library
+and an executable but unexecuted GPU study.
 \end{abstract}

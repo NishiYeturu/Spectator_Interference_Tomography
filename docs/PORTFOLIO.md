@@ -36,9 +36,13 @@ from committed results.
   production breach episodes no gain was detectable; the registered bound (9.6 points) excludes a
   10-point gain only if episodes are independent, and a cluster-robust re-analysis, reported
   beside it, widens it to 12 points. A second registration built the clustering into the
-  decision rule: on 294 episodes of a coding agent's calls it showed equivalence pooled, and a
-  per-model split, 8 to 0 for the shape signal on one model's sustained degradation, is reported
-  as a hypothesis, not a finding.
+  decision rule: on 294 episodes of a coding agent's calls it showed equivalence pooled, as did
+  the registered 60-second and SLO sensitivity analyses. A per-model split, 8 to 0 for the shape
+  signal on one model's sustained degradation, did not survive those sensitivity analyses and is
+  reported as a hypothesis, not a finding.
+- Paired the two simplest detectors directly, a threshold on the spread against a threshold on
+  the p95: across twelve analyses of three production traces the spread threshold never did
+  significantly better, and on gateway-measured TTFT it did significantly worse.
 - Re-derived and sharpened a long-run false-alarm guarantee for online quantile tracking with
   delayed, selective feedback. Added the alarm-storm and adaptation-speed bounds, checked them
   with property-based adversarial tests, and showed when a quantile spread can carry information

@@ -21,7 +21,10 @@ them.
 - Production adapters and runners: `experiments/production/{freeinference,burstgpt,run,analyze,
   gentd26,guarantee,fi_counts,fi_dev,bg_dev}.py`; for the coding-agent trace
   `experiments/production/{ghcp,ghcp_dev}.py` and `scripts/data/ghcp_probe.py` (registered with
-  `PROTOCOL_P3.md`) and `ghcp_days.py` (descriptive, written after the TEST read).
+  `PROTOCOL_P3.md`); written after its TEST read, `ghcp_days.py` (descriptive) and
+  `episode_lengths.py` (post hoc, every trace); written after its sensitivity runs,
+  `spread_vs_static.py` (post hoc: the spread threshold paired with the p95 threshold on every
+  production analysis).
 - `experiments/evaluate.py`: lead times use each stream's window width (identical at 15 s);
   window-level output can be limited to some methods.
 - New studies: `campaign_b.py` (HB1-HB5), `mixture.py` (spread theory), `bench.py`
@@ -82,12 +85,20 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Coding-agent archive digests, P3 step 1 (`5465816`) | 19:14:50 | 19:14:52 | commit; `data/production/ghcp/files.sha256` |
 | Coding-agent rehearsal, P3 step 2 (CAL-B as TEST, development days only) | 19:14:53-19:16:15 | -- | `gapb2.out` |
 | **Coding-agent TEST archives first opened**, P3 step 3 | **19:16:15** | -- | `results/production/ghcp/TEST_READ.txt` |
+| Coding-agent TEST run (15 s) and analysis, P3 step 4 | 19:20:10-19:22:45 | 19:28:47 (results, `b9e9002`) | harness log |
+| Campaign B chunk 3 (b-10 to b-14) | 19:23:27-21:05:43 | -- | `campaign-b.log` |
+| Day and episode-length scripts; the Model A hypothesis written into the manuscript | 19:43-19:59 | 19:43:37-19:59:32 (`cc41a8d` to `267ec05`) | commits |
+| Coding-agent registered secondary (60 s) and SLO sensitivity runs | 21:06:03-21:13:21 | 21:11:18 (`acffbc7`), 21:18:27 (`8ca0023`) | `gapb3.out` |
+| Spread-against-p95 comparison (post hoc, every trace) | 21:16:01 | 21:18:27 (`8ca0023`) | harness log |
+| Campaign B chunk 4 (b-15 to b-19) | from 21:20 | -- | `campaign-b.log` |
 
 What the timeline shows and does not show:
 - All three production registrations reached GitHub before the TEST data they govern were read:
   5 s before for FreeInference, 14 s for BurstGPT and 1 h 41 min for the coding-agent trace, by
   the local clock. The coding-agent archive digests were received 83 s before the first read.
 - The Campaign B registration reached GitHub 74 minutes before run b-01 began.
+- The coding agent's Model A hypothesis was written and pushed (by 19:59:32) before the
+  registered secondary and sensitivity runs (from 21:06:03), which did not reproduce the split.
 - The pilot decision rule was committed 38 s before the pilot ended but pushed only together with
   the pilot's result; its order rests on local commit times (audit A23).
 - Before registration, `fi_counts.py` read the TTFT column of the TEST weeks as a time offset and

@@ -159,7 +159,8 @@ because calls observed on those days but filed in a TEST-period archive are now 
 
 TEST is in effect one Friday: at weekend traffic most 15 s windows hold fewer than 20 calls, and
 20 of the 294 eligible episodes fall on the weekend. On that Friday, Model A's window p95 was
-above its SLO in 68% of labelled windows; Model B's in 10%, as on its development days.
+above its SLO in 67% of determined windows (25% on the CAL-B Thursday, 10% on the earlier
+development days); Model B's in 9%, as on its development days (`days.csv`).
 
 **HP1 (calibration): holds in Model B, fails in Model A.** Model B: chained tracking kept all ten
 detectors within 0.37 points of every target from 1% to 20% (2,698 normal windows; Theorem 1'
@@ -204,29 +205,29 @@ Model A's per-run false-alarm rates on its 49 normal windows were 26.5% (SIT-for
 (SIT-level).
 
 Episode length by outcome (post hoc, `results/production/episode_lengths.csv`,
-`experiments/production/episode_lengths.py`;
-mean minutes):
+`experiments/production/episode_lengths.py`; episodes, with mean minutes in brackets):
 
 | Source | Stratum | Both | Only SIT-forecast | Only SIT-level | Neither |
 |---|---|---|---|---|---|
 | TEST | Model A | 25 (13.3) | 8 (19.3) | 0 | 41 (17.0) |
-| TEST | Model B | 16 (0.6) | 4 (0.5) | 6 (0.3) | 194 (0.6) |
-| Rehearsal (CAL-B Thursday, not a result) | Model A | 23 (2.8) | 10 (9.5) | 8 (0.7) | 213 (1.6) |
-| Rehearsal (CAL-B Thursday, not a result) | Model B | 20 (0.5) | 3 (0.3) | 5 (1.4) | 219 (0.6) |
+| TEST | Model B | 16 (0.59) | 4 (0.50) | 6 (0.33) | 194 (0.66) |
+| Rehearsal (CAL-B Thursday, not a result) | Model A | 23 (2.8) | 10 (9.5) | 8 (0.69) | 213 (1.5) |
+| Rehearsal (CAL-B Thursday, not a result) | Model B | 20 (0.54) | 3 (0.25) | 5 (1.35) | 219 (0.59) |
 
 On Model A, the episodes only SIT-forecast caught were long on both days, and the ones only
 SIT-level caught were short. The pattern does not appear on FreeInference: four of its five
-forecast-only TEST episodes lasted a single 5-minute window and the fifth two (the same file).
-The hypothesis
-this suggests, for a future registered test on data not yet read: the spread-aware forecaster
-catches the onsets of breaches that last minutes, which the level-only forecaster misses, and
-adds nothing on breaches of seconds.
+forecast-only TEST episodes lasted a single 5-minute window and the fifth two (another stratum).
+These lengths were computed, and the hypothesis below was written into the manuscript, before the
+registered secondary and sensitivity analyses were run.
 
-Reading: the registered pooled result is equivalence, but it rests on Model B's brief breaches.
-On Model A's Friday, a sustained degradation, the spread-aware forecaster detected eight onsets
-early that the level-only forecaster missed and none the other way, and the spread alone reached
-43.2% early recall. One day of one model, an uncalibrated false-alarm rate and clustered episodes
-make this a hypothesis for a registered test on sustained degradations, not a finding.
+Reading: the registered pooled result is equivalence, but at the registered setting it rests on
+Model B's brief breaches. On Model A's Friday, a sustained degradation, the spread-aware
+forecaster detected eight onsets early that the level-only forecaster missed and none the other
+way. The registered sensitivity analyses below do not reproduce this (1 against 2, 4 against 3
+and 2 against 0), and one day of one model, an uncalibrated false-alarm rate and clustered
+episodes add to the doubt. It is a hypothesis for a registered test on sustained degradations
+(that the spread-aware forecaster catches the onsets of breaches lasting minutes, which the
+level-only forecaster misses), not a finding.
 
 **HP3 (Holm over nine comparisons, pooled):** the static p95 threshold reached 22.4% early recall
 (32 forecast-only against 45 static-only, Holm p = 0.68) and SIT-spread 24.5% (26 against 45,
@@ -244,8 +245,66 @@ comparisons within each model.
   0.575, SIT-spread 0.584, static 0.591; Model B SIT-forecast 0.611, SIT-level 0.611, SIT-spread
   0.526, static 0.553.
 
-Registered secondary (60 s, nine models) and SLO sensitivity: pending the next gap between
-Campaign B runs.
+**Registered secondary: 60 s windows, nine models** (`test-w60/`, run 21:06-21:10 after Campaign
+B chunk 3; SLOs 25.5-56.5 s by the TRAIN rule):
+
+- HP2 pooled: 551 eligible episodes; both 69, SIT-forecast alone 20, SIT-level alone 15, neither
+  447; early recall 16.2% against 15.2%; McNemar p = 0.50. Not supported.
+- HP2-equivalence: Clopper-Pearson bound **5.2 points**; clustering by UTC hour (71 hours) gave an
+  intra-cluster correlation of zero, so the design-effect bound is also **5.2**. Shown under the
+  registered rule. Also reported: bootstrap by hour 5.1, by model-day (21 clusters) 5.2, by
+  calendar day (3) 4.6 (design effect 2.84, bound 6.7); one more forecast-only episode 5.4; first
+  episode per model-day 1 against 2 of 21 (bound 20.7, uninformative). Chained tracking: 19
+  against 16 (p = 0.74, bound 5.0).
+- Per model, Holm across nine: no model significant. Model A 2 against 0 of 24; Model B 5 against
+  1 of 121; the largest split elsewhere, Model I, 4 against 6 of 54.
+- HP2-lead: Wilcoxon p = 0.63 on the 69 episodes both detected.
+- HP1: chained tracking within 1.9 points of every target for every detector on the five models
+  with 618 or more normal windows (B, D, E, F, I); off by 58-99 points on the four with 8-41
+  (A, C, G, H).
+- HP3 (pooled, Holm over nine, false-alarm rates 4.8-6.9%): the spread alone (27.4%, 104 against
+  42, Holm p < 0.001), the static p95 threshold (24.7%, 97 against 50, p = 0.001) and CUSUM
+  (22.9%, p = 0.003) beat SIT-forecast (16.2%); SIT-forecast beat EWMA (36 against 14, p = 0.016);
+  the rest tied.
+
+**Registered SLO sensitivity at 15 s** (`test-q0.8/`, `test-q0.95/`, primary alpha only):
+
+| SLO rule | SLO A / B | Eligible | Only F / only L | McNemar p | Bound | Hour clusters | Model A: F / L (eligible) |
+|---|---|---|---|---|---|---|---|
+| 0.9 (registered) | 41.2 / 33.8 s | 294 | 12 / 6 | 0.24 | 6.5 | 6.5 | 8 / 0 (74) |
+| 0.8 | 34.8 / 28.6 s | 309 | 3 / 7 | 0.34 | 2.5 | 6.9 | 1 / 2 (27) |
+| 0.95 | 47.0 / 39.0 s | 281 | 8 / 6 | 0.79 | 5.1 | 5.1 | 4 / 3 (141) |
+
+Equivalence is shown under the registered rule at both alternative SLOs. Model A's split does not
+recur at either, nor at 60 s.
+
+## 2c. The spread against the p95, paired directly (post hoc, every production trace)
+
+`experiments/production/spread_vs_static.py`, `results/production/spread_vs_static.csv`; written
+after the coding agent's sensitivity runs, when the threshold on the current window's spread
+reached higher early recall than both forecasters there. No protocol registered this comparison;
+no correction across analyses. Per-run tracking at alpha = 0.05; early recall of the spread
+threshold against the p95 threshold, discordant episodes, exact McNemar p:
+
+| Trace | Analysis | Eligible | Recall spread / p95 | Only spread / only p95 | p | False alarms spread / p95 |
+|---|---|---|---|---|---|---|
+| FreeInference | Primary | 107 | 6.5% / 24.3% | 6 / 25 | < 0.001 | 2.4% / 3.0% |
+| FreeInference | 900 s | 56 | 5.4% / 25.0% | 1 / 12 | 0.003 | 1.7% / 3.2% |
+| FreeInference | SLO 0.8 | 163 | 16.0% / 27.0% | 8 / 26 | 0.003 | 4.9% / 4.7% |
+| FreeInference | SLO 0.95 | 71 | 5.6% / 38.0% | 3 / 26 | < 0.001 | 2.9% / 3.4% |
+| BurstGPT | Primary | 24 | 16.7% / 33.3% | 3 / 7 | 0.34 | 1.6% / 5.1% |
+| BurstGPT | 60 s | 18 | 11.1% / 33.3% | 1 / 5 | 0.22 | 4.3% / 4.9% |
+| BurstGPT | SLO 0.8 | 36 | 2.8% / 44.4% | 0 / 15 | < 0.001 | 1.1% / 3.2% |
+| BurstGPT | SLO 0.95 | 2 | 0% / 100% | 0 / 2 | 0.50 | 1.6% / 4.8% |
+| Coding agent | Primary | 294 | 24.5% / 22.4% | 46 / 40 | 0.59 | 5.0% / 4.8% |
+| Coding agent | 60 s | 551 | 27.4% / 24.7% | 85 / 70 | 0.26 | 5.2% / 4.8% |
+| Coding agent | SLO 0.8 | 309 | 19.7% / 14.6% | 42 / 26 | 0.07 | 4.9% / 4.9% |
+| Coding agent | SLO 0.95 | 281 | 25.6% / 22.4% | 41 / 32 | 0.35 | 5.0% / 4.9% |
+
+Reading: on gateway-measured TTFT the p95 threshold detected early far more often than the spread
+threshold, in every analysis, at similar or slightly higher false-alarm rates. On the coding
+agent's end-to-end call durations the spread threshold was 2-5 points ahead in every analysis,
+never significantly. Nowhere did a threshold on the spread beat a threshold on the p95.
 
 ## 3. GenTD26: diffusion-model serving, exploratory (`experiments/production/gentd26.py`)
 
@@ -336,9 +395,9 @@ and left 11% false alarms afterwards, while the threshold climbed back.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | CPU testbed A (v0.1) | This project | LLM, Azure 2023 arrivals replayed | Testbed | TTFT | 80,640 | 28 runs x 20 min | 6 | 13.49 s (rule) | 10 detectors 5.1-7.6% | No difference (underpowered) | Tiny model, CPU, few episodes |
 | CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 planned | 23 runs | (running) | rule | (running) | (running) | CPU testbed |
-| FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
+| FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good; the spread threshold detected less than the p95 threshold (6 against 25, post hoc) | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
 | BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule | Length-driven latency; integer seconds; low CAL traffic |
-| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap); Model A 8 against 0 (Holm p = 0.016) on a sustained degradation; Model B equivalent | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
+| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016) on a sustained degradation at the registered SLO only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
 | GenTD26 | Production cluster trace (Lin et al.; cluster-data repository) | Diffusion image serving | **Production**, anonymized | End to end, inference, loading, queue | 34,421 container samples | 23 h | -- (exploratory) | 68.8 s | -- | Not evaluable | Container samples, not requests; one day |
 | RCAEval RE2 (v0.1) | Benchmark (Pham et al.) | Microservices with injected faults | Testbed | End to end | per case | OB and TT cases | per system | rule | within 0.4 points | Exploratory | Fault benchmark, not SLO labels |
 | GPU study | Specified | vLLM, SGLang, two models | -- | -- | -- | -- | not executed | -- | -- | -- | No GPU run exists |

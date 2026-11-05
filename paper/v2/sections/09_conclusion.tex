@@ -6,11 +6,13 @@ production-measured TTFT from agentic LLM traffic, we found no detectable gain: 
 bound of \res{FIUpper} points excludes a 10-point gain only if breach episodes are independent,
 and allowing for their clustering by day it is \res{FIDeffDay} points. On a coding agent's calls,
 at the original 15-second windows and with that dependence written into the decision rule before
-the data were opened, the pooled bound is \res{GHUpper} points, also with clustering by hour. The
-exception is one model's test day, a sustained degradation, on which the forecaster with the
-spread caught \res{GHAOnlyForecast} episodes early that the other missed and never the reverse:
-a hypothesis for the next registered test, not a finding. A tracked threshold on the p95 did as
-well as learned forecasters, and better on brief breaches. The theory of
+the data were opened, the pooled bound is \res{GHUpper} points, also with clustering by hour, and
+the registered 60-second and SLO sensitivity analyses agree. On one model's test day, a
+sustained degradation, the forecaster with the spread caught \res{GHAOnlyForecast} episodes early
+that the other missed and never the reverse, but no sensitivity analysis reproduced this: a
+hypothesis for the next registered test, not a finding. A tracked threshold on the p95 did as
+well as learned forecasters, and better on brief breaches, and a threshold on the spread itself
+was never significantly better than it. The theory of
 \cref{sec:spread-theory} explains why: a spread can add information only along a degradation the
 p95 does not register, such as a body stretch under a slow subpopulation, and is useful there
 only when windows are large enough to see it. What does carry over to production is the

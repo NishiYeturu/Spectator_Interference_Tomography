@@ -83,52 +83,66 @@ SIT-forecast alone \res{GHOnlyForecast} and SIT-level alone \res{GHOnlyLevel}
 on the gain is \res{GHUpper} points, and clustering by hour gave a design effect of
 \res{GHDesignEffectHour} over \res{GHClustersHour} hours, so both registered bounds are below 10
 points and equivalence is \res{GHEquivalenceDependence}. Chained tracking agrees
-(\res{GHChainOnlyForecast} to \res{GHChainOnlyLevel}).
+(\res{GHChainOnlyForecast} to \res{GHChainOnlyLevel}), and so do the registered secondary
+analysis, at 60-second windows over nine models (\res{GHSixtyOnlyForecast} to
+\res{GHSixtyOnlyLevel} of \res{GHSixtyEligible} episodes; bound \res{GHSixtyUpper} points, also
+with hour clusters), and both SLO sensitivity analyses (\cref{tab:gh-sens}).
 
-The two models disagree, though (\cref{tab:gh-days}). Model B's Friday resembled its
-development days: its window p95 was above the SLO in \res{GHBBreachFri}\% of determined windows
-(\res{GHBBreachThu}\% on the CAL-B Thursday), its breaches were brief (\res{GHBMeanLenMin} minutes
-on average), tracking held every detector within \res{GHDenseMaxErr} points of every target, and
-the forecasters were equivalent (\res{GHBOnlyForecast} against \res{GHBOnlyLevel}; bound
-\res{GHBUpper} points). Model A's Friday was a sustained degradation. Its p95 was above the SLO in
-\res{GHABreachFri}\% of windows, against \res{GHABreachThu}\% on Thursday, and its eligible
-breaches lasted \res{GHAMeanLenMin} minutes on average. There SIT-forecast detected
-\res{GHAOnlyForecast} episodes early that SIT-level missed, and SIT-level none that SIT-forecast
-missed (\res{GHARecallForecast}\% against \res{GHARecallLevel}\%; Holm $p = \res{GHAHolmP}$ across
-the two models); the spread alone reached \res{GHASpreadRecall}\%. The forecast-only episodes
-lasted \res{GHAOnlyFLenMin} minutes on average. The same split by length appears on development
-data: in the rehearsal, which the protocol does not count as a result, Model A's
-\res{GHARehOnlyFCount} forecast-only episodes on the CAL-B Thursday lasted
-\res{GHARehOnlyFLenMin} minutes and its \res{GHARehOnlyLCount} level-only ones
-\res{GHARehOnlyLLenMin} (post hoc). It does not appear on FreeInference, whose
-\res{FIOnlyFCount} forecast-only episodes lasted \res{FIOnlyFMeanWindows} five-minute windows on
-average. Three things limit what this shows. Model A had only \res{GHANormal} normal TEST windows, too few for tracking to calibrate:
-errors reached \res{GHAMaxErr} points, so HP1 fails in this stratum, the bound of
-\cref{thm:track} is vacuous, and its false-alarm rates are known only within wide margins
-(SIT-forecast \res{GHAFAForecast}\%, SIT-level \res{GHAFALevel}\%). \res{GHAOnlyForecastTopDay}
-of the \res{GHAOnlyForecast} episodes fell on one day, and clustering by model and day lifts the
-pooled bound to \res{GHBootRunDay} points by bootstrap, a check the protocol reports outside its
-decision rule, and to \res{GHDeffRunDay} after the design effect (post hoc), over only
-\res{GHClustersRunDay} clusters. And the stratum was registered before TEST was read, but it is
-one day of one model. The observation is a hypothesis for a registered test on sustained
-degradations, not a finding. The registered 60-second analysis over nine models and the SLO
-sensitivity analyses are in \cref{app:results}.
+The two models disagree at the registered setting, though (\cref{tab:gh-days}). Model B's
+Friday resembled its development days: its window p95 was above the SLO in \res{GHBBreachFri}\%
+of determined windows (\res{GHBBreachThu}\% on the CAL-B Thursday), its breaches lasted
+\res{GHBMeanLenMin} minutes on average, tracking held every detector within \res{GHDenseMaxErr}
+points of every target, and the forecasters were equivalent (\res{GHBOnlyForecast} against
+\res{GHBOnlyLevel}; bound \res{GHBUpper} points). Model A's Friday was a sustained degradation:
+its p95 was above the SLO in \res{GHABreachFri}\% of windows (\res{GHABreachThu}\% on Thursday),
+and its eligible breaches lasted \res{GHAMeanLenMin} minutes on average. There SIT-forecast
+detected \res{GHAOnlyForecast} episodes early that SIT-level missed, and SIT-level none that
+SIT-forecast missed (\res{GHARecallForecast}\% against \res{GHARecallLevel}\%; Holm
+$p = \res{GHAHolmP}$ across the two models).
 
-\paragraph{A plain p95 threshold does about as well.} Pooled, the static p95 threshold reached
-\res{FIStaticRecall}\% early recall on FreeInference and \res{GHStaticRecall}\% on the coding
-agent, against SIT-forecast's \res{FIRecallForecast}\% and \res{GHRecallForecast}\% (Holm
-$p = \res{FIStaticP}$ and \res{GHStaticP}). On Model B's brief breaches, current-window
-thresholds beat both forecasters at the same false-alarm rate: the static threshold reached
-\res{GHBStaticRecall}\% and the spread alone \res{GHBSpreadRecall}\%, against
-\res{GHBRecallForecast}\% for SIT-forecast (Holm $p = \res{GHBStaticHolmNine}$ and
-\res{GHBSpreadHolmNine} over its nine comparisons). CUSUM's higher pooled recall on the coding
-agent comes from Model A, where it alarmed on \res{GHAFACusum}\% of normal windows. The GBT
-forecaster's ten seeds gave identical results on FreeInference and BurstGPT but not on the
-coding agent, whose 15 s training data are large enough for the library to stop early on a
-random validation split: over seeds its early recall ranged from \res{GHGbtRecallMin}\% to
-\res{GHGbtRecallMax}\%, and the registered seed tied with SIT-forecast. Where breaches arrive as
-excursions of the p95 itself, the current window shows them directly, while the forecasters
-smooth over several windows. This explains the observation; it does not establish a cause.
+This is not a finding. The split does not survive the registered sensitivity analyses: with the
+SLO at the 80th or 95th percentile of TRAIN-window p95, Model A's eligible episodes split
+\res{GHQEightAOnlyForecast} to \res{GHQEightAOnlyLevel} (of \res{GHQEightAEligible}) and
+\res{GHQNinetyFiveAOnlyForecast} to \res{GHQNinetyFiveAOnlyLevel} (of
+\res{GHQNinetyFiveAEligible}), and at 60-second windows \res{GHSixtyAOnlyForecast} to
+\res{GHSixtyAOnlyLevel} (of \res{GHSixtyAEligible}). Model A also had only \res{GHANormal} normal
+TEST windows, too few for tracking to calibrate (errors up to \res{GHAMaxErr} points, so HP1
+fails in this stratum and the bound of \cref{thm:track} is vacuous); \res{GHAOnlyForecastTopDay}
+of its \res{GHAOnlyForecast} forecast-only episodes fell on one day; and clustering by model and
+day lifts the pooled bound to \res{GHBootRunDay} points by bootstrap, a check the protocol reports
+outside its decision rule, and to \res{GHDeffRunDay} after the design effect (post hoc), over
+only \res{GHClustersRunDay} clusters. What remains is a hypothesis for a registered test on data
+not yet read: that a spread-aware forecaster helps at the onsets of sustained degradations. Its
+forecast-only episodes were long (\res{GHAOnlyFLenMin} minutes on average; post hoc), as on
+development data, where in the rehearsal, which the protocol does not count, Model A's
+\res{GHARehOnlyFCount} forecast-only episodes lasted \res{GHARehOnlyFLenMin} minutes and its
+\res{GHARehOnlyLCount} level-only ones \res{GHARehOnlyLLenMin}. FreeInference shows no such
+pattern (its \res{FIOnlyFCount} forecast-only episodes lasted \res{FIOnlyFMeanWindows} five-minute
+windows on average), and neither do the sensitivity analyses above.
+
+\paragraph{A plain p95 threshold does about as well, and the spread alone no better.} Pooled, the
+static p95 threshold reached \res{FIStaticRecall}\% early recall on FreeInference and
+\res{GHStaticRecall}\% on the coding agent, against SIT-forecast's \res{FIRecallForecast}\% and
+\res{GHRecallForecast}\% (Holm $p = \res{FIStaticP}$ and \res{GHStaticP}). At the same
+false-alarm rate, current-window thresholds beat both forecasters on Model B's brief breaches
+(static \res{GHBStaticRecall}\%, the spread alone \res{GHBSpreadRecall}\%, SIT-forecast
+\res{GHBRecallForecast}\%; Holm $p = \res{GHBStaticHolmNine}$ and \res{GHBSpreadHolmNine} over its
+nine comparisons) and in the 60-second analysis (\res{GHSixtyStaticRecall}\% and
+\res{GHSixtySpreadRecall}\% against \res{GHSixtyRecallForecast}\%; Holm
+$p = \res{GHSixtyStaticHolmP}$ and \res{GHSixtySpreadHolmP}). Where breaches arrive as excursions
+of the p95 itself, the current window shows them directly, while the forecasters smooth over
+several windows; this explains the observation and does not establish a cause. Paired directly,
+a comparison no protocol registered, the threshold on the spread did not beat the threshold on
+the p95 (\cref{tab:spread-static}). On FreeInference the p95 threshold detected early
+\res{SSFIOnlyStatic} episodes that the spread missed and the spread \res{SSFIOnlySpread} the other
+way ($p = \res{SSFIP}$; $p \le \res{SSFIPMax}$ in all four analyses), and on the coding agent the
+spread was a few points ahead in all four analyses, never significantly (\res{SSGHOnlySpread}
+against \res{SSGHOnlyStatic} at the registered setting, $p = \res{SSGHP}$). CUSUM's higher pooled
+recall on the coding agent comes from Model A, where it alarmed on \res{GHAFACusum}\% of normal
+windows. The GBT forecaster's ten seeds gave identical results on FreeInference and BurstGPT but
+not on the coding agent, whose 15 s training data are large enough for the library to stop early
+on a random validation split: over seeds its early recall ranged from \res{GHGbtRecallMin}\% to
+\res{GHGbtRecallMax}\%, and the registered seed tied with SIT-forecast.
 
 \subsection{Calibration under production shift}
 \label{sec:results-calibration}
@@ -139,7 +153,11 @@ FreeInference (\res{FIDenseNormal} normal windows), \res{BGDenseMaxErr} on Burst
 (\res{BGDenseNormal}) and \res{GHDenseMaxErr} on the coding agent's Model B (\res{GHDenseNormal}).
 Where normal windows were few, it did not: errors reached \res{FISparseMaxErr} points on the
 sparse FreeInference strata (\res{FISparseNormalMin}--\res{FISparseNormalMax} normal windows) and
-\res{GHAMaxErr} on Model A (\res{GHANormal}), where the bound is vacuous too. Fixed thresholds
+\res{GHAMaxErr} on Model A (\res{GHANormal}), where the bound is vacuous too. The coding agent's
+60-second analysis shows the same divide across nine models: within \res{GHSixtyHeldMaxErr}
+points on the \res{GHSixtyHeldStrata} models with at least \res{GHSixtyHeldNormalMin} normal
+windows, and off by up to \res{GHSixtyFailMaxErr} points on the \res{GHSixtyFailStrata} with at
+most \res{GHSixtyFailNormalMax}. Fixed thresholds
 calibrated on the days just before TEST failed in both directions under shift
 (\cref{tab:rules}). On FreeInference, where traffic per day doubled and the window p95 became less
 noisy, split-conformal thresholds gave only \res{FIDenseSplitFAMin}--\res{FIDenseSplitFAMax}\%

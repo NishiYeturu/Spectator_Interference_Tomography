@@ -14,11 +14,14 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
    dependence condition in advance, clustering by hour; the hours showed no correlation and the
    bound stayed at 6.5 points, but dependence across hours of one day remains: a bootstrap over
    its five model-days, which its protocol also reports, gives 12.0 points.
-2. **The two coding-agent models disagree.** Pooled, the forecasters were equivalent. On Model A,
-   whose test Friday was mostly above its SLO with breaches lasting minutes, the spread-aware
-   forecaster detected 8 episodes early that the level-only one missed and none the other way
-   (Holm p = 0.016). That stratum had 49 normal TEST windows, so its false-alarm rates are not
-   calibrated (HP1 fails there), and 7 of the 8 episodes fell on one day. It is a hypothesis.
+2. **The two coding-agent models disagree at the registered setting only.** Pooled, the
+   forecasters were equivalent, also at 60 s over nine models and at both alternative SLOs. On
+   Model A, whose test Friday was mostly above its SLO with breaches lasting minutes, the
+   spread-aware forecaster detected 8 episodes early that the level-only one missed and none the
+   other way (Holm p = 0.016). The registered sensitivity analyses do not reproduce this (1
+   against 2 at the 0.8 SLO, 4 against 3 at 0.95, 2 against 0 at 60 s). That stratum also had 49
+   normal TEST windows, so its false-alarm rates are not calibrated (HP1 fails there), and 7 of
+   the 8 episodes fell on one day. It is a hypothesis, and a weak one.
 3. **The direction of a small difference depends on the calibration rule.** Per-run tracking,
    the registered primary rule, realized about 3% false alarms on the dense FreeInference
    stream; under chained tracking (about 5%) the level-only forecaster detected more episodes.
