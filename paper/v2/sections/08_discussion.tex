@@ -4,9 +4,13 @@
 \paragraph{What the evidence supports.}
 \begin{enumerate}
   \item \textbf{Shape adds little on production TTFT.} On gateway-measured TTFT the p90--p75
-    spread added no practically meaningful early warning to a forecaster that already sees the
-    p95. The registered bound excludes a gain of 10 points or more. The point estimate, a few
-    points in the spread's favour, recurs across sensitivity analyses but is never significant.
+    spread added no detectable early warning to a forecaster that already sees the p95. The
+    registered bound excludes a gain of 10 points or more only if episodes are independent;
+    allowing for their clustering by day, a gain of about that size remains possible. The point
+    estimate, a few points in the spread's favour under per-run tracking, recurs across
+    sensitivity analyses, is never significant, and reverses under chained tracking. The
+    coding-agent trace, at the original window width and with the dependence condition
+    registered, gives the result of \cref{sec:results-gh}.
   \item \textbf{A tracked p95 threshold is a strong baseline.} On FreeInference it matched or
     beat every learned forecaster, which repeats v0.1's testbed finding on production data. A
     monitoring team should start with a well-calibrated threshold on the window p95 and add
@@ -37,10 +41,13 @@
 \label{sec:threats}
 
 \paragraph{Internal.} Labels depend only on measured latencies, splits are by time, and every
-choice uses development data. Each held-out set was read once by a script committed with its
-protocol (\cref{tab:registration}). The design choices of the production studies were made after
-looking at development latency, and \cref{app:protocols} lists them with the numbers that
-informed them. Configuration selection was close to vacuous in sparse strata (0--3 eligible CAL-A
+choice uses development data. Each held-out set was first read by a script committed with its
+protocol (\cref{tab:registration}); the FreeInference TEST run was later repeated twice with
+identical outputs. The design choices of the production studies were made after looking at
+development latency, and \cref{app:protocols} lists them with the numbers that informed them,
+together with the one pre-registration statement that was broader than the facts (deviation P1).
+The dependence checks of the first two production studies were added after their results were
+seen. Configuration selection was close to vacuous in sparse strata (0--3 eligible CAL-A
 episodes); the registered fallback treats every detector alike, so the comparison stays paired
 but uses near-default configurations. On the testbed, the client shares the host with the
 server, and Campaign B ran under a strict no-heavy-work rule, logged and checked against every
@@ -50,17 +57,23 @@ TEST window.
 statistical definition rather than a business objective. Equal numbers do not mean the same
 thing across datasets, and the SLO quantile sensitivity analyses do not change the conclusions.
 Five-minute production windows set a 20-minute horizon. That is useful for capacity actions, but
-it is not the one-minute horizon of the testbed. BurstGPT measures end-to-end time in whole
-seconds, which conflates speed with response length.
+it is not the one-minute horizon of the testbed, which only the coding-agent trace shares.
+BurstGPT and the coding-agent trace measure end-to-end time, which conflates speed with response
+length; BurstGPT does so in whole seconds.
 
 \paragraph{External.} The production traces come from one academic gateway (agentic coding
-workloads) and one service's logs; their requests are filtered by the publishers, failures are
-absent from FreeInference, and providers are anonymized. Most eligible TTFT episodes come from
-one model on one provider. The testbed is a 360M-parameter model on a CPU. No GPU run exists. A
+workloads), one service's logs and one week of one commercial coding agent; their requests are
+filtered or sampled by the publishers, failures are absent from FreeInference, and providers and
+models are anonymized. Most eligible TTFT episodes come from one model on one provider, and the
+coding-agent trace covers a single week. The testbed is a 360M-parameter model on a CPU. No GPU run exists. A
 one-year serverless TTFT trace has been announced \citep{nixon2026year}; it is the natural next
 independent test.
 
-\paragraph{Statistical.} Episodes within a day or run are dependent, and the first-episode
-analyses are the dependence check. They have far fewer episodes and are uninformative on
-FreeInference. The equivalence margin of 10 points was fixed before any held-out data were
-read, but it is a judgement about practical relevance. Smaller gains are not excluded.
+\paragraph{Statistical.} Episodes within a day or run are dependent. The registered dependence
+checks, first-episode analyses, have far fewer episodes and are uninformative on FreeInference;
+the design effect and the cluster bootstrap are the stronger checks, and on FreeInference they
+move the bound above the margin. The equivalence margin of 10 points was fixed before any
+held-out data were read, but it is a judgement about practical relevance. Smaller gains are not
+excluded. Per-run tracking, the registered primary setting, realized about 3\% false alarms on
+the dense TTFT stream, not 5\%, and the direction of the small difference there depends on the
+tracking rule.

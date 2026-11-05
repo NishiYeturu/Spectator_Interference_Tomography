@@ -20,7 +20,9 @@ what limited the answer. It uses a denser interference schedule (about five dist
 run, plateaus of 15--45 s, intensities 0.6--1.0) and 23 runs: TRAIN 4, CAL-A 3, CAL-B 2 and
 TEST 14. It also follows a strict rule: no CPU-heavy command on the host while a run is active.
 One excluded pilot run selected the SLO rule by a decision rule committed before the pilot was
-read (\cref{app:protocols}).
+read (\cref{app:protocols}). One TRAIN run was cut short when the host's container restarted;
+the protocol's exclusion rule applied, and the run was repeated with the same seed after the
+last TEST run.
 
 \paragraph{Production TTFT (FreeInference).} The trace holds \res{FIRequests} requests in
 \res{FISessions} sessions of coding and assistant agents, sent to \res{FIModels} models through a
@@ -47,6 +49,18 @@ response length, so a window's p95 mixes service speed with response mix. Two AP
 the same traffic rule. The splits are by day: TRAIN 0--54, CAL-A 55--65, CAL-B 66--76 and TEST
 77--109.
 
+\paragraph{Production end-to-end call latency (coding agent).} A uniformly sampled week of GitHub
+Copilot agent sessions, 2026-06-01 to 06-07, about 9.3 million LLM calls with their end-to-end
+durations, anonymized model labels and token counts \citep{liu2026copilot}. A probe of one
+development day showed that a call's timestamp marks its end (99.95\% of consecutive call pairs
+agree), so a call becomes observable at its timestamp. On weekdays the two busiest models fill
+87--98\% of 15 s windows with at least 20 calls, so this trace can test SIT at its original window
+width; a registered secondary analysis uses 60 s windows on the nine models dense enough for
+them. The splits are by UTC day: TRAIN Monday--Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
+Friday--Sunday, so TEST holds the weekend's fall to about a fifth of weekday traffic. Like
+BurstGPT's, these latencies grow with response length (Spearman 0.69--0.89 against output
+tokens).
+
 \paragraph{Cross-workload, exploratory (GenTD26).} About 23 hours of container-level metrics
 from a production diffusion-model service \citep{lin2025diffusion}: end-to-end pipeline latency,
 pure inference latency, model-loading latency, queue time and size, GPU duty cycle and memory.
@@ -61,13 +75,19 @@ each run's first eligible episode, and recall differences carry run-cluster boot
 (2000 resamples). The co-primary equivalence analysis bounds the spread's gain directly. The
 gain in early recall is at most $P(\text{only SIT-forecast detects})$. A one-sided 95\%
 Clopper--Pearson bound on that probability below 10 points therefore excludes a gain of 10 points
-or more. The margin can be reached from 29 eligible episodes onward. False-alarm rates carry
+or more, provided the episodes are independent. The margin can be reached from 29 eligible
+episodes onward. Because episodes cluster in time, we also report the bound after the Kish design
+effect $1 + (\bar m_w - 1)\hat\rho$, where $\hat\rho$ is the intra-cluster correlation of the
+forecast-only indicator and $\bar m_w$ the size-weighted mean cluster size, and a cluster
+bootstrap of the same probability. These checks are post hoc for the first two production traces
+and registered, as part of the decision rule, for the coding-agent trace. False-alarm rates carry
 run-cluster bootstrap intervals.
 
 \begin{table}[t]
 \centering
 \caption{When each analysis was fixed and when its held-out data were first read. Times are MST
-commit times on 2026-11-04, pushed to the public repository as they were made.}
+commit times on 2026-11-04; each protocol was pushed to the project's repository host within
+seconds of its commit (the host's receive times are in \texttt{docs/CHANGES\_V2.md}).}
 \label{tab:registration}
 \small
 \begin{tabular}{llll}
@@ -78,6 +98,7 @@ Campaign A & 00:13 (\texttt{bda2f26}) & after its last run & 8 TEST runs \\
 Campaign B & 14:46 (\texttt{548f77d}) & after its last run & 14 TEST runs (first run 16:00) \\
 FreeInference (P) & 15:07:25 (\texttt{5241b58}) & 15:07:32 & weeks 13--16 \\
 BurstGPT (P2) & 15:49:28 (\texttt{29902ec}) & 15:49:45 & days 77--109 \\
+Coding agent (P3) & 17:35:30 (\texttt{df494d9}) & \res{GHTestReadTime} & 2026-06-05 to 06-07 \\
 \bottomrule
 \end{tabular}
 \end{table}

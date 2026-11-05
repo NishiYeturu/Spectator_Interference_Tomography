@@ -10,6 +10,8 @@ and recorded in \texttt{data/production/*/files.sha256}.
     HTTP range reads.
   \item BurstGPT: GitHub release v2.0.
   \item GenTD26: the cluster-data repository at commit \texttt{3858992}.
+  \item Coding-agent trace: Azure Public Dataset release \texttt{ghcp-coding-agent-2026}, seven
+    archives with SHA-256 digests recorded before the TEST archives were opened.
 \end{itemize}
 Raw production files are not redistributed (git-ignored); derived results are committed.
 
@@ -31,15 +33,20 @@ regenerates the v0.1 results and compares them byte for byte with \texttt{result
 The v0.2 studies use these commands:
 \begin{itemize}
   \item \texttt{python -m experiments.campaign\_b} for Campaign B;
-  \item \texttt{python -m experiments.production.run freeinference --test} and
-    \texttt{\dots\ burstgpt --test}, then \texttt{experiments.production.analyze}, for the
-    production traces;
+  \item \texttt{python -m experiments.production.run freeinference --test},
+    \texttt{\dots\ burstgpt --test} and \texttt{\dots\ ghcp --test} (after
+    \texttt{python -m experiments.production.ghcp all}), then
+    \texttt{experiments.production.analyze}, for the production traces;
+  \item \texttt{python -m experiments.production.guarantee} for the exploratory study of what the
+    guarantee is worth in operation;
   \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
     \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
 \end{itemize}
 \texttt{python -m experiments.make\_tables\_v2} rebuilds every number and table of this paper.
-A second FreeInference run reproduced all of its outputs byte for byte. Wall-clock timings are
-machine-specific and excluded from the manifests.
+Two repeated FreeInference TEST runs reproduced every output file byte for byte apart from
+wall-clock timing, and the exploratory replay reproduced every committed TEST decision of the
+first two production traces. Wall-clock timings are machine-specific and excluded from the
+manifests.
 
 \paragraph{Checklist.}
 \begin{itemize}

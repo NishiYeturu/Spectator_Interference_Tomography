@@ -482,6 +482,15 @@ def bench_table() -> None:
     table("v2_bench", pd.DataFrame(rows), "lrrrrrr")
 
 
+def provenance() -> None:
+    """When the coding-agent TEST archives were first opened (written by the gap script)."""
+    p = PROD / "ghcp" / "TEST_READ.txt"
+    if p.exists():
+        words = p.read_text().split()
+        i = words.index("at")
+        m("GHTestReadTime", words[i + 2])  # HH:MM:SS after the date
+
+
 def counts() -> None:
     c = load_json(PROD / "freeinference" / "counts.json")
     if c:
@@ -499,6 +508,7 @@ def counts() -> None:
 def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     counts()
+    provenance()
     production("freeinference", "FI")
     production("burstgpt", "BG")
     production("ghcp", "GH")
