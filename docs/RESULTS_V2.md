@@ -4,6 +4,52 @@ Each section names its dataset's evidence class (`docs/DATASETS.md`) and the pro
 its analysis. Every number is computed by the cited script from committed outputs. The v0.1
 results (Campaign A, RCAEval) are unchanged and are not repeated here.
 
+## 0. Campaign B: the CPU testbed (`PROTOCOL_B.md`, registered)
+
+Registered at 14:46:33 (commit `548f77d`), 74 minutes before run `b-01`. 23 runs of 1,200 s at
+2.5 requests per second, 69,000 requests in all (`data/testbed/campaign-2026-11b/`); TRAIN `b-01`
+to `b-04` (`b-04` repeated once with the same seed after a container restart, deviation C2), CAL-A
+`b-05` to `b-07`, CAL-B `b-08` and `b-09`, TEST `b-10` to `b-23`. No run met the exclusion rule
+apart from the interrupted `b-04`; no TEST run had a server exit or a non-timeout error. The
+registered analysis (`python -m experiments.campaign_b`) ran once, at 00:52:44 on 2026-11-05,
+after the last run; it had been rehearsed end to end on development runs only (b-08 and b-09
+standing in for TEST, in a scratch worktree, not a result). Outputs: `results/testbed-b*/`.
+
+- **SLO**: 3.50 s by the registered rule (90th percentile of determined TRAIN-window p95), 9.7
+  times the median p95 of quiet TRAIN windows (0.36 s).
+- **HB2 (primary): not supported.** 45 eligible TEST episodes, fewer than the 56 projected: both
+  forecasters early 21, SIT-forecast alone 4, SIT-level alone 1, neither 19. Early recall 55.6%
+  against 48.9%; exact McNemar p = 0.38. Run-bootstrap interval of the difference -2.5 to 14.6
+  points. Under chained tracking 5 against 1 (p = 0.22).
+- **HB2-equivalence (co-primary): not shown.** Clopper-Pearson bound 19.2 points (with 45 episodes
+  the margin needs no forecast-only episode at all). First episode per run: 14 episodes, 1 against
+  1, bound 29.7. Run clusters (post hoc): estimated correlation zero, bootstrap 14.6.
+- **SLO sensitivity (registered, reported):** 80th percentile (1.45 s): 61 episodes, 8 against 2
+  (p = 0.11), bound 22.4, not shown; 95th percentile (5.16 s): 34 episodes, 0 against 1, bound 8.4,
+  shown; three times the quiet median (1.08 s): 63 episodes, 2 against 5 (p = 0.45), bound 9.7,
+  shown.
+- **HB1: holds.** Chained tracking kept all ten detectors within 1.6 points of every target from 1%
+  to 20% on 469 normal TEST windows.
+- **HB2-lead**: on the 21 episodes both detected, median lead difference 0 s (Wilcoxon p = 0.56).
+- **HB3.** SIT-forecast beat the spread-only detector (22.2%; 15 against 0, Holm
+  p < 0.001), EWMA and CUSUM (0%), Page-Hinkley (4.4%) and Holt (22.2%), and was ahead of the
+  static p95 threshold (40.0%; 7 against 0, Holm p = 0.06) and the z-score (26.7%; 20 against 7,
+  Holm p = 0.06); GBT tied (53.3%; 3 against 2). AUROC of pre-breach against normal windows:
+  SIT-forecast 0.686, SIT-level 0.680, static 0.597, spread-only 0.593. `paired.csv`, `auroc.csv`.
+- **HB4 (mechanism): not supported.** Of 59 injected disturbances with four clean windows before
+  them, the spread exceeded its normal 95th percentile first after 10, the p95 first after 16,
+  both in the same window after 30, neither after 3 (two-sided sign test p = 0.33). Ramps of
+  0-15 s: 3 against 6 (p = 0.51); ramps of 30-60 s, where widening before the tail is most
+  plausible: 7 against 10 (p = 0.63). `hb4.csv`, `hb4.json`.
+- **HB5: fails.** Replaying TEST with DDSketch quantiles (1% relative accuracy) changed 25 of 980
+  alarm decisions of SIT-forecast at alpha = 0.05 (2.55%; registered limit 1%). `hb5.json`.
+
+Reading: the campaign was sized for about 56 episodes with at most one forecast-only episode; it
+produced 45 and four, so it can neither detect nor exclude a 10-point gain. The point estimate
+favours the spread-aware forecaster by 6.7 points, as on FreeInference, and is not significant.
+The mechanism test, the most direct registered test of the intuition, found the p95 crossing its
+normal range first at least as often as the spread, also on slow ramps.
+
 ## 1. FreeInference Agentic Trace: production-measured TTFT (`PROTOCOL_P.md`, registered)
 
 TEST weeks 13-16 (2026-08-09 to 09-05) were read at commit `5241b58`
@@ -425,7 +471,7 @@ and left 11% false alarms afterwards, while the threshold climbed back.
 | Dataset | Source | Workload | Latency | Metric | Requests | Coverage | Eligible TEST episodes | SLO | Calibration (chained, alpha 0.05) | Early warning (spread vs level) | Main limitations |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | CPU testbed A (v0.1) | This project | LLM, Azure 2023 arrivals replayed | Testbed | TTFT | 80,640 | 28 runs x 20 min | 6 | 13.49 s (rule) | 10 detectors 5.1-7.6% | No difference (underpowered) | Tiny model, CPU, few episodes |
-| CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 planned | 23 runs | (running) | rule | (running) | (running) | CPU testbed |
+| CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 | 23 runs x 20 min | 45 | 3.50 s (rule) | 10 detectors within 1.6 points (HB1 holds) | Inconclusive: 4 against 1 (p = 0.38), bound 19.2 points; the spread crossed first after 10 of 59 injected disturbances, the p95 after 16 (HB4 not supported) | Tiny model, CPU; 45 episodes against 56 projected; sketch decisions differ 2.6% (HB5 fails) |
 | FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good; the spread threshold detected less than the p95 threshold (6 against 25, post hoc) | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
 | BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule | Length-driven latency; integer seconds; low CAL traffic |
 | Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016; 9 against 0 chained) on a day mostly in breach, at the registered SLO and width only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); 12.0 points with model-day clusters; static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |

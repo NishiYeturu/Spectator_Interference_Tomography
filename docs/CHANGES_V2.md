@@ -93,13 +93,20 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Campaign B chunk 4 (b-15 to b-19) | 21:18:35-23:00:52 | -- | `campaign-b.log` |
 | Independent manuscript review F (read-only during chunk 4); findings fixed in text and code | 21:25-21:54 | 21:54 (`df9f69d`) | `REVIEW_V2.md` section F |
 | Gap after chunk 4: benchmarks re-run alone on the host; Campaign B analysis rehearsed on development runs (scratch worktree, b-08 and b-09 as TEST, not committed); unsmoothed spread pairing; v0.1 reproduction check (84 of 84 exact); tables and PDFs | 23:01:13-23:09:39 | 23:10 (`5b938d4`) | `gapb4.out`, `rehearse_b.out` |
-| Campaign B chunk 5: the repeat of b-04 (first, by plan order; PROTOCOL_B deviation C2), then b-20 to b-23 | from 23:10:07 | -- | `campaign-b.log` |
+| Campaign B deviation C2 logged (the b-04 repeat runs first in the final chunk) | 23:12:32 | 23:12:34 (`7eb6632`) | `PROTOCOL_B.md` |
+| Campaign B chunk 5: the repeat of b-04 (first, by plan order), then b-20 to b-23 | 23:10:07-00:52:26 | -- | `campaign-b.log` |
+| Outside review G (shared by the owner) acted on | 23:54-23:57 | 23:57:43 (`8dc9b0c`) | `REVIEW_V2.md` section G |
+| **Campaign B TEST latencies first read**: data copied into the repository and the registered analysis run once (an exclusion check at about 23:15 had counted only server exits and non-timeout error statuses of b-10 to b-19: none) | **00:52:44** | 00:57:36 (results, `3d13c20`) | `finalb.out`; `data/testbed/campaign-2026-11b/harness_activity.log` |
 
 What the timeline shows and does not show:
 - All three production registrations reached GitHub before the TEST data they govern were read:
   5 s before for FreeInference, 14 s for BurstGPT and 1 h 41 min for the coding-agent trace, by
   the local clock. The coding-agent archive digests were received 83 s before the first read.
-- The Campaign B registration reached GitHub 74 minutes before run b-01 began.
+- The Campaign B registration reached GitHub 74 minutes before run b-01 began, and its analysis
+  ran once, after the last run (00:52:44), with analysis code (`campaign_b.py`, `analyze.py`)
+  last changed before any TEST latency was read. The table code that reports it gained the
+  sensitivity table before the read (23:12, `289bd29`) and macros for more of its numbers after
+  it, without changing any computation.
 - The coding agent's Model A hypothesis was written and pushed (by 19:59:32) before the
   registered secondary and sensitivity runs (from 21:06:03), which did not reproduce the split.
 - The pilot decision rule was committed 38 s before the pilot ended but pushed only together with

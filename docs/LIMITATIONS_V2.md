@@ -66,12 +66,19 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
 
 ## Testbed and systems
 
-12. **Small CPU testbed.** Campaign B uses a 360M-parameter model on a 2-vCPU host with a
-    synthetic noisy neighbour; the client shares the host with the server.
+12. **Small CPU testbed, and too few episodes.** Campaign B uses a 360M-parameter model on a
+    2-vCPU host with a synthetic noisy neighbour; the client shares the host with the server. Its
+    TEST runs held 45 eligible episodes, fewer than the 56 projected, and four were detected by
+    the spread-aware forecaster alone, so its primary comparison can neither detect nor exclude a
+    10-point gain (bound 19.2 points); two of its three SLO sensitivity analyses exclude one. Its
+    injected contention ramps over at most a minute, which may be too fast to widen the
+    distribution before the tail; the mechanism test found no lead for the spread on slow ramps
+    either.
 13. **No GPU measurement.** The vLLM/SGLang study is implemented and dry-run tested only; no GPU
     result exists, and BurstGPT's replay mode was not run.
 14. **Benchmarks are one machine.** Timings come from one idle 2-vCPU host and are reported with
-    it; sketch quantiles changed 2.4-2.8% of alarm decisions on the dense production stream, so
+    it; sketch quantiles changed 2.4-2.8% of alarm decisions on the dense production stream and
+    2.55% on Campaign B's TEST runs (above the registered 1% limit), so
     a sketch-based deployment does not reproduce exact decisions.
 15. **Late data are dropped.** The streaming windower drops requests that arrive after their
     window closed (26% at up to 30 s of lateness in the fault-injection study); deployments need a

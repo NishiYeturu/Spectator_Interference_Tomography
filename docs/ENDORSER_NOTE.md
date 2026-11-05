@@ -20,11 +20,14 @@ Engineering, University of Illinois Urbana-Champaign). arXiv now asks first-time
 endorsement from an established author in the category, and I would be grateful if you would
 consider endorsing me for cs.DC.
 
-In two sentences: we test, with protocols registered before each held-out dataset was read, on a
+In brief: we test, with protocols registered before each held-out dataset was read, on a
 contention testbed and three public production traces of LLM serving, whether the spread of the
 latency distribution warns of p95 SLO breaches earlier than the p95 itself, comparing ten
 detectors at matched false-alarm rates; the thresholds use a delayed-feedback calibration whose
-long-run false-alarm rate is guaranteed under arbitrary drift. [One sentence with the main result.]
+long-run false-alarm rate is guaranteed under arbitrary drift. We find no evidence that it does: the spread
+moved first no more often than the p95 after injected contention, gave no detectable early
+warning on 107 and 294 production breach episodes, and a plain calibrated p95 threshold did as
+well as the learned forecasters in production.
 
 The PDF is attached, and the code, data and protocols are public at [repository URL]. If it
 would help, I am happy to meet for ten minutes to walk you through it. Endorsing only confirms

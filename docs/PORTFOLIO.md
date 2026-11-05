@@ -36,10 +36,15 @@ from committed results.
   production breach episodes no gain was detectable; the registered bound (9.6 points) excludes a
   10-point gain only if episodes are independent, and a cluster-robust re-analysis, reported
   beside it, widens it to 12 points. A second registration built the clustering into the
-  decision rule: on 294 episodes of a coding agent's calls it showed equivalence pooled, as did
+  decision rule: on 294 episodes of a coding agent's calls it excluded a 10-point gain pooled, as did
   the registered 60-second and SLO sensitivity analyses. A per-model split, 8 to 0 for the shape
   signal on one model's day mostly in breach, did not survive those sensitivity analyses and is
   reported as a hypothesis, not a finding.
+- Ran a pre-registered 23-run contention campaign on a CPU testbed where the cause of every
+  disturbance is known. Its mechanism test, whether the spread crosses its normal range before the
+  p95 after injected contention, found the p95 first at least as often (16 against 10 of 59
+  disturbances, slow ramps included); its main comparison held 45 episodes, too few to exclude a
+  10-point gain, and is reported as inconclusive rather than stretched.
 - Paired the two simplest detectors directly (post hoc), a spread-only detector against a
   threshold on the p95: across twelve analyses of three production traces the spread never did
   significantly better. Its one large loss, on gateway-measured TTFT, came from the smoothing
