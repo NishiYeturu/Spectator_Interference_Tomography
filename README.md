@@ -32,7 +32,7 @@ The evaluation was pre-registered (`docs/PROTOCOL.md`, with every later change d
 2. **RCAEval RE2**, a public microservice fault benchmark (Online Boutique, Train Ticket).
 3. **Labeled synthetic streams**, only to check the guarantees where their assumptions hold.
 
-## v0.2: production traces, a powered testbed campaign, sharper theory
+## v0.2: production traces, a larger testbed campaign, sharper theory
 
 v0.2 (`paper/v2/`, `docs/RESULTS_V2.md`) adds measured production latency and fixes what limited
 v0.1. Each source is labelled by its evidence class (`docs/DATASETS.md`); v0.1's manuscript and
@@ -42,7 +42,7 @@ results are kept unchanged.
 |---|---|---|---|
 | FreeInference agentic trace, 1.22M requests (`PROTOCOL_P.md`, registered) | Production-measured | TTFT at the gateway | No detectable spread gain (107 episodes): 95% bound 9.6 points if episodes are independent, 10.7-12.1 allowing for clustering by day; a plain p95 threshold does as well as learned forecasters; tracking within 0.7 points of every target on the dense stream |
 | BurstGPT v2.0 file 3, 5.3M requests (`PROTOCOL_P2.md`, registered) | Production-measured | End to end (1 s) | Underpowered (24 episodes); tracking within 1.6 points while fixed thresholds reached 68% at a 5% target |
-| GitHub Copilot coding-agent trace, 9.3M calls (`PROTOCOL_P3.md`, registered) | Production-measured | End to end per call | Original 15 s windows on two models (294 episodes): equivalence shown under the registered rule (bound 6.5 points, also with hour clusters; 12.0 by a model-day bootstrap), and again at 60 s over nine models and at both alternative SLOs. One model's test day, a sustained degradation, favoured the spread-aware forecaster 8 to 0 (Holm p = 0.016) at the registered SLO, but not in any sensitivity analysis: a hypothesis, not a finding |
+| GitHub Copilot coding-agent trace, 9.3M calls (`PROTOCOL_P3.md`, registered) | Production-measured | End to end per call | Original 15 s windows on two models (294 episodes): equivalence shown under the registered rule (bound 6.5 points, also with hour clusters; 12.0 by a model-day bootstrap), and again at 60 s over nine models and at both alternative SLOs. One model's test day, mostly in breach, favoured the spread-aware forecaster 8 to 0 (Holm p = 0.016; 9 to 0 under chained tracking) at the registered SLO and width, but not in any SLO or window sensitivity analysis: a hypothesis, not a finding |
 | CPU testbed, Campaign B (`PROTOCOL_B.md`, registered) | Controlled testbed | TTFT | Running: 23 runs, about 56 eligible TEST episodes planned |
 | GenTD26 diffusion serving | Production-measured, exploratory | End to end, inference, loading, queue | Cold-start latency has a different shape from steady-state inference; telemetry question not answerable from one day |
 | GPU study (`docs/GPU_EXPERIMENT.md`) | -- | -- | Implemented and dry-run tested; **not executed** |
