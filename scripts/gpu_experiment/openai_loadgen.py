@@ -69,36 +69,42 @@ async def _one(
         "stream_options": {"include_usage": True},
     }
     t_send = time.time()
-    t_first = float("nan")
+    state: dict[str, object] = {"t_first": float("nan"), "n_out": 0, "status": "ok"}
     chunk_times: list[float] = []
-    n_out = 0
-    status = "ok"
+
+    async def stream() -> None:
+        async with client.stream("POST", url, json=body) as resp:
+            if resp.status_code != 200:
+                state["status"] = f"http_{resp.status_code}"
+                return
+            async for line in resp.aiter_lines():
+                if not line.startswith("data:"):
+                    continue
+                payload = line[5:].strip()
+                if payload == "[DONE]":
+                    break
+                chunk = json.loads(payload)
+                usage = chunk.get("usage")
+                if usage:
+                    state["n_out"] = int(usage.get("completion_tokens", state["n_out"]))
+                choices = chunk.get("choices") or []
+                if choices and choices[0].get("text") is not None:
+                    now = time.time()
+                    chunk_times.append(now)
+                    if not chunk_times[:-1]:
+                        state["t_first"] = now
+
     try:
-        async with asyncio.timeout(timeout_s):
-            async with client.stream("POST", url, json=body) as resp:
-                if resp.status_code != 200:
-                    status = f"http_{resp.status_code}"
-                else:
-                    async for line in resp.aiter_lines():
-                        if not line.startswith("data:"):
-                            continue
-                        payload = line[5:].strip()
-                        if payload == "[DONE]":
-                            break
-                        chunk = json.loads(payload)
-                        usage = chunk.get("usage")
-                        if usage:
-                            n_out = int(usage.get("completion_tokens", n_out))
-                        choices = chunk.get("choices") or []
-                        if choices and choices[0].get("text") is not None:
-                            now = time.time()
-                            chunk_times.append(now)
-                            if t_first != t_first:
-                                t_first = now
-    except TimeoutError:
-        status = "timeout"
+        # asyncio.wait_for rather than asyncio.timeout, which needs Python 3.11; the package
+        # supports 3.10, where asyncio.TimeoutError is not yet the builtin TimeoutError.
+        await asyncio.wait_for(stream(), timeout_s)
+    except (asyncio.TimeoutError, TimeoutError):
+        state["status"] = "timeout"
     except httpx.HTTPError as exc:
-        status = f"error_{type(exc).__name__}"
+        state["status"] = f"error_{type(exc).__name__}"
+    t_first = float(state["t_first"])  # type: ignore[arg-type]
+    n_out = int(state["n_out"])  # type: ignore[call-overload]
+    status = str(state["status"])
     gaps = np.diff(chunk_times) * 1000.0 if len(chunk_times) > 1 else np.zeros(0)
     writer.writerow(
         {
