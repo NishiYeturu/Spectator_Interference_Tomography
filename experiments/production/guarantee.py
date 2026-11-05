@@ -68,7 +68,8 @@ BY_NAME = {m.name: m for m in METHODS}
 C_THM = 1.0 / ETA_FRAC + (H + 1) * max(ALPHA, 1 - ALPHA)
 #: Corollary 4 constant for a block of consecutive updates.
 C_BLOCK = 1.0 / ETA_FRAC + H + 1
-CHECKPOINTS = (25, 50, 100, 200, 500, 1000, 2000, 5000)
+#: Normal-window counts at which the running error is recorded: a geometric grid from 10 to 20,000.
+CHECKPOINTS = tuple(sorted({round(10 * 2000 ** (i / 39)) for i in range(40)}))
 DELAYS = (H, 12, 48, 288)  # windows; at 300 s: 20 min, 1 h, 4 h, 1 day
 LABEL_LOSS = (0.3, 0.7)
 CKPT_EVERY = 72  # windows; 6 hours at 300 s

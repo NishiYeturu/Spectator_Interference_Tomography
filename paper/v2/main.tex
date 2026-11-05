@@ -17,6 +17,10 @@
 \newcommand{\restabvtwo}[1]{\IfFileExists{../generated/#1.tex}{%
   \adjustbox{max width=\linewidth}{\input{../generated/#1.tex}}}{%
   \fbox{\textbf{[NOT YET RUN: table \detokenize{#1}]}}}}
+% \resfigvtwo{name}: a generated v0.2 figure (experiments/make_figures_v2.py), or a marker.
+\newcommand{\resfigvtwo}[1]{\IfFileExists{../figures/#1.pdf}{%
+  \includegraphics[width=\linewidth]{../figures/#1.pdf}}{%
+  \fbox{\textbf{[NOT YET RUN: figure \detokenize{#1}]}}}}
 
 \title{Does the Latency Distribution Widen Before It Breaks?\\
 A Pre-Registered Test on a Contention Testbed and Production LLM Traces}

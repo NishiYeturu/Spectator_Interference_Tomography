@@ -152,11 +152,22 @@ For a monitor running for weeks, the practical value of the guarantee is that it
 second failure. The first failure, conservative thresholds, it also removes, but only at the slow
 downward pace of \cref{prop:speed}.
 
+\begin{figure}[t]
+\centering
+\resfigvtwo{fig_v2_guarantee}
+\caption{Long run against short run on the production streams (exploratory). Left: the chained
+tracker's running false-alarm error after $K$ normal windows, against \cref{thm:track}'s bound and
+the bound with the implemented start. Right: the error on each TEST day of the densest TTFT
+stream against that day's block bound (Corollary 4); every day is inside its bound, which is
+too wide to say anything about a day. Data: \texttt{results/production/guarantee/}.}
+\label{fig:guarantee}
+\end{figure}
+
 \paragraph{What the guarantee is worth in operation (exploratory).} Replaying the committed TEST
 decisions of the dense FreeInference stratum reproduced them \res{GUReplayExact}, in all
 \res{GUReplayStrata} production strata, and so did a run that saved and restored the whole
 detector every six hours (\res{GUCheckpointRestores} restores). Varying one thing at a time
-(\cref{tab:guarantee}):
+(\cref{tab:guarantee,fig:guarantee}):
 \begin{itemize}
   \item \emph{Long run against short run.} After \res{GUDenseK} normal windows the realized error
     was \res{GUDenseErr} points against a bound of \res{GUDenseBound} (\res{GUDenseBoundData}
