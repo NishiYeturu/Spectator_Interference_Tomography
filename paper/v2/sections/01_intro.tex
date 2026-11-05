@@ -39,8 +39,8 @@ guarantee from the implementation and extend it.
     \res{GHAChainOnlyLevel} under chained tracking), but no SLO or window sensitivity analysis
     reproduced the split: a hypothesis, not a finding.
   \item \textbf{The simplest detectors did as well.} A threshold on the window p95 matched or
-    beat both forecasters on every trace, and, paired directly (post hoc), the spread-only
-    detector never beat it significantly. BurstGPT's end-to-end test was underpowered.
+    beat both forecasters on every trace, and, paired directly (post hoc), a threshold on the spread,
+    smoothed or not, never beat it significantly. BurstGPT's end-to-end test was underpowered.
   \item \textbf{Calibration holds only where breach-free windows are many.} Registered as holding
     in every stratum (HP1), it held in \res{HPOneAllHeld} of \res{HPOneAllStrata} production
     strata, every one with at least \res{HPOneHeldNormalMin} normal windows. On the densest

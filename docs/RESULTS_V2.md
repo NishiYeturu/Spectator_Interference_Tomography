@@ -307,10 +307,34 @@ threshold against the p95 threshold, discordant episodes, exact McNemar p:
 | Coding agent | SLO 0.8 | 309 | 19.7% / 14.6% | 42 / 26 | 0.07 | 4.9% / 4.9% |
 | Coding agent | SLO 0.95 | 281 | 25.6% / 22.4% | 41 / 32 | 0.35 | 5.0% / 4.9% |
 
-Reading: on gateway-measured TTFT the p95 threshold detected early far more often than the spread
-threshold, in every analysis, at similar or slightly higher false-alarm rates. On the coding
-agent's end-to-end call durations the spread threshold was 2-5 points ahead in every analysis,
-never significantly. Nowhere did a threshold on the spread beat a threshold on the p95.
+The spread-only detector above is SIT-spread as registered and selected on CAL-A: an EWMA of the
+spread. FreeInference's selection chose the heaviest smoothing (lambda = 0.1) in all but one
+stratum, the coding agent's no smoothing (lambda = 1) in all but one. After the internal review
+(F3), `experiments/production/spread_raw.py` repeated the pairing with the spread fixed to the
+current window's p90-p75 (lambda = 1) everywhere, nothing else changed
+(`results/production/spread_raw.csv`; the static detector's results equal the registered ones):
+
+| Trace | Analysis | Eligible | Recall spread / p95 | Only spread / only p95 | p | False alarms spread / p95 |
+|---|---|---|---|---|---|---|
+| FreeInference | Primary | 107 | 28.0% / 24.3% | 14 / 10 | 0.54 | 3.6% / 3.0% |
+| FreeInference | 900 s | 56 | 23.2% / 25.0% | 7 / 8 | 1.0 | 3.6% / 3.2% |
+| FreeInference | SLO 0.8 | 163 | 18.4% / 27.0% | 10 / 24 | 0.024 | 4.4% / 4.7% |
+| FreeInference | SLO 0.95 | 71 | 32.4% / 38.0% | 4 / 8 | 0.39 | 3.6% / 3.4% |
+| BurstGPT | Primary | 24 | 45.8% / 33.3% | 6 / 3 | 0.51 | 5.0% / 5.1% |
+| BurstGPT | 60 s | 18 | 5.6% / 33.3% | 0 / 5 | 0.06 | 4.6% / 4.9% |
+| BurstGPT | SLO 0.8 | 36 | 33.3% / 44.4% | 6 / 10 | 0.45 | 3.7% / 3.2% |
+| BurstGPT | SLO 0.95 | 2 | 50% / 100% | 0 / 1 | 1.0 | 4.3% / 4.8% |
+| Coding agent | Primary | 294 | 24.8% / 22.4% | 45 / 38 | 0.51 | 5.0% / 4.8% |
+| Coding agent | 60 s | 551 | 27.2% / 24.7% | 85 / 71 | 0.30 | 5.2% / 4.8% |
+| Coding agent | SLO 0.8 | 309 | 19.7% / 14.6% | 42 / 26 | 0.07 | 4.9% / 4.9% |
+| Coding agent | SLO 0.95 | 281 | 24.2% / 22.4% | 38 / 33 | 0.64 | 5.0% / 4.9% |
+
+Reading: FreeInference's loss of the registered spread-only detector to the p95 threshold (6
+against 25) is the smoothing's: with the current window's spread the primary analysis gives 14
+against 10. Unsmoothed, the spread was ahead in 6 of the 12 analyses and behind in 6, never
+significantly ahead, and significantly behind once (FreeInference at the 0.8 SLO, 10 against 24,
+p = 0.024, uncorrected). On the coding agent it was 2-5 points ahead in every analysis, never
+significantly. Nowhere did a threshold on the spread beat a threshold on the p95.
 
 ## 3. GenTD26: diffusion-model serving, exploratory (`experiments/production/gentd26.py`)
 

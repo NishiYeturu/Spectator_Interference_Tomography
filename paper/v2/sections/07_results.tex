@@ -133,14 +133,16 @@ nine comparisons) and in the 60-second analysis (\res{GHSixtyStaticRecall}\% and
 $p = \res{GHSixtyStaticHolmP}$ and \res{GHSixtySpreadHolmP}). Where breaches arrive as excursions
 of the p95 itself, the current window shows them directly, while the forecasters smooth over
 several windows; this is consistent with the observation but does not establish a cause. Paired
-directly with the p95 threshold, a comparison no protocol registered, the spread did no better
-(\cref{tab:spread-static}). The spread-only detector averages the spread with a smoothing
-constant selected on development data. On FreeInference, where the selection chose the heaviest
-smoothing, the p95 threshold detected early \res{SSFIOnlyStatic} episodes that the spread missed
-against \res{SSFIOnlySpread} the other way ($p = \res{SSFIP}$; $p \le \res{SSFIPMax}$ in all four
-analyses). On the coding agent, where it chose none, the spread was a few points ahead in all four
-analyses, never significantly (\res{SSGHOnlySpread} against \res{SSGHOnlyStatic} at the
-registered setting, $p = \res{SSGHP}$). CUSUM's higher pooled recall on the coding agent comes from
+directly with the p95 threshold, in a comparison no protocol registered, the spread did no better
+(\cref{tab:spread-static,tab:spread-raw}). As registered, the spread-only detector averages the
+spread with a smoothing constant selected on development data, and on FreeInference the selection
+chose the heaviest smoothing; there the p95 threshold detected early \res{SSFIOnlyStatic}
+episodes that the spread missed against \res{SSFIOnlySpread} the other way ($p = \res{SSFIP}$).
+That loss is the smoothing's: with the current window's p90--p75 spread instead, the only change,
+the two were close (\res{SRFIOnlySpread} against \res{SRFIOnlyStatic} on FreeInference,
+\res{SRGHOnlySpread} against \res{SRGHOnlyStatic} on the coding agent), and over all
+\res{SRAnalyses} analyses the spread was never significantly ahead and the p95 was in
+\res{SRStaticWins}. CUSUM's higher pooled recall on the coding agent comes from
 Model A, where it alarmed on \res{GHAFACusum}\% of normal windows. The GBT forecaster's ten seeds
 differ on the coding agent, whose 15 s training sets are large enough for the library to stop
 early on a random validation split (deviation R2): its early recall ranged from

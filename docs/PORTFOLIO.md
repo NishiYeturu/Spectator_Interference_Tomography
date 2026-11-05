@@ -40,9 +40,10 @@ from committed results.
   the registered 60-second and SLO sensitivity analyses. A per-model split, 8 to 0 for the shape
   signal on one model's day mostly in breach, did not survive those sensitivity analyses and is
   reported as a hypothesis, not a finding.
-- Paired the two simplest detectors directly (post hoc), a spread-only detector against a threshold on
-  the p95: across twelve analyses of three production traces the spread-only detector never did
-  significantly better, and on gateway-measured TTFT it did significantly worse.
+- Paired the two simplest detectors directly (post hoc), a spread-only detector against a
+  threshold on the p95: across twelve analyses of three production traces the spread never did
+  significantly better. Its one large loss, on gateway-measured TTFT, came from the smoothing
+  selected on development data; with the current window's spread the two tied.
 - Re-derived and sharpened a long-run false-alarm guarantee for online quantile tracking with
   delayed, selective feedback. Added the alarm-storm and adaptation-speed bounds, checked them
   with property-based adversarial tests, and showed when a quantile spread can carry information

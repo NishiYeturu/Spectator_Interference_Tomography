@@ -37,60 +37,65 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
    fixed in advance; a gain of a few points is compatible with every result.
 5. **One stream, or one day, dominates.** 102 of FreeInference's 107 eligible episodes come from
    one model on one anonymized provider; 274 of the coding agent's 294 come from one Friday.
+6. **The simplest comparison is post hoc and depends on smoothing.** The direct pairing of a
+   spread threshold with a p95 threshold, the question in its simplest
+   form, is post hoc and uncorrected across its twelve analyses, and its answer on FreeInference
+   depends on smoothing: the registered (smoothed) spread detector lost 6 to 25, the current
+   window's spread tied 14 to 10.
 
 ## Data
 
-6. **Observational traces.** The production traces show how detectors behave on real latency
+7. **Observational traces.** The production traces show how detectors behave on real latency
    streams; no result attributes a slowdown to a cause, and lagged correlations with telemetry
    (GenTD26) are descriptions, not mechanisms.
-7. **Filtered and anonymized releases.** FreeInference releases only completed requests and drops
+8. **Filtered and anonymized releases.** FreeInference releases only completed requests and drops
    sessions whose harness could not be identified; BurstGPT records whole seconds; the
    coding-agent trace is a uniform sample of sessions from one week; providers and models are
    anonymized throughout.
-8. **End-to-end latency mixes speed with response length.** Two of the three production traces
+9. **End-to-end latency mixes speed with response length.** Two of the three production traces
    measure end to end (Spearman 0.69-0.89 between call duration and output tokens on the coding
    agent), so a breach can come from a burst of long responses rather than a slow service.
-9. **Window width.** FreeInference and BurstGPT need 5-minute windows (a registered deviation from
+10. **Window width.** FreeInference and BurstGPT need 5-minute windows (a registered deviation from
    15 s), which sets a 20-minute horizon. Only the coding-agent trace supports 15 s, on two models
    and on weekdays; its weekend TEST days are sparse at that width and hold 20 of its 294 eligible
    episodes.
-10. **The SLO is statistical.** Each SLO is the 90th percentile of a stratum's own TRAIN-window
+11. **The SLO is statistical.** Each SLO is the 90th percentile of a stratum's own TRAIN-window
     p95, not a business objective; breaches are therefore frequent by construction. On the
     coding agent's Model A, TEST latency rose so far above the TRAIN-derived SLO that breaches
     were the norm (67% of Friday's determined windows).
 
 ## Testbed and systems
 
-11. **Small CPU testbed.** Campaign B uses a 360M-parameter model on a 2-vCPU host with a
+12. **Small CPU testbed.** Campaign B uses a 360M-parameter model on a 2-vCPU host with a
     synthetic noisy neighbour; the client shares the host with the server.
-12. **No GPU measurement.** The vLLM/SGLang study is implemented and dry-run tested only; no GPU
+13. **No GPU measurement.** The vLLM/SGLang study is implemented and dry-run tested only; no GPU
     result exists, and BurstGPT's replay mode was not run.
-13. **Benchmarks are one machine.** Timings come from one idle 2-vCPU host and are reported with
+14. **Benchmarks are one machine.** Timings come from one idle 2-vCPU host and are reported with
     it; sketch quantiles changed 2.4-2.8% of alarm decisions on the dense production stream, so
     a sketch-based deployment does not reproduce exact decisions.
-14. **Late data are dropped.** The streaming windower drops requests that arrive after their
+15. **Late data are dropped.** The streaming windower drops requests that arrive after their
     window closed (26% at up to 30 s of lateness in the fault-injection study); deployments need a
     grace period.
 
 ## Theory
 
-15. **Long-run only.** The calibration guarantee bounds a long-run average: on the dense stream it
+16. **Long-run only.** The calibration guarantee bounds a long-run average: on the dense stream it
     reaches 5 points only after about 9 days of traffic, and no single day is covered (daily
     false-alarm rates ranged from 1.3% to 8.9%, 10th to 90th percentile).
-16. **Vacuous on sparse streams.** Below 58 normal windows the bound says nothing; at 120 it is
+17. **Vacuous on sparse streams.** Below 58 normal windows the bound says nothing; at 120 it is
     45.6 points. The coding agent's Model A (49 normal TEST windows) shows it: chained errors
     reached 46.5 points. Undetermined windows give no feedback, so even the alarm-run bound fails
     there.
-17. **Nothing about recall or lead time.** A score of pure noise satisfies the same bound.
-18. **Sufficient, not necessary.** The mixture analysis gives conditions within its models under
+18. **Nothing about recall or lead time.** A score of pure noise satisfies the same bound.
+19. **Sufficient, not necessary.** The mixture analysis gives conditions within its models under
     which a spread can carry information the p95 lacks; it is not a characterization of every
     latency process.
 
 ## Process
 
-19. **AI-produced work.** An AI system wrote the code, ran the experiments and drafted the text
+20. **AI-produced work.** An AI system wrote the code, ran the experiments and drafted the text
     under the author's direction; the internal reviews are by other AI instances. The items marked
     **[human]** in `REVIEW_V2.md`, `PROOFS_V2.md`, `NOVELTY.md` and `TODO_VERIFY.md` need a person.
-20. **Provenance rests partly on local clocks.** The order of the Campaign B pilot rule and the
+21. **Provenance rests partly on local clocks.** The order of the Campaign B pilot rule and the
     pilot's result rests on local commit times (audit A23); one pre-registration statement was
     broader than the facts (deviation P1).

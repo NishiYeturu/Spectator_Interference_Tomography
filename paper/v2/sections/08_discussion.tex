@@ -27,9 +27,10 @@
   \item \textbf{A tracked p95 threshold is a strong baseline.} It matched or beat every learned
     forecaster on FreeInference, repeating v0.1's testbed finding on production data, and beat
     both forecasters on the coding agent's brief breaches and at 60-second windows. Paired with
-    it directly (post hoc), the spread-only detector lost on FreeInference, where it was the
-    smoothed spread, and was never significantly ahead on the coding agent, where it was the
-    current window's. A monitoring team should start with a well-calibrated threshold on the
+    it directly (post hoc), the registered spread-only detector lost on FreeInference because of
+    its smoothing, and the current window's spread was never significantly ahead of it in
+    \res{SRAnalyses} analyses (and behind in \res{SRStaticWins}). A monitoring team should start
+    with a well-calibrated threshold on the
     window p95 and add a learned forecaster or a shape feature only where it beats that threshold
     on its own data.
   \item \textbf{Calibration matters more than the score.} Under ordinary production drift,
