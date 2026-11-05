@@ -124,16 +124,26 @@ def _cluster_upper(only: np.ndarray, cluster: np.ndarray, seed: int = 0) -> floa
     return float(np.quantile(s[idx].sum(1) / m[idx].sum(1), 0.95))
 
 
-def robustness(eps: pd.DataFrame, prim: pd.DataFrame) -> dict[str, Any]:
-    """Post-hoc checks of the HP2-equivalence conclusion (not registered; see module doc)."""
+def robustness(
+    eps: pd.DataFrame, prim: pd.DataFrame, widths: dict[str, float] | None = None
+) -> dict[str, Any]:
+    """Dependence checks of the HP2-equivalence conclusion. Post hoc for FreeInference and
+    BurstGPT; for the coding-agent trace the hour-cluster bound is registered (PROTOCOL_P3)."""
     det = _paired(prim)
     out: dict[str, Any] = {"post_hoc": True}
     if REF in det and LEVEL in det and len(det):
         only = (det[REF].astype(bool) & ~det[LEVEL].astype(bool)).to_numpy()
         runs = det.index.get_level_values("run_id").to_numpy()
+        onsets = det.index.get_level_values("onset").to_numpy()
         days = np.array([calendar_day(r) for r in runs])
         k, n = int(only.sum()), len(only)
-        for name, cl in (("stratum_day", runs), ("calendar_day", days)):
+        clusters = [("stratum_day", runs), ("calendar_day", days)]
+        if widths:
+            ds_of_run = prim.drop_duplicates("run_id").set_index("run_id")["dataset"]
+            w = np.array([widths[ds_of_run[r]] for r in runs])
+            hours = np.floor(onsets * w / 3600.0).astype(int)
+            clusters.append(("utc_hour", np.array([f"{d}T{h:02d}" for d, h in zip(days, hours, strict=True)])))  # fmt: skip
+        for name, cl in clusters:
             de = _design_effect(only, cl)
             out[f"cluster_{name}"] = {
                 **de,
@@ -255,10 +265,18 @@ def main() -> None:
         d = int(pooled["only_forecast"]) + int(pooled["only_level"])
         pooled["discordant"] = d
         pooled["binom_p"] = binomtest(int(pooled["only_forecast"]), d).pvalue if d else 1.0
+    # Stratum directories are named by the stratum tag that the episodes carry as "dataset".
+    widths = {d.name: float(json.loads((d / "meta.json").read_text())["width_s"]) for d in dirs}
+    rob = robustness(eps, prim, widths)
+    hour = rob.get("cluster_utc_hour")
+    if pooled.get("n") and hour:
+        # PROTOCOL_P3's co-primary decision: both bounds below the margin (post hoc elsewhere).
+        pooled["upper95_design_effect_utc_hour"] = hour["design_effect_upper95"]
+        pooled["equivalence_shown_cp_and_hour_clusters"] = bool(
+            pooled["upper95_p_only_forecast"] < MARGIN and hour["design_effect_upper95"] < MARGIN
+        )
     (a.root / "equivalence.json").write_text(json.dumps(eq, indent=1, default=float))
-    (a.root / "robustness.json").write_text(
-        json.dumps(robustness(eps, prim), indent=1, default=float)
-    )
+    (a.root / "robustness.json").write_text(json.dumps(rob, indent=1, default=float))
     gs = gbt_seeds(eps)
     if len(gs):
         gs.to_csv(a.root / "gbt_seeds.csv", index=False)

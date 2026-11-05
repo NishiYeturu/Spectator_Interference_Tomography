@@ -40,3 +40,6 @@ paper/**/*.toc
 paper/tmlr/*.pdf
 paper/workshop/*.pdf
 paper/**/preprint.flag
+
+# v0.2 paper build outputs (copies live in paper/build/)
+paper/v2/*.pdf

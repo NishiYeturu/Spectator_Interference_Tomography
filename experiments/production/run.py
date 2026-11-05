@@ -1,15 +1,17 @@
-"""Evaluate SIT on production latency traces (docs/PROTOCOL_P.md, docs/PROTOCOL_P2.md).
+"""Evaluate SIT on production latency traces (PROTOCOL_P.md, PROTOCOL_P2.md, PROTOCOL_P3.md).
 
     python -m experiments.production.run freeinference --rehearsal   # dev weeks only
     python -m experiments.production.run freeinference --test        # the registered run, once
     python -m experiments.production.run burstgpt --rehearsal|--test
+    python -m experiments.production.run ghcp --rehearsal|--test [--width 60]
 
 Each analysed stratum is evaluated on its own, exactly like a testbed campaign: models fit on
 TRAIN, configurations selected on CAL-A, thresholds calibrated on CAL-B, detectors run on TEST,
 one run per day. ``--rehearsal`` replaces TEST by CAL-B (in-sample, development data only) to
 exercise the whole pipeline and time it before the TEST period is read; its numbers are not
-results. ``--width`` other than the primary 300 s and ``--slo-q`` other than 0.9 are the
-registered sensitivity analyses.
+results. ``--width`` other than a dataset's primary width (300 s for FreeInference and BurstGPT,
+15 s for the coding-agent trace) and ``--slo-q`` other than 0.9 are the registered sensitivity or
+secondary analyses.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from experiments.data import HORIZON, N_MIN, REPO, Run
 from experiments.evaluate import Splits, evaluate, slo_rule
 from experiments.production import burstgpt as bg
 from experiments.production import freeinference as fi
+from experiments.production import ghcp
 from experiments.registry import ALPHAS, METHODS, RULES
 from experiments.run_eval import save
 
@@ -37,6 +40,12 @@ FI_STRATA = (
 )
 #: Strata registered in PROTOCOL_P2 section 3 (same traffic rule).
 BG_STRATA = (("ChatGPT", "API log"), ("GPT-4", "API log"))
+#: Strata registered in PROTOCOL_P3 section 3: at least 80% of CAL-B windows determined.
+GHCP_STRATA = {
+    15.0: ("Model A", "Model B"),
+    60.0: tuple(f"Model {c}" for c in "ABCDEFGHI"),
+}
+PRIMARY_WIDTH = {"freeinference": fi.WIDTH_S, "burstgpt": bg.WIDTH_S, "ghcp": 15.0}
 KEEP_WINDOWS = ("sit-forecast", "sit-level", "sit-spread", "static")
 NAMES = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
 REHEARSAL = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "cal_b"}
@@ -65,7 +74,7 @@ def run_strata(
     extra_meta: dict[str, Any],
 ) -> None:
     sub = "rehearsal" if mode == "rehearsal" else "test"
-    if width != fi.WIDTH_S:
+    if width != PRIMARY_WIDTH[dataset]:
         sub += f"-w{int(width)}"
     if slo_q != 0.9:
         sub += f"-q{slo_q:g}"
@@ -141,20 +150,43 @@ def burstgpt(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -
     run_strata("burstgpt", strata, mode, width, alphas, slo_q, meta)
 
 
+def coding_agent(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> None:
+    """PROTOCOL_P3: the rehearsal reads the development conversion (no TEST-period call); the
+    TEST run reads the full conversion of all seven archives."""
+    if mode == "rehearsal":
+        rec = ghcp.to_records(ghcp.load(ghcp.DEV_DATES, sub="calls"))
+    else:
+        rec = ghcp.to_records(ghcp.load(ghcp.DATES, sub="calls_all"))
+    models = GHCP_STRATA.get(width, GHCP_STRATA[15.0])  # SLO-quantile runs use the primary strata
+    strata: dict[str, Callable[[], list[Run]]] = {}
+    meta: dict[str, Any] = {}
+    for model in models:
+        tag = f"ghcp-{model.replace(' ', '-')}"
+        strata[tag] = lambda m=model: ghcp.stratum_runs(rec, m, width=width)
+        meta[tag] = {
+            "release": "Azure Public Dataset, ghcp-coding-agent-2026",
+            "latency": "end-to-end LLM call duration, observed at the call's end; not TTFT",
+            "stratum": {"model": model},
+            "error_calls": int(((rec["service"] == model) & (rec["status"] != "ok")).sum()),
+        }
+    run_strata("ghcp", strata, mode, width, alphas, slo_q, meta)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("dataset", choices=["freeinference", "burstgpt"])
+    ap.add_argument("dataset", choices=["freeinference", "burstgpt", "ghcp"])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--rehearsal", action="store_true")
     g.add_argument("--test", action="store_true")
-    ap.add_argument("--width", type=float, default=fi.WIDTH_S)
+    ap.add_argument("--width", type=float, default=None, help="default: the primary width")
     ap.add_argument("--primary-alpha-only", action="store_true")
     ap.add_argument("--slo-q", type=float, default=0.9, help="0.9 primary; 0.8, 0.95 sensitivity")
     a = ap.parse_args()
     alphas = (0.05,) if a.primary_alpha_only else ALPHAS
     mode = "rehearsal" if a.rehearsal else "test"
-    fn = freeinference if a.dataset == "freeinference" else burstgpt
-    fn(mode, a.width, alphas, a.slo_q)
+    width = PRIMARY_WIDTH[a.dataset] if a.width is None else a.width
+    fn = {"freeinference": freeinference, "burstgpt": burstgpt, "ghcp": coding_agent}[a.dataset]
+    fn(mode, width, alphas, a.slo_q)
 
 
 if __name__ == "__main__":
