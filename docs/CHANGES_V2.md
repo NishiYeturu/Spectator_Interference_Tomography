@@ -90,7 +90,10 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Day and episode-length scripts; the Model A hypothesis written into the manuscript | 19:43-19:59 | 19:43:37-19:59:32 (`cc41a8d` to `267ec05`) | commits |
 | Coding-agent registered secondary (60 s) and SLO sensitivity runs | 21:06:03-21:13:21 | 21:11:18 (`acffbc7`), 21:18:27 (`8ca0023`) | `gapb3.out` |
 | Spread-against-p95 comparison (post hoc, every trace) | 21:16:01 | 21:18:27 (`8ca0023`) | harness log |
-| Campaign B chunk 4 (b-15 to b-19) | from 21:18:35 | -- | `campaign-b.log` |
+| Campaign B chunk 4 (b-15 to b-19) | 21:18:35-23:00:52 | -- | `campaign-b.log` |
+| Independent manuscript review F (read-only during chunk 4); findings fixed in text and code | 21:25-21:54 | 21:54 (`df9f69d`) | `REVIEW_V2.md` section F |
+| Gap after chunk 4: benchmarks re-run alone on the host; Campaign B analysis rehearsed on development runs (scratch worktree, b-08 and b-09 as TEST, not committed); unsmoothed spread pairing; v0.1 reproduction check (84 of 84 exact); tables and PDFs | 23:01:13-23:09:39 | 23:10 (`5b938d4`) | `gapb4.out`, `rehearse_b.out` |
+| Campaign B chunk 5 (b-20 to b-23, then the repeat of b-04) | from 23:10:07 | -- | `campaign-b.log` |
 
 What the timeline shows and does not show:
 - All three production registrations reached GitHub before the TEST data they govern were read:
