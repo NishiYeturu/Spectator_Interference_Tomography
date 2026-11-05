@@ -80,10 +80,12 @@ and \cref{prop:delay,prop:tight,prop:speed} are new here, and modest (\cref{app:
 
 \paragraph{A stress the p95 registers leaves the spread nothing to add.} Let a stress move the
 window's latency distribution $F_\theta$ along a one-parameter path on which the exact
-$q_{0.95}(\theta)$ is strictly monotone. Then the exact spread is a deterministic function of the
-exact p95 along the path: it carries no information about $\theta$, or about any future breach
-that depends on the past only through $\theta$, and any alarm on it can be replicated by a
-threshold on the p95. With empirical quantiles the question becomes one of efficiency, which the
+$q_{0.95}(\theta)$ is strictly monotone. Then the exact spread is a deterministic function $g$ of
+the exact p95 along the path: it carries no information about $\theta$, or about any future
+breach that depends on the past only through $\theta$, and any alarm on it is an alarm on the p95
+alone, $\mathbf{1}\{g(q_{0.95}) > c\}$. That alarm is a single threshold on the p95 when $g$ is
+monotone, as under location and scale changes; otherwise it is a threshold on the transformed
+p95 $g(q_{0.95})$. With empirical quantiles the question becomes one of efficiency, which the
 Bahadur representation \citep{bahadur1966note,serfling1980approximation} answers for
 location--scale changes: in the \res{EffNumModels} such models of v0.1, the best linear
 combination of level and spread had an effective sample size only

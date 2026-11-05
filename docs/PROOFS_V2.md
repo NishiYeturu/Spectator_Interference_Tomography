@@ -216,11 +216,23 @@ means the quantiles of the window's distribution itself, as with unlimited reque
 
 **Proposition 7 (exact quantiles: a stress the p95 registers leaves the spread nothing to add).**
 Let a stress move the distribution along a one-parameter path `theta`, with `q_95(theta)` strictly
-monotone along it. Then the exact spread `q_90 - q_75` is a deterministic function of the exact
-`q_95` along the path. It adds no information about `theta`, and none about any future breach that
-depends on the past only through `theta`; any alarm rule on the exact spread can be replicated by a
-threshold on the exact p95. This covers location and scale changes and, as checked below, the body
-stretch of the overlapping mixture model, where the p95 rises strictly, if slowly, with the stretch.
+monotone along it. Then the exact spread `q_90 - q_75` is a deterministic function `g` of the
+exact `q_95` along the path. It adds no information about `theta`, and none about any future
+breach that depends on the past only through `theta`; any alarm rule on the exact spread is an
+alarm rule on the exact p95 alone, `1{g(q_95) > c}`. That rule is a single one-sided threshold on
+the p95 only when `g` is monotone; otherwise the set `{q : g(q) > c}` need not be a half-line, and
+the replicating rule is a threshold on the transformed p95 `g(q_95)`, not on the p95 itself.
+(Corrected 2026-11-04 after an outside review: the first version said "a threshold on the exact
+p95" without the monotonicity condition.) The proposition covers location changes (`g` constant),
+scale changes (`g` increasing) and, as checked below, the body stretch of the overlapping mixture
+model, where the p95 rises strictly, if slowly, with the stretch.
+
+*Proof.* Strict monotonicity makes `theta = q_95^{-1}(q)` a function of the p95 along the path,
+so `q_90 - q_75 = (q_90 - q_75)(q_95^{-1}(q_95)) =: g(q_95)`. Any event determined by the exact
+spread is then determined by the exact p95, and conditioning on the p95 already conditions on
+`theta`. An alarm `1{spread > c}` equals `1{g(q_95) > c}`; if `g` is non-decreasing this is
+`1{q_95 > g^{-1}(c)}` for the appropriate generalized inverse, and in general it is not a
+one-sided threshold on `q_95`.
 
 **Corollary (where exact information can differ).** With exact quantiles, the spread can carry
 information the p95 lacks only along a stress to which the p95 is insensitive: `q_95` constant

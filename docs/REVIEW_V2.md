@@ -1,4 +1,4 @@
-# Internal review of v0.2 (reviews A-F)
+# Internal review of v0.2 (reviews A-F, and an outside review G)
 
 These are internal checks by AI systems, not peer review. Each finding was verified against the
 repository before it was acted on; where a reviewer was wrong or overstated, the disposition says
@@ -91,6 +91,18 @@ concerned what the numbers were said to mean.
 | F21 | Nit | A few numbers typed by hand | Partly | Per-run rates, cluster counts and the development fill rate are now macros; development facts quoted from protocols are marked as such; the reproducibility claim narrowed accordingly |
 | Length | -- | The main text ran to 14 pages | -- | The guarantee paragraph and figure moved to appendix C, the systems subsection and the implementation paragraph shortened, the episode-length sentences dropped |
 
+### G. Outside review of the 23:10 draft (shared by the owner, 2026-11-04 23:54)
+
+| # | Severity | Finding | Verified | Disposition |
+|---|---|---|---|---|
+| G1 | Critical | Campaign B's numbers and two tables were still placeholders | Yes (the campaign was running) | Filled from the registered analysis after the last run; abstract, introduction, discussion and conclusion updated |
+| G2 | Major | "Equivalence" reads as unconditional; the evidence excludes a 10-point gain only under stated dependence assumptions and never a smaller one | Yes | Section 6 defines "equivalence shown" as exactly that; the coding-agent headings now say "a 10-point gain excluded under the registered rule"; the discussion says no analysis excludes a gain below 10 points |
+| G3 | Major | Section 5.2 said any spread alarm can be replicated by a threshold on the p95; that needs the spread to be monotone in the p95 along the path, otherwise only a threshold on a transformed p95 replicates it | Yes | Corrected in the paper and in `PROOFS_V2.md` section 9, with a proof; listed for human checking |
+| G4 | Major | Statistical SLOs, end-to-end latency on two traces and no GPU run limit production relevance | Yes (already stated) | No change beyond the existing limitations |
+| G5 | Submission | The TMLR PDF and any reviewer-facing code must be anonymous | Yes | The TMLR build replaces the repository link and hides the authors; `scripts/release/anonymous_supplement.sh` builds an anonymized code archive; release checklist item 11 |
+| G6 | Submission | AI reviews do not replace human verification of the mathematics and the analyses | Yes | Release checklist item 13 and the questions below |
+| G7 | Venue | *Performance Evaluation* is a natural specialist fit | Yes (its scope names monitoring, measurement, workload characterization and statistical analysis) | TMLR stays the first choice (no fee, journal, double-blind, judges claims against evidence); *Performance Evaluation* added as the first fallback (checklist item 14) |
+
 ## Questions only a human expert can settle **[human]**
 
 1. Whether the selective-feedback range lemma is already folklore in online learning or conformal
@@ -105,3 +117,6 @@ concerned what the numbers were said to mean.
    abstract at all, or only in the results.
 6. Which clustering PROTOCOL_P3's "bootstrap by day" should be read as (calendar day or model
    and day), given that the two give 5.6 and 12.0 points.
+7. The corrected spread proposition (`PROOFS_V2.md` section 9, paper section 5.2): whether the
+   monotonicity of the spread in the p95 holds along the body-stretch path of the overlapping
+   mixture, so that a single p95 threshold replicates a spread alarm there too.

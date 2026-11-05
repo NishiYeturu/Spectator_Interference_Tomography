@@ -71,7 +71,9 @@ each run's first eligible episode, and recall differences carry run-cluster boot
 in early recall is at most $P(\text{only SIT-forecast detects})$, so a one-sided 95\%
 Clopper--Pearson bound on that probability below 10 points excludes a gain of 10 points or more,
 provided the episodes are independent. The margin can be reached from 29 eligible episodes
-onward. Because episodes cluster in time, we also report the bound after the Kish design effect
+onward. ``Equivalence shown'' means only this: a gain of 10 points or more is excluded under the
+stated assumption about dependence; smaller gains are never excluded. Because episodes cluster
+in time, we also report the bound after the Kish design effect
 $1 + (\bar m_w - 1)\hat\rho$, where $\hat\rho$ is the one-way ANOVA estimate of the intra-cluster
 correlation of the forecast-only indicator, truncated at zero, and $\bar m_w$ the size-weighted
 mean cluster size; the Clopper--Pearson bound is then taken at the effective counts, divided by

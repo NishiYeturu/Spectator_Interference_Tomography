@@ -49,13 +49,17 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
    professor you already work with, who can then point you to the right endorser).
 10. **Post the preprint** (`make -C paper arxiv` builds the source bundle; primary category cs.DC
     or cs.PF, cross-list cs.LG).
-11. **Submit to TMLR** (anonymous build: `make -C paper tmlr`). TMLR review is double-blind:
-    make an anonymized mirror of the repository (for example with an anonymizing GitHub
-    mirror service), put its link in the review branch of `\repourl` in
-    `paper/tmlr/main.tex`, and check the PDF for names, emails and the real repository URL. In the
-    mirror, also anonymize the files that name the authors or the repository owner
-    (`CITATION.cff`, `.zenodo.json`, `docs/DECISIONS.md`, `docs/CAREER.md`, `README.md`) and the
-    git history (commit names and emails). Keep the AI-assistance statement ("Use of AI tools"
+11. **Submit to TMLR** (anonymous build of v0.2: `make -C paper v2`, which writes
+    `paper/build/sit-v2-tmlr.pdf` with the repository link replaced by "[anonymized for review]";
+    the named preprint is `make -C paper v2-preprint`). TMLR review is double-blind. For the code,
+    either upload the anonymized archive that `scripts/release/anonymous_supplement.sh` builds
+    from the committed tree (it drops the files written for the authors, replaces names, emails,
+    affiliations and the repository name, and refuses to write the archive if any remain), or
+    make an anonymized mirror of the repository with an anonymizing GitHub mirror service and put
+    its link in the review branch of `\repourl` in `paper/v2/main.tex`. Either way, open the PDF
+    and the archive and check them by hand for names, emails, affiliations and the real
+    repository URL; a mirror must also hide the git history (commit names and emails). Keep the
+    AI-assistance statement ("Use of AI tools"
     after the broader impact statement): TMLR allows LLMs as general-purpose assistive tools,
     excludes them from authorship and holds the authors fully responsible for the content
     ([TMLR editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html)), so both
@@ -63,11 +67,24 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
     ACM ask for the statement in the acknowledgments.
 12. **Re-run the novelty search** within a month of submission (`docs/NOVELTY.md`, last section)
     and `make verify-refs`.
-13. **Fallback venues** if TMLR declines: IEEE TNSM (non-open-access route, no fee up to 10
-    pages) or JSys (next deadline 1 March 2027). Submit to one venue at a time.
+13. **Have people check what an AI produced.** The code, proofs and text were produced by an AI
+    system under your direction, and the internal reviews (`docs/REVIEW_V2.md`) were by AI
+    systems too; they do not replace human verification. Before submission, a person with the
+    background should check, line by line, Theorem 1 and Propositions 1-3 (`docs/PROOFS_V2.md`
+    sections 2-6, paper appendix A) and the spread proposition of section 5.2 (`PROOFS_V2.md`
+    section 9, corrected on 2026-11-04 after an outside review: a spread alarm reduces to a
+    single p95 threshold only when the spread is monotone in the p95), and both authors should be
+    able to rerun the main analyses themselves (the commands in
+    `paper/v2/sections/E_reproducibility.tex` and the README).
+14. **Fallback venues** if TMLR declines: *Performance Evaluation* (Elsevier), whose scope names
+    measurement and monitoring, workload characterization and statistical analysis
+    ([journal page](https://shop.elsevier.com/journals/performance-evaluation/0166-5316)); check its
+    Guide for Authors for any fee on the non-open-access route. Also IEEE TNSM (non-open-access
+    route, no fee up to 10 pages) or JSys (next deadline 1 March 2027); ACM TOMPECS only if ASU's
+    ACM agreement covers its open-access charge. Submit to one venue at a time.
 
 ## D. Stronger evidence (raises the venue tier)
 
-14. **Run the GPU replication** (`scripts/gpu_experiment/README.md`; the minimum viable campaign
+15. **Run the GPU replication** (`scripts/gpu_experiment/README.md`; the minimum viable campaign
     costs a few dollars of GPU time). Record the chosen rates in `docs/DEVIATIONS.md` before the
     first evaluation run, then rerun `python -m experiments.run_eval testbed` on the GPU data.
