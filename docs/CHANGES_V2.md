@@ -38,6 +38,11 @@ them.
   schedule.
 - `scripts/gpu_experiment/`: the GPU study (engines, matrix, runner, replay plan, metric
   scrapers, a CPU stand-in engine). Implemented and dry-run tested; **not executed**.
+- After Campaign B, when CI's Python 3.10 job failed on the pull request:
+  `scripts/gpu_experiment/openai_loadgen.py` uses `asyncio.wait_for` instead of
+  `asyncio.timeout`, which needs Python 3.11 (`a54f7e4`). No result changes. The CPU testbed's
+  `loadgen.py`, which produced Campaigns A and B, is kept as it ran; its README says it needs
+  Python 3.11 or later.
 
 **Documents**
 - Audit (`AUDIT.md`), protocols (`PROTOCOL_B.md`, `PROTOCOL_P.md`, `PROTOCOL_P2.md`,
@@ -46,7 +51,10 @@ them.
   (`DATASETS.md`), proofs (`PROOFS_V2.md`), results (`RESULTS_V2.md`), GPU study
   (`GPU_EXPERIMENT.md`), novelty and venue re-checks (`NOVELTY.md`, `VENUE.md`), internal reviews
   (`REVIEW_V2.md`), portfolio package (`PORTFOLIO.md`, separate from the paper), this file.
-- Manuscript v0.2: `paper/v2/` (TMLR format; numbers only through generated macros).
+- Manuscript v0.2: `paper/v2/` (TMLR format; numbers only through generated macros), with its
+  own acknowledgments naming every dataset used and an arXiv source bundle
+  (`make -C paper v2-arxiv`); the paper workflow builds the anonymous submission, the named
+  preprint and the bundle on every pull request that touches `paper/`.
 
 ## 2. Registration timeline
 
@@ -97,6 +105,7 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Campaign B chunk 5: the repeat of b-04 (first, by plan order), then b-20 to b-23 | 23:10:07-00:52:26 | -- | `campaign-b.log` |
 | Outside review G (shared by the owner) acted on | 23:54-23:57 | 23:57:43 (`8dc9b0c`) | `REVIEW_V2.md` section G |
 | **Campaign B TEST latencies first read**: data copied into the repository and the registered analysis run once (an exclusion check at about 23:15 had counted only server exits and non-timeout error statuses of b-10 to b-19: none) | **00:52:44** | 00:57:36 (results, `3d13c20`) | `finalb.out`; `data/testbed/campaign-2026-11b/harness_activity.log` |
+| Final verification (section 5), including the Campaign B analysis repeated on the committed data as a determinism check (identical outputs apart from elapsed times) | 01:15:39-01:23:42 | with this section | `docs/logs/final_verify_v0.2.txt` |
 
 What the timeline shows and does not show:
 - All three production registrations reached GitHub before the TEST data they govern were read:
@@ -136,4 +145,27 @@ by people: the items marked **[human]** in `REVIEW_V2.md`, `PROOFS_V2.md`, `NOVE
 
 ## 5. Verification status
 
-Filled in at the end of the work; see the final section of this file.
+Checked on 2026-11-05 from 01:15 local time, at `a54f7e4` (the last code change; later commits
+change documents, the build files and the preprint's acknowledgments only), with Python 3.13 on
+the build machine. Output: `docs/logs/final_verify_v0.2.txt`.
+
+| Check | How | Result |
+|---|---|---|
+| Lint and format | `make lint` | Clean, 110 files |
+| Types | `make typecheck` | No issues in 18 source files |
+| Tests, slow ones included | `python -m pytest` | 201 passed; 1 skipped (a parametrized PAC case whose threshold is infinite by design) |
+| CI | GitHub Actions on `a54f7e4` | Lint, type check, tests with the coverage gate and the smoke reproduction passed on Python 3.10, 3.11, 3.12 and 3.13; the paper workflow passed |
+| v0.1 under the v0.2 code | `python -m experiments.reproduce_all --check` | All 84 manifest entries reproduced exactly (timing files differ and were restored) |
+| v0.2 numbers | `python -m experiments.make_tables_v2` | 702 macros and every v0.2 table regenerated from the committed results with no change |
+| Campaign B determinism | `python -m experiments.campaign_b`, run again on the committed data at 01:23 | Identical outputs except the elapsed-time files (restored) |
+| PDFs | Fresh `make -C paper v2 v2-preprint`, text compared with `pdftotext` | Text identical to the committed PDFs; `SHA256SUMS` matches; a build from `git archive` of `paper/` alone succeeds with no undefined reference and no overfull box |
+| Anonymity | Text and metadata of `sit-v2-tmlr.pdf` | No author name, email, affiliation, handle or repository link (the only match for "github.com" is a dataset's URL in the references); no author in the metadata |
+| arXiv bundle | `make -C paper v2-arxiv` | Compiles on its own to the preprint's text |
+
+Then the preprint was rebuilt with v0.2's own acknowledgments (only that paragraph changed) and
+the arXiv bundle added; v0.1's bundle builds as before, with the v0.2 additions to the shared
+folders.
+
+Not verified, and not claimed: the GPU study was never run; no person has yet checked the proofs,
+the code or the text (`RELEASE_CHECKLIST.md` item 13); the production results are replays of
+public traces, not a deployment.

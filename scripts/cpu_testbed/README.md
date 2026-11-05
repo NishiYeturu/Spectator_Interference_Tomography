@@ -18,6 +18,10 @@ curl -L -o smollm2-360m-instruct-q8_0.gguf \
 python -m pip install -e ".[testbed]"
 ```
 
+The load generator (`loadgen.py`) needs Python 3.11 or later, because it uses `asyncio.timeout`.
+It is kept exactly as it ran for Campaigns A and B (Python 3.13); the rest of the package,
+including the GPU harness, supports Python 3.10.
+
 ## One run
 
 ```bash

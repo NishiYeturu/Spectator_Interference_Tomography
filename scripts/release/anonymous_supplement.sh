@@ -21,7 +21,7 @@ git archive --format=tar HEAD | tar -x -C "$TMP"
 for p in CITATION.cff .zenodo.json CODE_OF_CONDUCT.md docs/CAREER.md docs/PORTFOLIO.md \
          docs/ENDORSER_NOTE.md docs/FINAL_REPORT.md docs/RELEASE_CHECKLIST.md docs/DECISIONS.md \
          docs/VENUE.md docs/templates paper/pdf paper/tmlr paper/workshop paper/sections/acknowledgments.tex \
-         scripts/release; do
+         paper/v2/sections/acknowledgments.tex scripts/release; do
   rm -rf "${TMP:?}/$p"
 done
 

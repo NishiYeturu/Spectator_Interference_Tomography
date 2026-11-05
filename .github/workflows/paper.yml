@@ -26,14 +26,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq latexmk texlive-latex-base texlive-latex-recommended \
             texlive-latex-extra texlive-fonts-recommended texlive-pictures texlive-science
-      - name: Build the submission, preprint, workshop and arXiv versions
-        run: make -C paper tmlr preprint workshop arxiv
+      - name: Build the submission, preprint, workshop and arXiv versions, and v0.2's three builds
+        run: make -C paper tmlr preprint workshop arxiv v2 v2-preprint v2-arxiv
       - name: Check main-text length
         run: make -C paper pages
       - name: Check for undefined references and citations
         run: |
           if grep -E "LaTeX Warning: (Reference|Citation) .* undefined" \
-            paper/tmlr/main.log paper/tmlr/main-preprint.log paper/workshop/main.log; then
+            paper/tmlr/main.log paper/tmlr/main-preprint.log paper/workshop/main.log \
+            paper/v2/main.log paper/v2/main-preprint.log; then
             echo "undefined references or citations"; exit 1
           fi
       - uses: actions/upload-artifact@v4

@@ -20,9 +20,10 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
    `CITATION.cff`, `.zenodo.json` and `pyproject.toml`. Confirm his contribution statement
    (CRediT roles), and get both authors' written approval of the manuscript. TMLR does not allow
    adding or removing authors after submission.
-4. **Fill the remaining placeholders:** the acknowledgments (`paper/sections/acknowledgments.tex`)
-   and the repository URL once it is public. The v0.1 record (`paper/tmlr/main.tex`) keeps its
-   placeholders unchanged.
+4. **Fill the remaining placeholders:** the acknowledgments (`paper/v2/sections/acknowledgments.tex`
+   for v0.2; v0.1's `paper/sections/acknowledgments.tex` is kept as it was) and the repository
+   URL once it is public. The v0.1 record (`paper/tmlr/main.tex`) keeps its placeholders
+   unchanged.
 
 ## B. Repository
 
@@ -47,8 +48,10 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
    first-time submitter; you need a personal endorsement from an established arXiv author in the
    category. Ask an ASU faculty member who publishes in cs.DC or cs.LG early (for example a
    professor you already work with, who can then point you to the right endorser).
-10. **Post the preprint** (`make -C paper arxiv` builds the source bundle; primary category cs.DC
-    or cs.PF, cross-list cs.LG).
+10. **Post the preprint** (`make -C paper v2-arxiv` builds the v0.2 source bundle, committed as
+    `paper/pdf/sit-v2-arxiv.tar.gz`; `make -C paper arxiv` builds v0.1's; arXiv wants the LaTeX
+    source, not only the PDF; primary category cs.DC or cs.PF, cross-list cs.LG). The preprint
+    links to the repository, so make it public first (item 7).
 11. **Submit to TMLR** (anonymous build of v0.2: `make -C paper v2`, which writes
     `paper/build/sit-v2-tmlr.pdf` with the repository link replaced by "[anonymized for review]";
     the named preprint is `make -C paper v2-preprint`). TMLR review is double-blind. For the code,
@@ -63,7 +66,7 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
     after the broader impact statement): TMLR allows LLMs as general-purpose assistive tools,
     excludes them from authorship and holds the authors fully responsible for the content
     ([TMLR editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html)), so both
-    authors must review all code, data and text first (`paper/sections/ai_use.tex`); IEEE and
+    authors must review all code, data and text first (`paper/v2/sections/ai_use.tex`); IEEE and
     ACM ask for the statement in the acknowledgments.
 12. **Re-run the novelty search** within a month of submission (`docs/NOVELTY.md`, last section)
     and `make verify-refs`.

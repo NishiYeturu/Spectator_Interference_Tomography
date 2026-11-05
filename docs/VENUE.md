@@ -62,8 +62,8 @@ the decision stands: **v0.2 goes to TMLR.**
   US$220 per page from 11 to 16; waivers for academic authors without funding must be requested
   within 30 days of acceptance; open access US$2,800 in 2026
   ([TNSM policies](https://www.comsoc.org/publications/journals/ieee-tnsm/policies-guidelines)).
-  A TNSM version means cutting the 46-page preprint to 10 pages, with the rest as supplementary
-  material.
+  A TNSM version means cutting the final v0.2 preprint (32 pages; main text 15) to 10 pages, with
+  the rest as supplementary material.
 - **IEEE TCC and TPDS**: 12 formatted pages, then "$220 per page"
   ([IEEE CS author page](https://www.computer.org/publications/author-resources/authors)); an
   older Computer Society policy PDF, in effect from 2018, says $200
@@ -77,8 +77,8 @@ the decision stands: **v0.2 goes to TMLR.**
 - **ASU support**, re-checked: the library lists a Cambridge University Press agreement; the OA
   Publishing Fund is "fully expended"; IEEE, Elsevier and Springer are not listed
   ([ASU Library](https://lib.asu.edu/research/publish)).
-- **"Under review" header.** `paper/pdf/sit-tmlr.pdf` prints "Under review as submission to TMLR"
-  because the TMLR template prints it on every anonymous build. It does not mean the paper has been
-  submitted, and this project has not submitted it anywhere. Share `sit-preprint.pdf`, which has no
-  such header. Once the paper is actually submitted to TMLR, the one-venue-at-a-time rule above
+- **"Under review" header.** `paper/pdf/sit-tmlr.pdf` and `sit-v2-tmlr.pdf` print "Under review as
+  submission to TMLR" because the TMLR template prints it on every anonymous build. It does not
+  mean the paper has been submitted, and this project has not submitted it anywhere. Share
+  `sit-v2-preprint.pdf` (or v0.1's `sit-preprint.pdf`), which has no such header. Once the paper is actually submitted to TMLR, the one-venue-at-a-time rule above
   applies until a decision or a withdrawal.
