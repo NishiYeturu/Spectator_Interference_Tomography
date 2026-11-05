@@ -93,7 +93,7 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Campaign B chunk 4 (b-15 to b-19) | 21:18:35-23:00:52 | -- | `campaign-b.log` |
 | Independent manuscript review F (read-only during chunk 4); findings fixed in text and code | 21:25-21:54 | 21:54 (`df9f69d`) | `REVIEW_V2.md` section F |
 | Gap after chunk 4: benchmarks re-run alone on the host; Campaign B analysis rehearsed on development runs (scratch worktree, b-08 and b-09 as TEST, not committed); unsmoothed spread pairing; v0.1 reproduction check (84 of 84 exact); tables and PDFs | 23:01:13-23:09:39 | 23:10 (`5b938d4`) | `gapb4.out`, `rehearse_b.out` |
-| Campaign B chunk 5 (b-20 to b-23, then the repeat of b-04) | from 23:10:07 | -- | `campaign-b.log` |
+| Campaign B chunk 5: the repeat of b-04 (first, by plan order; PROTOCOL_B deviation C2), then b-20 to b-23 | from 23:10:07 | -- | `campaign-b.log` |
 
 What the timeline shows and does not show:
 - All three production registrations reached GitHub before the TEST data they govern were read:

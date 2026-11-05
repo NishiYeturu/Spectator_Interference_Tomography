@@ -172,3 +172,11 @@ CAL-A; HB2 and HB2-equivalence whatever their result; any run excluded and why.
   (1 - 0.05^(1/29) = 0.098), not 30. No decision depended on the boundaries: the projected n of
   about 56 lies in the k = 1 band either way. Found while writing the production protocol's
   tests (`tests/test_production.py`).
+- **C2 (2026-11-04, 23:10 MST; before any TEST run was read).** Run `b-04` (TRAIN, seed 204)
+  started at 17:01:59 and was cut short at about 17:04 when the host's container restarted, which
+  stopped the server; section 7's rule excludes it, and it was repeated once with the same seed in
+  the campaign's final chunk. The runner executes the requested runs in plan order, so the repeat
+  ran first in that chunk (from 23:10:07), before `b-20`-`b-23`, rather than after them as "at
+  the end of the campaign" suggests. The partial run is kept as `b-04.failed-1793859007` and is
+  not analysed. The position cannot change a result: `b-04` is a TRAIN run, used only to fit
+  models and set the SLO, and the evaluation runs once, after the last run.

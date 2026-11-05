@@ -32,8 +32,12 @@ equivalence conclusion. Exact precision and power were computed before any study
 
 The registered hypotheses are HB1 (chained calibration within 3 points), HB2 with its
 equivalence co-primary, HB2-lead, HB3, HB4 (injection-aligned first crossing, stratified by ramp)
-and HB5 (sketch decisions). No CPU-heavy command ran during any run; the activity log is
-committed with the data.
+and HB5 (sketch decisions). No CPU-heavy command ran during any run: three accidental Python
+interpreter start-ups of a few milliseconds each, during runs \texttt{b-10} and \texttt{b-11}, are
+recorded in the activity log, which is committed with the data. Run \texttt{b-04} (TRAIN) was cut
+short by a container restart and repeated with the same seed in the final chunk; because the
+runner follows plan order, the repeat ran before the last four TEST runs rather than after them
+(deviation C2), which cannot affect the analysis, run once after the last run.
 
 \paragraph{Production TTFT (P).} Registered at 15:07:25 after schema validation, all-week traffic
 counts and development-week latency; the TEST weeks were read seven seconds later by the
