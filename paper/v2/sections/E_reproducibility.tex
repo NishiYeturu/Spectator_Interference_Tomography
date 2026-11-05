@@ -38,16 +38,17 @@ The v0.2 studies use these commands:
     \texttt{python -m experiments.production.ghcp all}), then
     \texttt{experiments.production.analyze}, for the production traces;
   \item \texttt{python -m experiments.production.guarantee} for the exploratory study of what the
-    guarantee is worth in operation;
+    guarantee is worth in operation, and \texttt{experiments.production.ghcp\_days} for the
+    descriptive table of the coding agent's days;
   \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
     \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
 \end{itemize}
 \texttt{python -m experiments.make\_tables\_v2} and \texttt{make\_figures\_v2} rebuild every number, table and
 figure of this paper.
 Two repeated FreeInference TEST runs reproduced every output file byte for byte apart from
-wall-clock timing, and the exploratory replay reproduced every committed TEST decision of the
-first two production traces. Wall-clock timings are machine-specific and excluded from the
-manifests.
+wall-clock timing, and the exploratory replay reproduced the committed TEST decisions of all
+\res{GUReplayStrata} production strata \res{GUReplayExact}. Wall-clock timings are
+machine-specific and excluded from the manifests.
 
 \paragraph{Checklist.}
 \begin{itemize}
