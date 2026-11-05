@@ -1,0 +1,65 @@
+{
+ "mode": "test",
+ "width_s": 15.0,
+ "slo_q": 0.9,
+ "strata": {
+  "ghcp-Model-A": {
+   "slo_s": 41.15086135900002,
+   "counts": {
+    "train": {
+     "days": 2,
+     "windows": 11520,
+     "determined": 11333,
+     "requests": 997773
+    },
+    "cal_a": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5642,
+     "requests": 482708
+    },
+    "cal_b": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5593,
+     "requests": 408733
+    },
+    "test": {
+     "days": 3,
+     "windows": 17280,
+     "determined": 6664,
+     "requests": 507265
+    }
+   }
+  },
+  "ghcp-Model-B": {
+   "slo_s": 33.783944144,
+   "counts": {
+    "train": {
+     "days": 2,
+     "windows": 11520,
+     "determined": 10055,
+     "requests": 507225
+    },
+    "cal_a": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5145,
+     "requests": 262686
+    },
+    "cal_b": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5044,
+     "requests": 250454
+    },
+    "test": {
+     "days": 3,
+     "windows": 17280,
+     "determined": 4713,
+     "requests": 293333
+    }
+   }
+  }
+ }
+}

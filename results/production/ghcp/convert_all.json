@@ -1,0 +1,37 @@
+{
+ "2026-06-01": {
+  "sessions": 55870,
+  "calls": 1748037,
+  "dropped_at_or_after_t_max": 0
+ },
+ "2026-06-02": {
+  "sessions": 60145,
+  "calls": 1827928,
+  "dropped_at_or_after_t_max": 0
+ },
+ "2026-06-03": {
+  "sessions": 60202,
+  "calls": 1815851,
+  "dropped_at_or_after_t_max": 0
+ },
+ "2026-06-04": {
+  "sessions": 55143,
+  "calls": 1656229,
+  "dropped_at_or_after_t_max": 0
+ },
+ "2026-06-05": {
+  "sessions": 47863,
+  "calls": 1531103,
+  "dropped_at_or_after_t_max": 0
+ },
+ "2026-06-06": {
+  "sessions": 10674,
+  "calls": 354297,
+  "dropped_at_or_after_t_max": 0
+ },
+ "2026-06-07": {
+  "sessions": 11129,
+  "calls": 376810,
+  "dropped_at_or_after_t_max": 0
+ }
+}
