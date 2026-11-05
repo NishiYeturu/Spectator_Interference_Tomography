@@ -150,6 +150,13 @@ Window labels per TEST day (normal / pre-breach / in breach; eligible episodes):
 | Saturday 06-06 | 4 / 111 / 177; 3 | 29 / 8 / 4; 1 |
 | Sunday 06-07 | 14 / 272 / 327; 16 | 0 / 0 / 1; 0 |
 
+Calls by split (determined 15 s windows in brackets, of 5,760 a day): Model A TRAIN 997,773
+(11,333), CAL-A 482,708 (5,642), CAL-B 408,733 (5,593), TEST 507,265 (6,664); Model B TRAIN
+507,225 (10,055), CAL-A 262,686 (5,145), CAL-B 250,454 (5,044), TEST 293,333 (4,713). Failed,
+cancelled or non-OK calls over the week: 24,459 for Model A (1.0%) and 17,534 for Model B (1.3%);
+per day in `days.csv`. CAL-A and CAL-B hold slightly more calls than in the development analysis
+because calls observed on those days but filed in a TEST-period archive are now included.
+
 TEST is in effect one Friday: at weekend traffic most 15 s windows hold fewer than 20 calls, and
 20 of the 294 eligible episodes fall on the weekend. On that Friday, Model A's window p95 was
 above its SLO in 68% of labelled windows; Model B's in 10%, as on its development days.
