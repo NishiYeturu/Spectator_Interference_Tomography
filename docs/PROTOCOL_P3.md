@@ -107,4 +107,7 @@ pooled; HP1 and HP2 whatever the result; any stratum or day dropped and why.
 
 ## Deviation log
 
-(none)
+- **R1 (2026-11-04 17:45 MST, before the TEST read; commit `17e1085`).** `run.py` now drops the
+  calls of unregistered models before building request records, because the full table of 9.3
+  million calls with string ids would strain the host's memory. Each stratum is evaluated on its
+  own model's calls in either version, so no result can change.
