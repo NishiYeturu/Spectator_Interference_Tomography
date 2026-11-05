@@ -551,10 +551,18 @@ def streams(only: str | None) -> list[Stream]:
             st = build("burstgpt", tag, bg.stratum_runs(rec, t0, model, log_type))
             if st is not None:
                 out.append(st)
+        del raw, rec  # the coding-agent calls below need the memory
     if only in (None, "ghcp") and (RESULTS / "ghcp" / "test").exists():
         models = GHCP_STRATA[15.0]
-        calls = ghcp.load(ghcp.DATES, sub="calls_all")
-        rec = ghcp.to_records(calls[calls["model"].isin(models)])
+        cols = ["t_obs", "latency_s", "model", "result", "status_code"]
+        parts = []
+        for d in ghcp.DATES:
+            f = pd.read_parquet(ghcp.RAW / "calls_all" / f"date={d}.parquet", columns=cols)
+            parts.append(f[f["model"].isin(models)])
+        calls = pd.concat(parts, ignore_index=True)
+        calls = calls[(calls["t_obs"] >= ghcp.T_FIRST) & (calls["t_obs"] < ghcp.T_END)]
+        # Sessions do not enter windows; an empty column keeps the record format.
+        rec = ghcp.to_records(calls.assign(session="").reset_index(drop=True))
         for model in models:
             tag = f"ghcp-{model.replace(' ', '-')}"
             st = build("ghcp", tag, ghcp.stratum_runs(rec, model, width=15.0))
