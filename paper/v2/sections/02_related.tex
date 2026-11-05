@@ -39,12 +39,14 @@ rate, and none tests whether distribution shape leads the tail.
 
 \paragraph{Production traces.}
 Public LLM traces mostly release arrivals and token counts
-\citep{azurellmtrace,patel2024splitwise,qin2025mooncake,xiang2025servegen}. Three releases carry
-measured latency, and we use all three. The FreeInference agentic trace records gateway-side TTFT
+\citep{azurellmtrace,patel2024splitwise,qin2025mooncake,xiang2025servegen}. Four releases carry
+measured latency, and we use all four. The FreeInference agentic trace records gateway-side TTFT
 for 16 weeks of agent sessions \citep{nixon2026requests}. BurstGPT's v2.0 release adds end-to-end
-elapsed time \citep{wang2025burstgpt}. GenTD26 records container-level latency and resource
-telemetry of diffusion-model serving \citep{lin2025diffusion}. A one-year serverless trace with
-request-level TTFT has been announced but not released \citep{nixon2026year}.
+elapsed time \citep{wang2025burstgpt}. A week of sampled GitHub Copilot agent sessions records
+every LLM call's end-to-end duration \citep{liu2026copilot}. GenTD26 records container-level
+latency and resource telemetry of diffusion-model serving \citep{lin2025diffusion}. A one-year
+serverless trace with request-level TTFT has been announced but not released
+\citep{nixon2026year}.
 
 \paragraph{Conformal and sequential monitoring.}
 Conformal prediction gives distribution-free guarantees under exchangeability

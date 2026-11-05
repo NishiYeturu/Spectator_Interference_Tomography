@@ -48,7 +48,8 @@ from experiments.data import HORIZON, N_MIN, REPO, Run
 from experiments.evaluate import Labels, Splits, fit, labels, make_calibrator, slo_rule
 from experiments.production import burstgpt as bg
 from experiments.production import freeinference as fi
-from experiments.production.run import BG_STRATA, FI_STRATA, NAMES
+from experiments.production import ghcp
+from experiments.production.run import BG_STRATA, FI_STRATA, GHCP_STRATA, NAMES
 from experiments.registry import ETA_FRAC, METHODS, PRIMARY_ALPHA
 from sit.calibrate import DelayedQuantileTracker
 from sit.checkpoint import load, save
@@ -112,6 +113,8 @@ class Stream:
         r = self.runs[d]
         if "week" in r.extra:  # FreeInference: the release week
             return str(r.extra["week"])
+        if "date" in r.extra:  # coding agent: TEST is three days of one week
+            return "w1"
         first = int(self.runs[0].extra["day"])  # type: ignore[call-overload]
         return f"w{(int(r.extra['day']) - first) // 7 + 1}"  # type: ignore[call-overload]
 
@@ -547,12 +550,21 @@ def streams(only: str | None) -> list[Stream]:
             st = build("burstgpt", tag, bg.stratum_runs(rec, t0, model, log_type))
             if st is not None:
                 out.append(st)
+    if only in (None, "ghcp") and (RESULTS / "ghcp" / "test").exists():
+        models = GHCP_STRATA[15.0]
+        calls = ghcp.load(ghcp.DATES, sub="calls_all")
+        rec = ghcp.to_records(calls[calls["model"].isin(models)])
+        for model in models:
+            tag = f"ghcp-{model.replace(' ', '-')}"
+            st = build("ghcp", tag, ghcp.stratum_runs(rec, model, width=15.0))
+            if st is not None:
+                out.append(st)
     return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("--only", choices=["freeinference", "burstgpt"])
+    ap.add_argument("--only", choices=["freeinference", "burstgpt", "ghcp"])
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     rows: dict[str, list[dict[str, Any]]] = {
