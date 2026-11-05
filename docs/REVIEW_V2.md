@@ -1,4 +1,4 @@
-# Internal review of v0.2 (reviews A-F, and an outside review G)
+# Internal review of v0.2 (reviews A-F and H, and an outside review G)
 
 These are internal checks by AI systems, not peer review. Each finding was verified against the
 repository before it was acted on; where a reviewer was wrong or overstated, the disposition says
@@ -102,6 +102,22 @@ concerned what the numbers were said to mean.
 | G5 | Submission | The TMLR PDF and any reviewer-facing code must be anonymous | Yes | The TMLR build replaces the repository link and hides the authors; `scripts/release/anonymous_supplement.sh` builds an anonymized code archive; release checklist item 11 |
 | G6 | Submission | AI reviews do not replace human verification of the mathematics and the analyses | Yes | Release checklist item 13 and the questions below |
 | G7 | Venue | *Performance Evaluation* is a natural specialist fit | Yes (its scope names monitoring, measurement, workload characterization and statistical analysis) | TMLR stays the first choice (no fee, journal, double-blind, judges claims against evidence); *Performance Evaluation* added as the first fallback (checklist item 14) |
+
+### H. Final check of the Campaign B integration (2026-11-05, about 01:10)
+
+An independent AI subagent recomputed every Campaign B number from the result files, including
+the sensitivity runs and the HB4 counts; all 41 uses in the main text matched, and the anonymous
+PDF held no names, emails or repository link.
+
+| # | Severity | Finding | Verified | Disposition |
+|---|---|---|---|---|
+| H1 | Major | HB3's Holm correction ran over nine comparisons; PROTOCOL_B registers the eight besides SIT-level | Yes | Recomputed over eight (deviation C3); static threshold Holm p = 0.047 (0.0625 over nine) |
+| H2 | Major | "SIT-forecast detected more than the static threshold" stood beside Holm p = 0.06 | Yes | Resolved by H1, with both values reported |
+| H3 | Major | The inconclusive gain was blamed on the episode shortfall; four forecast-only episodes would leave the bound above 10 even at the projected 56 | Yes | Abstract, introduction, discussion, README and summary now attribute it to the forecast-only episodes |
+| H4 | Minor | The README's low-power limitation described Campaign A as if it were the whole testbed | Yes | Scoped to Campaign A, with Campaign B's numbers beside it |
+| H5 | Minor | "The spread did not move first" overstates a non-rejection | Yes | "Was not first more often than the p95" |
+| H6 | Minor | Two of three registered SLO sensitivity analyses exclude a 10-point gain on the testbed, but only the results said so | Yes | Added to the discussion and the summary |
+| H7 | Nit | HB5 "fewer than 1%" against the protocol's "at most 1%"; a hard-coded episode count; the chained-tracking reversal stated generally | Yes | Fixed |
 
 ## Questions only a human expert can settle **[human]**
 
