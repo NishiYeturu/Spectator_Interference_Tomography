@@ -1,0 +1,498 @@
+start 1793777722.103078134 python3 -m experiments.theory
+end 1793777724.606857847 rc=0
+start 1793779706.870400490 python3 /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/try_harness.py
+end 1793779707.106213548 rc=1
+start 1793779710.576811785 python3 /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/try_harness.py
+end 1793779714.714128967 rc=0
+start 1793779764.910043801 python3 -m pytest -q tests/test_experiments.py -p no:cacheprovider
+end 1793779768.336045727 rc=1
+start 1793779800.583782736 python3 -m pytest -q tests/test_experiments.py -p no:cacheprovider
+end 1793779803.470609724 rc=0
+start 1793779818.950459999 python3 -m experiments.smoke
+end 1793779820.632235033 rc=0
+start 1793779912.480783862 python3 /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fake_results.py /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fake_results/testbed
+end 1793780526.621965367 rc=killed (fake_results stopped)
+start 1793780547.362522460 python3 -m pytest -q tests/test_detector_metrics.py -p no:cacheprovider
+end 1793780549.097229134 rc=0
+start 1793781362.430126507 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider -x
+end 1793781369.210343988 rc=0
+start 1793781377.590082319 python3 -
+end 1793781383.075202867 rc=0
+start 1793781542.293412564 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider -x
+end 1793781553.083732535 rc=1
+start 1793781553.088914849 python3 -m experiments.make_figures --out /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/figs_check
+end 1793781554.946306614 rc=0
+start 1793781562.785518038 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider -x
+end 1793781574.740503973 rc=0
+start 1793781582.926070782 python3 -
+end 1793781591.186904714 rc=0
+start 1793781617.401890401 python3 -m experiments.make_figures --results /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fixture_check/results --out /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/fixture_check/figs
+end 1793781620.279980518 rc=0
+start 1793781844.749869858 python3 -m experiments.reproduce_all --only tables,figures
+end 1793781847.908252261 rc=0
+start 1793781852.822681182 python3 -m pytest -q -p no:cacheprovider -x
+end 1793781877.023406609 rc=0
+start 1793782094.097899890 make tmlr
+end 1793782098.530343354 rc=0
+start 1793782129.018734551 make tmlr
+end 1793782130.050338412 rc=0
+start 1793782293.102693838 python3 -
+end 1793782293.515618537 rc=0
+start 1793782607.846609452 python3 -m pytest -q tests/test_testbed_workload.py -p no:cacheprovider
+end 1793782611.720884147 rc=0
+start 1793782919.144995047 python3 -m pytest -q -p no:cacheprovider tests/test_make_tables.py tests/test_experiments.py tests/test_testbed_workload.py
+end 1793782936.953405309 rc=0
+--- campaign attempt 3 begins 1793783008.735263662
+start 1793783386.2025473 (approximate) mypy src/sit + pytest tests/test_package.py, not wrapped
+end 1793783411.202547272 rc=0
+start 1793783438.598305911 python3 -m pytest -q tests/test_readme.py -p no:cacheprovider
+end 1793783440.314537858 rc=0
+start 1793783720.631537918 python3 -m pytest -q tests/test_experiments.py -p no:cacheprovider
+end 1793783723.763224422 rc=0
+start 1793783804.944618845 make tmlr
+end 1793783806.330198287 rc=2
+start 1793783818.197336470 make tmlr
+end 1793783821.298162946 rc=0
+start 1793784013.926060626 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider
+end 1793784026.264387864 rc=0
+start 1793784033.981975578 python3 -m pytest -q tests/test_make_tables.py -p no:cacheprovider
+end 1793784051.181459155 rc=0
+start 1793784155.087514581 python3 -m pytest -q tests/test_calibrate.py -p no:cacheprovider
+end 1793784159.027430554 rc=0
+start 1793784263.6184413 (approximate) GBT seed check (nice 19), not wrapped
+end 1793784424.322106647 rc=0 (GBT seed check)
+start 1793784424.372745651 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_calibrate.py
+end 1793784444.782217178 rc=0
+start 1793784741.714035234 python3 -
+end 1793784744.000899929 rc=0
+--- gap after chunk 1 (no campaign run active) begins 1793789308.965678772
+start 1793789308.971831475 python3 -m experiments.run_synthetic
+end 1793789315.582865519 rc=0
+start 1793789319.199117505 python3 -m experiments.run_eval rcaeval
+end 1793790095.527173891 rc=143
+start 1793790104.678136555 python3 -m experiments.run_eval rcaeval
+end 1793790373.475013945 rc=0
+start 1793790381.770531953 python3 -m experiments.make_tables
+end 1793790441.520810377 rc=0
+start 1793790453.595574825 python3 -m experiments.make_figures
+end 1793790457.056044904 rc=0
+start 1793790461.243932504 python3 -m pytest -q -p no:cacheprovider tests/test_make_tables.py tests/test_harness_sensitivity.py
+end 1793790477.546555919 rc=0
+--- gap after chunk 1 ends 1793790508.499303602
+--- gap after chunk 2 begins 1793796670.730910177
+start 1793796670.736359227 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_harness_sensitivity.py
+end 1793796696.530881620 rc=0
+start 1793796696.536662583 python3 -m experiments.run_synthetic
+end 1793796703.583642794 rc=0
+start 1793796703.589753564 python3 -m experiments.event_study
+end 1793796710.586025970 rc=0
+start 1793796710.592859776 python3 -m experiments.forecast_weights
+end 1793796718.747321006 rc=0
+start 1793796718.757646107 python3 -m experiments.make_tables
+end 1793796794.433272407 rc=0
+start 1793796794.439399055 python3 -m experiments.make_figures
+end 1793796799.199955367 rc=0
+--- gap after chunk 2 ends 1793796799.203080774
+--- gap after chunk 4 begins 1793809243.233571667
+start 1793809243.246231171 python3 -m experiments.theory
+end 1793809245.461732148 rc=0
+start 1793809245.471017726 python3 -m experiments.run_eval testbed
+end 1793809271.784480622 rc=0
+start 1793809271.794582276 python3 -m experiments.run_eval testbed --slo-q 0.8 --primary-alpha-only
+end 1793809294.840763115 rc=0
+start 1793809294.850204321 python3 -m experiments.run_eval testbed --slo-q 0.95 --primary-alpha-only
+end 1793809318.068823808 rc=0
+start 1793809318.077814415 python3 -m experiments.harness_sensitivity --log /home/claude/campaign-logs/harness_activity.log
+end 1793809319.861958590 rc=0
+start 1793809319.871862234 python3 -m experiments.run_eval testbed --slo-harness-free --primary-alpha-only
+end 1793809337.608900168 rc=0
+start 1793809337.621902067 python3 -m experiments.event_study
+end 1793809344.622298410 rc=0
+start 1793809344.630534672 python3 -m experiments.forecast_weights
+end 1793809352.762824517 rc=0
+start 1793809352.773644289 python3 -m experiments.make_tables
+end 1793809529.044827556 rc=0
+start 1793809529.053888559 python3 -m experiments.make_figures
+end 1793809536.926938445 rc=0
+start 1793809536.938108225 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_harness_sensitivity.py tests/test_theory.py
+end 1793809574.588552454 rc=0
+--- gap after chunk 4 ends 1793809574.592641632
+--- gap after chunk 5 begins 1793815767.000662040
+start 1793815767.006897121 python3 -m experiments.theory
+end 1793815768.702524478 rc=0
+start 1793815768.713171189 python3 -m experiments.event_study
+end 1793815774.737450379 rc=0
+start 1793815774.747064295 python3 -m experiments.make_tables
+end 1793815920.458485672 rc=0
+start 1793815920.467435595 python3 -m experiments.make_figures
+end 1793815926.647087313 rc=0
+start 1793815926.655291702 python3 -m pytest -q -p no:cacheprovider tests/test_experiments.py tests/test_make_tables.py tests/test_theory.py tests/test_harness_sensitivity.py
+end 1793815957.489865957 rc=1
+start 1793815957.497732867 python3 -m mypy
+end 1793815958.665962818 rc=0
+start 1793815971.180264492 python3 -m pytest -q -p no:cacheprovider tests/test_make_tables.py
+end 1793815997.182869218 rc=0
+start 1793816045.837609574 make -C paper tmlr
+end 1793816050.586904946 rc=0
+start 1793816050.594914074 make -C paper workshop
+end 1793816052.931979185 rc=0
+start 1793816052.940018040 make -C paper pages
+end 1793816052.971065526 rc=2
+start 1793816052.978896295 python3 -m experiments.claims
+end 1793816053.358194018 rc=0
+start 1793816053.365947318 python3 -m experiments.claims --check
+end 1793816053.745373177 rc=1
+--- gap after chunk 5 ends 1793816053.750064609
+--- campaign complete; post-campaign work begins 1793819776.306651661
+--- Campaign B pilot begins 1793826979.533352930 (no heavy commands during runs)
+start 1793828572.411484571 python3 -m experiments.pilot_b --run /home/claude/sit-campaign/data/testbed/campaign-2026-11b/b-pilot
+end 1793828579.055864549 rc=0
+start 1793828585.528142346 python3 -m experiments.power_b
+end 1793828611.858560761 rc=0
+start 1793828653.221625694 python3 -c 
+from experiments.power_b import cp_upper_one_sided as u
+for n in range(30,91,2):
+    k=max([k for k in range(n) if u(k,n)<0.10], default=-1)
+    print(n,k,round(u(k,n),4) if k>=0 else None, end=' | ')
+
+end 1793828654.214851664 rc=0
+start 1793828654.219603046 python3 -c 
+import json; from scripts.cpu_testbed import interferer as I
+from scripts.cpu_testbed.run_campaign_b import SCHEDULE
+for s in (222,223):
+    sch=I.make_schedule(s,1200,**SCHEDULE); print(s,len(sch))
+
+end 1793828654.329008594 rc=0
+start 1793828699.393928546 ruff check src experiments scripts tests
+end 1793828699.443293254 rc=1
+start 1793828699.448235028 python3 -m pytest -q tests/test_tracker_adversarial.py tests/test_records.py -x
+end 1793828705.534691146 rc=0
+start 1793828718.667640111 ruff check src experiments scripts tests
+end 1793828718.682005326 rc=0
+start 1793828718.686178606 ruff format src experiments scripts tests
+end 1793828718.705555282 rc=0
+start 1793828718.709784855 mypy src
+end 1793828721.713911662 rc=1
+start 1793828721.718404561 python3 -m pytest -q -x
+end 1793828761.184950940 rc=0
+start 1793828766.817424109 python3 -m mypy src
+end 1793828773.561947988 rc=1
+start 1793828779.995232825 python3 -m mypy src
+end 1793828780.385905809 rc=0
+start 1793828831.495745384 pip install --break-system-packages -q fsspec aiohttp zstandard
+end 1793828835.570054113 rc=0
+start 1793828844.957971707 python3 -
+end 1793828849.344993882 rc=0
+start 1793828861.176170002 python3 -m scripts.data.download_production freeinference --tables requests
+end 1793829062.856071325 rc=0
+start 1793829095.908448621 python3 -m experiments.production.fi_counts
+end 1793829097.628771916 rc=0
+start 1793829220.965003091 python3 -m experiments.production.fi_dev
+end 1793829227.700547148 rc=0
+start 1793829279.808548083 python3 -
+end 1793829280.902009987 rc=0
+start 1793829369.256728407 python3 -m experiments.production.run freeinference --rehearsal
+end 1793829668.176456409 rc=0
+start 1793829734.876400944 python3 -m experiments.production.analyze results/production/freeinference/rehearsal
+end 1793829760.304352636 rc=1
+start 1793829768.737299715 python3 -m experiments.production.analyze results/production/freeinference/rehearsal
+end 1793829794.654215259 rc=0
+start 1793829808.116744804 python3 -
+end 1793829809.324638332 rc=0
+start 1793829859.424545570 python3 -
+end 1793829860.500167982 rc=0
+start 1793829887.345922010 ruff check src experiments scripts tests --fix
+end 1793829887.363799607 rc=1
+start 1793829887.368309520 ruff format src experiments scripts tests
+end 1793829887.388056288 rc=0
+start 1793829887.392565058 python3 -m pytest -q tests/test_production.py tests/test_records.py
+end 1793829888.848363896 rc=1
+start 1793829900.177585117 python3 -m pytest -q tests/test_production.py -x -k day_runs
+end 1793829901.482830814 rc=1
+start 1793829901.487541974 python3 -c 
+from experiments.power_b import cp_upper_one_sided as u
+prev=None
+for n in range(20,101):
+    k=max([k for k in range(n) if u(k,n)<0.10], default=-1)
+    if k!=prev: print('n',n,'k_max',k); prev=k
+
+end 1793829902.642137535 rc=0
+start 1793829918.413826471 ruff check src experiments scripts tests
+end 1793829918.429047607 rc=1
+start 1793829928.182869652 ruff check src experiments scripts tests
+end 1793829928.198777909 rc=1
+start 1793829928.203681582 ruff format src experiments scripts tests
+end 1793829928.218154298 rc=0
+start 1793829928.223365438 python3 -m pytest -q tests/test_production.py tests/test_records.py
+end 1793829929.604040539 rc=0
+start 1793829929.608846693 python3 -m experiments.production.analyze results/production/freeinference/rehearsal
+end 1793829955.556694430 rc=1
+start 1793829960.003823084 ruff check src experiments scripts tests
+end 1793829960.022720685 rc=0
+start 1793829960.028405033 python3 -m mypy src
+end 1793829960.227656762 rc=0
+start 1793829987.080913256 python3 -m pytest -q -x
+end 1793830023.947801115 rc=0
+start 1793830052.991394783 python3 -m experiments.production.run freeinference --test
+end 1793830713.590075154 rc=0
+start 1793830719.673618947 python3 -m experiments.production.analyze results/production/freeinference/test
+end 1793830756.221355403 rc=0
+start 1793830804.906011233 python3 -m experiments.production.run freeinference --test --primary-alpha-only --width 900
+start 1793830819.762410776 python3 -m scripts.data.download_production burstgpt
+end 1793830836.960742828 rc=0
+start 1793830846.661565079 python3 -
+end 1793830851.387066569 rc=0
+start 1793830864.338709821 python3 -
+end 1793830868.806738124 rc=0
+start 1793830915.718296807 python3 -m experiments.production.bg_dev
+end 1793830936.856333882 rc=0
+start 1793830982.554477227 python3 -m experiments.production.run burstgpt --rehearsal
+end 1793831881.768956656 rc=0
+start 1793831907.078266107 python3 -m pytest -q tests/test_baselines.py tests/test_experiments.py
+end 1793831912.365567230 rc=0
+start 1793831912.370723064 python3 -m mypy src
+end 1793831912.649910273 rc=0
+start 1793831931.762568085 python3 -m experiments.production.run burstgpt --rehearsal
+end 1793831988.732438580 rc=0
+start 1793831988.739904221 python3 -m experiments.production.run freeinference --test
+end 1793832128.356854074 rc=0
+start 1793832128.362692232 python3 -m experiments.production.run freeinference --test --primary-alpha-only --width 900
+end 1793832168.735453009 rc=0
+start 1793832168.742325738 python3 -m experiments.production.run freeinference --test --primary-alpha-only --slo-q 0.8
+start 1793832226.290682525 python3 -m pytest -q tests/test_tracker_adversarial.py
+end 1793832229.743049284 rc=0
+end 1793832230.169861763 rc=1
+start 1793832230.175854242 python3 -m experiments.production.run freeinference --test --primary-alpha-only --slo-q 0.95
+end 1793832303.038507795 rc=0
+start 1793832321.002791900 python3 -m experiments.mixture
+end 1793832328.705681125 rc=0
+start 1793832378.356986572 python3 -c 
+from experiments.mixture import first_crossing
+for n in (200, 1000):
+    print('n =', n); print(first_crossing(n=n, reps=500).round(3).to_string(index=False))
+
+end 1793832380.831164644 rc=0
+start 1793832397.241777000 python3 -m pytest -q tests/test_mixture.py
+end 1793832399.673497094 rc=0
+start 1793832399.678067739 python3 -m experiments.mixture
+end 1793832409.709530280 rc=0
+start 1793832437.423725821 ruff check src experiments scripts tests
+end 1793832437.440426880 rc=1
+start 1793832437.444713988 ruff format src experiments scripts tests
+end 1793832437.458906576 rc=0
+start 1793832437.463252360 python3 -m mypy src
+end 1793832437.639701812 rc=0
+start 1793832437.644490231 python3 -m pytest -q -x
+end 1793832476.844021571 rc=0
+start 1793832484.153774788 ruff check src experiments scripts tests --fix
+end 1793832484.176187790 rc=0
+start 1793832484.181031086 ruff check src experiments scripts tests
+end 1793832484.196026220 rc=0
+start 1793832484.201584543 python3 -m pytest -q tests/test_tracker_adversarial.py tests/test_mixture.py
+end 1793832489.831162691 rc=0
+start 1793832585.865663666 python3 -m experiments.production.run burstgpt --test
+end 1793832677.530999332 rc=0
+start 1793832677.536957297 python3 -m experiments.production.analyze results/production/burstgpt/test
+end 1793832699.774876577 rc=0
+start 1793832699.781398579 python3 -m experiments.production.run freeinference --test --primary-alpha-only --slo-q 0.8
+end 1793832763.774849681 rc=0
+start 1793832763.780588086 python3 -m experiments.production.run burstgpt --test --primary-alpha-only --width 60
+start 1793832878.370509172 python3 -m pytest -q tests/test_gpu_harness.py
+end 1793832879.239615748 rc=1
+start 1793832891.247016096 python3 -m pytest -q tests/test_gpu_harness.py
+end 1793832907.854939625 rc=0
+start 1793832940.166747226 python3 -m pytest -q tests/test_gpu_harness.py
+end 1793832942.279184883 rc=0
+start 1793832942.284940188 python3 -m experiments.production.run burstgpt --test --primary-alpha-only --slo-q 0.8
+end 1793832957.046931592 rc=0
+end 1793833001.347258594 rc=0
+start 1793833001.353365692 python3 -m experiments.production.run burstgpt --test --primary-alpha-only --slo-q 0.95
+end 1793833062.305128770 rc=0
+start 1793833062.311723385 python3 -m experiments.production.analyze results/production/freeinference/test-w900
+end 1793833101.988484041 rc=0
+start 1793833101.994910159 python3 -m experiments.production.analyze results/production/freeinference/test-q0.8
+end 1793833135.866095483 rc=0
+start 1793833135.872600887 python3 -m experiments.production.analyze results/production/freeinference/test-q0.95
+end 1793833164.820132905 rc=0
+start 1793833164.826086562 python3 -m experiments.production.analyze results/production/burstgpt/test-w60
+end 1793833188.014058304 rc=0
+start 1793833188.019991652 python3 -m experiments.production.analyze results/production/burstgpt/test-q0.8
+end 1793833210.038472255 rc=0
+start 1793833210.045448785 python3 -m experiments.production.analyze results/production/burstgpt/test-q0.95
+end 1793833226.326716550 rc=0
+start 1793833226.333335053 python3 -m experiments.production.gentd26
+end 1793833227.895291546 rc=0
+--- Campaign B chunk 1 begins 1793833237.094512687 (b-01..b-05; no heavy commands during runs)
+note 1793836673.454625669: an empty python3 invocation (no script, about 20 ms) ran by mistake during b-03; no work done
+note 1793837144.191376116: the container restarted at about 17:04 MST during run b-04 (started 17:01:59); its server was killed, so b-04 is excluded and will be repeated with the same seed at the end of the campaign (PROTOCOL_B section 7)
+--- gap after Campaign B chunk 1 begins 1793837161.528657467
+start 1793837161.712708585 python3 -m pytest -q -p no:cacheprovider tests/test_tracker_adversarial.py tests/test_mixture.py tests/test_checkpoint_config.py tests/test_production.py tests/test_records.py tests/test_baselines.py tests/test_gpu_harness.py
+start 1793837184.211044126 python3 -I scripts/data/ghcp_probe.py data/external/ghcp/date.2026-06-01.head.tar.gz
+end 1793837192.302283591 rc=1
+start 1793837192.309116242 python3 -m experiments.production.run freeinference --test
+end 1793837198.350764459 rc=0
+end 1793837313.082578210 rc=0
+start 1793837313.144881606 python3 -m experiments.production.analyze results/production/freeinference/test
+start 1793837318.188098227 python3 -I scripts/data/ghcp_probe.py data/external/ghcp/date.2026-06-01.head.tar.gz
+end 1793837332.469518693 rc=0
+end 1793837343.668134463 rc=0
+start 1793837343.672792621 python3 -m experiments.production.analyze results/production/freeinference/test-w900
+end 1793837375.012528509 rc=0
+start 1793837375.017226369 python3 -m experiments.production.analyze results/production/freeinference/test-q0.8
+end 1793837403.811861084 rc=0
+start 1793837403.816764792 python3 -m experiments.production.analyze results/production/freeinference/test-q0.95
+end 1793837427.966333505 rc=0
+start 1793837427.970587161 python3 -m experiments.production.analyze results/production/burstgpt/test
+end 1793837446.772397341 rc=0
+start 1793837446.777703540 python3 -m experiments.production.analyze results/production/burstgpt/test-w60
+end 1793837466.096829615 rc=0
+start 1793837466.101979364 python3 -m experiments.production.analyze results/production/burstgpt/test-q0.8
+end 1793837485.918487007 rc=0
+start 1793837485.923779563 python3 -m experiments.production.analyze results/production/burstgpt/test-q0.95
+end 1793837500.548938980 rc=0
+start 1793837500.560184272 python3 -m experiments.production.bg_dev
+end 1793837526.529488141 rc=0
+start 1793837526.540181101 python3 -m experiments.mixture
+end 1793837536.150910866 rc=0
+start 1793837536.163882784 python3 -m experiments.production.guarantee
+end 1793837555.808844576 rc=0
+start 1793837555.815234149 python3 -m experiments.reliability
+start 1793837556.439316756 pip install -q --break-system-packages orjson
+end 1793837557.472355566 rc=1
+start 1793837557.481825186 python3 -m experiments.bench
+end 1793837573.343691763 rc=0
+start 1793837573.350122578 python3 -m pytest -q -p no:cacheprovider
+end 1793837618.893341036 rc=0
+end 1793837628.190141878 rc=0
+start 1793837628.217290739 python3 -m mypy src
+end 1793837634.451537967 rc=0
+start 1793837634.458153566 python3 -m experiments.make_tables_v2
+end 1793837635.303031804 rc=0
+start 1793837635.308854379 make -C paper v2
+end 1793837639.964251793 rc=0
+start 1793837639.971777587 make -C paper v2-preprint
+end 1793837643.450506841 rc=0
+--- gap after Campaign B chunk 1 ends 1793837643.452371642
+start 1793837781.942534044 python3 -m experiments.production.ghcp dev
+end 1793837944.416849351 rc=0
+start 1793837970.958996907 python3 -m experiments.production.ghcp_dev
+end 1793838581.509523197 rc=0
+start 1793838626.113884170 python3 -m experiments.reliability
+end 1793838628.442294292 rc=0
+start 1793838628.447214387 python3 -m pytest -q -p no:cacheprovider tests/test_checkpoint_config.py
+end 1793838629.602287406 rc=0
+--- Campaign B chunk 2 begins 1793838667.871481080 (b-05..b-09; no heavy commands during runs)
+note 1793838751.199640267: a short python3 read of two JSON result files (about 0.2 s) ran by mistake early in run b-05
+note 1793838835.662763104: an empty python3 invocation (about 20 ms) ran by mistake during b-05; no work done
+--- gap after Campaign B chunk 2 begins 1793844887.421418888
+start 1793844887.431356856 sha256sum date.2026-06-01.tar.gz date.2026-06-02.tar.gz date.2026-06-03.tar.gz date.2026-06-04.tar.gz date.2026-06-05.tar.gz date.2026-06-06.tar.gz date.2026-06-07.tar.gz
+end 1793844890.790100547 rc=0
+start 1793844893.322320954 python3 -m experiments.production.run ghcp --rehearsal
+end 1793844975.164134596 rc=0
+start 1793844975.176913382 python3 -m experiments.production.ghcp all
+end 1793845210.282406374 rc=0
+start 1793845210.289074351 python3 -m experiments.production.run ghcp --test
+end 1793845346.617793935 rc=0
+start 1793845346.622420578 python3 -m experiments.production.analyze results/production/ghcp/test
+end 1793845365.229146436 rc=0
+start 1793845365.236458255 python3 -m experiments.make_tables_v2
+end 1793845366.237671220 rc=0
+start 1793845366.242545530 python3 -m experiments.make_figures_v2
+end 1793845368.339629272 rc=0
+start 1793845368.345211740 make -C paper v2
+end 1793845371.189654292 rc=0
+--- gap after Campaign B chunk 2 ends 1793845371.215873286
+--- Campaign B chunk 3 begins 1793845407.479123132 (b-10..b-14; no heavy commands during runs)
+note 1793846378.205697608: an empty python3 invocation (stdin empty, about 20 ms) ran by mistake during run b-10; no work done
+note 1793847143.724190523: a trivial python3 -c print() (about 20 ms) ran by mistake during run b-11; no work done
+note 1793847225.112777626: python3 --version (a few ms) ran by mistake during run b-11; no work done
+--- gap after Campaign B chunk 3 begins 1793851563.969829919
+start 1793851563.975163821 python3 -m experiments.production.run ghcp --test --width 60
+end 1793851759.004167221 rc=0
+start 1793851759.009039211 python3 -m experiments.production.analyze results/production/ghcp/test-w60
+end 1793851815.021446489 rc=0
+start 1793851815.027771764 python3 -m experiments.production.run ghcp --test --primary-alpha-only --slo-q 0.8
+end 1793851891.170016074 rc=0
+start 1793851891.174685219 python3 -m experiments.production.analyze results/production/ghcp/test-q0.8
+end 1793851908.913264718 rc=0
+start 1793851908.917892430 python3 -m experiments.production.run ghcp --test --primary-alpha-only --slo-q 0.95
+end 1793851984.871163229 rc=0
+start 1793851984.878087172 python3 -m experiments.production.analyze results/production/ghcp/test-q0.95
+end 1793852001.387359384 rc=0
+start 1793852001.394655635 python3 -m experiments.production.ghcp_days
+end 1793852014.821265790 rc=0
+start 1793852014.826062212 python3 -m experiments.production.episode_lengths
+end 1793852016.566826071 rc=0
+start 1793852016.573359798 python3 -m experiments.production.guarantee
+end 1793852048.978167587 rc=0
+start 1793852048.989783312 python3 -m experiments.make_figures_v2
+end 1793852051.409769100 rc=0
+start 1793852051.416496790 python3 -m pytest -q -p no:cacheprovider
+end 1793852105.451384271 rc=0
+start 1793852105.455896111 python3 -m experiments.make_tables_v2
+end 1793852106.718345893 rc=0
+start 1793852106.723011010 make -C paper v2
+end 1793852108.696583663 rc=0
+start 1793852108.702552201 make -C paper v2-preprint
+end 1793852111.532489739 rc=0
+--- gap after Campaign B chunk 3 ends 1793852111.561542802
+start 1793852161.586512487 python3 -m experiments.production.spread_vs_static
+end 1793852163.978930274 rc=0
+start 1793852200.275624407 python3 -m experiments.make_tables_v2
+end 1793852201.860756346 rc=0
+start 1793852240.238385851 python3 -m experiments.make_tables_v2
+end 1793852241.716352895 rc=0
+start 1793852241.722794772 make -C paper v2
+end 1793852243.684807657 rc=0
+start 1793852243.693234641 python3 check_pages.py
+end 1793852243.720041446 rc=0
+start 1793852276.402471682 python3 -m experiments.make_tables_v2
+end 1793852277.873731992 rc=0
+start 1793852277.880293823 make -C paper v2
+end 1793852279.870547202 rc=0
+--- Campaign B chunk 4 begins 1793852315.199389970 (b-15..b-19; no heavy commands during runs)
+--- gap after Campaign B chunk 4 begins 1793858473.435705014
+start 1793858473.447422857 python3 -m experiments.bench
+end 1793858489.265887724 rc=0
+start 1793858497.156992121 python3 -m experiments.campaign_b
+end 1793858513.453728252 rc=0
+start 1793858513.460640666 python3 -m experiments.make_tables_v2
+end 1793858514.941613668 rc=0
+start 1793858515.208237783 python3 -m experiments.production.spread_raw
+end 1793858597.790136037 rc=0
+start 1793858597.797409675 python3 -m experiments.reproduce_all --check
+end 1793858973.457273605 rc=0
+start 1793858973.524502788 python3 -m experiments.make_tables_v2
+end 1793858974.955384118 rc=0
+start 1793858974.961694216 make -C paper v2
+end 1793858977.019472503 rc=0
+start 1793858977.024089429 make -C paper v2-preprint
+end 1793858979.017413179 rc=0
+start 1793858979.025140240 python3 check_pages.py
+end 1793858979.049447470 rc=0
+--- gap after Campaign B chunk 4 ends 1793858979.058906723
+--- Campaign B chunk 5 begins 1793859007.423140889 (b-20..b-23 and the repeat of b-04; no heavy commands during runs)
+--- Campaign B complete; data copied and the registered analysis begins 1793865156.201197156
+start 1793865164.390524623 python3 -m experiments.campaign_b
+end 1793865194.013317205 rc=0
+start 1793865194.019784475 python3 -m experiments.make_figures_v2
+end 1793865196.169754855 rc=0
+start 1793865196.174853062 python3 -m experiments.make_tables_v2
+end 1793865197.836426051 rc=0
+start 1793865197.841384496 python3 -m pytest -q -p no:cacheprovider
+end 1793865254.265520019 rc=0
+start 1793865254.270662734 make -C paper v2
+end 1793865256.345849260 rc=0
+start 1793865256.352808220 make -C paper v2-preprint
+end 1793865258.458471358 rc=0
+start 1793865258.466931715 python3 check_pages.py
+end 1793865258.494961182 rc=0
+--- Campaign B final analysis ends 1793865258.503845168
+start 1793865304.221784440 python3 -m experiments.make_tables_v2
+end 1793865305.855892885 rc=0
+start 1793865417.246749612 make -C paper v2
+end 1793865419.262223846 rc=0
+start 1793865419.268116363 make -C paper v2-preprint
+end 1793865421.229415471 rc=0
+start 1793865421.236091534 python3 check_pages.py
+end 1793865421.266473263 rc=0

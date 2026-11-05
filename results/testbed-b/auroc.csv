@@ -1,0 +1,11 @@
+dataset,method,auroc,n_pre_breach,n_normal
+testbed-conv,cusum,0.3405591092158256,198,469
+testbed-conv,ewma,0.37801253472895263,198,469
+testbed-conv,gbt,0.687008679545993,198,469
+testbed-conv,holt,0.5120824449182658,198,469
+testbed-conv,page-hinkley,0.47061230643320195,198,469
+testbed-conv,sit-forecast,0.6855333721005363,198,469
+testbed-conv,sit-level,0.6800951950205681,198,469
+testbed-conv,sit-spread,0.592804376386466,198,469
+testbed-conv,static,0.5968641640283431,198,469
+testbed-conv,zscore,0.7045077642092568,198,469

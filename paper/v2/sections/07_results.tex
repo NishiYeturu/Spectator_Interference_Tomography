@@ -15,18 +15,31 @@ thresholds reached \res{TBConvSplitFAMax}\%. Both forecasters detected all \res{
 eligible TEST episodes early, so the main comparison could not discriminate. Even with no
 discordant episode, 6 episodes leave the gain's one-sided 95\% bound at 39.3 points.
 
-\paragraph{Campaign B (pre-registered, sized for the equivalence bound).} At the registered SLO
-(\res{TBBSLO}~s), the 14 TEST runs held \res{TBBEligible} eligible episodes. SIT-forecast warned
-early for \res{TBBRecallForecast}\% and SIT-level for \res{TBBRecallLevel}\%, with
-\res{TBBOnlyForecast} and \res{TBBOnlyLevel} discordant episodes (McNemar
-$p = \res{TBBMcNemarP}$). The one-sided bound on the gain is \res{TBBUpper} points, so equivalence
-is \res{TBBEquivalenceShown}. On each run's first episode alone, the \res{TBBFirstN} episodes give
-a bound of \res{TBBFirstUpper} points. Chained tracking kept every detector within
-\res{TBBChainMaxErr} points of every target (HB1). After the \res{TBBInjections} injected
-disturbances with a clean approach, the spread exceeded its normal 95th percentile first after
-\res{TBBSpreadFirst} and the p95 first after \res{TBBPFirst} (sign test
-$p = \res{TBBSignP}$, HB4). Replaying TEST with sketch quantiles changed \res{TBBSketchDiff}\% of
-alarm decisions (HB5, registered limit 1\%).
+\paragraph{Campaign B (pre-registered, sized for the equivalence bound): inconclusive on the gain,
+negative on the mechanism.} At the registered SLO (\res{TBBSLO}~s, \res{TBBSLORatio} times the
+median p95 of quiet TRAIN windows), the 14 TEST runs held \res{TBBEligible} eligible episodes,
+fewer than the 56 projected. SIT-forecast warned early for \res{TBBRecallForecast}\% and SIT-level
+for \res{TBBRecallLevel}\%, with \res{TBBOnlyForecast} and \res{TBBOnlyLevel} discordant episodes
+(McNemar $p = \res{TBBMcNemarP}$, so HB2 is not supported; \res{TBBChainOnlyForecast} to
+\res{TBBChainOnlyLevel} under chained tracking). With four forecast-only episodes the bound on the
+gain is \res{TBBUpper} points, so equivalence is \res{TBBEquivalenceShown}: the campaign neither
+detects nor excludes a 10-point gain, and each run's first episode alone (\res{TBBFirstN}
+episodes) gives a bound of \res{TBBFirstUpper}. The registered SLO sensitivity analyses split
+(\cref{tab:tbb-sens}): the bound falls below 10 points at the 95th percentile and at three times
+the quiet median (\res{TBBQNinetyFiveUpper} and \res{TBBQuietUpper}), but not at the 80th
+(\res{TBBQEightUpper}, with \res{TBBQEightOnlyForecast} episodes to \res{TBBQEightOnlyLevel}). The
+mechanism test, where the cause of every disturbance is known, did not favour the spread: after
+the \res{TBBInjections} injected disturbances with a clean approach, the spread exceeded its
+normal 95th percentile first after \res{TBBSpreadFirst}, the p95 first after \res{TBBPFirst}, and
+both in the same window after \res{TBBSameWindow} (sign test $p = \res{TBBSignP}$; HB4 not
+supported), slow ramps included (\res{TBBSlowSpreadFirst} against \res{TBBSlowPFirst} of
+\res{TBBSlowInjections}). Chained tracking kept every detector within \res{TBBChainMaxErr} points
+of every target on \res{TBBChainNormal} normal windows (HB1 holds). Replaying TEST with sketch
+quantiles changed \res{TBBSketchDiff}\% of \res{TBBSketchWindows} alarm decisions, above the
+registered 1\% limit (HB5 fails). Unlike on the production traces, SIT-forecast detected more
+than the static p95 threshold here (\res{TBBRecallForecast}\% against \res{TBBStaticRecall}\%;
+\res{TBBStaticOnlyF} against \res{TBBStaticOnlyOther}, Holm $p = \res{TBBStaticHolmP}$) and far
+more than the spread-only detector (\res{TBBSpreadRecall}\%; Holm $p = \res{TBBSpreadHolmP}$).
 
 \begin{table}[t]
 \centering

@@ -1,0 +1,202 @@
+{
+ "runs": [
+  {
+   "run_id": "b-pilot",
+   "seed": 299,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "pilot"
+  },
+  {
+   "run_id": "b-01",
+   "seed": 201,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train"
+  },
+  {
+   "run_id": "b-02",
+   "seed": 202,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train"
+  },
+  {
+   "run_id": "b-03",
+   "seed": 203,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train"
+  },
+  {
+   "run_id": "b-04",
+   "seed": 204,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "train"
+  },
+  {
+   "run_id": "b-05",
+   "seed": 205,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_a"
+  },
+  {
+   "run_id": "b-06",
+   "seed": 206,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_a"
+  },
+  {
+   "run_id": "b-07",
+   "seed": 207,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_a"
+  },
+  {
+   "run_id": "b-08",
+   "seed": 208,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_b"
+  },
+  {
+   "run_id": "b-09",
+   "seed": 209,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "cal_b"
+  },
+  {
+   "run_id": "b-10",
+   "seed": 210,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-11",
+   "seed": 211,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-12",
+   "seed": 212,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-13",
+   "seed": 213,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-14",
+   "seed": 214,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-15",
+   "seed": 215,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-16",
+   "seed": 216,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-17",
+   "seed": 217,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-18",
+   "seed": 218,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-19",
+   "seed": 219,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-20",
+   "seed": 220,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-21",
+   "seed": 221,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-22",
+   "seed": 222,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  },
+  {
+   "run_id": "b-23",
+   "seed": 223,
+   "trace": "conv",
+   "rate": 2.5,
+   "split": "test"
+  }
+ ],
+ "model": "smollm2-360m-instruct-q8_0.gguf",
+ "schedule": {
+  "warmup_s": 150.0,
+  "mean_gap_s": 105.0,
+  "min_gap_s": 75.0,
+  "tail_s": 60.0,
+  "kinds": [
+   "cpu",
+   "membw"
+  ],
+  "ramps": [
+   0.0,
+   15.0,
+   30.0,
+   60.0
+  ],
+  "plateau": [
+   15.0,
+   45.0
+  ],
+  "intensity": [
+   0.6,
+   1.0
+  ]
+ },
+ "duration": 1200,
+ "length_scale": 32,
+ "parallel": 8,
+ "threads": 2,
+ "workers": 1
+}

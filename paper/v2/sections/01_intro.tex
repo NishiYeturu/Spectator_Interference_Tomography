@@ -20,6 +20,13 @@ guarantee from the implementation and extend it.
 
 \paragraph{What we found.}
 \begin{itemize}
+  \item \textbf{On the testbed the spread did not move first, and the gain stays unresolved.}
+    After \res{TBBInjections} injected disturbances with a clean approach, the spread exceeded
+    its normal range first after \res{TBBSpreadFirst} and the p95 first after \res{TBBPFirst}
+    (sign test $p = \res{TBBSignP}$). The forecaster with the spread caught \res{TBBOnlyForecast}
+    of \res{TBBEligible} breach episodes early that the level-only one missed, against
+    \res{TBBOnlyLevel} (McNemar $p = \res{TBBMcNemarP}$); with fewer episodes than projected, the
+    bound on the gain, \res{TBBUpper} points, does not exclude 10 points.
   \item \textbf{On production TTFT the spread shows no detectable gain.} Of \res{FIEligible}
     eligible breach episodes, \res{FIOnlyForecast} were detected early only by the forecaster
     with the spread and \res{FIOnlyLevel} only by the level-only one (McNemar
@@ -38,12 +45,15 @@ guarantee from the implementation and extend it.
     and never the reverse (Holm $p = \res{GHAHolmP}$; \res{GHAChainOnlyForecast} to
     \res{GHAChainOnlyLevel} under chained tracking), but no SLO or window sensitivity analysis
     reproduced the split: a hypothesis, not a finding.
-  \item \textbf{The simplest detectors did as well.} A threshold on the window p95 matched or
-    beat both forecasters on every trace, and, paired directly (post hoc), a threshold on the spread,
+  \item \textbf{In production the simplest detectors did as well.} A threshold on the window p95
+    matched or beat both forecasters on every production trace (on the testbed it detected fewer
+    episodes early, \res{TBBStaticRecall}\% against \res{TBBRecallForecast}\%, Holm
+    $p = \res{TBBStaticHolmP}$), and, paired directly (post hoc), a threshold on the spread,
     smoothed or not, never beat it significantly. BurstGPT's end-to-end test was underpowered.
   \item \textbf{Calibration holds only where breach-free windows are many.} Registered as holding
     in every stratum (HP1), it held in \res{HPOneAllHeld} of \res{HPOneAllStrata} production
-    strata, every one with at least \res{HPOneHeldNormalMin} normal windows. On the densest
+    strata, every one with at least \res{HPOneHeldNormalMin} normal windows, and on the testbed
+    (HB1: within \res{TBBChainMaxErr} points on \res{TBBChainNormal} normal windows). On the densest
     stream, \res{FIDenseNormal} normal windows, chained tracking kept all ten detectors within
     \res{FIDenseMaxErr} points of every target from 1\% to 20\%, while thresholds fixed on the
     preceding days missed a 5\% target in both directions, from \res{FIDenseSplitFAMin}\% to

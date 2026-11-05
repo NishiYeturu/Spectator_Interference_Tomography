@@ -1,0 +1,10 @@
+{"event": "start", "episode": 0, "wall": 1793827251.347414, "rel": 224.87410187721252, "kind": "cpu", "start_s": 224.8, "ramp_s": 15.0, "plateau_s": 15.8, "intensity": 0.888}
+{"event": "end", "episode": 0, "wall": 1793827297.18968, "rel": 270.7163679599762, "kind": "cpu", "start_s": 224.8, "ramp_s": 15.0, "plateau_s": 15.8, "intensity": 0.888}
+{"event": "start", "episode": 1, "wall": 1793827386.6199055, "rel": 360.14659333229065, "kind": "cpu", "start_s": 360.0, "ramp_s": 30.0, "plateau_s": 16.8, "intensity": 0.671}
+{"event": "end", "episode": 1, "wall": 1793827463.2919173, "rel": 436.81860518455505, "kind": "cpu", "start_s": 360.0, "ramp_s": 30.0, "plateau_s": 16.8, "intensity": 0.671}
+{"event": "start", "episode": 2, "wall": 1793827609.0892794, "rel": 582.6159672737122, "kind": "membw", "start_s": 582.4, "ramp_s": 60.0, "plateau_s": 17.3, "intensity": 0.834}
+{"event": "end", "episode": 2, "wall": 1793827746.347656, "rel": 719.8743438720703, "kind": "membw", "start_s": 582.4, "ramp_s": 60.0, "plateau_s": 17.3, "intensity": 0.834}
+{"event": "start", "episode": 3, "wall": 1793827851.5877674, "rel": 825.1144552230835, "kind": "cpu", "start_s": 824.9, "ramp_s": 60.0, "plateau_s": 25.8, "intensity": 0.849}
+{"event": "end", "episode": 3, "wall": 1793827997.3821177, "rel": 970.9088056087494, "kind": "cpu", "start_s": 824.9, "ramp_s": 60.0, "plateau_s": 25.8, "intensity": 0.849}
+{"event": "start", "episode": 4, "wall": 1793828082.314064, "rel": 1055.8407518863678, "kind": "cpu", "start_s": 1055.8, "ramp_s": 15.0, "plateau_s": 42.2, "intensity": 0.885}
+{"event": "end", "episode": 4, "wall": 1793828154.6935673, "rel": 1128.2202551364899, "kind": "cpu", "start_s": 1055.8, "ramp_s": 15.0, "plateau_s": 42.2, "intensity": 0.885}

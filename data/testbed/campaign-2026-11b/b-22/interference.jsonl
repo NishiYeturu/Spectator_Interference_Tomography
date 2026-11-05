@@ -1,0 +1,12 @@
+{"event": "start", "episode": 0, "wall": 1793862887.4012713, "rel": 189.6142909526825, "kind": "cpu", "start_s": 189.6, "ramp_s": 30.0, "plateau_s": 36.7, "intensity": 0.947}
+{"event": "end", "episode": 0, "wall": 1793862984.2988465, "rel": 286.5118660926819, "kind": "cpu", "start_s": 189.6, "ramp_s": 30.0, "plateau_s": 36.7, "intensity": 0.947}
+{"event": "start", "episode": 1, "wall": 1793863086.765389, "rel": 388.978408575058, "kind": "cpu", "start_s": 388.8, "ramp_s": 0.0, "plateau_s": 31.7, "intensity": 0.813}
+{"event": "end", "episode": 1, "wall": 1793863118.3333366, "rel": 420.5463562011719, "kind": "cpu", "start_s": 388.8, "ramp_s": 0.0, "plateau_s": 31.7, "intensity": 0.813}
+{"event": "start", "episode": 2, "wall": 1793863282.1804543, "rel": 584.3934738636017, "kind": "membw", "start_s": 584.2, "ramp_s": 15.0, "plateau_s": 26.7, "intensity": 0.635}
+{"event": "end", "episode": 2, "wall": 1793863338.7992423, "rel": 641.0122618675232, "kind": "membw", "start_s": 584.2, "ramp_s": 15.0, "plateau_s": 26.7, "intensity": 0.635}
+{"event": "start", "episode": 3, "wall": 1793863434.478774, "rel": 736.691793680191, "kind": "cpu", "start_s": 736.6, "ramp_s": 0.0, "plateau_s": 29.2, "intensity": 0.84}
+{"event": "end", "episode": 3, "wall": 1793863463.7800188, "rel": 765.9930384159088, "kind": "cpu", "start_s": 736.6, "ramp_s": 0.0, "plateau_s": 29.2, "intensity": 0.84}
+{"event": "start", "episode": 4, "wall": 1793863566.7500596, "rel": 868.9630792140961, "kind": "cpu", "start_s": 868.9, "ramp_s": 0.0, "plateau_s": 35.7, "intensity": 0.861}
+{"event": "end", "episode": 4, "wall": 1793863602.5682485, "rel": 904.781268119812, "kind": "cpu", "start_s": 868.9, "ramp_s": 0.0, "plateau_s": 35.7, "intensity": 0.861}
+{"event": "start", "episode": 5, "wall": 1793863720.3159285, "rel": 1022.5289480686188, "kind": "cpu", "start_s": 1022.3, "ramp_s": 15.0, "plateau_s": 37.0, "intensity": 0.725}
+{"event": "end", "episode": 5, "wall": 1793863787.2032497, "rel": 1089.4162693023682, "kind": "cpu", "start_s": 1022.3, "ramp_s": 15.0, "plateau_s": 37.0, "intensity": 0.725}

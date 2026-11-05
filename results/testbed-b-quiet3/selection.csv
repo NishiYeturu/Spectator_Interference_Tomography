@@ -1,0 +1,60 @@
+dataset,method,config,recall,eligible,lead_median,fa
+testbed-conv,sit-forecast,"{'ridge': 0.1, 'ewma': 0.3}",0.08333333333333333,12,1.0,1
+testbed-conv,sit-forecast,"{'ridge': 0.1, 'ewma': 0.6}",0.08333333333333333,12,1.0,1
+testbed-conv,sit-forecast,"{'ridge': 1.0, 'ewma': 0.3}",0.08333333333333333,12,1.0,1
+testbed-conv,sit-forecast,"{'ridge': 1.0, 'ewma': 0.6}",0.16666666666666666,12,1.0,1
+testbed-conv,sit-forecast,"{'ridge': 10.0, 'ewma': 0.3}",0.16666666666666666,12,1.0,1
+testbed-conv,sit-forecast,"{'ridge': 10.0, 'ewma': 0.6}",0.16666666666666666,12,1.0,1
+testbed-conv,sit-forecast,"{'ridge': 100.0, 'ewma': 0.3}",0.16666666666666666,12,1.5,1
+testbed-conv,sit-forecast,"{'ridge': 100.0, 'ewma': 0.6}",0.16666666666666666,12,1.5,1
+testbed-conv,sit-level,"{'ridge': 0.1, 'ewma': 0.3}",0.25,12,2.0,1
+testbed-conv,sit-level,"{'ridge': 0.1, 'ewma': 0.6}",0.16666666666666666,12,2.5,1
+testbed-conv,sit-level,"{'ridge': 1.0, 'ewma': 0.3}",0.25,12,2.0,1
+testbed-conv,sit-level,"{'ridge': 1.0, 'ewma': 0.6}",0.25,12,2.0,1
+testbed-conv,sit-level,"{'ridge': 10.0, 'ewma': 0.3}",0.25,12,2.0,1
+testbed-conv,sit-level,"{'ridge': 10.0, 'ewma': 0.6}",0.25,12,2.0,1
+testbed-conv,sit-level,"{'ridge': 100.0, 'ewma': 0.3}",0.16666666666666666,12,3.0,1
+testbed-conv,sit-level,"{'ridge': 100.0, 'ewma': 0.6}",0.25,12,2.0,1
+testbed-conv,sit-spread,"{'ewma': 0.1, 'p_lo': 0.75}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 0.1, 'p_lo': 0.5}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 0.3, 'p_lo': 0.75}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 0.3, 'p_lo': 0.5}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 0.6, 'p_lo': 0.75}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 0.6, 'p_lo': 0.5}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 1.0, 'p_lo': 0.75}",0.0,12,0.0,1
+testbed-conv,sit-spread,"{'ewma': 1.0, 'p_lo': 0.5}",0.0,12,0.0,1
+testbed-conv,static,{},0.16666666666666666,12,1.5,1
+testbed-conv,zscore,{'window': 4},0.16666666666666666,12,2.5,1
+testbed-conv,zscore,{'window': 8},0.0,12,0.0,1
+testbed-conv,zscore,{'window': 16},0.3333333333333333,12,1.0,1
+testbed-conv,zscore,{'window': 32},0.3333333333333333,12,1.0,1
+testbed-conv,ewma,{'lam': 0.1},0.0,12,0.0,1
+testbed-conv,ewma,{'lam': 0.2},0.0,12,0.0,1
+testbed-conv,ewma,{'lam': 0.3},0.0,12,0.0,1
+testbed-conv,ewma,{'lam': 0.5},0.0,12,0.0,1
+testbed-conv,cusum,{'k': 0.25},0.0,12,0.0,1
+testbed-conv,cusum,{'k': 0.5},0.0,12,0.0,1
+testbed-conv,cusum,{'k': 1.0},0.0,12,0.0,1
+testbed-conv,cusum,{'k': 1.5},0.0,12,0.0,1
+testbed-conv,page-hinkley,"{'delta': 0.05, 'fading': 0.95}",0.08333333333333333,12,4.0,1
+testbed-conv,page-hinkley,"{'delta': 0.05, 'fading': 0.99}",0.0,12,0.0,1
+testbed-conv,page-hinkley,"{'delta': 0.1, 'fading': 0.95}",0.08333333333333333,12,4.0,1
+testbed-conv,page-hinkley,"{'delta': 0.1, 'fading': 0.99}",0.0,12,0.0,1
+testbed-conv,page-hinkley,"{'delta': 0.25, 'fading': 0.95}",0.08333333333333333,12,4.0,1
+testbed-conv,page-hinkley,"{'delta': 0.25, 'fading': 0.99}",0.0,12,0.0,1
+testbed-conv,holt,"{'a': 0.2, 'b': 0.05}",0.08333333333333333,12,4.0,1
+testbed-conv,holt,"{'a': 0.2, 'b': 0.1}",0.08333333333333333,12,4.0,1
+testbed-conv,holt,"{'a': 0.2, 'b': 0.2}",0.0,12,0.0,1
+testbed-conv,holt,"{'a': 0.2, 'b': 0.4}",0.0,12,0.0,1
+testbed-conv,holt,"{'a': 0.5, 'b': 0.05}",0.0,12,0.0,1
+testbed-conv,holt,"{'a': 0.5, 'b': 0.1}",0.0,12,0.0,1
+testbed-conv,holt,"{'a': 0.5, 'b': 0.2}",0.08333333333333333,12,4.0,1
+testbed-conv,holt,"{'a': 0.5, 'b': 0.4}",0.16666666666666666,12,2.5,1
+testbed-conv,gbt,"{'max_depth': 3, 'learning_rate': 0.05, 'max_iter': 100}",0.3333333333333333,12,2.0,1
+testbed-conv,gbt,"{'max_depth': 3, 'learning_rate': 0.05, 'max_iter': 300}",0.16666666666666666,12,2.0,1
+testbed-conv,gbt,"{'max_depth': 3, 'learning_rate': 0.1, 'max_iter': 100}",0.16666666666666666,12,2.0,1
+testbed-conv,gbt,"{'max_depth': 3, 'learning_rate': 0.1, 'max_iter': 300}",0.25,12,1.0,1
+testbed-conv,gbt,"{'max_depth': 5, 'learning_rate': 0.05, 'max_iter': 100}",0.25,12,3.0,1
+testbed-conv,gbt,"{'max_depth': 5, 'learning_rate': 0.05, 'max_iter': 300}",0.3333333333333333,12,2.0,1
+testbed-conv,gbt,"{'max_depth': 5, 'learning_rate': 0.1, 'max_iter': 100}",0.25,12,3.0,1
+testbed-conv,gbt,"{'max_depth': 5, 'learning_rate': 0.1, 'max_iter': 300}",0.3333333333333333,12,2.0,1

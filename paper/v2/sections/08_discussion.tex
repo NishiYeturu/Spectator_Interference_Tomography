@@ -3,15 +3,24 @@
 
 \paragraph{What the evidence supports.}
 \begin{enumerate}
-  \item \textbf{Shape adds little on production TTFT and nothing on brief breaches.} On
-    gateway-measured TTFT the spread added no detectable early warning to a forecaster that
-    already sees the p95; allowing for the clustering of episodes by day, a gain of about 10
-    points remains possible. The point estimate, a few points in the spread's favour under
-    per-run tracking, recurs across sensitivity analyses, is never significant, and reverses
+  \item \textbf{No source detected a gain from the spread, and none excludes a small one.} On the
+    testbed the spread-aware forecaster was ahead by a few episodes (\res{TBBOnlyForecast} to
+    \res{TBBOnlyLevel}), not significantly, and the TEST runs held too few eligible episodes to exclude
+    a 10-point gain. On gateway-measured TTFT the spread added no detectable early warning to a
+    forecaster that already sees the p95; allowing for the clustering of episodes by day, a gain
+    of about 10 points remains possible. The point estimate, a few points in the spread's favour
+    under per-run tracking, recurs across sensitivity analyses, is never significant, and reverses
     under chained tracking. On a coding agent's calls at the original window width, with an
-    hour-level dependence condition registered, the registered rule excludes a 10-point gain, at 15 and at 60
-    seconds and at both alternative SLOs; clustering by model and day widens that bound past the
-    margin too, and no analysis excludes a gain smaller than 10 points.
+    hour-level dependence condition registered, the registered rule excludes a 10-point gain, at
+    15 and at 60 seconds and at both alternative SLOs; clustering by model and day widens that
+    bound past the margin too, and no analysis excludes a gain smaller than 10 points.
+  \item \textbf{Where the mechanism should be easiest to see, it did not appear.} The testbed
+    injects contention with known start times and ramps of up to a minute. After
+    \res{TBBInjections} such disturbances the p95 crossed its normal range first more often than
+    the spread (\res{TBBPFirst} against \res{TBBSpreadFirst}, sign test $p = \res{TBBSignP}$; the rest
+    mostly in the same window),
+    slow ramps included. This is the registered test of the intuition itself, and it does not
+    support it.
   \item \textbf{Long stretches in breach are the open case, and the evidence for it is weak.} The
     one production stratum where the spread-aware forecaster did significantly better, the coding
     agent's Model A, is also the one whose test day was mostly in breach, with breaches lasting
@@ -24,15 +33,16 @@
     breaches came from the service or from the mix of calls, let alone whether they reflect the
     mechanism of \cref{sec:spread-theory}. It calls for a registered test on a trace with many
     long breaches, not for a conclusion.
-  \item \textbf{A tracked p95 threshold is a strong baseline.} It matched or beat every learned
-    forecaster on FreeInference, repeating v0.1's testbed finding on production data, and beat
-    both forecasters on the coding agent's brief breaches and at 60-second windows. Paired with
-    it directly (post hoc), the registered spread-only detector lost on FreeInference because of
-    its smoothing, and the current window's spread was never significantly ahead of it in
-    \res{SRAnalyses} analyses (and behind in \res{SRStaticWins}). A monitoring team should start
-    with a well-calibrated threshold on the
-    window p95 and add a learned forecaster or a shape feature only where it beats that threshold
-    on its own data.
+  \item \textbf{A tracked p95 threshold is a strong production baseline, not a universal one.} It
+    matched or beat every learned forecaster on FreeInference and beat both forecasters on the
+    coding agent's brief breaches and at 60-second windows. On the testbed, where disturbances
+    build over several windows, SIT-forecast detected more (\res{TBBRecallForecast}\% against
+    \res{TBBStaticRecall}\%, Holm $p = \res{TBBStaticHolmP}$). Paired with the threshold directly
+    (post hoc), the registered spread-only detector lost on FreeInference because of its
+    smoothing, and the current window's spread was never significantly ahead in \res{SRAnalyses}
+    analyses (and behind in \res{SRStaticWins}). A monitoring team should start with a
+    well-calibrated threshold on the window p95 and add a learned forecaster or a shape feature
+    only where it beats that threshold on its own data.
   \item \textbf{Calibration matters more than the score.} Under ordinary production drift,
     thresholds fixed on the preceding days missed a 5\% target in both directions, from
     \res{FIDenseSplitFAMin}\% to \res{GHFixedFAMax}\% false alarms. Tracking removed that failure
@@ -40,8 +50,8 @@
   \item \textbf{The mechanism is narrow, and the theory suggests why.} With exact quantiles a
     spread adds information only along a degradation the p95 does not register; with finite
     windows it is useful there only when windows are large. No production stream had windows of a
-    thousand requests. On the testbed, where the cause of every disturbance is known, HB4 asks
-    directly which statistic moves first.
+    thousand requests, and on the testbed the injected contention moved the p95 at least as early
+    as the spread.
 \end{enumerate}
 
 \paragraph{When should a monitor use what?} On a \emph{dense stream} (thousands of normal

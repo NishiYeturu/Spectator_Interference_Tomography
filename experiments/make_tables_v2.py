@@ -399,10 +399,40 @@ def campaign_b() -> None:
         m("TBBInjections", integer(a["injections"]))
         m("TBBSpreadFirst", integer(a["spread_first"]))
         m("TBBPFirst", integer(a["p95_first"]))
+        m("TBBSameWindow", integer(a["same_window"]))
+        m("TBBNeither", integer(a["neither"]))
         m("TBBSignP", pval(a["sign_test_p"]) if a["sign_test_p"] == a["sign_test_p"] else "--")
+        s = h4.get("ramp_30_60") or {}
+        if s:
+            m("TBBSlowInjections", integer(s["injections"]))
+            m("TBBSlowSpreadFirst", integer(s["spread_first"]))
+            m("TBBSlowPFirst", integer(s["p95_first"]))
+            sp = s["sign_test_p"]
+            m("TBBSlowSignP", pval(sp) if sp == sp else "--")
     h5 = load_json(root / "hb5.json")
     if h5:
         m("TBBSketchDiff", num(100 * h5["share"], 2))
+        m("TBBSketchWindows", integer(h5["windows"]))
+    # HB3 against the two simplest detectors (paired.csv), and the dependence and chained checks
+    # beside HB2 (robustness.json; the run-cluster design effect is not registered).
+    p = root / "paired.csv"
+    if p.exists():
+        pr = pd.read_csv(p).set_index("other")
+        for other, mac in (("static", "Static"), ("sit-spread", "Spread"), ("gbt", "Gbt")):
+            if other in pr.index:
+                m("TBB" + mac + "Recall", pct(pr.loc[other, "recall_other"]))
+                m("TBB" + mac + "OnlyF", integer(pr.loc[other, "mcnemar_only_a"]))
+                m("TBB" + mac + "OnlyOther", integer(pr.loc[other, "mcnemar_only_b"]))
+                m("TBB" + mac + "HolmP", pval(pr.loc[other, "mcnemar_p_holm"]))
+    rob = load_json(root / "robustness.json") or {}
+    ch = rob.get("chained_tracking") or {}
+    if ch.get("n"):
+        m("TBBChainOnlyForecast", integer(ch["only_forecast"]))
+        m("TBBChainOnlyLevel", integer(ch["only_level"]))
+        m("TBBChainP", pval(ch["mcnemar_p"]))
+    rd = rob.get("cluster_stratum_day") or {}
+    if rd:
+        m("TBBBootRun", pct(rd["bootstrap_upper95"]))
 
 
 def bench() -> None:
