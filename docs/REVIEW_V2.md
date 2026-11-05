@@ -1,4 +1,4 @@
-# Internal review of v0.2 (reviews A-E)
+# Internal review of v0.2 (reviews A-F)
 
 These are internal checks by AI systems, not peer review. Each finding was verified against the
 repository before it was acted on; where a reviewer was wrong or overstated, the disposition says
@@ -11,6 +11,7 @@ so. Items marked **[human]** need a human expert and are repeated in the release
 | C | Statistics of the production studies | Same | Done |
 | D | Spot checks of every number in `docs/RESULTS_V2.md` against the result files | Same | Done |
 | E | Provenance: registration times against data reads | Author's own audit (`docs/CHANGES_V2.md`) | Done |
+| F | The whole manuscript after the coding-agent study: numbers against result files, claims, registration labels, consistency, statistics, length (2026-11-04, about 21:30) | Independent AI subagent, briefed with the files only, no heavy commands while Campaign B ran | Done (section F below) |
 
 The reviewer read code, protocols, results and the manuscript sources and ran no heavy command.
 It reproduced from the result files: 24/20 detections, 5/1 discordant episodes, McNemar
@@ -58,6 +59,38 @@ equals the number of applied updates in the evaluation.
 | D14 | Minor | z-score Holm p is 0.145, not 0.15 | Yes | 0.14 |
 | D15 | Minor | HP1 was registered for each stratum and fails in 3 of 4; "0-36%" holds only at alpha = 0.05 (64% at alpha = 0.2) | Yes | "HP1 is not supported as registered"; ranges by alpha |
 
+### F. Final manuscript review
+
+The reviewer resolved every `\res` macro in sections 00-09 and traced the headline numbers of all
+three production traces, the coding agent's 60 s and SLO runs, and the guarantee, theory,
+diffusion, benchmark and spread-pairing macros to the committed files; all matched. Its findings
+concerned what the numbers were said to mean.
+
+| # | Severity | Finding | Verified | Disposition |
+|---|---|---|---|---|
+| F1 | Major | The text said no analysis reproduced Model A's 8-to-0 split, but the registered chained-tracking analysis gives 9 to 0 | Yes | Reported wherever the split is (introduction, results, RESULTS_V2, README, limitations); the claim narrowed to the SLO and window sensitivity analyses, with chained tracking named as equally uncalibrated on 49 normal windows |
+| F2 | Major | "Tracking held ... while fixed thresholds reached 68%" set a chained-tracking result on one stream against a fixed-threshold maximum from another; the maximum also counted native default thresholds as "fixed on the preceding days" | Yes | "Chained tracking" named; fixed thresholds restricted to split-conformal and PAC in `make_tables_v2.py` (coding agent 99% becomes 98%); both directions of the failure given (0.1% to 98%) with each stratum's size |
+| F3 | Major | "The spread alone" is SIT-spread as selected on CAL-A, an EWMA of the spread; FreeInference chose the heaviest smoothing, so its loss to the p95 threshold may come from smoothing | Yes | The method section states the grid and the selections; the post-hoc pairing was repeated with an unsmoothed current-window p90-p75 spread (`spread_raw.py`, table `tab:spread-raw`) |
+| F4 | Major | Day-level dependence qualified FreeInference's headline but not the coding agent's, whose model-day bound is worse (12.0 bootstrap, 20.2 design effect) | Yes | Abstract, introduction, results, discussion and conclusion now give the model-day bound beside the registered hour-cluster bound |
+| F5 | Minor | HP1's registered verdict was never stated, and HP/HB labels were undefined in the main text | Yes | HP1 stated as not supported as registered (held in 9 of 17 production strata: every one with 618 or more normal windows, none with 120 or fewer); hypotheses defined in section 6 |
+| F6 | Minor | The model-day bootstrap was called protocol-reported, but PROTOCOL_P3 says "by day"; several post-hoc items were unlabelled | Partly (the protocol's "by day" is ambiguous) | Both day clusterings shown, with the ambiguity stated (calendar day 5.6, model-day 12.0); chained comparisons on FreeInference and BurstGPT and the day table labelled post hoc |
+| F7 | Minor | "Sustained degradation" is interpretation: Model A's Friday had the week's fastest median call and longest prompts | Yes | "Mostly in breach" throughout; that the service or the mix of calls may explain it is stated |
+| F8 | Minor | The episode-length support had no contrast (on the rehearsal every outcome's median is one window) | Yes | Dropped from the manuscript; RESULTS_V2 gives medians and calls the pattern weak |
+| F9 | Minor | "Powered for the main test" contradicts PROTOCOL_B's own power table | Yes | "Sized for the equivalence bound" |
+| F10 | Minor | Macro meanings: GHFixedFAMax from a native threshold; GHWeekendTraffic from calls, not archive sizes; FreeInference's day range omitted the stratum-day bootstrap (9.8) | Yes | Fixed in code and text; range now 9.8-12.1 |
+| F11 | Minor | Section 6 omitted the ICC's truncation at zero, the non-integer effective counts and the bootstrap's behaviour with no events or few clusters | Yes | All three stated; "showed no correlation" became "estimated at zero" |
+| F12 | Minor | Wording beyond the evidence: "explains why"; "the testbed's contention is closer to a scale slowdown" (v0.1's exploratory count had the spread first 17 times and the p95 10); "idle host" for a benchmark that overlapped another job (load average 1.19); "no conclusion about rates changed" for a decision-share measurement | Yes | "Suggests"; the scale-slowdown claim removed (HB4 tests it); benchmarks re-run alone on the host after Campaign B chunk 4; the rates claim removed |
+| F13 | Minor | One GBT seed of ten beat SIT-forecast (26 against 12, p = 0.034), unreported in the main text | Yes | Reported |
+| F14 | Nit | PROTOCOL_P3 was committed at 17:35:29, not 17:35:30 (GitHub received it at 17:35:30) | Yes | Fixed in the paper and the docs |
+| F15 | Nit | At 50 requests the spread crosses first in 6% of body-stretch ramps against 20% under tail growth, not "about as often" | Yes | "More often under tail growth" |
+| F16 | Nit | At K = 1,095 the bound equals 5 points | Yes | Fixed |
+| F17 | Nit | Model A's 60 s windows hold 250-345 calls, not "about 150" | Yes | "From 20 to a few hundred" |
+| F18 | Nit | Stale docs: six strata and 450 restores (now 8 and 924), 45.8 (45.6 with the sharpened constant), 68% (67%), "three" episodes on one day (four by calendar day) | Yes | Fixed |
+| F19 | Nit | "SIT" is never introduced | Yes | Introduced in section 1 (a name, not an acronym) |
+| F20 | Nit | The guarantee figures are SIT-forecast's tracker; Model B's mean length covers eligible episodes only | Yes | Wording fixed |
+| F21 | Nit | A few numbers typed by hand | Partly | Per-run rates, cluster counts and the development fill rate are now macros; development facts quoted from protocols are marked as such; the reproducibility claim narrowed accordingly |
+| Length | -- | The main text ran to 14 pages | -- | The guarantee paragraph and figure moved to appendix C, the systems subsection and the implementation paragraph shortened, the episode-length sentences dropped |
+
 ## Questions only a human expert can settle **[human]**
 
 1. Whether the selective-feedback range lemma is already folklore in online learning or conformal
@@ -67,3 +100,8 @@ equals the number of applied updates in the evaluation.
 3. Whether per-run tracking was a sound primary operating point for RQ1, given that it realises
    about 3% rather than 5% on the production stream.
 4. The derivations of sections 2-6 and 9 of `docs/PROOFS_V2.md`, line by line.
+5. Whether a per-model split that appears at the registered setting (and under the registered
+   chained-tracking analysis) but in no SLO or window sensitivity analysis belongs in the
+   abstract at all, or only in the results.
+6. Which clustering PROTOCOL_P3's "bootstrap by day" should be read as (calendar day or model
+   and day), given that the two give 5.6 and 12.0 points.

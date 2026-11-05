@@ -13,9 +13,10 @@ This paper tests that intuition under the constraints a monitor actually works w
 false-alarm rate on breach-free windows is fixed in advance. Whether a window was breach-free is
 known only after the following warning horizon has passed. Traffic, models and providers change.
 We therefore compare detectors that differ only in what they look at, a forecaster that sees the
-p95 level and the spread against the same forecaster without the spread, under the same
-calibration of their alarm thresholds. The calibration is delayed-feedback quantile tracking. We
-re-derive its guarantee from the implementation and extend it.
+p95 level and the spread (SIT-forecast, from the streaming library released with this paper,
+SIT) against the same forecaster without the spread (SIT-level), under the same calibration of
+their alarm thresholds. The calibration is delayed-feedback quantile tracking. We re-derive its
+guarantee from the implementation and extend it.
 
 \paragraph{What we found.}
 \begin{itemize}
@@ -24,24 +25,30 @@ re-derive its guarantee from the implementation and extend it.
     with the spread and \res{FIOnlyLevel} only by the level-only one (McNemar
     $p = \res{FIMcNemarP}$). The registered 95\% upper bound on the gain, \res{FIUpper} points of
     early recall, is below the 10-point margin only if episodes are independent; allowing for
-    clustering by day it is \res{FIDeffDay} points. Under chained tracking the order reverses.
-  \item \textbf{On a coding agent's calls at 15-second windows, equivalence.} Pooled over the
-    trace's two busiest models, \res{GHOnlyForecast} of \res{GHEligible} episodes were detected
-    early only with the spread and \res{GHOnlyLevel} only without it, and the registered rule
-    excludes a 10-point gain (bound \res{GHUpper} points, also after clustering by hour), as do
-    the registered 60-second analysis over nine models and both SLO sensitivity analyses. On the
-    model whose test day was a sustained degradation, the forecaster with the spread caught
-    \res{GHAOnlyForecast} episodes early that the level-only one missed, and never the reverse
-    (Holm $p = \res{GHAHolmP}$), but no sensitivity analysis reproduced the split: a hypothesis,
-    not a finding.
+    clustering by day it is \res{FIDeffDay} points. Under chained tracking the order reverses
+    (post hoc).
+  \item \textbf{On a coding agent's calls at 15-second windows, equivalence under the registered
+    rule.} Pooled over the trace's two busiest models, \res{GHOnlyForecast} of \res{GHEligible}
+    episodes were detected early only with the spread and \res{GHOnlyLevel} only without it. The
+    registered rule, which allows for clustering by hour, excludes a 10-point gain (bound
+    \res{GHUpper} points), as do the registered 60-second analysis over nine models and both SLO
+    sensitivity analyses; clustering by model and day, outside the rule, widens the bound to
+    \res{GHBootRunDay} points. On the model whose test day was mostly in breach, the forecaster
+    with the spread caught \res{GHAOnlyForecast} episodes early that the level-only one missed,
+    and never the reverse (Holm $p = \res{GHAHolmP}$; \res{GHAChainOnlyForecast} to
+    \res{GHAChainOnlyLevel} under chained tracking), but no SLO or window sensitivity analysis
+    reproduced the split: a hypothesis, not a finding.
   \item \textbf{The simplest detectors did as well.} A threshold on the window p95 matched or
-    beat both forecasters on every trace, and, paired directly (post hoc), a threshold on the
-    spread itself never beat it significantly. BurstGPT's end-to-end test was underpowered.
-  \item \textbf{Calibration holds where the theorem says it can.} On the densest production
-    stream, \res{FIDenseNormal} normal windows, tracking kept all ten detectors within
-    \res{FIDenseMaxErr} points of every target from 1\% to 20\%, where thresholds fixed on the
-    preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\% target. On sparse streams
-    the bound is vacuous, and so were the realized rates.
+    beat both forecasters on every trace, and, paired directly (post hoc), the spread-only
+    detector never beat it significantly. BurstGPT's end-to-end test was underpowered.
+  \item \textbf{Calibration holds only where breach-free windows are many.} Registered as holding
+    in every stratum (HP1), it held in \res{HPOneAllHeld} of \res{HPOneAllStrata} production
+    strata, every one with at least \res{HPOneHeldNormalMin} normal windows. On the densest
+    stream, \res{FIDenseNormal} normal windows, chained tracking kept all ten detectors within
+    \res{FIDenseMaxErr} points of every target from 1\% to 20\%, while thresholds fixed on the
+    preceding days missed a 5\% target in both directions, from \res{FIDenseSplitFAMin}\% to
+    \res{GHFixedFAMax}\% false alarms. With \res{HPOneFailNormalMax} or fewer normal windows the
+    bound is vacuous or weak, and the realized rates were far off.
   \item \textbf{Theory says when a spread can help.} With exact quantiles, a spread adds
     information only along a degradation the p95 does not register, such as a body stretch
     under a slow subpopulation that holds the tail. Even then, with 50 requests per window the
@@ -87,7 +94,7 @@ classes are never pooled into one statistic.}
 Source & Evidence class & Latency & Measured at & Role \\
 \midrule
 CPU testbed, Campaign A & Controlled testbed, production arrivals replayed & TTFT & Client & v0.1, pre-registered; unchanged \\
-CPU testbed, Campaign B & Controlled testbed & TTFT & Client & Pre-registered, powered for the main test \\
+CPU testbed, Campaign B & Controlled testbed & TTFT & Client & Pre-registered, sized for the equivalence bound \\
 FreeInference & Production-measured & TTFT & Gateway & Pre-registered (P) \\
 BurstGPT (file 3) & Production-measured & End to end (1 s) & Service logs & Pre-registered (P2) \\
 Coding agent & Production-measured & End to end, per call & Agent service & Pre-registered (P3) \\

@@ -45,8 +45,10 @@ The v0.2 studies use these commands:
   \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
     \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
 \end{itemize}
-\texttt{python -m experiments.make\_tables\_v2} and \texttt{make\_figures\_v2} rebuild every number, table and
-figure of this paper.
+\texttt{python -m experiments.make\_tables\_v2} and \texttt{make\_figures\_v2} rebuild every table
+and figure of this paper and every number computed from its data. The exceptions are constants of
+the theorems, which follow from their formulas, and a few development-data facts quoted from the
+protocols, which the text marks as such.
 Two repeated FreeInference TEST runs reproduced every output file byte for byte apart from
 wall-clock timing, and the exploratory replay reproduced the committed TEST decisions of all
 \res{GUReplayStrata} production strata \res{GUReplayExact}. Wall-clock timings are

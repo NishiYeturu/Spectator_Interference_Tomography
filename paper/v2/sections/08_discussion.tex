@@ -8,35 +8,39 @@
     already sees the p95; allowing for the clustering of episodes by day, a gain of about 10
     points remains possible. The point estimate, a few points in the spread's favour under
     per-run tracking, recurs across sensitivity analyses, is never significant, and reverses
-    under chained tracking. On a coding agent's calls at the original window width, with the
-    dependence condition registered, the pooled result is equivalence, at 15 and at 60 seconds
-    and at both alternative SLOs.
-  \item \textbf{Sustained degradation is the open case, and the evidence for it is weak.} The one
-    production stratum where the spread-aware forecaster did significantly better, the coding
-    agent's Model A, is also the one whose test day was mostly above its objective, with breaches
-    lasting minutes: the setting the intuition is about. But the split appeared only at the
-    registered SLO and window width; at the two alternative SLOs and at 60 seconds it was
-    \res{GHQEightAOnlyForecast} to \res{GHQEightAOnlyLevel}, \res{GHQNinetyFiveAOnlyForecast} to
-    \res{GHQNinetyFiveAOnlyLevel} and \res{GHSixtyAOnlyForecast} to \res{GHSixtyAOnlyLevel}. It
-    rests on one day of one model with an uncalibrated false-alarm rate, and end-to-end durations
-    cannot tell whether it reflects the mechanism of \cref{sec:spread-theory}. The hypothesis
-    that a spread-aware forecaster catches the onsets of breaches lasting minutes calls for a
-    registered test on a trace with many sustained degradations, not for a conclusion.
+    under chained tracking. On a coding agent's calls at the original window width, with an
+    hour-level dependence condition registered, the pooled result is equivalence, at 15 and at 60
+    seconds and at both alternative SLOs; clustering by model and day widens that bound past the
+    margin too.
+  \item \textbf{Long stretches in breach are the open case, and the evidence for it is weak.} The
+    one production stratum where the spread-aware forecaster did significantly better, the coding
+    agent's Model A, is also the one whose test day was mostly in breach, with breaches lasting
+    minutes: the setting the intuition is about. But the split appeared only at the registered
+    SLO and window width, under either tracking rule; at the two alternative SLOs and at 60
+    seconds it was \res{GHQEightAOnlyForecast} to \res{GHQEightAOnlyLevel},
+    \res{GHQNinetyFiveAOnlyForecast} to \res{GHQNinetyFiveAOnlyLevel} and
+    \res{GHSixtyAOnlyForecast} to \res{GHSixtyAOnlyLevel}. It rests on one day of one model with
+    an uncalibrated false-alarm rate, and end-to-end durations cannot tell whether that day's
+    breaches came from the service or from the mix of calls, let alone whether they reflect the
+    mechanism of \cref{sec:spread-theory}. It calls for a registered test on a trace with many
+    long breaches, not for a conclusion.
   \item \textbf{A tracked p95 threshold is a strong baseline.} It matched or beat every learned
     forecaster on FreeInference, repeating v0.1's testbed finding on production data, and beat
     both forecasters on the coding agent's brief breaches and at 60-second windows. Paired with
-    it directly, a threshold on the spread lost on FreeInference and was never significantly
-    ahead on the coding agent (post hoc). A monitoring team should start with a well-calibrated
-    threshold on the window p95 and add a learned forecaster or a shape feature only where it
-    beats that threshold on its own data.
+    it directly (post hoc), the spread-only detector lost on FreeInference, where it was the
+    smoothed spread, and was never significantly ahead on the coding agent, where it was the
+    current window's. A monitoring team should start with a well-calibrated threshold on the
+    window p95 and add a learned forecaster or a shape feature only where it beats that threshold
+    on its own data.
   \item \textbf{Calibration matters more than the score.} Under ordinary production drift,
-    thresholds fixed on the preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\%
-    target. The tracker removed that failure wherever it saw enough normal windows to bite.
-  \item \textbf{The mechanism is narrow, and the theory says why.} With exact quantiles a spread
-    adds information only along a degradation the p95 does not register; with finite windows it
-    is useful there only when windows are large. No production stream had windows of a thousand
-    requests, and the testbed's injected contention is closer to a scale slowdown, which the p95
-    registers fully.
+    thresholds fixed on the preceding days missed a 5\% target in both directions, from
+    \res{FIDenseSplitFAMin}\% to \res{GHFixedFAMax}\% false alarms. Tracking removed that failure
+    wherever it saw enough normal windows to bite, and only there.
+  \item \textbf{The mechanism is narrow, and the theory suggests why.} With exact quantiles a
+    spread adds information only along a degradation the p95 does not register; with finite
+    windows it is useful there only when windows are large. No production stream had windows of a
+    thousand requests. On the testbed, where the cause of every disturbance is known, HB4 asks
+    directly which statistic moves first.
 \end{enumerate}
 
 \paragraph{When should a monitor use what?} On a \emph{dense stream} (thousands of normal
@@ -45,7 +49,7 @@ false-alarm rate. On a \emph{sparse stream} the guarantee is vacuous or nearly s
 calibration across similar streams, lengthen windows, or accept an uncalibrated alarm and say
 so; undetermined windows give no feedback, so even the alarm-storm bound fails there.
 \emph{Shape features} are worth their cost only where windows hold on the order of a thousand
-requests and a slow subpopulation is known to hold the tail; sustained degradations are the case
+requests and a slow subpopulation is known to hold the tail; long stretches in breach are the case
 to test next, not yet to deploy for.
 
 \subsection{Threats to validity}
@@ -56,19 +60,20 @@ choice uses development data. Each held-out set was first read by a script commi
 protocol (\cref{tab:registration}). The production design choices were made after looking at
 development latency; \cref{app:protocols} lists them with the numbers that informed them, and
 the one pre-registration statement that was broader than the facts (deviation P1). The
-dependence checks of the first two production studies were added after their results were seen.
-Configuration selection was close to vacuous in sparse strata (0--3 eligible CAL-A episodes); the
-registered fallback treats every detector alike, so the comparison stays paired. On the testbed,
-the client shares the host with the server, and Campaign B ran under a logged no-heavy-work rule.
+dependence checks and the chained-tracking comparison of the first two production studies were
+added after their results were seen. Configuration selection was close to vacuous in sparse
+strata (0--3 eligible CAL-A episodes); the registered fallback treats every detector alike, so
+the comparison stays paired. On the testbed, the client shares the host with the server, and
+Campaign B ran under a logged no-heavy-work rule.
 
 \paragraph{Construct.} Each SLO is the 90th percentile of its stratum's own TRAIN-window p95, a
 statistical definition rather than a business objective. The SLO sensitivity analyses leave the
 pooled conclusions unchanged but remove the coding agent's split between models, so that split
 depends on where the objective sits. On the coding agent's Model A the TRAIN-derived objective
-was below most of the test day's window p95, so breaches there were the norm. Five-minute windows set a
-20-minute horizon, useful for capacity actions but not the one-minute horizon of the testbed and
-the coding agent. End-to-end time conflates speed with response length, and BurstGPT records it
-in whole seconds.
+was below most of the test day's window p95, so breaches there were the norm. Five-minute
+windows set a 20-minute horizon, useful for capacity actions but not the one-minute horizon of
+the testbed and the coding agent. End-to-end time conflates speed with response length, and
+BurstGPT records it in whole seconds.
 
 \paragraph{External.} The production traces come from one academic gateway, one service's logs
 and one week of one commercial coding agent, filtered or sampled by their publishers, with
@@ -80,8 +85,11 @@ announced \citep{nixon2026year}; it is the natural next independent test.
 \paragraph{Statistical.} Episodes within a day or run are dependent. First-episode analyses have
 far fewer episodes and are uninformative; the design effect and the cluster bootstrap are the
 stronger checks, and on FreeInference they move the bound above the margin. On the coding agent
-the registered hour clusters showed no correlation, but clustering by model and day, over only
-five clusters, does the same. The 10-point margin was fixed before any held-out data were read,
-but it is a judgement about practical relevance, and smaller gains are not excluded. Per-run
-tracking, the registered primary setting, realized about 3\% false alarms on the dense TTFT
-stream, not 5\%, and the direction of the small difference there depends on the tracking rule.
+the registered hour clusters gave an estimated intra-cluster correlation of zero (the estimate is
+truncated at zero), but clustering by model and day, over only \res{GHClustersRunDay} clusters,
+moves the bound above the margin too, and a bootstrap over so few clusters is itself unreliable.
+The 10-point margin was fixed before any held-out data were read, but it is a judgement about
+practical relevance, and smaller gains are not excluded. Per-run tracking, the registered primary
+setting, realized \res{FIDenseTrackFAForecast}\% and \res{FIDenseTrackFALevel}\% false alarms for
+the two forecasters on the dense TTFT stream, not 5\%, and the direction of the small difference
+there depends on the tracking rule.

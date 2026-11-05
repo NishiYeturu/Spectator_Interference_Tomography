@@ -38,10 +38,10 @@ from committed results.
   beside it, widens it to 12 points. A second registration built the clustering into the
   decision rule: on 294 episodes of a coding agent's calls it showed equivalence pooled, as did
   the registered 60-second and SLO sensitivity analyses. A per-model split, 8 to 0 for the shape
-  signal on one model's sustained degradation, did not survive those sensitivity analyses and is
+  signal on one model's day mostly in breach, did not survive those sensitivity analyses and is
   reported as a hypothesis, not a finding.
-- Paired the two simplest detectors directly, a threshold on the spread against a threshold on
-  the p95: across twelve analyses of three production traces the spread threshold never did
+- Paired the two simplest detectors directly (post hoc), a spread-only detector against a threshold on
+  the p95: across twelve analyses of three production traces the spread-only detector never did
   significantly better, and on gateway-measured TTFT it did significantly worse.
 - Re-derived and sharpened a long-run false-alarm guarantee for online quantile tracking with
   delayed, selective feedback. Added the alarm-storm and adaptation-speed bounds, checked them
@@ -111,10 +111,10 @@ from committed results.
    under 10 points excludes a 10-point gain, if episodes are independent.
 3. *Dependence between episodes?* They are not independent: three of five decisive episodes fell
    on one day. A design effect from the intra-cluster correlation (Kish) and a cluster bootstrap
-   widen the bound from 9.6 to 10.7-12.1 points. The later coding-agent study registered the
+   widen the bound from 9.6 to 9.8-12.1 points. The later coding-agent study registered the
    cluster-adjusted bound (by hour) as part of its decision rule before seeing the data; hours
-   showed no correlation, but a bootstrap over its five model-days, which the protocol also
-   reports, lifts the bound from 6.5 to 12.0 points, because one model's sustained degradation
+   showed an estimated correlation of zero, but a bootstrap over its five model-days (post hoc,
+   and unreliable with so few clusters) lifts the bound from 6.5 to 12.0 points, because one model's day mostly in breach
    held seven of the twelve decisive episodes. The registered unit of clustering decides the
    verdict, which is why it has to be fixed in advance and why the other units are reported.
 4. *Multiple comparisons?* Holm within each family (nine detector comparisons, strata).

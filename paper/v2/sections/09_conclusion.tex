@@ -5,18 +5,18 @@ Does the latency distribution widen before it breaks, in a way an alarm can use?
 production-measured TTFT from agentic LLM traffic, we found no detectable gain: the registered
 bound of \res{FIUpper} points excludes a 10-point gain only if breach episodes are independent,
 and allowing for their clustering by day it is \res{FIDeffDay} points. On a coding agent's calls,
-at the original 15-second windows and with that dependence written into the decision rule before
-the data were opened, the pooled bound is \res{GHUpper} points, also with clustering by hour, and
-the registered 60-second and SLO sensitivity analyses agree. On one model's test day, a
-sustained degradation, the forecaster with the spread caught \res{GHAOnlyForecast} episodes early
-that the other missed and never the reverse, but no sensitivity analysis reproduced this: a
-hypothesis for the next registered test, not a finding. A tracked threshold on the p95 did as
-well as learned forecasters, and better on brief breaches, and a threshold on the spread itself
-was never significantly better than it. The theory of
-\cref{sec:spread-theory} explains why: a spread can add information only along a degradation the
-p95 does not register, such as a body stretch under a slow subpopulation, and is useful there
+at the original 15-second windows and with clustering by hour written into the decision rule
+before the data were opened, the pooled bound is \res{GHUpper} points, and the registered
+60-second and SLO sensitivity analyses agree; clustering by model and day, which the rule did not
+use, widens it to \res{GHBootRunDay}. On one model's test day, mostly in breach, the forecaster
+with the spread caught \res{GHAOnlyForecast} episodes early that the other missed and never the
+reverse, but no sensitivity analysis reproduced this: a hypothesis for the next registered test,
+not a finding. A tracked threshold on the p95 did as well as learned forecasters, and better on
+brief breaches, and the spread-only detector was never significantly better than it. The theory
+of \cref{sec:spread-theory} suggests why: a spread can add information only along a degradation
+the p95 does not register, such as a body stretch under a slow subpopulation, and is useful there
 only when windows are large enough to see it. What does carry over to production is the
 calibration layer. Delayed-feedback tracking kept every detector near its target on dense
-streams, under drift that broke fixed thresholds badly. Its guarantee is vacuous or nearly so on
-sparse streams, which the theorem and the data both show. The protocols, adapters, streaming
-library and an executable GPU study are released (\repourl).
+streams, under drift that broke fixed thresholds badly in both directions. Its guarantee is
+vacuous or nearly so on sparse streams, which the theorem and the data both show. The protocols,
+adapters, streaming library and an executable GPU study are released (\repourl).

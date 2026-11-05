@@ -89,7 +89,8 @@ for every detector within 3 points of every alpha in each stratum. Chained track
 detectors within 0.68 points of every target alpha (0.01-0.2) in deepseek-v4-flash / A, on 3,469
 normal TEST windows, where the Theorem 1 bound is 1.6 points. In the three sparse strata, with
 14, 120 and 14 normal windows, the largest errors were 44, 11 and 35 points. The bound is
-vacuous at 14 normal windows (393 points) and weak at 120 (45.8 points), so these errors do not
+vacuous at 14 normal windows (391 points) and weak at 120 (45.6 points; the `thm1_bound` column of
+`calibration.csv` uses the earlier constant, 55/K, and shows 393 and 45.8), so these errors do not
 contradict it; HP1 fails in those three strata.
 The fixed thresholds show why tracking matters under this shift. At alpha = 0.05 in
 deepseek-v4-flash / A, the split-conformal thresholds from CAL-B gave 0.1-3.3% false alarms in
@@ -130,7 +131,7 @@ TEST days 77-109 were read once, at commit `29902ec`. These are end-to-end laten
 
 ## 2b. Coding-agent call latency: production-measured, end to end (`PROTOCOL_P3.md`, registered)
 
-Registered at 17:35:30 (commit `df494d9`, received by GitHub at the same second). The archive
+Registered at 17:35:29 (commit `df494d9`, received by GitHub at 17:35:30). The archive
 digests were pushed at 19:14:52 (`5465816`) and the TEST archives were first opened at 19:16:15
 (`results/production/ghcp/TEST_READ.txt`), by the registered conversion. 9,310,255 calls in
 301,026 sessions; Saturday and Sunday hold 354,297 and 376,810 calls, 21% of a weekday's
@@ -205,29 +206,34 @@ Model A's per-run false-alarm rates on its 49 normal windows were 26.5% (SIT-for
 (SIT-level).
 
 Episode length by outcome (post hoc, `results/production/episode_lengths.csv`,
-`experiments/production/episode_lengths.py`; episodes, with mean minutes in brackets):
+`experiments/production/episode_lengths.py`; episodes, with mean and median minutes in brackets):
 
 | Source | Stratum | Both | Only SIT-forecast | Only SIT-level | Neither |
 |---|---|---|---|---|---|
-| TEST | Model A | 25 (13.3) | 8 (19.3) | 0 | 41 (17.0) |
-| TEST | Model B | 16 (0.59) | 4 (0.50) | 6 (0.33) | 194 (0.66) |
-| Rehearsal (CAL-B Thursday, not a result) | Model A | 23 (2.8) | 10 (9.5) | 8 (0.69) | 213 (1.5) |
-| Rehearsal (CAL-B Thursday, not a result) | Model B | 20 (0.54) | 3 (0.25) | 5 (1.35) | 219 (0.59) |
+| TEST | Model A | 25 (13.3; 4.0) | 8 (19.3; 12.25) | 0 | 41 (17.0; 5.75) |
+| TEST | Model B | 16 (0.59; 0.25) | 4 (0.50; 0.25) | 6 (0.33; 0.25) | 194 (0.66; 0.25) |
+| Rehearsal (CAL-B Thursday, not a result) | Model A | 23 (2.8; 0.25) | 10 (9.5; 0.25) | 8 (0.69; 0.25) | 213 (1.5; 0.25) |
+| Rehearsal (CAL-B Thursday, not a result) | Model B | 20 (0.54; 0.25) | 3 (0.25; 0.25) | 5 (1.35; 0.75) | 219 (0.59; 0.25) |
 
-On Model A, the episodes only SIT-forecast caught were long on both days, and the ones only
-SIT-level caught were short. The pattern does not appear on FreeInference: four of its five
-forecast-only TEST episodes lasted a single 5-minute window and the fifth two (another stratum).
-These lengths were computed, and the hypothesis below was written into the manuscript, before the
-registered secondary and sensitivity analyses were run.
+The lengths do not separate the outcomes clearly. On Model A's TEST day every outcome lasted
+minutes, and the forecast-only episodes were somewhat longer (median 12.25 minutes against 4.0 for
+both and 5.75 for neither, from 8 episodes). On the rehearsal, the forecast-only mean (9.5
+minutes) comes from a few long episodes: every outcome's median is one 15 s window. On
+FreeInference four of the five forecast-only TEST episodes lasted a single 5-minute window and the
+fifth two (another stratum). These lengths were computed, and a length-based form of the
+hypothesis was written into the manuscript, before the registered secondary and sensitivity
+analyses were run; after an internal review the manuscript no longer cites them as support.
 
 Reading: the registered pooled result is equivalence, but at the registered setting it rests on
-Model B's brief breaches. On Model A's Friday, a sustained degradation, the spread-aware
-forecaster detected eight onsets early that the level-only forecaster missed and none the other
-way. The registered sensitivity analyses below do not reproduce this (1 against 2, 4 against 3
-and 2 against 0), and one day of one model, an uncalibrated false-alarm rate and clustered
-episodes add to the doubt. It is a hypothesis for a registered test on sustained degradations
-(that the spread-aware forecaster catches the onsets of breaches lasting minutes, which the
-level-only forecaster misses), not a finding.
+Model B's brief breaches. On Model A's Friday, mostly in breach, the spread-aware forecaster
+detected eight onsets early that the level-only forecaster missed and none the other way (nine
+against none under chained tracking, registered beside the primary). The registered SLO and
+window sensitivity analyses below do not reproduce this (1 against 2, 4 against 3 and 2 against
+0), and one day of one model, an uncalibrated false-alarm rate and clustered episodes add to the
+doubt. Whether that Friday's breaches came from the service or from the mix of calls cannot be
+told: its median call and median time per output token were the lowest of the week, and its
+prompts were longer (`days.csv`). It is a hypothesis for a registered test on streams with long
+stretches in breach, not a finding.
 
 **HP3 (Holm over nine comparisons, pooled):** the static p95 threshold reached 22.4% early recall
 (32 forecast-only against 45 static-only, Holm p = 0.68) and SIT-spread 24.5% (26 against 45,
@@ -349,9 +355,10 @@ confirmatory.
 ## 4b. What the guarantee is worth in operation (exploratory, `experiments/production/guarantee.py`)
 
 Written after the registered analyses, as announced in `PROTOCOL_P.md` section 5. Replaying the
-fitted SIT-forecast model and tracker reproduced the committed TEST decisions exactly in all six
-FreeInference and BurstGPT strata, under chained and per-run tracking, and so did a run that saved
-and restored the whole detector through `sit.checkpoint` every 6 hours (450 restores). On the
+fitted SIT-forecast model and tracker reproduced the committed TEST decisions exactly in all eight
+production strata (FreeInference, BurstGPT and the coding agent's two 15 s models), under chained
+and per-run tracking, and so did a run that saved and restored the whole detector through
+`sit.checkpoint` every 6 hours (924 restores). On the
 dense FreeInference stratum (`results/production/guarantee/summary.json`):
 
 - **Long run against short run.** After 3,469 normal windows the chained error was 0.04 points
@@ -397,7 +404,7 @@ and left 11% false alarms afterwards, while the threshold climbed back.
 | CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 planned | 23 runs | (running) | rule | (running) | (running) | CPU testbed |
 | FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good; the spread threshold detected less than the p95 threshold (6 against 25, post hoc) | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
 | BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule | Length-driven latency; integer seconds; low CAL traffic |
-| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016) on a sustained degradation at the registered SLO only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
+| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016; 9 against 0 chained) on a day mostly in breach, at the registered SLO and width only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); 12.0 points with model-day clusters; static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
 | GenTD26 | Production cluster trace (Lin et al.; cluster-data repository) | Diffusion image serving | **Production**, anonymized | End to end, inference, loading, queue | 34,421 container samples | 23 h | -- (exploratory) | 68.8 s | -- | Not evaluable | Container samples, not requests; one day |
 | RCAEval RE2 (v0.1) | Benchmark (Pham et al.) | Microservices with injected faults | Testbed | End to end | per case | OB and TT cases | per system | rule | within 0.4 points | Exploratory | Fault benchmark, not SLO labels |
 | GPU study | Specified | vLLM, SGLang, two models | -- | -- | -- | -- | not executed | -- | -- | -- | No GPU run exists |

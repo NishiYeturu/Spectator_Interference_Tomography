@@ -11,15 +11,17 @@ held-out data were read. On \res{FIEligible} time-to-first-token breach episodes
 requests, the forecaster that sees the spread warned early for \res{FIRecallForecast}\% and the
 level-only forecaster for \res{FIRecallLevel}\% (McNemar $p = \res{FIMcNemarP}$); the registered
 bound excludes a 10-point gain only if episodes are independent. On \res{GHEligible} episodes of
-a coding agent's calls at the original 15-second windows, the registered rule excluded a
-10-point gain (bound \res{GHUpper} points), as did a registered 60-second analysis over nine
-models; one model's split in the spread's favour (\res{GHAOnlyForecast} episodes to none) did not
-survive the registered sensitivity analyses. A threshold on the window p95 did as well as both
-forecasters, and a threshold on the spread itself never did significantly better (post hoc).
-Tracking held every detector within \res{FIDenseMaxErr} points of every target on the busiest
-stream, while thresholds fixed on the preceding days reached up to \res{BGFixedFAMax}\% false
-alarms at a 5\% target; on sparse streams the bound is vacuous or weak. A mixture analysis
-explains why the spread rarely helps: with exact quantiles it adds information only along
-degradations the p95 does not register. We release the adapters, protocols, a streaming library
-and an executable but unexecuted GPU study.
+a coding agent's calls at the original 15-second windows, the registered rule, which allows for
+clustering by hour, excluded a 10-point gain (bound \res{GHUpper} points), as did a registered
+60-second analysis over nine models, though clustering by model and day widens it past the margin;
+one model's split in the spread's favour (\res{GHAOnlyForecast} episodes to none) did not survive
+the registered sensitivity analyses. A threshold on the window p95 did as well as both
+forecasters, and a spread-only detector was never significantly better than it (post hoc).
+Chained tracking held every detector within \res{FIDenseMaxErr} points of every target on the
+busiest stream, while thresholds fixed on the preceding days missed a 5\% target in both
+directions, from \res{FIDenseSplitFAMin}\% to \res{GHFixedFAMax}\% false alarms; with few
+breach-free windows the bound is vacuous or weak. A mixture analysis suggests why the spread
+rarely helps: with exact quantiles it adds information only along degradations the p95 does not
+register. We release the adapters, protocols, a streaming library and an executable but
+unexecuted GPU study.
 \end{abstract}

@@ -69,8 +69,8 @@ unbounded.
 It bounds a long-run average, not a short stretch or a single window, and says nothing about
 recall: a score of pure noise satisfies it and warns early for $1 - (1-\alpha)^H \approx 18.5\%$
 of episodes at $\alpha = 0.05$. Its right side is $54.75/K$ ($42.25/K$ with the implemented
-start): vacuous below $K = 58$ normal windows, 45.6 points at $K = 120$, and below 5 points only
-from $K = 1{,}095$. \emph{Established vs.\ new}: the update and the telescoping argument are
+start): vacuous below $K = 58$ normal windows, 45.6 points at $K = 120$, and 5 points at
+$K = 1{,}095$. \emph{Established vs.\ new}: the update and the telescoping argument are
 online quantile tracking \citep{gibbs2021aci,angelopoulos2023pid}. Selective feedback, chosen by
 the detector's own delayed labels, the delayed range lemma that handles it, the sharper constant
 and \cref{prop:delay,prop:tight,prop:speed} are new here, and modest (\cref{app:proofs-new}).
@@ -104,8 +104,8 @@ $t = \res{THBodyPT}$ for the p95). In finite windows that lead mostly disappears
 per window the p95 crosses its own threshold first in \res{THPFirstFifty}\% of ramps, because a
 few extra slow requests push the empirical p90 into the slow class and inflate the spread's
 noise. The spread crosses first in a majority of ramps (\res{THSpreadFirstThousand}\%) only at
-1{,}000 requests per window, and at 50 and 200 requests it crosses first about as often under
-tail growth, where it has no advantage.
+1{,}000 requests per window; at 50 and 200 requests it crosses first more often under tail
+growth, where it has no advantage, than under the body stretch (\cref{tab:mixture}).
 
 \begin{table}[t]
 \centering
@@ -122,4 +122,4 @@ Source: \texttt{experiments/mixture.py}.}
 
 So, within these models, the spread can add early warning only when degradation is one the p95
 barely registers, a body stretch under a slow subpopulation, \emph{and} windows are large. The
-production windows of this paper hold 20 to about 150 requests.
+determined production windows of this paper hold from 20 to a few hundred requests.

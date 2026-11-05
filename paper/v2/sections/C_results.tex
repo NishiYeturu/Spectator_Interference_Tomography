@@ -117,15 +117,27 @@ split and eligible episodes.}
 
 \begin{table}[h]
 \centering
-\caption{The current window's spread against its p95 (post hoc): the threshold on the p90--p75
-spread (SIT-spread) and the threshold on the p95 (static), paired on every eligible episode of
-every production analysis under per-run tracking at $\alpha = 0.05$. Early recall, discordant
-episodes, exact McNemar $p$ without correction across the analyses, and realized false-alarm
-rates on normal windows (spread / p95). No protocol registered this comparison. Source:
-\texttt{experiments/production/spread\_vs\_static.py}.}
+\caption{The spread-only detector against the p95 threshold (post hoc): SIT-spread as selected on
+CAL-A (an EWMA of the p90--p75 or p90--p50 spread, with $\lambda = 0.1$ in all but one FreeInference
+stratum and $\lambda = 1$ in all but one coding-agent stratum) and the static p95 threshold, paired on every eligible
+episode of every production analysis under per-run tracking at $\alpha = 0.05$. Early recall,
+discordant episodes, exact McNemar $p$ without correction across the analyses, and realized
+false-alarm rates on normal windows (spread / p95). No protocol registered this comparison.
+Source: \texttt{experiments/production/spread\_vs\_static.py}.}
 \label{tab:spread-static}
 \small
 \restabvtwo{v2_spread_static}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{As \cref{tab:spread-static}, with the spread-only detector fixed to the unsmoothed
+current-window p90--p75 spread ($\lambda = 1$) in every stratum instead of the configuration
+selected on CAL-A; its native rule, calibration and the p95 threshold are unchanged. Added after
+an internal review (post hoc). Source: \texttt{experiments/production/spread\_raw.py}.}
+\label{tab:spread-raw}
+\small
+\restabvtwo{v2_spread_raw}
 \end{table}
 
 \subsection{False-alarm rates by calibration rule}
@@ -153,6 +165,17 @@ Source: \texttt{experiments/production/guarantee.py}.}
 \small
 \restabvtwo{v2_guarantee}
 \end{table}
+
+\begin{figure}[h]
+\centering
+\resfigvtwo{fig_v2_guarantee}
+\caption{Long run against short run on the production streams (exploratory). Left: the chained
+tracker's running false-alarm error after $K$ normal windows, against \cref{thm:track}'s bound and
+the bound with the implemented start. Right: the error on each TEST day of the densest TTFT
+stream against that day's block bound (\cref{prop:tight}); every day is inside its bound, which is
+too wide to say anything about a day. Data: \texttt{results/production/guarantee/}.}
+\label{fig:guarantee}
+\end{figure}
 
 Varying one thing at a time on the dense FreeInference stratum (\cref{tab:guarantee}):
 \begin{itemize}

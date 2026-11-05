@@ -8,20 +8,27 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
 
 1. **The production result depends on how dependence is treated.** On FreeInference the
    registered Clopper-Pearson bound (9.6 points) excludes a 10-point gain only if the 107 breach
-   episodes are independent. Three of the five decisive episodes fell on one day; with the
-   design effect or a bootstrap over days the bound is 10.7-12.1 points. The cluster-robust
-   analyses were added after the results were seen. The coding-agent study registered a
-   dependence condition in advance, clustering by hour; the hours showed no correlation and the
-   bound stayed at 6.5 points, but dependence across hours of one day remains: a bootstrap over
-   its five model-days, which its protocol also reports, gives 12.0 points.
+   episodes are independent. Four of the five decisive episodes fell on one calendar day (three
+   in one stratum); with the design effect or a bootstrap over days the bound is 9.8-12.1 points
+   (by calendar day 12.1 and 10.7, by stratum-day 12.0 and 9.8). The cluster-robust analyses
+   were added after the results were seen. The coding-agent study registered a dependence
+   condition in advance, clustering by hour; the estimated intra-cluster correlation over hours
+   was zero (the ANOVA estimate is truncated at zero) and the bound stayed at 6.5 points, but
+   dependence across hours of one day remains: over its five model-days a bootstrap gives 12.0
+   points and the design effect 20.2 (post hoc). Its protocol lists a bootstrap "by day" without
+   saying which clustering; by calendar day (three clusters) it gives 5.6. A bootstrap over three
+   to five clusters is itself unreliable.
 2. **The two coding-agent models disagree at the registered setting only.** Pooled, the
    forecasters were equivalent, also at 60 s over nine models and at both alternative SLOs. On
    Model A, whose test Friday was mostly above its SLO with breaches lasting minutes, the
    spread-aware forecaster detected 8 episodes early that the level-only one missed and none the
-   other way (Holm p = 0.016). The registered sensitivity analyses do not reproduce this (1
-   against 2 at the 0.8 SLO, 4 against 3 at 0.95, 2 against 0 at 60 s). That stratum also had 49
-   normal TEST windows, so its false-alarm rates are not calibrated (HP1 fails there), and 7 of
-   the 8 episodes fell on one day. It is a hypothesis, and a weak one.
+   other way (Holm p = 0.016; 9 against 0 under chained tracking). The registered SLO and window
+   sensitivity analyses do not reproduce this (1 against 2 at the 0.8 SLO, 4 against 3 at 0.95,
+   2 against 0 at 60 s). That stratum also had 49 normal TEST windows, so neither tracking rule
+   is calibrated there (HP1 fails), and 7 of the 8 episodes fell on one day. Whether that day's
+   breaches came from the service or from a change in the mix of calls cannot be told: its median
+   call was the fastest of the week and its prompts the longest. It is a hypothesis, and a weak
+   one.
 3. **The direction of a small difference depends on the calibration rule.** Per-run tracking,
    the registered primary rule, realized about 3% false alarms on the dense FreeInference
    stream; under chained tracking (about 5%) the level-only forecaster detected more episodes.
@@ -50,7 +57,7 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
 10. **The SLO is statistical.** Each SLO is the 90th percentile of a stratum's own TRAIN-window
     p95, not a business objective; breaches are therefore frequent by construction. On the
     coding agent's Model A, TEST latency rose so far above the TRAIN-derived SLO that breaches
-    were the norm (68% of Friday's windows).
+    were the norm (67% of Friday's determined windows).
 
 ## Testbed and systems
 

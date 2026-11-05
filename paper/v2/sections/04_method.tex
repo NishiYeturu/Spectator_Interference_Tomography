@@ -24,7 +24,10 @@ log-ratio over the horizon, $y_t = \max_{1 \le h \le H} \ell_{t+h}$, from the st
 and spread features; its score is the prediction. \textbf{SIT-level} is the same model without
 the spread features, with its own hyperparameters selected on calibration data. Comparing the two
 under the same calibration isolates the spread's contribution, which is the primary test of every
-study. \textbf{SIT-spread} is the EWMA of $r_t$ alone. The seven baselines are a static p95
+study. \textbf{SIT-spread}, the spread-only detector, is an EWMA of the spread alone, with its
+smoothing factor ($\lambda \in \{0.1, 0.3, 0.6, 1\}$; $\lambda = 1$ is the current window) and
+lower quantile (p75 or p50) selected on calibration data like every other configuration. The
+seven baselines are a static p95
 threshold, a z-score of the level, EWMA, CUSUM and Page--Hinkley charts
 \citep{roberts1959ewma,page1954cusum,hinkley1971inference}, a Holt forecaster
 \citep{holt2004forecasting} and a gradient-boosted tree forecaster on lagged levels;
@@ -71,13 +74,9 @@ the threshold across runs in time order.
 \subsection{Implementation}
 \label{sec:impl}
 
-The library (\repourl) implements \cref{alg:sit} exactly; \cref{sec:theory} is proved for this
-order of operations (decide, then apply the label of window $t-H$). Per stream it keeps a
-quantile sketch for the open window \citep[DDSketch with 1\% relative
-accuracy,][]{masson2019ddsketch}, a few lagged features and the $H$ pending labels, so its memory
-is constant. A detector can be checkpointed and restored; restoring and feeding the same windows
-reproduces the same decisions bit for bit. Configurations are validated as a whole (for example,
-a label delay shorter than the horizon is rejected). Each dataset enters through one request-record
-format with integrity checks, so the same detector code runs on every source. All reported
-results use exact per-window quantiles; \cref{sec:results-systems} measures what the sketch
-changes.
+The library (\repourl) implements \cref{alg:sit} exactly, and \cref{sec:theory} is proved for this
+order of operations (decide, then apply the label of window $t-H$). Per stream it keeps a quantile
+sketch for the open window \citep[DDSketch with 1\% relative accuracy,][]{masson2019ddsketch}, a
+few lagged features and the $H$ pending labels, so its memory is constant; a detector can be
+checkpointed and restored bit for bit, and every dataset enters through one request-record format
+with integrity checks (\cref{app:repro}). All reported results use exact per-window quantiles.

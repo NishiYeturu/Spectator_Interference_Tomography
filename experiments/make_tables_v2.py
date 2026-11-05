@@ -108,13 +108,29 @@ def production(name: str, prefix: str) -> None:
         m(prefix + "SparseNormalMin", integer(sparse["n_normal"].min()))
         m(prefix + "SparseNormalMax", integer(sparse["n_normal"].max()))
         m(prefix + "SparseMaxErr", num(100 * sparse["max_err"].max(), 0))
-    # Fixed thresholds at alpha = 0.05: the largest rate anywhere, and the split-conformal range
-    # over detectors in the densest stratum.
-    fx = cal[(cal["alpha"] == 0.05) & cal["rule"].isin(["split", "pac", "native"])]
-    m(prefix + "FixedFAMax", pct(fx["fa_rate"].max(), 0))
+    # HP1 as registered: chained tracking within 3 points of every target, for every detector,
+    # in each stratum.
+    m(prefix + "HPOneHeld", integer(int((cs["max_err"] <= 0.03).sum())))
+    m(prefix + "HPOneStrata", integer(len(cs)))
+    # Thresholds fixed on the days just before TEST (split-conformal and PAC, calibrated on
+    # CAL-B) at alpha = 0.05: the largest realized rate anywhere and the size of its stratum, and
+    # the split-conformal range over detectors in the densest stratum. Native defaults are not
+    # calibrated on those days and are left out.
+    fx = cal[(cal["alpha"] == 0.05) & cal["rule"].isin(["split", "pac"])]
+    top = fx.loc[fx["fa_rate"].idxmax()]
+    m(prefix + "FixedFAMax", pct(top["fa_rate"], 0))
+    m(prefix + "FixedFAMaxNormal", integer(top["n_normal"]))
     sp = fx[(fx["rule"] == "split") & (fx["dataset"] == dense["dataset"])]
     m(prefix + "DenseSplitFAMin", pct(sp["fa_rate"].min(), 1))
     m(prefix + "DenseSplitFAMax", pct(sp["fa_rate"].max(), 1))
+    # Per-run tracking, the registered primary rule, realizes its own rate in the densest stratum.
+    tr = cal[
+        (cal["rule"] == "track") & (cal["alpha"] == 0.05) & (cal["dataset"] == dense["dataset"])
+    ]
+    tr = tr.set_index("method")
+    for meth, mac in (("sit-forecast", "Forecast"), ("sit-level", "Level")):
+        if meth in tr.index:
+            m(prefix + "DenseTrackFA" + mac, pct(tr.loc[meth, "fa_rate"], 1))
     rows = []
     for d in sorted(p for p in root.iterdir() if (p / "meta.json").exists()):
         meta = load_json(d / "meta.json")
@@ -235,6 +251,8 @@ def gbt_seed_range(name: str, prefix: str) -> None:
     m(prefix + "GbtPMin", pval(g["mcnemar_p"].min()))
     m(prefix + "GbtSeedsDistinct", integer(g["recall_gbt"].nunique()))
     m(prefix + "GbtSeedsSig", integer((g["mcnemar_p"] < 0.05).sum()))
+    beat = (g["mcnemar_p"] < 0.05) & (g["only_gbt"] > g["only_forecast"])
+    m(prefix + "GbtSeedsBeat", integer(int(beat.sum())))
 
 
 def guarantee() -> None:
@@ -557,10 +575,16 @@ def ghcp_models() -> None:
     convert = load_json(PROD / "ghcp" / "convert_all.json")
     days = PROD / "ghcp" / "days.csv"
     dd = pd.read_csv(days) if days.exists() else None
+    per_chain = (load_json(root / "robustness.json") or {}).get("chained_tracking_per_stratum", {})
     weekend_eligible = 0
     for ds, v in sorted(eq["per_stratum"].items()):
         tag = ds.split("-")[-1]  # "A" or "B"
         p = f"GH{tag}"
+        chs = per_chain.get(ds) or {}
+        if chs.get("n"):  # HP2 under chained tracking, registered beside the primary (P3 section 4)
+            m(p + "ChainOnlyForecast", integer(chs["only_forecast"]))
+            m(p + "ChainOnlyLevel", integer(chs["only_level"]))
+            m(p + "ChainP", pval(chs["mcnemar_p"]))
         m(p + "Eligible", integer(v["n"]))
         m(p + "Both", integer(v["both"]))
         m(p + "OnlyForecast", integer(v["only_forecast"]))
@@ -634,39 +658,51 @@ def ghcp_models() -> None:
 
 
 def spread_static_table() -> None:
-    """The current window's spread against its p95, paired on every eligible episode of every
-    production analysis (post hoc; experiments/production/spread_vs_static.py)."""
-    p = PROD / "spread_vs_static.csv"
-    if not p.exists():
-        return
-    d = pd.read_csv(p)
+    """The spread-only detector against the static p95 threshold, paired on every eligible episode
+    of every production analysis (post hoc): SIT-spread as registered and selected
+    (experiments/production/spread_vs_static.py; macros SS*) and an unsmoothed current-window
+    p90-p75 spread (experiments/production/spread_raw.py; macros SR*)."""
     trace_name = {"freeinference": "FreeInference", "burstgpt": "BurstGPT", "ghcp": "Coding agent"}
     run_name = {"test": "Primary", "test-w900": "900 s windows", "test-w60": "60 s windows",
                 "test-q0.8": "SLO quantile 0.8", "test-q0.95": "SLO quantile 0.95"}  # fmt: skip
-    rows = []
-    for _, r in d.iterrows():
-        rows.append({"Source": trace_name[r["trace"]], "Run": run_name[r["analysis"]],
-                     "Eligible": integer(r["eligible"]),
-                     "Recall spread / p95 (\\%)": f"{pct(r['recall_spread'])} / {pct(r['recall_static'])}",
-                     "Only spread / only p95": f"{int(r['only_spread'])} / {int(r['only_static'])}",
-                     "McNemar $p$": pval(r["mcnemar_p"]),
-                     "False alarms (\\%)": f"{pct(r['fa_spread'])} / {pct(r['fa_static'])}"})  # fmt: skip
-        pre = "SS" + {"freeinference": "FI", "burstgpt": "BG", "ghcp": "GH"}[r["trace"]]
-        pre += {"test": "", "test-w60": "Sixty", "test-w900": "NineHundred", "test-q0.8": "QEight",
-                "test-q0.95": "QNinetyFive"}[r["analysis"]]  # fmt: skip
-        m(pre + "OnlySpread", integer(r["only_spread"]))
-        m(pre + "OnlyStatic", integer(r["only_static"]))
-        m(pre + "RecallSpread", pct(r["recall_spread"]))
-        m(pre + "RecallStatic", pct(r["recall_static"]))
-        m(pre + "P", pval(r["mcnemar_p"]))
-    table("v2_spread_static", pd.DataFrame(rows), "llrrrrr")
-    # Ranges over each trace's analyses, for prose.
-    for trace, mac in (("freeinference", "FI"), ("ghcp", "GH")):
-        g = d[d["trace"] == trace]
-        if len(g):
-            m("SS" + mac + "PMax", pval(g["mcnemar_p"].max()))
-            m("SS" + mac + "PMin", pval(g["mcnemar_p"].min()))
-            m("SS" + mac + "Analyses", integer(len(g)))
+    for csv, name, key in (("spread_vs_static.csv", "v2_spread_static", "SS"),
+                           ("spread_raw.csv", "v2_spread_raw", "SR")):  # fmt: skip
+        p = PROD / csv
+        if not p.exists():
+            continue
+        d = pd.read_csv(p)
+        rows = []
+        for _, r in d.iterrows():
+            rows.append({"Source": trace_name[r["trace"]], "Run": run_name[r["analysis"]],
+                         "Eligible": integer(r["eligible"]),
+                         "Recall spread / p95 (\\%)": f"{pct(r['recall_spread'])} / {pct(r['recall_static'])}",
+                         "Only spread / only p95": f"{int(r['only_spread'])} / {int(r['only_static'])}",
+                         "McNemar $p$": pval(r["mcnemar_p"]),
+                         "False alarms (\\%)": f"{pct(r['fa_spread'])} / {pct(r['fa_static'])}"})  # fmt: skip
+            pre = key + {"freeinference": "FI", "burstgpt": "BG", "ghcp": "GH"}[r["trace"]]
+            pre += {"test": "", "test-w60": "Sixty", "test-w900": "NineHundred", "test-q0.8": "QEight",
+                    "test-q0.95": "QNinetyFive"}[r["analysis"]]  # fmt: skip
+            m(pre + "OnlySpread", integer(r["only_spread"]))
+            m(pre + "OnlyStatic", integer(r["only_static"]))
+            m(pre + "RecallSpread", pct(r["recall_spread"]))
+            m(pre + "RecallStatic", pct(r["recall_static"]))
+            m(pre + "P", pval(r["mcnemar_p"]))
+        table(name, pd.DataFrame(rows), "llrrrrr")
+        # Counts and ranges over the analyses, for prose.
+        sig = d["mcnemar_p"] < 0.05
+        m(key + "Analyses", integer(len(d)))
+        m(key + "SpreadWins", integer(int((sig & (d["only_spread"] > d["only_static"])).sum())))
+        m(key + "StaticWins", integer(int((sig & (d["only_static"] > d["only_spread"])).sum())))
+        for trace, mac in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH")):
+            g = d[d["trace"] == trace]
+            if len(g):
+                m(key + mac + "PMax", pval(g["mcnemar_p"].max()))
+                m(key + mac + "PMin", pval(g["mcnemar_p"].min()))
+                m(key + mac + "Analyses", integer(len(g)))
+                m(
+                    key + mac + "SpreadAhead",
+                    integer(int((g["only_spread"] > g["only_static"]).sum())),
+                )
 
 
 def ghcp_secondary() -> None:
@@ -716,6 +752,29 @@ def ghcp_secondary() -> None:
             m(pre + "FailMaxErr", num(100 * fail["max_err"].max(), 0))
 
 
+def hp1_overall() -> None:
+    """HP1 across every production stratum of the primary analyses and the coding agent's 60 s
+    secondary: how many strata held (chained tracking within 3 points of every target for every
+    detector), and the normal-window counts that separate those that held from those that failed."""
+    frames = []
+    for name, sub in (("freeinference", "test"), ("burstgpt", "test"), ("ghcp", "test"),
+                      ("ghcp", "test-w60")):  # fmt: skip
+        p = PROD / name / sub / "calibration.csv"
+        if p.exists():
+            frames.append(calib_summary(pd.read_csv(p)))
+    if not frames:
+        return
+    cs = pd.concat(frames, ignore_index=True)
+    held, fail = cs[cs["max_err"] <= 0.03], cs[cs["max_err"] > 0.03]
+    m("HPOneAllStrata", integer(len(cs)))
+    m("HPOneAllHeld", integer(len(held)))
+    m("HPOneAllFailed", integer(len(fail)))
+    if len(held):
+        m("HPOneHeldNormalMin", integer(held["n_normal"].min()))
+    if len(fail):
+        m("HPOneFailNormalMax", integer(fail["n_normal"].max()))
+
+
 def fi_lengths() -> None:
     """FreeInference's forecast-only episodes, for the same post-hoc length comparison."""
     el = PROD / "episode_lengths.csv"
@@ -758,6 +817,24 @@ def ghcp_days_table() -> None:
     table("v2_ghcp_days", pd.DataFrame(rows), "llrrrrrrr")
 
 
+def ghcp_development() -> None:
+    """Development-data facts the coding-agent design rests on (results/production/ghcp/dev.json):
+    the share of 15 s windows with at least n_min calls, per split, for the two primary strata."""
+    d = load_json(PROD / "ghcp" / "dev.json")
+    if not d:
+        return
+    shares = []
+    for s in d.get("strata", []):
+        if s.get("model") not in ("Model A", "Model B"):
+            continue
+        w = s["w15"]
+        for split in ("train", "cal_a", "cal_b"):
+            shares.append(w[split]["determined"] / w["windows"][split])
+    if shares:
+        m("GHDevFillMin", pct(min(shares), 0))
+        m("GHDevFillMax", pct(max(shares), 0))
+
+
 def provenance() -> None:
     """When the coding-agent TEST archives were first opened (written by the gap script)."""
     p = PROD / "ghcp" / "TEST_READ.txt"
@@ -785,6 +862,7 @@ def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     counts()
     provenance()
+    ghcp_development()
     production("freeinference", "FI")
     production("burstgpt", "BG")
     production("ghcp", "GH")
@@ -795,6 +873,7 @@ def main() -> None:
         gbt_seed_range(name, prefix)
     ghcp_models()
     ghcp_secondary()
+    hp1_overall()
     spread_static_table()
     fi_lengths()
     ghcp_days_table()

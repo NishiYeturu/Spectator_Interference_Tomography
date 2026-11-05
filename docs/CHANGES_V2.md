@@ -80,7 +80,7 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | FreeInference TEST evaluation repeated a third time (determinism check: identical outputs) | 17:06:32 | -- | `gapb1.out` |
 | Coding-agent trace: probe of one development day, download of all seven archives, development conversion and analysis (four development days, TEST-period calls removed) | 17:05-17:29 | 17:31:51 (code, `0fe031b`) | harness log; `ghcp_convert_dev.out` |
 | Campaign B chunk 2 (b-05 onward) | from 17:31:07 | -- | `campaign-b.log` |
-| **PROTOCOL_P3 registration** (`df494d9`) | 17:35:30 | **17:35:30** | commit |
+| **PROTOCOL_P3 registration** (`df494d9`) | 17:35:29 | **17:35:30** | commit |
 | Campaign B chunk 2 ends (b-05 to b-09 complete) | 19:14:00 | -- | `campaign-b.log` |
 | Coding-agent archive digests, P3 step 1 (`5465816`) | 19:14:50 | 19:14:52 | commit; `data/production/ghcp/files.sha256` |
 | Coding-agent rehearsal, P3 step 2 (CAL-B as TEST, development days only) | 19:14:53-19:16:15 | -- | `gapb2.out` |

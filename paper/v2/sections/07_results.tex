@@ -15,7 +15,7 @@ thresholds reached \res{TBConvSplitFAMax}\%. Both forecasters detected all \res{
 eligible TEST episodes early, so the main comparison could not discriminate. Even with no
 discordant episode, 6 episodes leave the gain's one-sided 95\% bound at 39.3 points.
 
-\paragraph{Campaign B (pre-registered, powered for the main test).} At the registered SLO
+\paragraph{Campaign B (pre-registered, sized for the equivalence bound).} At the registered SLO
 (\res{TBBSLO}~s), the 14 TEST runs held \res{TBBEligible} eligible episodes. SIT-forecast warned
 early for \res{TBBRecallForecast}\% and SIT-level for \res{TBBRecallLevel}\%, with
 \res{TBBOnlyForecast} and \res{TBBOnlyLevel} discordant episodes (McNemar
@@ -35,9 +35,9 @@ eligible TEST episodes; episodes detected early by both forecasters, by SIT-fore
 by SIT-level (L) only; early recall; exact McNemar $p$, Holm-corrected across the two models in
 brackets; the one-sided 95\% Clopper--Pearson bound on P(only SIT-forecast detects), which bounds
 the gain in early recall; the same bound with episodes clustered by run (a stratum and UTC day on
-the production traces), after the Kish design effect and by cluster bootstrap (post hoc, except
-the coding agent's bootstrap, which its protocol reports); and the discordant split under chained
-tracking.}
+the production traces), after the Kish design effect and by cluster bootstrap (post hoc; the
+coding agent's protocol lists a bootstrap ``by day'', which by calendar day gives
+\res{GHBootDay} points); and the discordant split under chained tracking.}
 \label{tab:hp2}
 \small
 \restabvtwo{v2_hp2}
@@ -54,156 +54,137 @@ $p = \res{FIMcNemarP}$). The co-primary bound, \res{FIUpper} points (exact $p = 
 below the registered 10-point margin, so under the registered analysis, which treats episodes as
 independent, a gain of 10 points or more is excluded. That conclusion is fragile.
 \res{FIMaxClusterDay} of the \res{FIOnlyForecast} forecast-only episodes fell on one day.
-Allowing for clustering by day (design effect \res{FIDesignEffectDay} over \res{FIClustersDay}
-days) widens the bound to \res{FIDeffDay} points, a bootstrap over days gives \res{FIBootDay},
-and one more forecast-only episode would have given \res{FIOneMore}. Under chained tracking,
-which holds both forecasters at the target rate rather than the 3\% that per-run tracking
-realized, the order reverses (\res{FIChainOnlyForecast} to \res{FIChainOnlyLevel}). These checks
-were added after the results were seen, prompted by an independent review; they qualify the
-registered conclusion and do not replace it. One provider's stream holds \res{FIDenseEligible}
-of the eligible episodes; its own bound, \res{FIDenseUpper} points, does not survive the
-registered Holm correction across strata ($p = \res{FIDenseEqHolmP}$). Every registered
-sensitivity analysis points the same way: SIT-forecast a few points ahead, never significantly
-(\cref{app:results}).
+Allowing for clustering by calendar day (design effect \res{FIDesignEffectDay} over
+\res{FIClustersDay} days) widens the bound to \res{FIDeffDay} points and a bootstrap over days
+gives \res{FIBootDay} (over stratum-days, \res{FIDeffRunDay} and \res{FIBootRunDay}); one more
+forecast-only episode would have given \res{FIOneMore}. Under chained tracking, which holds both
+forecasters near the target rate rather than the \res{FIDenseTrackFAForecast}\% and
+\res{FIDenseTrackFALevel}\% that per-run tracking realized in the dense stratum, the order
+reverses (\res{FIChainOnlyForecast} to \res{FIChainOnlyLevel}). These checks were added after the
+results were seen, prompted by an independent review; they qualify the registered conclusion and
+do not replace it. One provider's stream holds \res{FIDenseEligible} of the eligible episodes; its
+own bound, \res{FIDenseUpper} points, does not survive the registered Holm correction across
+strata ($p = \res{FIDenseEqHolmP}$). Every registered sensitivity analysis points the same way:
+SIT-forecast a few points ahead, never significantly (\cref{app:results}).
 
 \paragraph{BurstGPT: underpowered.} The two API-log strata held \res{BGEligible} eligible TEST
 episodes, fewer than the 29 the margin needs. The discordant episodes split \res{BGOnlyForecast}
 to \res{BGOnlyLevel} in favour of the level-only model ($p = \res{BGMcNemarP}$) and
-\res{BGChainOnlyForecast} to \res{BGChainOnlyLevel} under chained tracking, so neither order is
-established. End-to-end latency grows with response length, so a window's tail mixes slow and
-long responses, and a shape feature has even less reason to lead.
+\res{BGChainOnlyForecast} to \res{BGChainOnlyLevel} under chained tracking (post hoc), so neither
+order is established. End-to-end latency grows with response length, so a window's tail mixes
+slow and long responses, and a shape feature has even less reason to lead.
 
-\paragraph{Coding agent: equivalence pooled, a split between models.} This trace tests SIT at its
-original 15-second windows, on its two busiest models. TEST is in effect one Friday: at weekend
-traffic, \res{GHWeekendTraffic}\% of a weekday's calls, most 15 s windows held fewer than 20
-calls, and only \res{GHWeekendEligible} of the \res{GHEligible} eligible episodes fell on Saturday
-or Sunday. Pooled, as registered, the forecasters both detected \res{GHBoth} episodes early,
-SIT-forecast alone \res{GHOnlyForecast} and SIT-level alone \res{GHOnlyLevel}
-(\res{GHRecallForecast}\% against \res{GHRecallLevel}\%; McNemar $p = \res{GHMcNemarP}$). The bound
-on the gain is \res{GHUpper} points, and clustering by hour gave a design effect of
-\res{GHDesignEffectHour} over \res{GHClustersHour} hours, so both registered bounds are below 10
-points and equivalence is \res{GHEquivalenceDependence}. Chained tracking agrees
-(\res{GHChainOnlyForecast} to \res{GHChainOnlyLevel}), and so do the registered secondary
-analysis, at 60-second windows over nine models (\res{GHSixtyOnlyForecast} to
-\res{GHSixtyOnlyLevel} of \res{GHSixtyEligible} episodes; bound \res{GHSixtyUpper} points, also
-with hour clusters), and both SLO sensitivity analyses (\cref{tab:gh-sens}).
+\paragraph{Coding agent: equivalence under the registered rule, with a caveat on dependence.}
+This trace tests SIT at its original 15-second windows, on its two busiest models. TEST is in
+effect one Friday: at weekend traffic, \res{GHWeekendTraffic}\% of a weekday's calls, most 15 s
+windows held fewer than 20 calls, and only \res{GHWeekendEligible} of the \res{GHEligible}
+eligible episodes fell on Saturday or Sunday. Pooled, as registered, the forecasters both
+detected \res{GHBoth} episodes early, SIT-forecast alone \res{GHOnlyForecast} and SIT-level alone
+\res{GHOnlyLevel} (\res{GHRecallForecast}\% against \res{GHRecallLevel}\%; McNemar
+$p = \res{GHMcNemarP}$). The bound on the gain is \res{GHUpper} points, and the estimated
+intra-cluster correlation over \res{GHClustersHour} UTC hours was zero (design effect
+\res{GHDesignEffectHour}), so both registered bounds are below 10 points and equivalence is
+\res{GHEquivalenceDependence}. The registered secondary analysis at 60-second windows over nine
+models (\res{GHSixtyOnlyForecast} to \res{GHSixtyOnlyLevel} of \res{GHSixtyEligible} episodes;
+bound \res{GHSixtyUpper} points, also with hour clusters), both SLO sensitivity analyses
+(\cref{tab:gh-sens}) and chained tracking (\res{GHChainOnlyForecast} to \res{GHChainOnlyLevel})
+agree. Hour clusters do not capture dependence within a day, though: \res{GHAOnlyForecastTopDay}
+of the \res{GHOnlyForecast} forecast-only episodes fell on one model's Friday, and clustering by
+model and day gives \res{GHBootRunDay} points by bootstrap and \res{GHDeffRunDay} after the design
+effect (post hoc), over only \res{GHClustersRunDay} clusters. As on FreeInference, the exclusion
+of a 10-point gain therefore assumes that days do not cluster the episodes.
 
-The two models disagree at the registered setting, though (\cref{tab:gh-days}). Model B's
-Friday resembled its development days: its window p95 was above the SLO in \res{GHBBreachFri}\%
-of determined windows (\res{GHBBreachThu}\% on the CAL-B Thursday), its breaches lasted
-\res{GHBMeanLenMin} minutes on average, tracking held every detector within \res{GHDenseMaxErr}
-points of every target, and the forecasters were equivalent (\res{GHBOnlyForecast} against
-\res{GHBOnlyLevel}; bound \res{GHBUpper} points). Model A's Friday was a sustained degradation:
-its p95 was above the SLO in \res{GHABreachFri}\% of windows (\res{GHABreachThu}\% on Thursday),
-and its eligible breaches lasted \res{GHAMeanLenMin} minutes on average. There SIT-forecast
-detected \res{GHAOnlyForecast} episodes early that SIT-level missed, and SIT-level none that
-SIT-forecast missed (\res{GHARecallForecast}\% against \res{GHARecallLevel}\%; Holm
-$p = \res{GHAHolmP}$ across the two models).
+The two models disagree at the registered setting (\cref{tab:gh-days}, a post-hoc description).
+Model B's Friday resembled its development days: its window p95 was above the SLO in
+\res{GHBBreachFri}\% of determined windows (\res{GHBBreachThu}\% on the CAL-B Thursday), its
+eligible breaches lasted \res{GHBMeanLenMin} minutes on average, tracking held every detector
+within \res{GHDenseMaxErr} points of every target, and the forecasters were equivalent
+(\res{GHBOnlyForecast} against \res{GHBOnlyLevel}; bound \res{GHBUpper} points). Model A's Friday
+was mostly in breach: its p95 was above the SLO in \res{GHABreachFri}\% of windows
+(\res{GHABreachThu}\% on Thursday, \res{GHABreachMon}\% on Monday), although its median call and
+its median time per output token were lower than on any development day, so whether the service
+slowed or the mix of calls changed cannot be told from these data. There SIT-forecast detected
+\res{GHAOnlyForecast} episodes early that SIT-level missed, and SIT-level none that SIT-forecast
+missed (\res{GHARecallForecast}\% against \res{GHARecallLevel}\%; Holm $p = \res{GHAHolmP}$ across
+the two models), and \res{GHAChainOnlyForecast} to \res{GHAChainOnlyLevel} under chained tracking.
 
 This is not a finding. The split does not survive the registered sensitivity analyses: with the
 SLO at the 80th or 95th percentile of TRAIN-window p95, Model A's eligible episodes split
 \res{GHQEightAOnlyForecast} to \res{GHQEightAOnlyLevel} (of \res{GHQEightAEligible}) and
 \res{GHQNinetyFiveAOnlyForecast} to \res{GHQNinetyFiveAOnlyLevel} (of
 \res{GHQNinetyFiveAEligible}), and at 60-second windows \res{GHSixtyAOnlyForecast} to
-\res{GHSixtyAOnlyLevel} (of \res{GHSixtyAEligible}). Model A also had only \res{GHANormal} normal
-TEST windows, too few for tracking to calibrate (errors up to \res{GHAMaxErr} points, so HP1
-fails in this stratum and the bound of \cref{thm:track} is vacuous); \res{GHAOnlyForecastTopDay}
-of its \res{GHAOnlyForecast} forecast-only episodes fell on one day; and clustering by model and
-day lifts the pooled bound to \res{GHBootRunDay} points by bootstrap, a check the protocol reports
-outside its decision rule, and to \res{GHDeffRunDay} after the design effect (post hoc), over
-only \res{GHClustersRunDay} clusters. What remains is a hypothesis for a registered test on data
-not yet read: that a spread-aware forecaster helps at the onsets of sustained degradations. Its
-forecast-only episodes were long (\res{GHAOnlyFLenMin} minutes on average; post hoc), as on
-development data, where in the rehearsal, which the protocol does not count, Model A's
-\res{GHARehOnlyFCount} forecast-only episodes lasted \res{GHARehOnlyFLenMin} minutes and its
-\res{GHARehOnlyLCount} level-only ones \res{GHARehOnlyLLenMin}. FreeInference shows no such
-pattern (its \res{FIOnlyFCount} forecast-only episodes lasted \res{FIOnlyFMeanWindows} five-minute
-windows on average), and neither do the sensitivity analyses above.
+\res{GHSixtyAOnlyLevel} (of \res{GHSixtyAEligible}). Chained tracking repeats it on the same
+episodes, but neither rule is calibrated here: Model A had only \res{GHANormal} normal TEST
+windows, too few for tracking to settle (errors up to \res{GHAMaxErr} points, so HP1 fails in this
+stratum and the bound of \cref{thm:track} is vacuous), and \res{GHAOnlyForecastTopDay} of its
+\res{GHAOnlyForecast} forecast-only episodes fell on one day. What remains is a hypothesis for a
+registered test on data not yet read: that a spread-aware forecaster helps at the onsets of
+breaches on streams that spend long stretches in breach.
 
 \paragraph{A plain p95 threshold does about as well, and the spread alone no better.} Pooled, the
 static p95 threshold reached \res{FIStaticRecall}\% early recall on FreeInference and
 \res{GHStaticRecall}\% on the coding agent, against SIT-forecast's \res{FIRecallForecast}\% and
 \res{GHRecallForecast}\% (Holm $p = \res{FIStaticP}$ and \res{GHStaticP}). At the same
 false-alarm rate, current-window thresholds beat both forecasters on Model B's brief breaches
-(static \res{GHBStaticRecall}\%, the spread alone \res{GHBSpreadRecall}\%, SIT-forecast
+(static \res{GHBStaticRecall}\%, the spread-only detector \res{GHBSpreadRecall}\%, SIT-forecast
 \res{GHBRecallForecast}\%; Holm $p = \res{GHBStaticHolmNine}$ and \res{GHBSpreadHolmNine} over its
 nine comparisons) and in the 60-second analysis (\res{GHSixtyStaticRecall}\% and
 \res{GHSixtySpreadRecall}\% against \res{GHSixtyRecallForecast}\%; Holm
 $p = \res{GHSixtyStaticHolmP}$ and \res{GHSixtySpreadHolmP}). Where breaches arrive as excursions
 of the p95 itself, the current window shows them directly, while the forecasters smooth over
-several windows; this explains the observation and does not establish a cause. Paired directly,
-a comparison no protocol registered, the threshold on the spread did not beat the threshold on
-the p95 (\cref{tab:spread-static}). On FreeInference the p95 threshold detected early
-\res{SSFIOnlyStatic} episodes that the spread missed and the spread \res{SSFIOnlySpread} the other
-way ($p = \res{SSFIP}$; $p \le \res{SSFIPMax}$ in all four analyses), and on the coding agent the
-spread was a few points ahead in all four analyses, never significantly (\res{SSGHOnlySpread}
-against \res{SSGHOnlyStatic} at the registered setting, $p = \res{SSGHP}$). CUSUM's higher pooled
-recall on the coding agent comes from Model A, where it alarmed on \res{GHAFACusum}\% of normal
-windows. The GBT forecaster's ten seeds gave identical results on FreeInference and BurstGPT but
-not on the coding agent, whose 15 s training data are large enough for the library to stop early
-on a random validation split: over seeds its early recall ranged from \res{GHGbtRecallMin}\% to
-\res{GHGbtRecallMax}\%, and the registered seed tied with SIT-forecast.
+several windows; this is consistent with the observation but does not establish a cause. Paired
+directly with the p95 threshold, a comparison no protocol registered, the spread did no better
+(\cref{tab:spread-static}). The spread-only detector averages the spread with a smoothing
+constant selected on development data. On FreeInference, where the selection chose the heaviest
+smoothing, the p95 threshold detected early \res{SSFIOnlyStatic} episodes that the spread missed
+against \res{SSFIOnlySpread} the other way ($p = \res{SSFIP}$; $p \le \res{SSFIPMax}$ in all four
+analyses). On the coding agent, where it chose none, the spread was a few points ahead in all four
+analyses, never significantly (\res{SSGHOnlySpread} against \res{SSGHOnlyStatic} at the
+registered setting, $p = \res{SSGHP}$). CUSUM's higher pooled recall on the coding agent comes from
+Model A, where it alarmed on \res{GHAFACusum}\% of normal windows. The GBT forecaster's ten seeds
+differ on the coding agent, whose 15 s training sets are large enough for the library to stop
+early on a random validation split (deviation R2): its early recall ranged from
+\res{GHGbtRecallMin}\% to \res{GHGbtRecallMax}\%, the registered seed tied with SIT-forecast, and
+\res{GHGbtSeedsBeat} of the ten seeds beat it at $p < 0.05$ uncorrected.
 
 \subsection{Calibration under production shift}
 \label{sec:results-calibration}
 
-Tracking does what \cref{thm:track} says, and no more. On the densest streams the chained rate of
-every detector stayed within \res{FIDenseMaxErr} points of every target from 1\% to 20\% on
-FreeInference (\res{FIDenseNormal} normal windows), \res{BGDenseMaxErr} on BurstGPT
-(\res{BGDenseNormal}) and \res{GHDenseMaxErr} on the coding agent's Model B (\res{GHDenseNormal}).
-Where normal windows were few, it did not: errors reached \res{FISparseMaxErr} points on the
-sparse FreeInference strata (\res{FISparseNormalMin}--\res{FISparseNormalMax} normal windows) and
-\res{GHAMaxErr} on Model A (\res{GHANormal}), where the bound is vacuous too. The coding agent's
-60-second analysis shows the same divide across nine models: within \res{GHSixtyHeldMaxErr}
-points on the \res{GHSixtyHeldStrata} models with at least \res{GHSixtyHeldNormalMin} normal
-windows, and off by up to \res{GHSixtyFailMaxErr} points on the \res{GHSixtyFailStrata} with at
-most \res{GHSixtyFailNormalMax}. Fixed thresholds
-calibrated on the days just before TEST failed in both directions under shift
+Tracking does what \cref{thm:track} says, and no more. HP1, registered as holding in every
+stratum, held in \res{HPOneAllHeld} of the \res{HPOneAllStrata} production strata (including the
+coding agent's 60-second analysis), so it is not supported as registered: it held in every stratum
+with at least \res{HPOneHeldNormalMin} normal TEST windows and failed in every stratum with
+\res{HPOneFailNormalMax} or fewer. On the densest streams the chained rate of every detector
+stayed within \res{FIDenseMaxErr} points of every target from 1\% to 20\% on FreeInference
+(\res{FIDenseNormal} normal windows), \res{BGDenseMaxErr} on BurstGPT (\res{BGDenseNormal}) and
+\res{GHDenseMaxErr} on the coding agent's Model B (\res{GHDenseNormal}). On the sparse strata
+errors reached \res{FISparseMaxErr} points on FreeInference
+(\res{FISparseNormalMin}--\res{FISparseNormalMax} normal windows) and \res{GHAMaxErr} on Model A
+(\res{GHANormal}), where the bound is vacuous or nearly so. Thresholds fixed on the days just
+before TEST (split-conformal and PAC) missed the target in both directions under shift
 (\cref{tab:rules}). On FreeInference, where traffic per day doubled and the window p95 became less
 noisy, split-conformal thresholds gave only \res{FIDenseSplitFAMin}--\res{FIDenseSplitFAMax}\%
 false alarms at a 5\% target in the dense stratum, and detected less. On BurstGPT and the coding
-agent they reached \res{BGFixedFAMax}\% and \res{GHFixedFAMax}\%. For a monitor running for weeks,
-the practical value of the guarantee is that it removes the second failure. The first,
-conservative thresholds, it also removes, but only at the slow downward pace of
-\cref{prop:speed}.
-
-\begin{figure}[t]
-\centering
-\resfigvtwo{fig_v2_guarantee}
-\caption{Long run against short run on the production streams (exploratory). Left: the chained
-tracker's running false-alarm error after $K$ normal windows, against \cref{thm:track}'s bound and
-the bound with the implemented start. Right: the error on each TEST day of the densest TTFT
-stream against that day's block bound (\cref{prop:tight}); every day is inside its bound, which is
-too wide to say anything about a day. Data: \texttt{results/production/guarantee/}.}
-\label{fig:guarantee}
-\end{figure}
-
-\paragraph{What the guarantee is worth in operation (exploratory).} Replaying the committed TEST
-decisions reproduced them \res{GUReplayExact} in all \res{GUReplayStrata} production strata, also
-when the whole detector was saved and restored every six hours. On the dense FreeInference
-stratum (\cref{fig:guarantee}), after \res{GUDenseK} normal windows the realized error was
-\res{GUDenseErr} points against a bound of \res{GUDenseBound}; at \res{GUDensePerDay} normal
-windows a day the bound reaches 5 points after \res{GUDaysFive} days. It says nothing about a
-single day: daily rates ranged from \res{GUDailyLo}\% to \res{GUDailyHi}\% (10th to 90th
-percentile), and no day's block bound is below \res{GUDailyBoundMin} points. A start at the top
-of the threshold range left the tracker under-alarming for \res{GUTopHours} hours; cold restarts
-each day gave \res{GUDailyFA}\% false alarms against \res{GUChainFA}\% for one tracker carried
-through; labels a day late kept the rate at \res{GUDayDelayFA}\% but cut early recall from
-\res{GUChainRecall}\% to \res{GUDayDelayRecall}\%. \Cref{app:results} has every stratum and
-variation.
+agent they reached \res{BGFixedFAMax}\% and \res{GHFixedFAMax}\%, in strata of
+\res{BGFixedFAMaxNormal} and \res{GHFixedFAMaxNormal} normal windows where chained tracking stayed
+within 2 points. For a monitor running for weeks, the practical value of the guarantee is that it
+removes the second failure; the first, conservative thresholds, it removes only at the slow
+downward pace of \cref{prop:speed}. An exploratory replay of SIT-forecast's tracker
+(\cref{app:results}) shows the same in operation: on the densest stream the bound reaches 5 points
+after \res{GUDaysFive} days of traffic but says nothing about a single day, whose rate ranged from \res{GUDailyLo}\% to
+\res{GUDailyHi}\% (10th to 90th percentile); cold restarts each day gave \res{GUDailyFA}\% false
+alarms against \res{GUChainFA}\% for one tracker carried through, and replaying with the whole
+detector saved and restored every six hours reproduced every decision in all
+\res{GUReplayStrata} production strata.
 
 \subsection{Cross-workload and systems}
 \label{sec:results-systems}
 
-On a diffusion-serving trace (exploratory, one day), model loading is far wider than
-steady-state inference (p95/p50 of \res{GTLoadRatio} against \res{GTInferenceRatio}); with
-\res{GTOnsets} breach onsets, whether telemetry adds warning beyond latency cannot be answered
-(\cref{app:results}). On an idle 2-vCPU host one detector update took a median of
-\res{BenchUpdatePfifty}~\textmu s (p99 \res{BenchUpdatePninetynine}~\textmu s), and each of
-\res{BenchStreams} streams added \res{BenchStreamKiB}~KiB of memory. DDSketch windows changed up
-to \res{BenchSketchDiffMax}\% of alarm decisions, so a sketch-based deployment does not reproduce
-exact-quantile decisions, although no conclusion about rates changed. Restoring a checkpoint
-reproduced the uninterrupted decisions exactly. Fault injection (traffic surges, telemetry gaps,
-late requests, clock skew, timeouts, restarts, broken features, quiet periods) is in
-\cref{app:results}; requests that arrive after their window closes are dropped, so a deployment
-needs a grace period matched to its clock and transport delays.
+On a diffusion-serving trace (exploratory, one day), \res{GTOnsets} breach onsets are too few to
+say whether telemetry adds warning beyond latency (\cref{app:results}). One detector update took a
+median of \res{BenchUpdatePfifty}~\textmu s on a 2-vCPU host (p99
+\res{BenchUpdatePninetynine}~\textmu s), each of \res{BenchStreams} streams added
+\res{BenchStreamKiB}~KiB of memory, and DDSketch windows changed up to \res{BenchSketchDiffMax}\%
+of alarm decisions, so a sketch-based deployment does not reproduce exact-quantile decisions.
+Fault injection is in \cref{app:results}; requests that arrive after their window closes are
+dropped, so a deployment needs a grace period matched to its clock and transport delays.
