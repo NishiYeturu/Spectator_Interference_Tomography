@@ -161,6 +161,7 @@ the build machine. Output: `docs/logs/final_verify_v0.2.txt`.
 | PDFs | Fresh `make -C paper v2 v2-preprint`, text compared with `pdftotext` | Text identical to the committed PDFs; `SHA256SUMS` matches; a build from `git archive` of `paper/` alone succeeds with no undefined reference and no overfull box |
 | Anonymity | Text and metadata of `sit-v2-tmlr.pdf` | No author name, email, affiliation, handle or repository link (the only match for "github.com" is a dataset's URL in the references); no author in the metadata |
 | arXiv bundle | `make -C paper v2-arxiv` | Compiles on its own to the preprint's text |
+| Anonymized supplement | `scripts/release/anonymous_supplement.sh` on the final tree (`1a3b136`) | 70 MB; no name, email, handle or affiliation left in any text file; the anonymous paper builds from the archive alone, and its PDF names no author |
 
 Then the preprint was rebuilt with v0.2's own acknowledgments (only that paragraph changed) and
 the arXiv bundle added; v0.1's bundle builds as before, with the v0.2 additions to the shared
