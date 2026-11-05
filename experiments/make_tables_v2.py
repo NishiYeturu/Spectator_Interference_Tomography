@@ -598,10 +598,17 @@ def ghcp_models() -> None:
                     m(p + "MsTok" + mac, num(g.loc[date, "p50_ms_per_completion_token"], 1))
                     m(p + "Pfifty" + mac, num(g.loc[date, "p50_s"], 1))
     m("GHWeekendEligible", integer(weekend_eligible))
-    # Episode lengths by outcome, on TEST and on the rehearsal (post hoc; ghcp_lengths.py).
-    el = PROD / "ghcp" / "episode_lengths.csv"
+    if convert:
+        week = [convert[d]["calls"] for d in sorted(convert) if d < "2026-06-06"]
+        wkd = [convert[d]["calls"] for d in ("2026-06-06", "2026-06-07")]
+        m("GHCalls", integer(sum(v["calls"] for v in convert.values())))
+        m("GHSessions", integer(sum(v["sessions"] for v in convert.values())))
+        m("GHWeekendTraffic", pct(sum(wkd) / len(wkd) / (sum(week) / len(week)), 0))
+    # Episode lengths by outcome, on TEST and on the rehearsal (post hoc; episode_lengths.py).
+    el = PROD / "episode_lengths.csv"
     if el.exists():
-        e = pd.read_csv(el).set_index(["source", "stratum", "outcome"])
+        e = pd.read_csv(el)
+        e = e[e["trace"] == "ghcp"].set_index(["source", "stratum", "outcome"])
         outcomes = (("only SIT-forecast", "OnlyF"), ("only SIT-level", "OnlyL"), ("both", "Both"),
                     ("neither", "Neither"))  # fmt: skip
         for src, sm in (("test", ""), ("rehearsal", "Reh")):
@@ -612,12 +619,19 @@ def ghcp_models() -> None:
                         p = f"GH{ds.split('-')[-1]}{sm}{om}"
                         m(p + "Count", integer(r["episodes"]))
                         m(p + "LenMin", num(r["mean_minutes"], 1))
-    if convert:
-        week = [convert[d]["calls"] for d in sorted(convert) if d < "2026-06-06"]
-        wkd = [convert[d]["calls"] for d in ("2026-06-06", "2026-06-07")]
-        m("GHCalls", integer(sum(v["calls"] for v in convert.values())))
-        m("GHSessions", integer(sum(v["sessions"] for v in convert.values())))
-        m("GHWeekendTraffic", pct(sum(wkd) / len(wkd) / (sum(week) / len(week)), 0))
+
+
+def fi_lengths() -> None:
+    """FreeInference's forecast-only episodes, for the same post-hoc length comparison."""
+    el = PROD / "episode_lengths.csv"
+    if not el.exists():
+        return
+    e = pd.read_csv(el)
+    f = e[(e["trace"] == "freeinference") & (e["outcome"] == "only SIT-forecast")]
+    if len(f):
+        mean_w = (f["episodes"] * f["mean_windows"]).sum() / f["episodes"].sum()
+        m("FIOnlyFCount", integer(f["episodes"].sum()))
+        m("FIOnlyFMeanWindows", num(mean_w, 1))
 
 
 def ghcp_days_table() -> None:
@@ -685,6 +699,7 @@ def main() -> None:
     for name, prefix in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH")):
         gbt_seed_range(name, prefix)
     ghcp_models()
+    fi_lengths()
     ghcp_days_table()
     hp2_table()
     guarantee()
