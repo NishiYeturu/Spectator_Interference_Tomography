@@ -1,0 +1,102 @@
+# v0.2: change log and provenance report
+
+v0.1.0 is commit `b7eefe3` on `main`. Everything below is on branch `v2/audit`. The v0.1
+manuscript (`paper/sections/`, `paper/tmlr/`, `paper/pdf/`), its results and their manifest
+(`results/MANIFEST.sha256`) and the Campaign A data are kept as they were; v0.2 adds files beside
+them.
+
+## 1. What changed
+
+**Library (`src/sit/`)**
+- `records.py` (new): one request-record format for every dataset, with fatal and counted
+  integrity checks, split checks and causal windowing by observation time.
+- `checkpoint.py` (new): save and restore a whole detector with an integrity hash and an
+  unpickling allowlist; a restored detector continues bit for bit.
+- `config.py` (new): a validated monitor configuration that reports every problem at once.
+- `detector.py`: monitoring counters (`Detector.stats`) and alert logging. Decisions unchanged.
+- `baselines.py`: a batch `score_series` for the GBT forecaster, equal to streaming prediction
+  (tested); added after the FreeInference TEST run, for speed only (`PROTOCOL_P` deviation P2).
+
+**Experiments**
+- Production adapters and runners: `experiments/production/{freeinference,burstgpt,run,analyze,
+  gentd26,guarantee,fi_counts,fi_dev,bg_dev}.py`.
+- `experiments/evaluate.py`: lead times use each stream's window width (identical at 15 s);
+  window-level output can be limited to some methods.
+- New studies: `campaign_b.py` (HB1-HB5), `mixture.py` (spread theory), `bench.py`
+  (benchmarks), `reliability.py` (fault injection), `make_tables_v2.py` (every v0.2 number).
+- `analyze.py` after the review: Holm across strata for per-stratum equivalence, as registered;
+  post-hoc robustness outputs (`robustness.json`, `gbt_seeds.csv`).
+
+**Testbed and GPU harness**
+- `scripts/cpu_testbed/run_campaign_b.py`: Campaign B with a denser, pre-drawn interference
+  schedule.
+- `scripts/gpu_experiment/`: the GPU study (engines, matrix, runner, replay plan, metric
+  scrapers, a CPU stand-in engine). Implemented and dry-run tested; **not executed**.
+
+**Documents**
+- Audit (`AUDIT.md`), protocols (`PROTOCOL_B.md`, `PROTOCOL_P.md`, `PROTOCOL_P2.md`), datasets
+  (`DATASETS.md`), proofs (`PROOFS_V2.md`), results (`RESULTS_V2.md`), GPU study
+  (`GPU_EXPERIMENT.md`), novelty and venue re-checks (`NOVELTY.md`, `VENUE.md`), internal reviews
+  (`REVIEW_V2.md`), portfolio package (`PORTFOLIO.md`, separate from the paper), this file.
+- Manuscript v0.2: `paper/v2/` (TMLR format; numbers only through generated macros).
+
+## 2. Registration timeline
+
+Local times are MST (UTC-7) from commit timestamps and the run logs
+(`/home/claude/campaign-logs/`, summarized in `data/testbed/campaign-2026-11b/` once committed).
+Server times are when GitHub received each push (repository activity API). The two clocks agreed
+to within the push latency (for example, commit 15:07:25 local, received 15:07:27).
+
+| Event | Local time | Received by GitHub | Evidence |
+|---|---|---|---|
+| Campaign B runner committed (`49665c7`) | 14:15:58 | 14:16:00 (branch created) | commit |
+| Campaign B pilot run (excluded from analysis) | 14:16:19-14:37:27 | -- | `campaign-b.log` |
+| Audit and draft Campaign B protocol (`bb7d872`) | 14:30:08 | 14:46:34 | commit |
+| Pilot decision rule (`0c8fd84`) | 14:36:49 | 14:46:34 | commit; see A23 |
+| Campaign B registration (`548f77d`) | 14:46:33 | 14:46:34 | commit |
+| FreeInference download, counts (all weeks) and development analysis (weeks 1-12) | 14:47-14:54 | -- | harness log; A22 |
+| FreeInference rehearsal (CAL-B as TEST, development weeks only) | 14:56:09 | -- | harness log |
+| Campaign B correction C1 (band boundaries; its entry first misstated the time as 15:20) | by 15:07:25 | 15:07:27 | `PROTOCOL_B.md`, commit `5241b58` |
+| **PROTOCOL_P registration** (`5241b58`) | 15:07:25 | **15:07:27** | commit |
+| FreeInference TEST run (the registered read) | 15:07:32 | -- | harness log |
+| FreeInference analysis | 15:18:39 | -- | harness log |
+| BurstGPT download and development analysis (days 0-76) | 15:20-15:23 | -- | harness log |
+| FreeInference TEST run repeated after the GBT speed change | 15:39:48 | -- | `prod_jobs.log`; P2 |
+| **PROTOCOL_P2 registration** (`29902ec`) | 15:49:28 | **15:49:31** | commit |
+| BurstGPT TEST run (the registered read) | 15:49:45 | -- | `prod_jobs2.log` |
+| BurstGPT analysis and sensitivity runs | 15:51-15:57 | -- | `prod_jobs2.log` |
+| GenTD26 exploratory study | 16:00:26 | 16:01:32 | harness log; commit `a4a5b5b` |
+| Campaign B runs b-01 onward | from 16:00:37 | -- | `campaign-b.log` |
+| Independent review received; deviations P1, P2, Q1 logged | 16:40-16:55 | with the next push | `REVIEW_V2.md` |
+
+What the timeline shows and does not show:
+- Both production registrations reached GitHub before the TEST data they govern were read: 5 s
+  before for FreeInference, 14 s for BurstGPT, by the local clock.
+- The Campaign B registration reached GitHub 74 minutes before run b-01 began.
+- The pilot decision rule was committed 38 s before the pilot ended but pushed only together with
+  the pilot's result; its order rests on local commit times (audit A23).
+- Before registration, `fi_counts.py` read the TTFT column of the TEST weeks as a time offset and
+  for invalid-value counts, without outputting any latency statistic (audit A22, deviation P1).
+
+## 3. Data provenance
+
+| Dataset | Source and version | Integrity | Redistributed here |
+|---|---|---|---|
+| Campaign A (v0.1) | This project, `data/testbed/campaign-2026-11/` | `results/MANIFEST.sha256` | Yes |
+| Campaign B | This project, `data/testbed/campaign-2026-11b/` | Committed with the runs | Yes |
+| FreeInference Agentic Trace | Hugging Face `harvardMadsys/freeinference_agentic_trace`, revision `bb26cf7`, CC BY 4.0 | Publisher's LFS SHA-256, `data/production/freeinference/files.sha256` | No (fetched on demand) |
+| BurstGPT | GitHub `HPMLL/BurstGPT` release v2.0, CC BY 4.0 | `data/production/burstgpt/files.sha256` | No |
+| GenTD26 | Alibaba cluster-data repository, commit `3858992`, research or study use | Repository commit | No; derived tables only |
+| RCAEval RE2 (v0.1) | RCAEval benchmark | `data/rcaeval_sha256.txt` | No |
+
+## 4. How the work was produced
+
+An AI system (Claude) wrote the code, ran the experiments and drafted the documents under the
+author's direction; the manuscript's AI-use statement (`paper/v2/sections/ai_use.tex`) says so.
+Internal reviews were run by separate AI instances (`REVIEW_V2.md`). None of this replaces review
+by people: the items marked **[human]** in `REVIEW_V2.md`, `PROOFS_V2.md`, `NOVELTY.md` and
+`TODO_VERIFY.md` need a person before submission.
+
+## 5. Verification status
+
+Filled in at the end of the work; see the final section of this file.

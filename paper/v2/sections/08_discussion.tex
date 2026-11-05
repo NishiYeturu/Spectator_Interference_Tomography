@@ -14,10 +14,11 @@
   \item \textbf{Calibration matters more than the score.} Under ordinary production drift,
     thresholds fixed on the preceding days reached \res{BGFixedFAMax}\% false alarms at a 5\%
     target. The tracker removed that failure wherever it saw enough normal windows to bite.
-  \item \textbf{The mechanism is narrow, and the theory says why.} A spread can lead only in a
-    two-factor regime, body stretch under a slow tail, and only with large windows. Neither
-    production stream had large windows. The testbed's injected contention is closer to a
-    one-factor slowdown.
+  \item \textbf{The mechanism is narrow, and the theory says why.} With exact quantiles a spread
+    adds information only along a degradation the p95 does not register, such as a body stretch
+    under a slow subpopulation that holds the tail; with finite windows it is useful there only
+    when windows are large. Neither production stream had large windows. The testbed's injected
+    contention is closer to a scale slowdown, which the p95 registers fully.
 \end{enumerate}
 
 \paragraph{When should a monitor use what?}
@@ -25,8 +26,9 @@
   \item \emph{Dense stream} (thousands of normal windows per calibration horizon): track the
     threshold of a p95-level score and expect the stated false-alarm rate.
   \item \emph{Sparse stream}: per-stream calibration is not reliable, and the guarantee is
-    vacuous. Pool calibration across similar streams, lengthen windows, or accept an
-    uncalibrated alarm and say so.
+    vacuous or nearly so. Pool calibration across similar streams, lengthen windows, or accept
+    an uncalibrated alarm and say so. Undetermined windows give no feedback, so even the
+    alarm-storm bound does not hold there.
   \item \emph{Shape features}: worth their cost only where windows hold on the order of a
     thousand requests and a slow subpopulation is known to hold the tail.
 \end{itemize}

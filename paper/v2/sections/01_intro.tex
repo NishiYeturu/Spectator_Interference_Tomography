@@ -23,9 +23,10 @@ re-derive its guarantee from the implementation and extend it.
     \cref{app:proofs}). The tracker's long-run false-alarm rate is within $(B/\eta + H + 1)/K$ of
     its target for every sequence of scores and labels, including labels chosen by an adversary.
     We tighten the delay term to $(H+1)\max(\alpha, 1-\alpha)$, allow variable and out-of-order
-    delays, show that the $B/\eta$ term is attained, and extend the bound to every block of
-    consecutive updates. We also bound how slowly the threshold can move (at least 1{,}000
-    updates to cross its range downward) and how long an alarm storm can last (57 windows).
+    delays, show that the $B/\eta$ term is attained from an arbitrary start (and is 25\% smaller
+    from the implemented one), and extend the bound to every block of consecutive updates. We
+    also bound how slowly the threshold can move (at least 1{,}000 updates to cross its range
+    downward) and how long a run of false alarms on normal windows can last (57 windows).
     Property-based adversarial tests check every statement.
   \item \textbf{Pre-registered tests on four kinds of evidence} (\cref{tab:evidence}). Two
     campaigns on a contention testbed, where the cause of every disturbance is known.
@@ -66,9 +67,9 @@ sparse traffic forced 5-minute windows instead of the testbed's 15 seconds, a re
 deviation. The testbed is a small model on a CPU host with synthetic interference. Its first
 campaign had too few breach episodes to answer its own question; the second campaign fixes that.
 No GPU experiment was run: the GPU study is implemented and dry-run only
-(\cref{app:gpu}). The guarantee is long-run only, says nothing about recall, and is vacuous
-below about $B/\eta = 50$ normal windows. Configuration selection was nearly vacuous in sparse
-strata. Each of these limits appears again where it matters.
+(\cref{app:gpu}). The guarantee is long-run only, says nothing about recall, is vacuous below
+58 normal windows and weak for hundreds more. Configuration selection was nearly vacuous in
+sparse strata. Each of these limits appears again where it matters.
 
 \begin{table}[t]
 \centering

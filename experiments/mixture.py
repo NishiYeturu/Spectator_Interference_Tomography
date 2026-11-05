@@ -22,6 +22,8 @@ Synthetic, theory checks only.
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from scipy import optimize, stats
@@ -36,10 +38,8 @@ SCENARIOS = {
 }
 
 
-def mixture_quantile(p: float, pi: float, sigma: float) -> float:
-    """Exact p-quantile of (1 - pi) LogN(log sigma, FAST_S) + pi LogN(log 8, SLOW_S)."""
-    fast = stats.lognorm(FAST_S, scale=sigma)
-    slow = stats.lognorm(SLOW_S, scale=SLOW_MEDIAN)
+def mixture_quantile_of(p: float, pi: float, fast: Any, slow: Any) -> float:
+    """Exact p-quantile of ``(1 - pi) fast + pi slow`` (frozen scipy distributions on (0, inf))."""
     if pi <= 0:
         return float(fast.ppf(p))
 
@@ -48,6 +48,13 @@ def mixture_quantile(p: float, pi: float, sigma: float) -> float:
 
     hi = max(float(fast.ppf(0.999999)), float(slow.ppf(0.999999)))
     return float(optimize.brentq(cdf, 1e-9, hi))
+
+
+def mixture_quantile(p: float, pi: float, sigma: float) -> float:
+    """Exact p-quantile of (1 - pi) LogN(log sigma, FAST_S) + pi LogN(log 8, SLOW_S)."""
+    fast = stats.lognorm(FAST_S, scale=sigma)
+    slow = stats.lognorm(SLOW_S, scale=SLOW_MEDIAN)
+    return mixture_quantile_of(p, pi, fast, slow)
 
 
 def paths(n_t: int = 201) -> pd.DataFrame:

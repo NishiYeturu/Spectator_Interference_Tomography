@@ -60,25 +60,39 @@ from the telescoping sum and leave the range unchanged. \qed
 \paragraph{\Cref{prop:tight} (tightness and localization).} \emph{Tightness}: start at $\tau_1 = 0$
 and give every window the score $B$ and a normal label. Every window alarms until the threshold
 exceeds $B$, which takes $B/(\eta(1-\alpha))$ applied updates; over that prefix,
-$K(\bar A_K - \alpha) = K(1-\alpha) \ge B/\eta - (1-\alpha)$. \emph{Localization}: the telescoping
+$K(\bar A_K - \alpha) = K(1-\alpha) \ge B/\eta - (1-\alpha)$. \emph{Implemented start}: the range
+is the CAL-B normal scores' range widened by half its span on each side, so the smallest and
+largest calibration scores sit at $B/4$ and $3B/4$. The split-conformal start is one of the
+calibration scores when its rank exists ($n \ge 19$ at $\alpha = 0.05$), so
+$\tau_1 \in [B/4, 3B/4]$, and the signed bounds
+$-(\tau_1/\eta + \alpha(H+1)) \le \sum_k (A_{u_k} - \alpha) \le (B - \tau_1)/\eta + (1-\alpha)(H+1)$
+give the constant $0.75\,B/\eta + (H+1)\max(\alpha,1-\alpha)$. \emph{Localization}: the telescoping
 identity holds between any two steps, $\tau_{\mathrm{end}} - \tau_{\mathrm{start}} =
 \eta\sum_{\mathrm{block}}(A - \alpha)$, and both thresholds lie in the range of width
 $B + \eta(H+1)$; dividing by $\eta K$ gives the block bound. The localization is immediate from
 boundedness and not claimed as new; strongly adaptive methods target such guarantees
 explicitly \citep{gibbs2024dtaci,bhatnagar2023saocp}. \qed
 
-\paragraph{\Cref{prop:speed} (adaptation speed and alarm storms).} Each applied update moves the
-threshold down by at most $\eta\alpha$ and up by at most $\eta(1-\alpha)$, which gives the two
-counts. \emph{Storms}: let a run of consecutive alarms on normal windows start at window $t_1$.
-The decisions at $t_1, \dots, t_1 + H$ precede the storm's first update. The decision at
-$t_1 + H + j$ has $j$ storm increments of $\eta(1-\alpha)$ applied on top of a threshold that the
-range lemma keeps at or above $-\eta\alpha(H+1)$. It can alarm only while its threshold is
-below $B$, that is, only while $j < (B/\eta + \alpha(H+1))/(1-\alpha)$. \qed
+\paragraph{\Cref{prop:speed} (adaptation speed, storms and silences).} Each applied update moves
+the threshold down by at most $\eta\alpha$ and up by at most $\eta(1-\alpha)$, which gives the two
+counts. \emph{Storms}: let a run of consecutive windows, all normal and all alarming, start at
+window $t_1$. The decisions at $t_1, \dots, t_1 + H$ precede the run's first update. The decision
+at $t_1 + H + j$ has $j$ increments of $\eta(1-\alpha)$ applied on top of a threshold that the
+range lemma keeps at or above $-\eta\alpha(H+1)$. It can alarm only while its threshold is below
+$B$, that is, only while $j < (B/\eta + \alpha(H+1))/(1-\alpha)$. The bound is attained: $H+1$
+quiet windows decided at $\tau = 0$ bring the threshold to $-\eta\alpha(H+1)$, and scores at $B$
+then alarm for exactly that long. \emph{Silences} are the mirror image: quiet normal windows
+apply $-\eta\alpha$, the threshold never exceeds $B + \eta(1-\alpha)(H+1)$, and no decision is
+quiet once it is below 0, so a run of quiet normal windows has $j \le (B/\eta +
+(1-\alpha)(H+1))/\alpha$. Windows that are not normal give no feedback; runs that contain them are
+not bounded by either argument. \qed
 
 All three propositions, \cref{thm:track} on every prefix and the block bound are checked by
 property-based tests (\texttt{tests/test\_tracker\_adversarial.py}). The tests use scores with
 NaN and infinite values, four label policies (including ``normal only when the window
-alarmed''), variable and out-of-order delays, and up to 400 windows per case.
+alarmed''), variable and out-of-order delays, and up to 400 windows per case; one drives the
+streaming detector itself, with its own breach labels and an adversary that sees every alarm.
+The storm and silence bounds are checked at their attaining sequences.
 
 \paragraph{The efficiency comparison.} For i.i.d.\ samples from a density positive at its
 quantiles, $\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ with covariance
@@ -92,8 +106,12 @@ sample size.
 
 \paragraph{Mixture quantiles (\cref{tab:mixture}).} For a fast class (share $1-\pi$, distribution
 $F_f$) and a slow class (share $\pi$, $F_s$), the mixture quantile at $p$ solves
-$(1-\pi)F_f(x) + \pi F_s(x) = p$. \texttt{experiments/mixture.py} computes it by root finding,
-and \texttt{tests/test\_mixture.py} checks it against the closed forms. If the slow class lies
-entirely above the fast one, $x = Q_f(p/(1-\pi))$ for $p < 1-\pi$. A scale change of $Q_f$ then
-moves every quantile below $1-\pi$ in proportion and leaves the quantiles above it unchanged.
-This is the statement of \cref{sec:spread-theory}.
+$(1-\pi)F_f(x) + \pi F_s(x) = p$. \texttt{experiments/mixture.py} computes it by root finding.
+If the slow class lies entirely above the fast one, $x = Q_f(p/(1-\pi))$ for $p < 1-\pi$ and
+$x = Q_s((p-1+\pi)/\pi)$ above. A scale change of $Q_f$ then moves every quantile below $1-\pi$
+in proportion and leaves the quantiles above it unchanged; with $0.05 < \pi < 0.10$ the p95 is
+above and the p75 and p90 below. \texttt{tests/test\_mixture.py} checks the root finding against
+closed forms, these two formulas on disjoint uniform classes, and that with the overlapping
+log-normal classes of \cref{tab:mixture} the p95 rises strictly along the stretch (0.6\% by
+$t = 0.1$, against 23\% for the spread), so that the first statement of
+\cref{sec:spread-theory} applies there.

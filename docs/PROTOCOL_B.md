@@ -164,7 +164,9 @@ CAL-A; HB2 and HB2-equivalence whatever their result; any run excluded and why.
 
 ## Deviation log
 
-- **C1 (2026-11-04 15:20 MST, correction of section 6; before run `b-01`).** The bands of k in
+- **C1 (2026-11-04, committed 15:07 MST in `5241b58`, correction of section 6; before run
+  `b-01`).** (The entry first gave 15:20, which cannot be right: the commit that holds it is
+  dated 15:07:25 and reached GitHub at 15:07:27.) The bands of k in
   section 6 came from a scan over even n only. The exact bands are k = 0 for n = 29-45, 1 for
   46-60, 2 for 61-75, 3 for 76-88 and 4 from 89 on; the 10-point margin is reachable from n = 29
   (1 - 0.05^(1/29) = 0.098), not 30. No decision depended on the boundaries: the projected n of

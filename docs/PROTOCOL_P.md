@@ -157,4 +157,26 @@ result; any stratum dropped and why.
 
 ## Deviation log
 
-(none)
+- **P1 (2026-11-04 16:40 MST, disclosure found in the v0.2 provenance review; after the TEST
+  run).** Section 4 says the choices were made "before any TEST-week latency was read". That is
+  true of every latency value and statistic, but not of the TTFT column itself:
+  `experiments/production/fi_counts.py`, run at 14:51 before this registration, read `ttft_ms`
+  for all sixteen weeks. It used it to count missing and negative values (data-quality counts)
+  and to place each request at its observation time (start plus TTFT) for the window-occupancy
+  counts in `counts.json`. It printed and saved no latency value, quantile, breach, episode or
+  any other latency statistic for any week. The occupancy count quoted in section 4 (6,284
+  determined TEST windows) came from start times. The script's docstring, which said it reads no
+  latency value except to count missing ones, is corrected. No registered choice changes.
+- **P2 (2026-11-04 16:55 MST, code changes after the TEST read; from the independent review).**
+  (a) After the TEST run of 15:07, `GBTForecast` gained a batch `score_series` (commit
+  `29902ec`) because per-window prediction was too slow; a test checks that it equals streaming
+  prediction, and the TEST run repeated at 15:39 wrote the same per-stratum outputs. The analysis
+  files of 15:19 were not regenerated then; they are now, from the committed outputs, and any
+  change is listed in `docs/CHANGES_V2.md`. (b) `analyze.py` applied the registered Holm
+  correction across strata to the per-stratum McNemar tests but not to the per-stratum
+  equivalence bounds; it now does (`equivalence_p_holm_strata`). The pooled co-primary result is
+  unaffected. (c) Added after the results were seen, so **post hoc**: cluster-robust versions of
+  the pooled equivalence bound (design effect and cluster bootstrap, clustering by stratum-day and
+  by calendar day), the bound with one more forecast-only episode, HP2 under chained tracking,
+  and the SIT-forecast/GBT comparison for all ten GBT seeds (`robustness.json`,
+  `gbt_seeds.csv`). They qualify HP2; they do not replace it.

@@ -16,8 +16,9 @@ quantity the fault is about, against an unperturbed baseline on the same seeds:
   calibration threshold (cold);
 - ``storm``: every score jumps above the calibrated range for 20 minutes (a broken feature);
   the longest run of alarms is compared with Proposition 6's bound;
-- ``quiet``: scores drop below the range for 2 hours; the time until the false-alarm rate on
-  normal windows is back within 2 points of alpha is compared with Proposition 5.
+- ``quiet``: scores drop below the range for 2 hours, then return. The threshold's fall is
+  compared with the most Proposition 5 allows (``eta alpha`` per normal update, and no lower than
+  Lemma 1's floor), and the false-alarm rate on normal windows afterwards is reported.
 
 Output: ``results/reliability/scenarios.csv``. Synthetic; checks behaviour, not field reliability.
 """
@@ -191,8 +192,13 @@ def main() -> None:
             if c == WindowClass.NORMAL
         ]
         fa_after = float(np.mean([a for a, _ in after])) if after else math.nan
+        # The threshold at decision 479 includes the labels of windows 0..474 (decide first,
+        # labels H windows late).
+        n_upd = int((cls[: 480 - H - 1] == WindowClass.NORMAL).sum())
+        floor_gap = dec[0].threshold - (tr.lo - tr.eta * ALPHA * (H + 1))
         rows.append({"scenario": "quiet", "seed": seed, "fa_rate_after": fa_after,
-                     "tau_drop": float(dec[0].threshold - dec[479].threshold)})  # fmt: skip
+                     "tau_drop": float(dec[0].threshold - dec[479].threshold),
+                     "prop5_max_drop": float(min(tr.eta * ALPHA * n_upd, floor_gap))})  # fmt: skip
     df = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT / "scenarios.csv", index=False)

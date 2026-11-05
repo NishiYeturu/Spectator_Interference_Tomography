@@ -63,4 +63,8 @@ TEST episodes are pooled, the result is reported as underpowered.
 
 ## Deviation log
 
-(none)
+- **Q1 (2026-11-04 16:55 MST, after the TEST run).** The analysis changes of `PROTOCOL_P.md`
+  deviation P2 (b) and (c) apply here too: Holm across the two strata for the per-stratum
+  equivalence bounds, as registered, and the post-hoc robustness outputs (`robustness.json`,
+  `gbt_seeds.csv`). The BurstGPT result was already reported as underpowered (24 eligible
+  episodes, below the 29 that the margin needs); none of this changes that.

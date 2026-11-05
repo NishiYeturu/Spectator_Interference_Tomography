@@ -17,6 +17,9 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from sit.calibrate import DelayedQuantileTracker
+from sit.detector import Detector
+from sit.models import ScoreModel, ScoreStream
+from sit.windows import WindowSummary
 
 POLICIES = ("normal", "not", "normal_if_alarm", "normal_if_quiet")
 
@@ -51,16 +54,35 @@ def _run(tracker, scores, policies, delay):
     return taus, applied
 
 
-scores_st = st.lists(
-    st.one_of(
-        st.floats(min_value=-5.0, max_value=5.0, allow_nan=False),
-        st.just(math.nan),
-        st.just(math.inf),
-        st.just(-math.inf),
-    ),
-    min_size=1,
-    max_size=400,
+def _decisions(tracker, scores, delay):
+    """The same loop with every window normal; returns each decision's alarm."""
+    pending: deque[bool] = deque()
+    alarms: list[bool] = []
+    for s in scores:
+        alarm = tracker.decide(s)
+        alarms.append(alarm)
+        pending.append(alarm)
+        if len(pending) > delay:
+            tracker.feedback(pending.popleft(), True)
+    return alarms
+
+
+def _first_run(values, start, value):
+    run = 0
+    for v in values[start:]:
+        if v != value:
+            break
+        run += 1
+    return run
+
+
+score_el = st.one_of(
+    st.floats(min_value=-5.0, max_value=5.0, allow_nan=False),
+    st.just(math.nan),
+    st.just(math.inf),
+    st.just(-math.inf),
 )
+scores_st = st.lists(score_el, min_size=1, max_size=400)
 
 
 @settings(max_examples=300, deadline=None)
@@ -106,18 +128,20 @@ def test_bound_is_attained_up_to_one_window(delay, alpha):
 
 @pytest.mark.parametrize("alpha", [0.01, 0.05, 0.1])
 def test_downward_adaptation_takes_at_least_delta_over_eta_alpha_windows(alpha):
-    """From the top of the range with no alarm possible, moving down by D takes >= D/(eta*alpha)."""
+    """Proposition 5 in both directions: moving down by D takes at least D/(eta alpha) applied
+    updates and moving up at least D/(eta (1 - alpha)); both are attained within one update."""
+    delay, drop = 4, 0.5
     tr = _tracker(alpha, 0.02, tau0=1.0)
     eta = tr.eta
-    target_drop = 0.5
-    taus, _ = _run(tr, [0.0] * 100_000, ["normal"] * 100_000, delay=4)
-    k = next(i for i, x in enumerate(taus) if x <= 1.0 - target_drop)
-    assert k >= target_drop / (eta * alpha) - 1
-    # ...and upward moves are faster by the factor (1 - alpha) / alpha.
+    taus, _ = _run(tr, [0.0] * 100_000, ["normal"] * 100_000, delay=delay)
+    k = next(i for i, x in enumerate(taus) if x <= 1.0 - drop)
+    updates = k + 1 - delay  # labels applied up to and including step k
+    assert drop / (eta * alpha) - 1e-9 <= updates <= drop / (eta * alpha) + 1
     tr_up = _tracker(alpha, 0.02, tau0=0.0)
-    taus_up, _ = _run(tr_up, [1.0] * 100_000, ["normal"] * 100_000, delay=4)
-    k_up = next(i for i, x in enumerate(taus_up) if x >= target_drop)
-    assert k_up <= target_drop / (eta * (1 - alpha)) + 4 + 1
+    taus_up, _ = _run(tr_up, [1.0] * 100_000, ["normal"] * 100_000, delay=delay)
+    k_up = next(i for i, x in enumerate(taus_up) if x >= drop)
+    updates_up = k_up + 1 - delay
+    assert drop / (eta * (1 - alpha)) - 1e-9 <= updates_up <= drop / (eta * (1 - alpha)) + 1
 
 
 @settings(max_examples=200, deadline=None)
@@ -127,14 +151,14 @@ def test_downward_adaptation_takes_at_least_delta_over_eta_alpha_windows(alpha):
     max_delay=st.integers(min_value=0, max_value=8),
 )
 def test_variable_delays_keep_the_bound_with_the_maximum_delay(data, alpha, max_delay):
-    """Labels arrive after a delay of at most D windows, in any order (Proposition 2)."""
+    """Labels arrive after a delay of at most D windows, in any order (Proposition 2), with
+    non-finite scores and any start; both constants of Theorem 1 and 1' with D for H."""
     n = data.draw(st.integers(min_value=1, max_value=300))
-    scores = data.draw(st.lists(st.floats(min_value=-1, max_value=2, allow_nan=False),
-                                min_size=n, max_size=n))  # fmt: skip
+    scores = data.draw(st.lists(score_el, min_size=n, max_size=n))
     delays = data.draw(st.lists(st.integers(min_value=0, max_value=max_delay),
                                 min_size=n, max_size=n))  # fmt: skip
     normal = data.draw(st.lists(st.booleans(), min_size=n, max_size=n))
-    tr = _tracker(alpha, 0.05, tau0=0.3)
+    tr = _tracker(alpha, 0.05, tau0=data.draw(st.floats(min_value=0.0, max_value=1.0)))
     eta, b = tr.eta, tr.score_range
     arrivals: dict[int, list[tuple[bool, bool]]] = {}
     applied: list[bool] = []
@@ -147,8 +171,12 @@ def test_variable_delays_keep_the_bound_with_the_maximum_delay(data, alpha, max_
                 applied.append(a)
         assert tr.lo - eta * alpha * (max_delay + 1) - 1e-9 <= tr.threshold
         assert tr.threshold <= tr.hi + eta * (1 - alpha) * (max_delay + 1) + 1e-9
+    c1 = b / eta + max_delay + 1
+    c1p = b / eta + (max_delay + 1) * max(alpha, 1 - alpha)
     for k in range(1, len(applied) + 1):
-        assert abs(sum(applied[:k]) / k - alpha) <= (b / eta + max_delay + 1) / k + 1e-9
+        dev = abs(sum(applied[:k]) / k - alpha)
+        assert dev <= c1 / k + 1e-9
+        assert dev <= c1p / k + 1e-9
 
 
 @settings(max_examples=200, deadline=None)
@@ -189,3 +217,112 @@ def test_alarm_storms_are_bounded(delay, alpha):
     b_over_eta = 1.0 / tr.eta
     limit = delay + 1 + math.floor((b_over_eta + alpha * (delay + 1)) / (1 - alpha))
     assert 0 < longest <= limit
+
+
+@pytest.mark.parametrize("delay", [0, 2, 4, 8])
+@pytest.mark.parametrize("alpha", [0.01, 0.05, 0.2])
+def test_alarm_storm_bound_is_attained_from_the_floor(delay, alpha):
+    """Proposition 6 is exact: H+1 quiet windows decided at tau = lo push tau to Lemma 1's floor,
+    and top scores on normal windows then alarm for exactly the bound (57 at the defaults)."""
+    tr = _tracker(alpha, 0.02, tau0=0.0)
+    n = 3000
+    alarms = _decisions(tr, [0.0] * (delay + 1) + [1.0] * (n - delay - 1), delay)
+    assert not any(alarms[: delay + 1])
+    limit = delay + 1 + math.floor((1.0 / tr.eta + alpha * (delay + 1)) / (1 - alpha))
+    assert _first_run(alarms, delay + 1, True) == limit
+    if (delay, alpha) == (4, 0.05):
+        assert limit == 57
+
+
+@pytest.mark.parametrize("delay", [0, 2, 4])
+@pytest.mark.parametrize("alpha", [0.05, 0.2])
+def test_silences_on_normal_windows_are_bounded(delay, alpha):
+    """Mirror of Proposition 6: from just below the top, H+1 alarms push tau to Lemma 1's
+    ceiling; bottom scores on normal windows then stay silent for at most
+    H+1+floor((B/eta+(1-alpha)(H+1))/alpha) windows (1,100 at the defaults), attained within one."""
+    tr = _tracker(alpha, 0.02, tau0=1.0 - 1e-6)
+    n = 4000
+    alarms = _decisions(tr, [1.0] * (delay + 1) + [0.0] * (n - delay - 1), delay)
+    assert all(alarms[: delay + 1])
+    limit = delay + 1 + math.floor((1.0 / tr.eta + (1 - alpha) * (delay + 1)) / alpha)
+    assert limit - 1 <= _first_run(alarms, delay + 1, False) <= limit
+    if (delay, alpha) == (4, 0.05):
+        assert limit == 1100
+
+
+class _Scripted(ScoreModel):
+    """A score model that replays a fixed list of scores (any value, NaN and infinities too)."""
+
+    name = "scripted"
+
+    def __init__(self, scores):
+        self._scores = list(scores)
+
+    def stream(self) -> ScoreStream:
+        it = iter(self._scores)
+
+        class _S(ScoreStream):
+            def update(self, w):  # type: ignore[no-untyped-def]
+                return next(it)
+
+        return _S()
+
+
+def _window(i: int, status: str) -> WindowSummary:
+    n = 5 if status == "undetermined" else 50
+    p95 = 2.0 if status == "breach" else 0.5  # SLO 1.0
+    return WindowSummary(index=i, t_start=15.0 * i, n=n, probs=(0.95,), q=(p95,), mean=p95)
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    data=st.data(),
+    alpha=st.floats(min_value=0.01, max_value=0.5),
+    horizon=st.integers(min_value=1, max_value=6),
+    tau0=st.floats(min_value=0.0, max_value=1.0),
+    adversary=st.sampled_from(["random", "normal_only_if_alarmed", "normal_only_if_quiet"]),
+)
+def test_the_detector_itself_obeys_lemma_1_and_theorem_1_prime(
+    data, alpha, horizon, tau0, adversary
+):
+    """The same statements through ``Detector.update``, whose own breach labels decide which
+    windows give feedback. An adaptive adversary sees each alarm and makes the next window a
+    breach (spoiling the labels of the windows before it) when it wants those windows not to
+    count."""
+    n = data.draw(st.integers(min_value=1, max_value=300))
+    scores = data.draw(st.lists(score_el, min_size=n, max_size=n))
+    tr = _tracker(alpha, 0.02, tau0=tau0)
+    eta, b = tr.eta, tr.score_range
+    det = Detector(_Scripted(scores), tr, slo=1.0, n_min=20, horizon=horizon)
+    lo_b = tr.lo - eta * alpha * (horizon + 1) - 1e-9
+    hi_b = tr.hi + eta * (1 - alpha) * (horizon + 1) + 1e-9
+    last = None
+    for i in range(n):
+        if adversary == "random":
+            status = data.draw(st.sampled_from(["ok", "breach", "undetermined"]))
+        elif adversary == "normal_only_if_alarmed":
+            status = "breach" if last is False else "ok"
+        else:
+            status = "breach" if last is True else "ok"
+        d = det.update(_window(i, status))
+        last = d.alarm
+        assert lo_b <= d.threshold <= hi_b
+    k, a = det.stats.feedback_normal, det.stats.false_alarms_applied
+    if k:
+        assert abs(a / k - alpha) <= (b / eta + (horizon + 1) * max(alpha, 1 - alpha)) / k + 1e-9
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    scores=st.lists(
+        st.floats(min_value=-1e6, max_value=1e6, allow_nan=False), min_size=19, max_size=500
+    ).filter(lambda s: max(s) - min(s) > 1e-6)
+)
+def test_fitted_start_lies_in_the_middle_half_of_the_range(scores):
+    """PROOFS_V2 section 5: with at least 19 calibration scores at alpha = 0.05, ``fit`` starts
+    inside [lo + B/4, hi - B/4], so the implementation's constant is at most
+    0.75 B/eta + (H+1) max(alpha, 1-alpha)."""
+    tr = DelayedQuantileTracker(alpha=0.05)
+    tr.fit(scores)
+    b = tr.score_range
+    assert tr.lo + 0.25 * b - 1e-9 * b <= tr.threshold <= tr.hi - 0.25 * b + 1e-9 * b

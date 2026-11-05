@@ -2,10 +2,13 @@
 
     python -m experiments.production.fi_counts
 
-Reads no latency value except to count missing or invalid ones: request counts per week and per
-(model, provider) stratum, streaming share, duplicate keys, and how many 15 s / 1 / 5 / 15 min
-windows of each stratum would hold at least ``N_MIN`` requests (the window-width feasibility of
-PROTOCOL_P section 4). Output: ``results/production/freeinference/counts.json``.
+Outputs no latency statistic: request counts per week and per (model, provider) stratum,
+streaming share, duplicate keys, counts of missing or negative TTFT values, and how many 15 s /
+1 / 5 / 15 min windows of each stratum would hold at least ``N_MIN`` requests (the window-width
+feasibility of PROTOCOL_P section 4). The TTFT column of every week is read, to count invalid
+values and to place each request at its observation time (start plus TTFT) for the window
+counts; it ran before the registration, which PROTOCOL_P deviation P1 discloses. Output:
+``results/production/freeinference/counts.json``.
 """
 
 from __future__ import annotations

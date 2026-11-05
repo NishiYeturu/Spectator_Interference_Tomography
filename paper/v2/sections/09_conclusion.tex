@@ -4,9 +4,10 @@
 Does the latency distribution widen before it breaks? On production LLM TTFT, not in a way a
 calibrated monitor can use: the spread's gain in early warning is at most \res{FIUpper} points,
 and a tracked threshold on the p95 does as well as learned forecasters. The theory of
-\cref{sec:spread-theory} explains why. A spread can lead only when degradation stretches the body
-of the distribution under a slow tail, and windows are large enough to see it. What does carry
-over to production is the calibration layer. Delayed-feedback tracking kept every detector at its
-target on dense streams, under drift that broke fixed thresholds badly. Its guarantee is vacuous
-on sparse streams, which the theorem and the data both show. The protocols, adapters, streaming
+\cref{sec:spread-theory} explains why. A spread can add information only along a degradation the
+p95 does not register, such as a body stretch under a slow subpopulation, and is useful there
+only when windows are large enough to see it. What does carry over to production is the
+calibration layer. Delayed-feedback tracking kept every detector near its target on dense
+streams, under drift that broke fixed thresholds badly. Its guarantee is vacuous or nearly so on
+sparse streams, which the theorem and the data both show. The protocols, adapters, streaming
 library and an executable GPU study are released (\repourl).

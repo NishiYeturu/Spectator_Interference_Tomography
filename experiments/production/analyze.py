@@ -12,6 +12,12 @@ Reads the per-stratum outputs of ``experiments.production.run`` and writes, next
   with a day-cluster bootstrap interval, and the Theorem 1 bound for the chained tracker;
 - ``auroc.csv``: threshold-free separation of pre-breach from normal windows for the detectors
   whose window scores are kept.
+
+Added after the registered analysis ran (post hoc, labelled as such in ``robustness.json`` and
+``gbt_seeds.csv``, and in ``docs/PROTOCOL_P.md`` deviation P2): the Holm correction of the
+per-stratum equivalence bound, which the protocol registered but the first version omitted;
+cluster-robust versions of the equivalence bound; the HP2 comparison under chained tracking; and
+the GBT comparison over all ten seeds.
 """
 
 from __future__ import annotations
@@ -20,10 +26,11 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.stats import beta, binomtest, mannwhitneyu
+from scipy.stats import beta, binom, binomtest, mannwhitneyu
 
 from experiments.data import HORIZON
 from experiments.stats import holm, mcnemar_exact, paired_comparisons
@@ -31,15 +38,30 @@ from experiments.stats import holm, mcnemar_exact, paired_comparisons
 REF, LEVEL = "sit-forecast", "sit-level"
 PRIMARY = {"rule": "track", "alpha": 0.05, "seed": 0}
 MARGIN = 0.10
+N_BOOT_CLUSTER = 10_000
 
 
-def cp_upper(k: int, n: int, level: float = 0.95) -> float:
-    return 1.0 if n == 0 or k >= n else float(beta.ppf(level, k + 1, n - k))
+def cp_upper(k: float, n: float, level: float = 0.95) -> float:
+    """One-sided Clopper-Pearson upper bound; ``k`` and ``n`` may be effective (non-integer)."""
+    return 1.0 if n <= 0 or k >= n else float(beta.ppf(level, k + 1, n - k))
 
 
-def _primary(ep: pd.DataFrame) -> pd.DataFrame:
-    m = (ep["rule"] == PRIMARY["rule"]) & np.isclose(ep["alpha"], PRIMARY["alpha"])
+def _primary(ep: pd.DataFrame, rule: str = PRIMARY["rule"]) -> pd.DataFrame:
+    m = (ep["rule"] == rule) & np.isclose(ep["alpha"], PRIMARY["alpha"])
     return ep[m & (ep["seed"] == PRIMARY["seed"])]
+
+
+def _paired(ep: pd.DataFrame) -> pd.DataFrame:
+    """Eligible episodes with one boolean column per method (index: run_id, onset)."""
+    el = ep[ep["eligible"]]
+    return el.pivot_table(
+        index=["run_id", "onset"], columns="method", values="early", aggfunc="first"
+    )
+
+
+def calendar_day(run_id: str) -> str:
+    """The trace day of a run: FreeInference ``model/provider/2026-08-17``, BurstGPT ``.../day077``."""
+    return run_id.rsplit("/", 1)[-1]
 
 
 def first_per_run(ep: pd.DataFrame) -> pd.DataFrame:
@@ -50,14 +72,12 @@ def first_per_run(ep: pd.DataFrame) -> pd.DataFrame:
 
 
 def equivalence(ep: pd.DataFrame) -> dict[str, float]:
-    el = ep[ep["eligible"]]
-    det = el.pivot_table(
-        index=["run_id", "onset"], columns="method", values="early", aggfunc="first"
-    )
+    det = _paired(ep)
     if REF not in det or LEVEL not in det:
         return {"n": 0}
     mc = mcnemar_exact(det[REF].astype(bool), det[LEVEL].astype(bool))
     n = len(det)
+    k = int(mc["only_a"])
     return {
         "n": n,
         "only_forecast": mc["only_a"],
@@ -67,10 +87,89 @@ def equivalence(ep: pd.DataFrame) -> dict[str, float]:
         "mcnemar_p": mc["p"],
         "recall_forecast": float(det[REF].mean()),
         "recall_level": float(det[LEVEL].mean()),
-        "upper95_p_only_forecast": cp_upper(int(mc["only_a"]), n),
+        "upper95_p_only_forecast": cp_upper(k, n),
         "margin": MARGIN,
-        "equivalence_shown": bool(cp_upper(int(mc["only_a"]), n) < MARGIN),
+        "equivalence_shown": bool(cp_upper(k, n) < MARGIN),
+        # Exact one-sided p of H0: P(only SIT-forecast) >= margin; below 0.05 exactly when the
+        # bound is below the margin.
+        "equivalence_p": float(binom.cdf(k, n, MARGIN)),
     }
+
+
+def _design_effect(y: np.ndarray, cluster: np.ndarray) -> dict[str, float]:
+    """ANOVA intra-cluster correlation of a binary outcome and the Kish design effect."""
+    g = pd.DataFrame({"y": y.astype(float), "c": cluster}).groupby("c")["y"]
+    m, s = g.size().to_numpy(float), g.sum().to_numpy(float)
+    n, k = float(m.sum()), len(m)
+    out = {"clusters": k, "icc": np.nan, "design_effect": np.nan, "n_eff": np.nan}
+    if k < 2 or n <= k:
+        return out
+    ybar = s.sum() / n
+    msb = float(((s / m - ybar) ** 2 * m).sum()) / (k - 1)
+    msw = float((s - s**2 / m).sum()) / (n - k)
+    m0 = (n - float((m**2).sum()) / n) / (k - 1)
+    den = msb + (m0 - 1) * msw
+    icc = max(0.0, (msb - msw) / den) if den > 0 else 0.0
+    deff = 1.0 + (float((m**2).sum()) / n - 1.0) * icc
+    out.update({"icc": icc, "design_effect": deff, "n_eff": n / deff})
+    return out
+
+
+def _cluster_upper(only: np.ndarray, cluster: np.ndarray, seed: int = 0) -> float:
+    """95th percentile of P(only SIT-forecast) over a bootstrap of whole clusters."""
+    g = pd.DataFrame({"y": only.astype(float), "c": cluster}).groupby("c")["y"]
+    s, m = g.sum().to_numpy(float), g.size().to_numpy(float)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(s), size=(N_BOOT_CLUSTER, len(s)))
+    return float(np.quantile(s[idx].sum(1) / m[idx].sum(1), 0.95))
+
+
+def robustness(eps: pd.DataFrame, prim: pd.DataFrame) -> dict[str, Any]:
+    """Post-hoc checks of the HP2-equivalence conclusion (not registered; see module doc)."""
+    det = _paired(prim)
+    out: dict[str, Any] = {"post_hoc": True}
+    if REF in det and LEVEL in det and len(det):
+        only = (det[REF].astype(bool) & ~det[LEVEL].astype(bool)).to_numpy()
+        runs = det.index.get_level_values("run_id").to_numpy()
+        days = np.array([calendar_day(r) for r in runs])
+        k, n = int(only.sum()), len(only)
+        for name, cl in (("stratum_day", runs), ("calendar_day", days)):
+            de = _design_effect(only, cl)
+            out[f"cluster_{name}"] = {
+                **de,
+                "bootstrap_upper95": _cluster_upper(only, cl),
+                "design_effect_upper95": cp_upper(k / de["design_effect"], de["n_eff"])
+                if np.isfinite(de["design_effect"])
+                else np.nan,
+                "largest_cluster_only_forecast": int(pd.Series(only).groupby(cl).sum().max()),
+            }
+        out["fragility"] = {
+            "only_forecast": k,
+            "n": n,
+            "upper95": cp_upper(k, n),
+            "upper95_with_one_more_only_forecast": cp_upper(k + 1, n),
+        }
+    out["chained_tracking"] = equivalence(_primary(eps, "track-chain"))
+    out["chained_tracking_per_stratum"] = {
+        ds: equivalence(g) for ds, g in _primary(eps, "track-chain").groupby("dataset")
+    }
+    return out
+
+
+def gbt_seeds(eps: pd.DataFrame) -> pd.DataFrame:
+    """SIT-forecast against GBT for every GBT seed (the testbed protocol reports seed ranges)."""
+    base = eps[(eps["rule"] == PRIMARY["rule"]) & np.isclose(eps["alpha"], PRIMARY["alpha"])]
+    ref = base[(base["method"] == REF) & (base["seed"] == 0)]
+    rows = []
+    for seed, g in base[base["method"] == "gbt"].groupby("seed"):
+        det = _paired(pd.concat([ref, g], ignore_index=True))
+        if REF not in det or "gbt" not in det or not len(det):
+            continue
+        mc = mcnemar_exact(det[REF].astype(bool), det["gbt"].astype(bool))
+        rows.append({"seed": int(seed), "n": len(det), "recall_gbt": float(det["gbt"].mean()),
+                     "recall_forecast": float(det[REF].mean()), "only_forecast": mc["only_a"],
+                     "only_gbt": mc["only_b"], "mcnemar_p": mc["p"]})  # fmt: skip
+    return pd.DataFrame(rows)
 
 
 def calibration(runs: pd.DataFrame, n_boot: int = 2000, seed: int = 0) -> pd.DataFrame:
@@ -145,6 +244,11 @@ def main() -> None:
     per = [v.get("mcnemar_p", 1.0) for v in eq["per_stratum"].values()]
     for (_ds, v), p in zip(eq["per_stratum"].items(), holm(per) if per else [], strict=False):
         v["mcnemar_p_holm_strata"] = p
+    # The registered Holm correction across strata also covers the per-stratum equivalence.
+    per_eq = [v.get("equivalence_p", 1.0) for v in eq["per_stratum"].values()]
+    for (_ds, v), p in zip(eq["per_stratum"].items(), holm(per_eq) if per_eq else [], strict=False):
+        v["equivalence_p_holm_strata"] = p
+        v["equivalence_shown_holm"] = bool(p < 0.05)
     # Sign of the pooled discordance, for the record: a two-sided exact binomial on discordants.
     pooled = eq["pooled"]
     if pooled.get("n"):
@@ -152,6 +256,12 @@ def main() -> None:
         pooled["discordant"] = d
         pooled["binom_p"] = binomtest(int(pooled["only_forecast"]), d).pvalue if d else 1.0
     (a.root / "equivalence.json").write_text(json.dumps(eq, indent=1, default=float))
+    (a.root / "robustness.json").write_text(
+        json.dumps(robustness(eps, prim), indent=1, default=float)
+    )
+    gs = gbt_seeds(eps)
+    if len(gs):
+        gs.to_csv(a.root / "gbt_seeds.csv", index=False)
     cal = calibration(runs)
     cal.to_csv(a.root / "calibration.csv", index=False)
     if wins:

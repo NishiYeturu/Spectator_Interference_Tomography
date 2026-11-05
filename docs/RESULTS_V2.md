@@ -39,7 +39,7 @@ episodes pooled across strata, with per-run tracking at alpha = 0.05:
 | Static p95 threshold | 24.3% | -1.9 [-12.5, +10.0] | 1.0 |
 | GBT forecaster | 18.7% | +3.7 [-8.4, +18.6] | 1.0 |
 | EWMA chart | 15.9% | +6.5 [-2.2, +15.7] | 0.47 |
-| z-score | 11.2% | +11.2 [+4.3, +19.5] | 0.15 |
+| z-score | 11.2% | +11.2 [+4.3, +19.5] | 0.14 |
 | Page-Hinkley | 9.3% | +13.1 [+4.1, +23.1] | 0.015 |
 | Holt forecaster | 9.3% | +13.1 [+4.4, +21.9] | 0.009 |
 | SIT-spread (spread alone) | 6.5% | +15.9 [+6.2, +27.1] | 0.004 |
@@ -49,18 +49,20 @@ Threshold-free AUROC of pre-breach against normal windows in deepseek-v4-flash /
 3,469): SIT-forecast 0.730, SIT-level 0.729, SIT-spread 0.717, static p95 0.669.
 
 **The simple p95 threshold is as good as the learned forecasters here.** With the chained tracker
-holding every detector at 5.0% false alarms in deepseek-v4-flash / A, the static p95 rule detected
-33 of 102 episodes early, SIT-level 23 and SIT-forecast 20. The likely explanation: production
+holding every detector between 4.4% (CUSUM) and 5.0% false alarms in deepseek-v4-flash / A, the
+static p95 rule detected 33 of 102 episodes early, SIT-level 23 and SIT-forecast 20. The likely explanation: production
 TTFT breaches arrive as excursions of the p95 itself, which the current window's p95 shows
 directly, while the forecasters smooth with an EWMA and were trained on ten sparse TRAIN days.
 The spread alone is the weakest signal (6.5%), in line with the theory of section 4. This is a
 description of what was observed, not a causal account.
 
-**HP1: calibration holds where it can.** Chained tracking kept all ten detectors within
-0.68 points of every target alpha (0.01-0.2) in deepseek-v4-flash / A, on 3,469 normal TEST
-windows. The Theorem 1 bound there is 1.6 points. In the three sparse strata, with 14, 120 and 14
-normal windows, the largest errors were 44, 11 and 35 points, and the bound is vacuous (above
-45 points). HP1 is supported in the one stratum where the bound bites and not in the others.
+**HP1 is not supported as registered: calibration held only where the bound bites.** HP1 asked
+for every detector within 3 points of every alpha in each stratum. Chained tracking kept all ten
+detectors within 0.68 points of every target alpha (0.01-0.2) in deepseek-v4-flash / A, on 3,469
+normal TEST windows, where the Theorem 1 bound is 1.6 points. In the three sparse strata, with
+14, 120 and 14 normal windows, the largest errors were 44, 11 and 35 points. The bound is
+vacuous at 14 normal windows (393 points) and weak at 120 (45.8 points), so these errors do not
+contradict it; HP1 fails in those three strata.
 The fixed thresholds show why tracking matters under this shift. At alpha = 0.05 in
 deepseek-v4-flash / A, the split-conformal thresholds from CAL-B gave 0.1-3.3% false alarms in
 TEST, PAC 0.1-2.6%, and native thresholds 0-16%. Between CAL-B and TEST, daily traffic doubled
@@ -122,13 +124,20 @@ confirmatory.
 - Theorem 1 re-derived from the code; tighter constant `(H+1) max(alpha, 1-alpha)`; variable and
   out-of-order delays; the `B/eta` term attained; a localized bound over any block of updates;
   adaptation is asymmetric (at least 1,000 updates to move the threshold down across its range,
-  52.6 to move it up), and alarm storms last at most 57 windows. All are checked by
-  property-based adversarial tests.
-- **When can the spread lead?** Exact mixture quantiles show it only when the body of the
-  distribution stretches while a slow subpopulation holds the top 5%. Even then, at 50 requests
-  per window, the p95 crosses its own threshold first in 80% of simulated ramps. The spread
-  leads in most ramps only at about 1,000 requests per window. The production windows here hold
-  20 to about 150 requests.
+  52.6 to move it up); a run of false alarms on normal windows lasts at most 57 windows and a
+  silence on normal windows at most 1,100 (both attained; windows that give no feedback are not
+  covered, so neither holds on streams with frequent undetermined windows). With the implemented
+  start the constant is 42.25 rather than 54.75. All are checked by property-based adversarial
+  tests, one of them through the streaming detector itself.
+- **When can the spread lead?** With exact quantiles, a spread adds information only along a
+  degradation the p95 does not register. A slow subpopulation holding the p95
+  (0.05 < pi < 0.10) hides a stretch of the fast body from it exactly when the classes do not
+  overlap; with overlapping classes the p95 rises too (0.6% while the spread rises 23%), and the
+  spread's lead is one of sensitivity. In finite windows, at 50 requests per window, the p95
+  crosses its own threshold first in 80% of such simulated ramps; the spread does so in most
+  ramps only at about 1,000 requests per window, and at 50-200 requests it crosses first about
+  as often under tail growth, where it has no advantage. The production windows here hold 20 to
+  about 150 requests.
 
 ## 5. Cross-dataset summary
 
@@ -136,8 +145,8 @@ confirmatory.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | CPU testbed A (v0.1) | This project | LLM, Azure 2023 arrivals replayed | Testbed | TTFT | 80,640 | 28 runs x 20 min | 6 | 13.49 s (rule) | 10 detectors 5.1-7.6% | No difference (underpowered) | Tiny model, CPU, few episodes |
 | CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 planned | 23 runs | (running) | rule | (running) | (running) | CPU testbed |
-| FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.9-5.0% in the dense stratum; vacuous in sparse ones | Gain at most 9.6 points (equivalence shown); static p95 as good | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
-| BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.4-6.4% | Underpowered; level ahead | Length-driven latency; integer seconds; low CAL traffic |
+| FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | Gain at most 9.6 points (equivalence shown); static p95 as good | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
+| BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; level ahead | Length-driven latency; integer seconds; low CAL traffic |
 | GenTD26 | Production cluster trace (Lin et al.; cluster-data repository) | Diffusion image serving | **Production**, anonymized | End to end, inference, loading, queue | 34,421 container samples | 23 h | -- (exploratory) | 68.8 s | -- | Not evaluable | Container samples, not requests; one day |
 | RCAEval RE2 (v0.1) | Benchmark (Pham et al.) | Microservices with injected faults | Testbed | End to end | per case | OB and TT cases | per system | rule | within 0.4 points | Exploratory | Fault benchmark, not SLO labels |
 | GPU study | Specified | vLLM, SGLang, two models | -- | -- | -- | -- | not executed | -- | -- | -- | No GPU run exists |

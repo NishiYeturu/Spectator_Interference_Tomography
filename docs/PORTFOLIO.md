@@ -35,8 +35,9 @@ from committed results.
   pre-specified 10-point margin: a registered null result.
 - Re-derived and sharpened a long-run false-alarm guarantee for online quantile tracking with
   delayed, selective feedback. Added the alarm-storm and adaptation-speed bounds, checked them
-  with property-based adversarial tests, and showed analytically when a quantile spread can lead
-  a tail quantile: two-factor mixtures, and about 1,000 samples per window.
+  with property-based adversarial tests, and showed when a quantile spread can carry information
+  a tail quantile lacks: only for degradations the tail quantile does not register, and in
+  finite windows only at about 1,000 samples per window.
 
 **ML systems / research engineering**
 - Wrote adapters for three public production traces, with pinned revisions, checksum
@@ -73,8 +74,10 @@ from committed results.
    pending labels: constant memory, measured per stream in `results/bench/`.
 3. *What happens on restart?* Restore the checkpoint: the decisions are identical. A cold restart
    resets the threshold, and the guarantee restarts with a new count.
-4. *How long can an alarm storm last?* At most `H + 1 + floor((B/eta + alpha(H+1))/(1-alpha))`
-   windows: 57 at the defaults.
+4. *How long can an alarm storm last?* A run of false alarms on normal windows lasts at most
+   `H + 1 + floor((B/eta + alpha(H+1))/(1-alpha))` windows: 57 at the defaults, and the bound is
+   attained. Windows that give no feedback (undetermined, in breach) are not covered, so on a
+   sparse stream an alarm run can last indefinitely.
 5. *Why is recovery slow after the detector goes quiet?* The threshold moves down by at most
    `eta alpha` per update: 1,000 updates across the range.
 6. *Sketch versus exact?* Relative-error guarantee per quantile; the decision changes are
@@ -103,11 +106,12 @@ from committed results.
    allow a 39-point one-sided bound.
 6. *What does the calibration theorem assume?* Nothing about the data: it holds for adversarial
    scores and labels. It is a long-run statement and says nothing about recall.
-7. *When is it useless?* When the number of normal windows K is small: `55/K` exceeds 45
-   points at K = 120.
-8. *Why does a spread rarely help?* For one-parameter (scale) changes it is a function of the
-   p95. With two factors it can lead, but finite windows hide it unless they hold about 1,000
-   requests.
+7. *When is it useless?* When the number of normal windows K is small: `54.75/K` is vacuous
+   below K = 58 and still 45.6 points at K = 120.
+8. *Why does a spread rarely help?* Along any degradation the exact p95 registers, the exact
+   spread is a function of the p95 and adds nothing. It can add information only when a slow
+   subpopulation hides a body stretch from the p95, and finite windows hide even that unless
+   they hold about 1,000 requests.
 9. *Power planning?* Exact binomial bands for the equivalence bound and simulated McNemar power
    before any study run.
 10. *Pre-registration in practice?* Protocol commits before reading held-out data. Choices made
@@ -119,4 +123,4 @@ from committed results.
 Production traces are observational, filtered by their publishers and anonymized. Five-minute
 windows replaced 15 s ones. One model-provider stream holds most production episodes. The
 testbed is a small CPU model. The GPU study is not executed. The calibration guarantee is
-long-run only and vacuous on sparse streams.
+long-run only and vacuous or weak on sparse streams.

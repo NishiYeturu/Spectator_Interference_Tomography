@@ -47,9 +47,10 @@ results are kept unchanged.
 | GPU study (`docs/GPU_EXPERIMENT.md`) | -- | -- | Implemented and dry-run tested; **not executed** |
 
 Theory (`docs/PROOFS_V2.md`): the tracking guarantee re-derived from the code, with a tighter
-constant, variable delays, a localized version, and bounds on adaptation speed and alarm storms
-(at most 57 windows). Exact mixture quantiles show when a spread can lead the p95 at all: body
-stretch under a slow tail, with about 1,000 requests per window.
+constant, variable delays, a localized version, and bounds on adaptation speed and on runs of
+false alarms on normal windows (at most 57). With exact quantiles a spread adds information only
+along a degradation the p95 does not register, such as a body stretch under a slow
+subpopulation; in finite windows it is useful there only with about 1,000 requests per window.
 
 Engineering: checkpoint and restore with bit-exact replay (`sit.checkpoint`), validated
 configuration (`sit.config`), monitoring counters, one request-record format with integrity
