@@ -14,8 +14,10 @@
   \item \textbf{Sustained degradation is the open case.} The one production stratum where the
     spread-aware forecaster did significantly better, the coding agent's Model A, is also the one
     whose test day was mostly above its objective, with breaches lasting minutes: the setting
-    the intuition is about. It is one day of one model with an uncalibrated false-alarm rate,
-    and end-to-end durations cannot tell whether it reflects the mechanism of
+    the intuition is about. The precise hypothesis is that the spread-aware forecaster catches
+    the onsets of breaches that last minutes, which the level-only one misses, and adds nothing
+    on breaches of seconds. It rests on one day of one model with an uncalibrated false-alarm
+    rate, and end-to-end durations cannot tell whether it reflects the mechanism of
     \cref{sec:spread-theory}. It calls for a registered test on a trace with many sustained
     degradations, not for a conclusion.
   \item \textbf{A tracked p95 threshold is a strong baseline.} It matched or beat every learned

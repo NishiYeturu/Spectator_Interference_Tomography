@@ -81,9 +81,10 @@ unregistered models' calls before building records, to fit the host's memory; no
 change. R2, after it, corrects the registration's statement that the GBT forecaster's ten seeds
 coincide: they do on the other traces, but this trace's 15 s training sets are large enough for
 the library to stop early on a random validation split, so the range over seeds is reported
-beside the registered seed 0. After the TEST read, a descriptive table of each day (\cref{tab:gh-days}), the mean
-length of eligible episodes and the design effect for clustering by model and day were added to
-describe what the registered analyses met; none of them is a test.
+beside the registered seed 0. After the TEST read, a descriptive table of each day
+(\cref{tab:gh-days}), the lengths of eligible episodes by outcome, on TEST and on the rehearsal,
+and the design effect for clustering by model and day were added to describe what the registered
+analyses met; none of them is a test.
 
 \paragraph{Hyperparameters.} Every study uses the same detectors and grids
 (\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC

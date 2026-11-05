@@ -95,8 +95,12 @@ the forecasters were equivalent (\res{GHBOnlyForecast} against \res{GHBOnlyLevel
 breaches lasted \res{GHAMeanLenMin} minutes on average. There SIT-forecast detected
 \res{GHAOnlyForecast} episodes early that SIT-level missed, and SIT-level none that SIT-forecast
 missed (\res{GHARecallForecast}\% against \res{GHARecallLevel}\%; Holm $p = \res{GHAHolmP}$ across
-the two models); the spread alone reached \res{GHASpreadRecall}\%. Three things limit what this
-shows. Model A had only \res{GHANormal} normal TEST windows, too few for tracking to calibrate:
+the two models); the spread alone reached \res{GHASpreadRecall}\%. The forecast-only episodes
+lasted \res{GHAOnlyFLenMin} minutes on average. The same split by length appears on development
+data: in the rehearsal, which the protocol does not count as a result, Model A's
+\res{GHARehOnlyFCount} forecast-only episodes on the CAL-B Thursday lasted
+\res{GHARehOnlyFLenMin} minutes and its \res{GHARehOnlyLCount} level-only ones
+\res{GHARehOnlyLLenMin} (post hoc). Three things limit what this shows. Model A had only \res{GHANormal} normal TEST windows, too few for tracking to calibrate:
 errors reached \res{GHAMaxErr} points, so HP1 fails in this stratum, the bound of
 \cref{thm:track} is vacuous, and its false-alarm rates are known only within wide margins
 (SIT-forecast \res{GHAFAForecast}\%, SIT-level \res{GHAFALevel}\%). \res{GHAOnlyForecastTopDay}

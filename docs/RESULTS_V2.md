@@ -196,6 +196,21 @@ lasted 16 minutes on average (the eight forecast-only ones 19 minutes), Model B'
 Model A's per-run false-alarm rates on its 49 normal windows were 26.5% (SIT-forecast) and 32.7%
 (SIT-level).
 
+Episode length by outcome (post hoc, `episode_lengths.csv`, `experiments/production/ghcp_lengths.py`;
+mean minutes):
+
+| Source | Stratum | Both | Only SIT-forecast | Only SIT-level | Neither |
+|---|---|---|---|---|---|
+| TEST | Model A | 25 (13.3) | 8 (19.3) | 0 | 41 (17.0) |
+| TEST | Model B | 16 (0.6) | 4 (0.5) | 6 (0.3) | 194 (0.6) |
+| Rehearsal (CAL-B Thursday, not a result) | Model A | 23 (2.8) | 10 (9.5) | 8 (0.7) | 213 (1.6) |
+| Rehearsal (CAL-B Thursday, not a result) | Model B | 20 (0.5) | 3 (0.3) | 5 (1.4) | 219 (0.6) |
+
+On Model A, the episodes only SIT-forecast caught were long on both days, and the ones only
+SIT-level caught were short. The hypothesis this suggests, for a future registered test on data
+not yet read: the spread-aware forecaster catches the onsets of breaches that last minutes, which
+the level-only forecaster misses, and adds nothing on breaches of seconds.
+
 Reading: the registered pooled result is equivalence, but it rests on Model B's brief breaches.
 On Model A's Friday, a sustained degradation, the spread-aware forecaster detected eight onsets
 early that the level-only forecaster missed and none the other way, and the spread alone reached

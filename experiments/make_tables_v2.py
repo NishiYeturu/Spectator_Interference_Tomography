@@ -598,6 +598,20 @@ def ghcp_models() -> None:
                     m(p + "MsTok" + mac, num(g.loc[date, "p50_ms_per_completion_token"], 1))
                     m(p + "Pfifty" + mac, num(g.loc[date, "p50_s"], 1))
     m("GHWeekendEligible", integer(weekend_eligible))
+    # Episode lengths by outcome, on TEST and on the rehearsal (post hoc; ghcp_lengths.py).
+    el = PROD / "ghcp" / "episode_lengths.csv"
+    if el.exists():
+        e = pd.read_csv(el).set_index(["source", "stratum", "outcome"])
+        outcomes = (("only SIT-forecast", "OnlyF"), ("only SIT-level", "OnlyL"), ("both", "Both"),
+                    ("neither", "Neither"))  # fmt: skip
+        for src, sm in (("test", ""), ("rehearsal", "Reh")):
+            for ds in ("ghcp-Model-A", "ghcp-Model-B"):
+                for outcome, om in outcomes:
+                    if (src, ds, outcome) in e.index:
+                        r = e.loc[(src, ds, outcome)]
+                        p = f"GH{ds.split('-')[-1]}{sm}{om}"
+                        m(p + "Count", integer(r["episodes"]))
+                        m(p + "LenMin", num(r["mean_minutes"], 1))
     if convert:
         week = [convert[d]["calls"] for d in sorted(convert) if d < "2026-06-06"]
         wkd = [convert[d]["calls"] for d in ("2026-06-06", "2026-06-07")]
