@@ -90,7 +90,7 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Day and episode-length scripts; the Model A hypothesis written into the manuscript | 19:43-19:59 | 19:43:37-19:59:32 (`cc41a8d` to `267ec05`) | commits |
 | Coding-agent registered secondary (60 s) and SLO sensitivity runs | 21:06:03-21:13:21 | 21:11:18 (`acffbc7`), 21:18:27 (`8ca0023`) | `gapb3.out` |
 | Spread-against-p95 comparison (post hoc, every trace) | 21:16:01 | 21:18:27 (`8ca0023`) | harness log |
-| Campaign B chunk 4 (b-15 to b-19) | from 21:20 | -- | `campaign-b.log` |
+| Campaign B chunk 4 (b-15 to b-19) | from 21:18:35 | -- | `campaign-b.log` |
 
 What the timeline shows and does not show:
 - All three production registrations reached GitHub before the TEST data they govern were read:
