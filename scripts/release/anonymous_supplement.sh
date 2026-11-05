@@ -36,6 +36,7 @@ grep -rlIZ -i -e 'ayaan' -e 'yeturu' -e 'sreenishanth' -e 'askhan21' -e 'nyeturu
       -e 's#Sreenishanth Yeturu#Anonymous Author#g; s#Yeturu, Sreenishanth#Anonymous Author#g' \
       -e 's#Ayaan Khan#Anonymous Author#g; s#Khan, Ayaan#Anonymous Author#g' \
       -e 's#The Grainger College of Engineering, University of Illinois Urbana-Champaign#[anonymized affiliation]#g' \
+      -e 's#The Grainger College of Engineering#[anonymized affiliation]#g' \
       -e 's#University of Illinois Urbana-Champaign#[anonymized affiliation]#g' \
       -e 's#Arizona State University#[anonymized affiliation]#g' \
       -e 's#SIT-2#SIT#g'
