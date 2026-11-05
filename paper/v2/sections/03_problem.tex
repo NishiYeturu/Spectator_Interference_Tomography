@@ -33,5 +33,5 @@ logs. Whether a window is normal depends on the next $H$ windows, so its label i
 windows later. An operator wants high early recall at a false-alarm rate on normal windows chosen
 in advance. Any detector can trade recall for false alarms through its threshold, so we compare
 detectors \emph{under the same calibration} and report the realized false-alarm rate next to
-every recall. With $H = 4$, the warning horizon is one minute on the testbed ($\Delta = 15$~s)
-and twenty minutes on the production traces ($\Delta = 300$~s).
+every recall. With $H = 4$, the warning horizon is one minute at $\Delta = 15$~s (the testbed and
+the coding-agent trace) and twenty minutes at $\Delta = 300$~s (FreeInference and BurstGPT).
