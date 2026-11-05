@@ -20,13 +20,13 @@ guarantee from the implementation and extend it.
 
 \paragraph{What we found.}
 \begin{itemize}
-  \item \textbf{On the testbed the spread did not move first, and the gain stays unresolved.}
+  \item \textbf{On the testbed the spread was not first more often than the p95, and the gain stays unresolved.}
     After \res{TBBInjections} injected disturbances with a clean approach, the spread exceeded
     its normal range first after \res{TBBSpreadFirst} and the p95 first after \res{TBBPFirst}
     (sign test $p = \res{TBBSignP}$). The forecaster with the spread caught \res{TBBOnlyForecast}
     of \res{TBBEligible} breach episodes early that the level-only one missed, against
-    \res{TBBOnlyLevel} (McNemar $p = \res{TBBMcNemarP}$); with fewer episodes than projected, the
-    bound on the gain, \res{TBBUpper} points, does not exclude 10 points.
+    \res{TBBOnlyLevel} (McNemar $p = \res{TBBMcNemarP}$); the forecast-only episodes leave the
+    bound on the gain at \res{TBBUpper} points, so a 10-point gain is not excluded.
   \item \textbf{On production TTFT the spread shows no detectable gain.} Of \res{FIEligible}
     eligible breach episodes, \res{FIOnlyForecast} were detected early only by the forecaster
     with the spread and \res{FIOnlyLevel} only by the level-only one (McNemar

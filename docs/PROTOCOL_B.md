@@ -180,3 +180,13 @@ CAL-A; HB2 and HB2-equivalence whatever their result; any run excluded and why.
   the end of the campaign" suggests. The partial run is kept as `b-04.failed-1793859007` and is
   not analysed. The position cannot change a result: `b-04` is a TRAIN run, used only to fit
   models and set the SLO, and the evaluation runs once, after the last run.
+- **C3 (2026-11-05, after the TEST read; a correction of the reporting code to match section 2,
+  not a change of analysis).** Section 2 registers HB3 as SIT-forecast against "each of the
+  eight other detectors", Holm-corrected. `campaign_b.py` reused the production analysis
+  function, which corrects over all nine other detectors, SIT-level included, although SIT-level
+  is HB2's comparison and is tested without correction. The reported Holm p-values are
+  recomputed over the registered eight from the same uncorrected p-values
+  (`experiments/make_tables_v2.py`, `hb3_holm`); the nine-way values stay in
+  `results/testbed-b/paired.csv`. One reported value moves across 0.05: SIT-forecast against the
+  static p95 threshold, Holm p = 0.047 over eight (0.0625 over nine). Found by the final internal
+  review.

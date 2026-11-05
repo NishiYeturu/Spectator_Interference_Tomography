@@ -48,7 +48,12 @@ def pct(x: float, d: int = 1) -> str:
 def pval(p: float) -> str:
     if p < 0.001:
         return "<0.001"
-    return f"{p:.3f}" if p < 0.01 else f"{p:.2f}"
+    if p < 0.01:
+        return f"{p:.3f}"
+    s = f"{p:.2f}"
+    if p < 0.05 <= float(s):  # never round a p-value below 0.05 up to "0.05"
+        s = f"{p:.3f}"
+    return s
 
 
 def load_json(p: Path) -> Any:
@@ -418,12 +423,14 @@ def campaign_b() -> None:
     p = root / "paired.csv"
     if p.exists():
         pr = pd.read_csv(p).set_index("other")
+        hp = hb3_holm(pr)
         for other, mac in (("static", "Static"), ("sit-spread", "Spread"), ("gbt", "Gbt")):
             if other in pr.index:
                 m("TBB" + mac + "Recall", pct(pr.loc[other, "recall_other"]))
                 m("TBB" + mac + "OnlyF", integer(pr.loc[other, "mcnemar_only_a"]))
                 m("TBB" + mac + "OnlyOther", integer(pr.loc[other, "mcnemar_only_b"]))
-                m("TBB" + mac + "HolmP", pval(pr.loc[other, "mcnemar_p_holm"]))
+                m("TBB" + mac + "HolmP", pval(hp.loc[other]))
+                m("TBB" + mac + "HolmNineP", pval(pr.loc[other, "mcnemar_p_holm"]))
     rob = load_json(root / "robustness.json") or {}
     ch = rob.get("chained_tracking") or {}
     if ch.get("n"):
@@ -483,18 +490,34 @@ def rules_table() -> None:
     table("v2_rules", pd.DataFrame(rows), "llr" + "r" * len(order))
 
 
+def hb3_holm(pr: pd.DataFrame) -> pd.Series:
+    """Campaign B's HB3 is registered over 'the eight other detectors' (PROTOCOL_B section 2):
+    SIT-level is HB2's comparison, tested without correction. campaign_b.py wrote Holm over all
+    nine into paired.csv (deviation C3); this recomputes it over the registered eight from the
+    same uncorrected p-values. Indexed by detector; SIT-level carries its uncorrected p."""
+    from experiments.stats import holm
+
+    eight = [o for o in pr.index if o != "sit-level"]
+    out = pd.Series(holm(pr.loc[eight, "mcnemar_p"].tolist()), index=eight, dtype=float)
+    if "sit-level" in pr.index:
+        out.loc["sit-level"] = float(pr.loc["sit-level", "mcnemar_p"])
+    return out
+
+
 def campaign_b_tables() -> None:
     root = RES / "testbed-b"
     p = root / "paired.csv"
     if p.exists():
         pooled = pd.read_csv(p).set_index("other")
+        hp = hb3_holm(pooled)
         rows = []
         for o in pooled.index:
             r = pooled.loc[o]
-            rows.append({"Detector": o, "Early recall (\\%)": pct(r["recall_other"]),
+            label = "sit-level (HB2, uncorrected)" if o == "sit-level" else o
+            rows.append({"Detector": label, "Early recall (\\%)": pct(r["recall_other"]),
                          "SIT-forecast minus it (pts, 95\\% CI)": f"{pct(r['recall_diff'])} [{pct(r['diff_lo'])}, {pct(r['diff_hi'])}]",
                          "Only SIT-forecast / only it": f"{int(r['mcnemar_only_a'])} / {int(r['mcnemar_only_b'])}",
-                         "McNemar $p$ (Holm)": pval(r["mcnemar_p_holm"])})  # fmt: skip
+                         "McNemar $p$ (Holm over 8)": pval(hp.loc[o])})  # fmt: skip
         table("v2_tbb_hp3", pd.DataFrame(rows), "lrrrr")
     h4 = load_json(root / "hb4.json")
     if h4:

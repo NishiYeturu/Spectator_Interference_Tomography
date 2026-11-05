@@ -5,10 +5,11 @@
 \begin{enumerate}
   \item \textbf{No source detected a gain from the spread, and none excludes a small one.} On the
     testbed the spread-aware forecaster was ahead by a few episodes (\res{TBBOnlyForecast} to
-    \res{TBBOnlyLevel}), not significantly, and the TEST runs held too few eligible episodes to exclude
-    a 10-point gain. On gateway-measured TTFT the spread added no detectable early warning to a
+    \res{TBBOnlyLevel}), not significantly, and those episodes leave the bound on the gain at
+    \res{TBBUpper} points, although two of the three registered SLO sensitivity analyses exclude
+    a 10-point gain (\cref{tab:tbb-sens}). On gateway-measured TTFT the spread added no detectable early warning to a
     forecaster that already sees the p95; allowing for the clustering of episodes by day, a gain
-    of about 10 points remains possible. The point estimate, a few points in the spread's favour
+    of about 10 points remains possible. There the point estimate, a few points in the spread's favour
     under per-run tracking, recurs across sensitivity analyses, is never significant, and reverses
     under chained tracking. On a coding agent's calls at the original window width, with an
     hour-level dependence condition registered, the registered rule excludes a 10-point gain, at

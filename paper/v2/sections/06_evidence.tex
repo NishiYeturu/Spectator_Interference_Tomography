@@ -8,9 +8,10 @@ The protocols share their hypotheses, named HP for the production traces and HB 
 HP1/HB1, chained tracking keeps every detector's false-alarm rate on normal TEST windows within
 3 points of each target from 1\% to 20\%, in every stratum; HP2/HB2, SIT-forecast detects early
 more eligible episodes than SIT-level (exact McNemar), with the equivalence bound below as
-co-primary; HP3/HB3, SIT-forecast against every other detector, Holm-corrected. Campaign B adds
+co-primary; HP3/HB3, SIT-forecast against the other detectors, Holm-corrected (nine comparisons in
+production, the eight besides SIT-level in Campaign B). Campaign B adds
 HB4, whether after an injected disturbance the spread exceeds its normal 95th percentile before
-the p95 does, and HB5, whether sketch quantiles change fewer than 1\% of alarm decisions.
+the p95 does, and HB5, whether sketch quantiles change at most 1\% of alarm decisions.
 
 \paragraph{Controlled testbed (Campaigns A and B).} A llama.cpp server runs SmolLM2-360M-Instruct
 (Q8\_0, 8 slots, 2 threads) on a 2-vCPU VM, driven open-loop at 2.5 requests per second with the

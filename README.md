@@ -203,11 +203,13 @@ with vLLM and a co-located training job; it has **not** been run for this releas
   evaluations and are quarantined in `docs/V1_AUDIT.md`; none of them appears in the paper.
 - **What the guarantee covers.** Only the long-run false-alarm rate on breach-free windows; it
   says nothing about recall or lead time, which are measured.
-- **The testbed's primary test had little power.** At the pre-registered SLO the TEST runs hold
-  only a handful of eligible breach episodes and the no-spread forecaster warned for all of them,
-  so the spread could not have shown a gain there; the CAL-A runs held none, so hyperparameter
-  selection fell back to grid order. The paper reports how large an effect each setting still
-  allows.
+- **The testbed's primary tests had little power.** In v0.1's Campaign A the TEST runs held only
+  a handful of eligible breach episodes and the no-spread forecaster warned for all of them, so
+  the spread could not have shown a gain there; its CAL-A runs held none, so hyperparameter
+  selection fell back to grid order. v0.2's Campaign B held 45 episodes, but the four that only
+  the spread-aware forecaster caught leave its bound at 19.2 points, so a 10-point gain is
+  neither detected nor excluded there either. The paper reports how large an effect each
+  setting still allows.
 - **What the evidence does not show** is listed in the paper's discussion section: no GPU
   serving, no real co-tenants, one host.
 

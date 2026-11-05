@@ -31,10 +31,10 @@ standing in for TEST, in a scratch worktree, not a result). Outputs: `results/te
 - **HB1: holds.** Chained tracking kept all ten detectors within 1.6 points of every target from 1%
   to 20% on 469 normal TEST windows.
 - **HB2-lead**: on the 21 episodes both detected, median lead difference 0 s (Wilcoxon p = 0.56).
-- **HB3.** SIT-forecast beat the spread-only detector (22.2%; 15 against 0, Holm
-  p < 0.001), EWMA and CUSUM (0%), Page-Hinkley (4.4%) and Holt (22.2%), and was ahead of the
-  static p95 threshold (40.0%; 7 against 0, Holm p = 0.06) and the z-score (26.7%; 20 against 7,
-  Holm p = 0.06); GBT tied (53.3%; 3 against 2). AUROC of pre-breach against normal windows:
+- **HB3** (Holm over the eight registered comparisons, deviation C3). SIT-forecast beat the spread-only detector (22.2%; 15 against 0, Holm
+  p < 0.001), EWMA and CUSUM (0%), Page-Hinkley (4.4%) and Holt (22.2%), and beat the
+  static p95 threshold (40.0%; 7 against 0, Holm p = 0.047; 0.0625 over nine) and the z-score (26.7%; 20 against 7,
+  Holm p = 0.047); GBT tied (53.3%; 3 against 2). AUROC of pre-breach against normal windows:
   SIT-forecast 0.686, SIT-level 0.680, static 0.597, spread-only 0.593. `paired.csv`, `auroc.csv`.
 - **HB4 (mechanism): not supported.** Of 59 injected disturbances with four clean windows before
   them, the spread exceeded its normal 95th percentile first after 10, the p95 first after 16,
@@ -471,7 +471,7 @@ and left 11% false alarms afterwards, while the threshold climbed back.
 | Dataset | Source | Workload | Latency | Metric | Requests | Coverage | Eligible TEST episodes | SLO | Calibration (chained, alpha 0.05) | Early warning (spread vs level) | Main limitations |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | CPU testbed A (v0.1) | This project | LLM, Azure 2023 arrivals replayed | Testbed | TTFT | 80,640 | 28 runs x 20 min | 6 | 13.49 s (rule) | 10 detectors 5.1-7.6% | No difference (underpowered) | Tiny model, CPU, few episodes |
-| CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 | 23 runs x 20 min | 45 | 3.50 s (rule) | 10 detectors within 1.6 points (HB1 holds) | Inconclusive: 4 against 1 (p = 0.38), bound 19.2 points; the spread crossed first after 10 of 59 injected disturbances, the p95 after 16 (HB4 not supported) | Tiny model, CPU; 45 episodes against 56 projected; sketch decisions differ 2.6% (HB5 fails) |
+| CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 | 23 runs x 20 min | 45 | 3.50 s (rule) | 10 detectors within 1.6 points (HB1 holds) | Inconclusive: 4 against 1 (p = 0.38), bound 19.2 points; the spread crossed first after 10 of 59 injected disturbances, the p95 after 16 (HB4 not supported) | Tiny model, CPU; four forecast-only episodes leave the bound at 19.2 points (two of three SLO sensitivity analyses exclude 10); sketch decisions differ 2.6% (HB5 fails) |
 | FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good; the spread threshold detected less than the p95 threshold (6 against 25, post hoc) | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
 | BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule | Length-driven latency; integer seconds; low CAL traffic |
 | Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016; 9 against 0 chained) on a day mostly in breach, at the registered SLO and width only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); 12.0 points with model-day clusters; static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |

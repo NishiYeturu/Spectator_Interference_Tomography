@@ -1,4 +1,16 @@
-# Built paper, v0.1.0
+# Built papers
+
+## v0.2
+
+Built from `v2/audit` after Campaign B's registered analysis, with `make -C paper v2 v2-preprint`
+(every number from `paper/generated/numbers_v2.tex`); checksums in `SHA256SUMS`.
+
+| File | What it is |
+|---|---|
+| `sit-v2-preprint.pdf` | Named preprint (Ayaan Khan, Arizona State University; Sreenishanth Yeturu, The Grainger College of Engineering, University of Illinois Urbana-Champaign), 32 pages; main text 15 pages, then references and appendices A-E. Share this one. |
+| `sit-v2-tmlr.pdf` | Anonymous TMLR submission build of the same text: no names, emails or repository link (checked). Its "Under review" header comes from the template's anonymous mode; the paper has not been submitted. |
+
+## v0.1.0
 
 Built from `main` at the merge of #9 (the commit to tag `v0.1.0`) with
 `make -C paper tmlr preprint workshop arxiv`;

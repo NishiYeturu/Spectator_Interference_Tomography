@@ -16,12 +16,12 @@ eligible TEST episodes early, so the main comparison could not discriminate. Eve
 discordant episode, 6 episodes leave the gain's one-sided 95\% bound at 39.3 points.
 
 \paragraph{Campaign B (pre-registered, sized for the equivalence bound): inconclusive on the gain,
-negative on the mechanism.} At the registered SLO (\res{TBBSLO}~s, \res{TBBSLORatio} times the
+no support for the mechanism.} At the registered SLO (\res{TBBSLO}~s, \res{TBBSLORatio} times the
 median p95 of quiet TRAIN windows), the 14 TEST runs held \res{TBBEligible} eligible episodes,
 fewer than the 56 projected. SIT-forecast warned early for \res{TBBRecallForecast}\% and SIT-level
 for \res{TBBRecallLevel}\%, with \res{TBBOnlyForecast} and \res{TBBOnlyLevel} discordant episodes
 (McNemar $p = \res{TBBMcNemarP}$, so HB2 is not supported; \res{TBBChainOnlyForecast} to
-\res{TBBChainOnlyLevel} under chained tracking). With four forecast-only episodes the bound on the
+\res{TBBChainOnlyLevel} under chained tracking). With \res{TBBOnlyForecast} forecast-only episodes the bound on the
 gain is \res{TBBUpper} points, so equivalence is \res{TBBEquivalenceShown}: the campaign neither
 detects nor excludes a 10-point gain, and each run's first episode alone (\res{TBBFirstN}
 episodes) gives a bound of \res{TBBFirstUpper}. The registered SLO sensitivity analyses split
@@ -38,7 +38,8 @@ of every target on \res{TBBChainNormal} normal windows (HB1 holds). Replaying TE
 quantiles changed \res{TBBSketchDiff}\% of \res{TBBSketchWindows} alarm decisions, above the
 registered 1\% limit (HB5 fails). Unlike on the production traces, SIT-forecast detected more
 than the static p95 threshold here (\res{TBBRecallForecast}\% against \res{TBBStaticRecall}\%;
-\res{TBBStaticOnlyF} against \res{TBBStaticOnlyOther}, Holm $p = \res{TBBStaticHolmP}$) and far
+\res{TBBStaticOnlyF} against \res{TBBStaticOnlyOther}, Holm $p = \res{TBBStaticHolmP}$ over the eight registered
+comparisons, \res{TBBStaticHolmNineP} over nine, deviation C3) and far
 more than the spread-only detector (\res{TBBSpreadRecall}\%; Holm $p = \res{TBBSpreadHolmP}$).
 
 \begin{table}[t]
