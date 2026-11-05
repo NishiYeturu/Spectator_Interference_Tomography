@@ -159,12 +159,24 @@ def production(name: str, prefix: str) -> None:
         p = e["pooled"]
         if not p.get("n"):
             continue
-        sens.append({"Run": label, "Eligible": integer(p["n"]),
-                     "Only SIT-forecast / only SIT-level": f"{p['only_forecast']} / {p['only_level']}",
-                     "McNemar $p$": pval(p["mcnemar_p"]),
-                     "Recall SIT-forecast / SIT-level (\\%)": f"{pct(p['recall_forecast'])} / {pct(p['recall_level'])}",
-                     "Upper bound (pts)": pct(p["upper95_p_only_forecast"]) + (" (shown)" if p["equivalence_shown"] else "")})  # fmt: skip
-    table(f"v2_{name}_sensitivity", pd.DataFrame(sens), "lrrrrr")
+        # The coding agent's registered rule needs the hour-cluster bound below the margin too.
+        shown = p.get("equivalence_shown_cp_and_hour_clusters", p["equivalence_shown"])
+        row = {"Run": label, "Eligible": integer(p["n"]),
+               "Only F / only L": f"{p['only_forecast']} / {p['only_level']}",
+               "McNemar $p$": pval(p["mcnemar_p"]),
+               "Recall F / L (\\%)": f"{pct(p['recall_forecast'])} / {pct(p['recall_level'])}",
+               "Bound (pts)": pct(p["upper95_p_only_forecast"]) + (" (shown)" if shown else "")}  # fmt: skip
+        if name == "ghcp":
+            hb = p.get("upper95_design_effect_utc_hour")
+            row["Hour clusters (pts)"] = pct(hb) if hb is not None else "--"
+            a = e["per_stratum"].get("ghcp-Model-A", {})
+            row["Model A: F / L (eligible)"] = (
+                f"{a['only_forecast']} / {a['only_level']} ({integer(a['n'])})"
+                if a.get("n")
+                else "--"
+            )
+        sens.append(row)
+    table(f"v2_{name}_sensitivity", pd.DataFrame(sens), "lrrrrr" + ("rr" if name == "ghcp" else ""))
 
 
 def robustness(name: str, prefix: str) -> None:
@@ -621,6 +633,89 @@ def ghcp_models() -> None:
                         m(p + "LenMin", num(r["mean_minutes"], 1))
 
 
+def spread_static_table() -> None:
+    """The current window's spread against its p95, paired on every eligible episode of every
+    production analysis (post hoc; experiments/production/spread_vs_static.py)."""
+    p = PROD / "spread_vs_static.csv"
+    if not p.exists():
+        return
+    d = pd.read_csv(p)
+    trace_name = {"freeinference": "FreeInference", "burstgpt": "BurstGPT", "ghcp": "Coding agent"}
+    run_name = {"test": "Primary", "test-w900": "900 s windows", "test-w60": "60 s windows",
+                "test-q0.8": "SLO quantile 0.8", "test-q0.95": "SLO quantile 0.95"}  # fmt: skip
+    rows = []
+    for _, r in d.iterrows():
+        rows.append({"Source": trace_name[r["trace"]], "Run": run_name[r["analysis"]],
+                     "Eligible": integer(r["eligible"]),
+                     "Recall spread / p95 (\\%)": f"{pct(r['recall_spread'])} / {pct(r['recall_static'])}",
+                     "Only spread / only p95": f"{int(r['only_spread'])} / {int(r['only_static'])}",
+                     "McNemar $p$": pval(r["mcnemar_p"]),
+                     "False alarms (\\%)": f"{pct(r['fa_spread'])} / {pct(r['fa_static'])}"})  # fmt: skip
+        pre = "SS" + {"freeinference": "FI", "burstgpt": "BG", "ghcp": "GH"}[r["trace"]]
+        pre += {"test": "", "test-w60": "Sixty", "test-w900": "NineHundred", "test-q0.8": "QEight",
+                "test-q0.95": "QNinetyFive"}[r["analysis"]]  # fmt: skip
+        m(pre + "OnlySpread", integer(r["only_spread"]))
+        m(pre + "OnlyStatic", integer(r["only_static"]))
+        m(pre + "RecallSpread", pct(r["recall_spread"]))
+        m(pre + "RecallStatic", pct(r["recall_static"]))
+        m(pre + "P", pval(r["mcnemar_p"]))
+    table("v2_spread_static", pd.DataFrame(rows), "llrrrrr")
+    # Ranges over each trace's analyses, for prose.
+    for trace, mac in (("freeinference", "FI"), ("ghcp", "GH")):
+        g = d[d["trace"] == trace]
+        if len(g):
+            m("SS" + mac + "PMax", pval(g["mcnemar_p"].max()))
+            m("SS" + mac + "PMin", pval(g["mcnemar_p"].min()))
+            m("SS" + mac + "Analyses", integer(len(g)))
+
+
+def ghcp_secondary() -> None:
+    """The coding agent's registered secondary analysis (60 s, nine models) and its SLO
+    sensitivity runs (15 s, the 80th and 95th percentiles of TRAIN-window p95)."""
+    for sub, tag in (("test-w60", "Sixty"), ("test-q0.8", "QEight"), ("test-q0.95", "QNinetyFive")):
+        root = PROD / "ghcp" / sub
+        eq = load_json(root / "equivalence.json")
+        if not eq or not eq["pooled"].get("n"):
+            continue
+        pre = "GH" + tag
+        p = eq["pooled"]
+        eq_macros(pre, p)
+        if "equivalence_shown_cp_and_hour_clusters" in p:
+            m(pre + "HourUpper", pct(p["upper95_design_effect_utc_hour"]))
+            m(pre + "EquivalenceDependence",
+              "shown" if p["equivalence_shown_cp_and_hour_clusters"] else "not shown")  # fmt: skip
+        a = eq["per_stratum"].get("ghcp-Model-A", {})
+        if a.get("n"):
+            m(pre + "AEligible", integer(a["n"]))
+            m(pre + "AOnlyForecast", integer(a["only_forecast"]))
+            m(pre + "AOnlyLevel", integer(a["only_level"]))
+        rob = load_json(root / "robustness.json") or {}
+        ch = rob.get("chained_tracking") or {}
+        if ch.get("n"):
+            m(pre + "ChainOnlyForecast", integer(ch["only_forecast"]))
+            m(pre + "ChainOnlyLevel", integer(ch["only_level"]))
+        paired = pd.read_csv(root / "paired.csv")
+        pooled = paired[paired["scope"] == "pooled"].set_index("other")
+        for other, mac in (("static", "Static"), ("sit-spread", "Spread"), ("cusum", "Cusum")):
+            if other in pooled.index:
+                m(pre + mac + "Recall", pct(pooled.loc[other, "recall_other"]))
+                m(pre + mac + "HolmP", pval(pooled.loc[other, "mcnemar_p_holm"]))
+        if tag != "Sixty":
+            continue
+        # HP1 at 60 s: chained tracking per stratum, against the 3-point criterion.
+        cs = calib_summary(pd.read_csv(root / "calibration.csv"))
+        held, fail = cs[cs["max_err"] <= 0.03], cs[cs["max_err"] > 0.03]
+        m(pre + "Strata", integer(len(cs)))
+        m(pre + "HeldStrata", integer(len(held)))
+        m(pre + "FailStrata", integer(len(fail)))
+        if len(held):
+            m(pre + "HeldMaxErr", num(100 * held["max_err"].max(), 1))
+            m(pre + "HeldNormalMin", integer(held["n_normal"].min()))
+        if len(fail):
+            m(pre + "FailNormalMax", integer(fail["n_normal"].max()))
+            m(pre + "FailMaxErr", num(100 * fail["max_err"].max(), 0))
+
+
 def fi_lengths() -> None:
     """FreeInference's forecast-only episodes, for the same post-hoc length comparison."""
     el = PROD / "episode_lengths.csv"
@@ -699,6 +794,8 @@ def main() -> None:
     for name, prefix in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH")):
         gbt_seed_range(name, prefix)
     ghcp_models()
+    ghcp_secondary()
+    spread_static_table()
     fi_lengths()
     ghcp_days_table()
     hp2_table()

@@ -100,5 +100,39 @@
    "alarms_equal": true,
    "thresholds_equal": true
   }
+ },
+ "ghcp-Model-A": {
+  "track-chain": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 237,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "ghcp-Model-B": {
+  "track-chain": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 237,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
  }
 }

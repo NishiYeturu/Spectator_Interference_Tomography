@@ -1,7 +1,10 @@
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrrr}
 \toprule
-Run & Eligible & Only SIT-forecast / only SIT-level & McNemar $p$ & Recall SIT-forecast / SIT-level (\%) & Upper bound (pts) \\
+Run & Eligible & Only F / only L & McNemar $p$ & Recall F / L (\%) & Bound (pts) & Hour clusters (pts) & Model A: F / L (eligible) \\
 \midrule
-Primary & 294 & 12 / 6 & 0.24 & 18.0 / 16.0 & 6.5 (shown) \\
+Primary & 294 & 12 / 6 & 0.24 & 18.0 / 16.0 & 6.5 (shown) & 6.5 & 8 / 0 (74) \\
+60 s windows & 551 & 20 / 15 & 0.50 & 16.2 / 15.2 & 5.2 (shown) & 5.2 & 2 / 0 (24) \\
+SLO quantile 0.8 & 309 & 3 / 7 & 0.34 & 10.0 / 11.3 & 2.5 (shown) & 6.9 & 1 / 2 (27) \\
+SLO quantile 0.95 & 281 & 8 / 6 & 0.79 & 14.2 / 13.5 & 5.1 (shown) & 5.1 & 4 / 3 (141) \\
 \bottomrule
 \end{tabular}

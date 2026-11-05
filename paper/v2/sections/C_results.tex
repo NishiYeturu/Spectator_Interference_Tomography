@@ -25,9 +25,9 @@ clearly worse than SIT-forecast (\cref{tab:fi-hp3}).
 
 \begin{table}[h]
 \centering
-\caption{FreeInference: the primary comparison and its registered sensitivity analyses. Upper
-bound: one-sided 95\% Clopper--Pearson bound on P(only SIT-forecast detects), in points of early
-recall; ``shown'' marks those below the 10-point margin.}
+\caption{FreeInference: the primary comparison and its registered sensitivity analyses. F:
+SIT-forecast; L: SIT-level. Bound: one-sided 95\% Clopper--Pearson bound on P(only SIT-forecast
+detects), in points of early recall; ``shown'' marks those below the 10-point margin.}
 \label{tab:fi-sens}
 \small
 \restabvtwo{v2_freeinference_sensitivity}
@@ -106,10 +106,26 @@ eligible episodes, and are coarse.}
 \begin{table}[h]
 \centering
 \caption{Coding-agent trace: the primary comparison (15 s, two models), the registered secondary
-analysis (60 s, nine models) and the SLO sensitivity analyses, as in \cref{tab:fi-sens}.}
+analysis (60 s, nine models) and the SLO sensitivity analyses (15 s), as in \cref{tab:fi-sens}.
+Hour clusters: the bound after the Kish design effect for clustering by UTC hour, which this
+protocol's rule also requires below 10 points (``shown'' marks both). Model A: its discordant
+split and eligible episodes.}
 \label{tab:gh-sens}
 \small
 \restabvtwo{v2_ghcp_sensitivity}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The current window's spread against its p95 (post hoc): the threshold on the p90--p75
+spread (SIT-spread) and the threshold on the p95 (static), paired on every eligible episode of
+every production analysis under per-run tracking at $\alpha = 0.05$. Early recall, discordant
+episodes, exact McNemar $p$ without correction across the analyses, and realized false-alarm
+rates on normal windows (spread / p95). No protocol registered this comparison. Source:
+\texttt{experiments/production/spread\_vs\_static.py}.}
+\label{tab:spread-static}
+\small
+\restabvtwo{v2_spread_static}
 \end{table}
 
 \subsection{False-alarm rates by calibration rule}

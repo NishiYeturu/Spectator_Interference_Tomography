@@ -1,0 +1,70 @@
+{
+ "pooled": {
+  "n": 309,
+  "only_forecast": 3,
+  "only_level": 7,
+  "both": 28,
+  "neither": 271,
+  "mcnemar_p": 0.34375,
+  "recall_forecast": 0.10032362459546926,
+  "recall_level": 0.11326860841423948,
+  "upper95_p_only_forecast": 0.02490031122643804,
+  "margin": 0.1,
+  "equivalence_shown": true,
+  "equivalence_p": 5.3017432119821305e-11,
+  "discordant": 10,
+  "binom_p": 0.34375,
+  "upper95_design_effect_utc_hour": 0.06852844782904381,
+  "equivalence_shown_cp_and_hour_clusters": true
+ },
+ "first_episode_per_day": {
+  "n": 5,
+  "only_forecast": 0,
+  "only_level": 0,
+  "both": 1,
+  "neither": 4,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.2,
+  "recall_level": 0.2,
+  "upper95_p_only_forecast": 0.450719728346941,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.59049
+ },
+ "per_stratum": {
+  "ghcp-Model-A": {
+   "n": 27,
+   "only_forecast": 1,
+   "only_level": 2,
+   "both": 14,
+   "neither": 10,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.5555555555555556,
+   "recall_level": 0.5925925925925926,
+   "upper95_p_only_forecast": 0.16397439474530717,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.23259894801216038,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 0.23259894801216038,
+   "equivalence_shown_holm": false
+  },
+  "ghcp-Model-B": {
+   "n": 282,
+   "only_forecast": 2,
+   "only_level": 5,
+   "both": 14,
+   "neither": 261,
+   "mcnemar_p": 0.453125,
+   "recall_forecast": 0.05673758865248227,
+   "recall_level": 0.0673758865248227,
+   "upper95_p_only_forecast": 0.02215607049213695,
+   "margin": 0.1,
+   "equivalence_shown": true,
+   "equivalence_p": 6.510683031924313e-11,
+   "mcnemar_p_holm_strata": 0.90625,
+   "equivalence_p_holm_strata": 1.3021366063848627e-10,
+   "equivalence_shown_holm": true
+  }
+ }
+}
