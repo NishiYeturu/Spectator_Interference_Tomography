@@ -138,6 +138,11 @@ def analysis(root: Path = ROOT) -> None:
         k = int(d["only_forecast"]) + int(d["only_level"])
         d["binom_p"] = binomtest(int(d["only_forecast"]), k).pvalue if k else 1.0
     (out / "equivalence.json").write_text(json.dumps(eq, indent=1, default=float))
+    # Not registered in PROTOCOL_B (added after the production review): the design effect of
+    # clustering by run, beside the registered first-episode-per-run analysis.
+    (out / "robustness.json").write_text(
+        json.dumps(an.robustness(ep, prim), indent=1, default=float)
+    )
     an.calibration(runs).to_csv(out / "calibration.csv", index=False)
     wins = out / "windows.parquet"
     if wins.exists():
