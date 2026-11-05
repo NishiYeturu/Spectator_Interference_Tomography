@@ -1,0 +1,85 @@
+{
+ "post_hoc": true,
+ "cluster_stratum_day": {
+  "clusters": 26,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 163.0,
+  "bootstrap_upper95": 0.07777777777777778,
+  "design_effect_upper95": 0.08681174352273359,
+  "largest_cluster_only_forecast": 2
+ },
+ "cluster_calendar_day": {
+  "clusters": 22,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 163.0,
+  "bootstrap_upper95": 0.07692307692307693,
+  "design_effect_upper95": 0.08681174352273359,
+  "largest_cluster_only_forecast": 2
+ },
+ "fragility": {
+  "only_forecast": 8,
+  "n": 163,
+  "upper95": 0.08681174352273359,
+  "upper95_with_one_more_only_forecast": 0.09437146606986965
+ },
+ "chained_tracking": {
+  "n": 163,
+  "only_forecast": 2,
+  "only_level": 5,
+  "both": 24,
+  "neither": 132,
+  "mcnemar_p": 0.453125,
+  "recall_forecast": 0.15950920245398773,
+  "recall_level": 0.17791411042944785,
+  "upper95_p_only_forecast": 0.03811867063418092,
+  "margin": 0.1,
+  "equivalence_shown": true,
+  "equivalence_p": 6.336734084811518e-06
+ },
+ "chained_tracking_per_stratum": {
+  "fi-deepseek-v4-flash-A": {
+   "n": 157,
+   "only_forecast": 2,
+   "only_level": 5,
+   "both": 22,
+   "neither": 128,
+   "mcnemar_p": 0.453125,
+   "recall_forecast": 0.15286624203821655,
+   "recall_level": 0.17197452229299362,
+   "upper95_p_only_forecast": 0.03955549373502929,
+   "margin": 0.1,
+   "equivalence_shown": true,
+   "equivalence_p": 1.1106460997082667e-05
+  },
+  "fi-glm-5.1-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 2,
+   "neither": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 1.0,
+   "recall_level": 1.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.8099999999999999
+  },
+  "fi-glm-5.2-B": {
+   "n": 4,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 0,
+   "neither": 4,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 0.527129195498412,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.6561
+  }
+ }
+}

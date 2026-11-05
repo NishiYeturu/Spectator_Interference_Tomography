@@ -16,8 +16,8 @@ Every result in v0.2 names its dataset and that dataset's **evidence class**:
 | CPU testbed, Campaign B | Controlled testbed with Azure 2023 arrivals replayed | TTFT | Client on the server host | HB1-HB5 (`PROTOCOL_B.md`) | Registered, running |
 | RCAEval RE2 OB/TT (v0.1) | Benchmark fault injection on microservice testbeds | End-to-end request latency | Entry spans | v0.1 addendum A (exploratory) | Done, unchanged |
 | FreeInference Agentic Trace | **Production-measured** | TTFT | Inference gateway | `PROTOCOL_P.md` (registered) | Evaluated |
-| BurstGPT v2.0 (file 3) | **Production-measured** | End-to-end, whole seconds; *not* TTFT | Service logs | `PROTOCOL_P2.md` | Registration pending |
-| GenTD26 (diffusion serving) | **Production-measured**, anonymized; image generation, not LLM | End-to-end, inference, queue, loading (separate) | Containers, gateway, user side | `experiments/production/gentd26.py` (exploratory) | In progress |
+| BurstGPT v2.0 (file 3) | **Production-measured** | End-to-end, whole seconds; *not* TTFT | Service logs | `PROTOCOL_P2.md` (registered) | Evaluated |
+| GenTD26 (diffusion serving) | **Production-measured**, anonymized; image generation, not LLM | End-to-end, inference, queue, loading (separate) | Containers, gateway, user side | `experiments/production/gentd26.py` (exploratory) | Evaluated (exploratory) |
 | Synthetic scenarios | Synthetic | -- | -- | Theory checks, property tests | Done (v0.1), extended |
 
 Azure 2023 is the arrival trace of both CPU campaigns; v0.2 does not count it as new evidence.
@@ -53,8 +53,9 @@ Azure 2023 is the arrival trace of both CPU campaigns; v0.2 does not count it as
   `Response tokens`, `Total tokens`, `Log Type` (no latency). `BurstGPT_3.csv` adds `Session ID`
   and `Elapsed time` (whole seconds, submission to final token).
 - **Use.** Mode A (observational, end-to-end latency) on file 3 only (`PROTOCOL_P2.md`). Mode B
-  (replay through our server) is specified in `scripts/cpu_testbed/` and `docs/GPU_EXPERIMENT.md`
-  and has not been run; replayed latencies would be our server's.
+  (replay of its arrivals and sizes through a server) is implemented in
+  `scripts/gpu_experiment/replay_plan.py` and specified in `docs/GPU_EXPERIMENT.md`, and has not
+  been run; replayed latencies would be our server's.
 
 ## GenTD26 (diffusion-model serving, 2026)
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import math
 from dataclasses import asdict, dataclass, field, fields
+from itertools import pairwise
 
 DEFAULT_LEVELS = (0.5, 0.75, 0.9, 0.95, 0.99)
 
@@ -67,7 +68,7 @@ class MonitorConfig:
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
                 out.append(f"{name} must be an integer of at least 1, got {v!r}")
         lv = tuple(self.levels)
-        if not lv or any(not (0 < p < 1) for p in lv) or any(b <= a for a, b in zip(lv, lv[1:])):
+        if not lv or any(not (0 < p < 1) for p in lv) or any(b <= a for a, b in pairwise(lv)):
             out.append("levels must be strictly increasing and inside (0, 1)")
         lo, hi = self.spread
         if not lo < hi:

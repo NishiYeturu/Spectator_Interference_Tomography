@@ -16,7 +16,7 @@ quantity the fault is about, against an unperturbed baseline on the same seeds:
   calibration threshold (cold);
 - ``storm``: every score jumps above the calibrated range for 20 minutes (a broken feature);
   the longest run of alarms is compared with Proposition 6's bound;
-- ``quiet``: scores drop below the range for 2 hours, then return. The threshold's fall is
+- ``quiet``: scores drop below the range for 1 hour, then return. The threshold's fall is
   compared with the most Proposition 5 allows (``eta alpha`` per normal update, and no lower than
   Lemma 1's floor), and the false-alarm rate on normal windows afterwards is reported.
 
@@ -44,6 +44,7 @@ from sit.windows import StreamingWindower, WindowSeries, windows_from_requests
 OUT = REPO / "results" / "reliability"
 W, H, NMIN, ALPHA = 15.0, 4, 20, 0.05
 CFG = SyntheticConfig(duration_s=7200.0, warmup_s=120.0)
+QUIET = 240  # windows: 1 hour of a 472-window (2 h) stream
 
 
 def _series(tc: np.ndarray, lat: np.ndarray) -> WindowSeries:
@@ -180,24 +181,23 @@ def main() -> None:
         rows.append({"scenario": "storm", "seed": seed, "longest_alarm_run": float(longest),
                      "prop6_bound": float(bound)})  # fmt: skip
 
-        # Quiet: scores drop far below the range for 480 windows (2 h), then return.
-        quiet = _Shifted(model, 0, 480, shift=-10 * tr.score_range)
+        # Quiet: scores drop far below the range for Q windows (1 h), then return.
+        q = QUIET
+        quiet = _Shifted(model, 0, q, shift=-10 * tr.score_range)
         det = Detector(quiet, tr, slo=slo, n_min=NMIN, horizon=H)
         dec = list(det.run(base))
         b, d = breach_indicator(base.quantile(0.95), base.n, slo, NMIN)
         cls = window_classes(b, d, H)
         after = [
-            (x.alarm, c)
-            for x, c in zip(dec[480:], cls[480:], strict=True)
-            if c == WindowClass.NORMAL
+            (x.alarm, c) for x, c in zip(dec[q:], cls[q:], strict=True) if c == WindowClass.NORMAL
         ]
         fa_after = float(np.mean([a for a, _ in after])) if after else math.nan
-        # The threshold at decision 479 includes the labels of windows 0..474 (decide first,
+        # The threshold at decision q-1 includes the labels of windows 0..q-2-H (decide first,
         # labels H windows late).
-        n_upd = int((cls[: 480 - H - 1] == WindowClass.NORMAL).sum())
+        n_upd = int((cls[: q - H - 1] == WindowClass.NORMAL).sum())
         floor_gap = dec[0].threshold - (tr.lo - tr.eta * ALPHA * (H + 1))
         rows.append({"scenario": "quiet", "seed": seed, "fa_rate_after": fa_after,
-                     "tau_drop": float(dec[0].threshold - dec[479].threshold),
+                     "tau_drop": float(dec[0].threshold - dec[q - 1].threshold),
                      "prop5_max_drop": float(min(tr.eta * ALPHA * n_upd, floor_gap))})  # fmt: skip
     df = pd.DataFrame(rows)
     OUT.mkdir(parents=True, exist_ok=True)

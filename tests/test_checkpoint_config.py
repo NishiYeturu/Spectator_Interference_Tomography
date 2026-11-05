@@ -51,11 +51,15 @@ def test_restore_continues_bit_for_bit(fitted, tmp_path):
     ref = _decisions(whole, test)
     k = len(test) // 2
     a = Detector(model, tr, slo=slo, n_min=10, horizon=4)
-    first = [(d.score, d.threshold, d.alarm) for d in (a.update(w) for w in list(test.summaries())[:k])]
+    first = [
+        (d.score, d.threshold, d.alarm) for d in (a.update(w) for w in list(test.summaries())[:k])
+    ]
     digest = save(a, tmp_path / "s.ckpt")
     assert len(digest) == 64
     b = load(tmp_path / "s.ckpt")
-    rest = [(d.score, d.threshold, d.alarm) for d in (b.update(w) for w in list(test.summaries())[k:])]
+    rest = [
+        (d.score, d.threshold, d.alarm) for d in (b.update(w) for w in list(test.summaries())[k:])
+    ]
     assert first + rest == ref
     assert b.stats.windows == len(test) == whole.stats.windows
     assert b.stats.as_dict() == whole.stats.as_dict()
@@ -96,7 +100,7 @@ def test_corrupt_or_foreign_checkpoints_are_refused(fitted, tmp_path):
 def test_config_reports_every_problem():
     MonitorConfig(width_s=15, slo_s=1.6).validate()
     bad = MonitorConfig(width_s=0, slo_s=float("nan"), horizon=0, n_min=0, alpha=1.0,
-                        eta_frac=0.0, margin=-1.0, levels=(0.9, 0.5), label_delay=2)  # fmt: skip
+                        eta_frac=0.0, margin=-1.0, levels=(0.9, 0.5), label_delay=-1)  # fmt: skip
     with pytest.raises(ConfigError) as e:
         bad.validate()
     joined = " ".join(e.value.problems)
@@ -105,6 +109,10 @@ def test_config_reports_every_problem():
         assert word in joined
     with pytest.raises(ConfigError, match="not tracked"):
         MonitorConfig(width_s=15, slo_s=1.0, levels=(0.5, 0.75, 0.9)).validate()
+    # A label delay shorter than a valid horizon would read the future.
+    with pytest.raises(ConfigError, match="label_delay"):
+        MonitorConfig(width_s=15, slo_s=1.0, horizon=4, label_delay=2).validate()
+    MonitorConfig(width_s=15, slo_s=1.0, horizon=4, label_delay=12).validate()
 
 
 def test_config_json_is_strict():

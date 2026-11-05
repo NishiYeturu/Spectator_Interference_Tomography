@@ -45,7 +45,7 @@ def build(
     sel = df[(df["Timestamp"] >= t0)]
     if model:
         sel = sel[sel["Model"] == model]
-    n = int(round(target_rps * duration_s))
+    n = round(target_rps * duration_s)
     seg = sel.iloc[: n + 1]
     if len(seg) < n + 1:
         raise ValueError("the trace has too few requests after start_day for this plan")

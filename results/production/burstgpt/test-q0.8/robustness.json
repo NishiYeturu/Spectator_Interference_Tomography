@@ -1,0 +1,71 @@
+{
+ "post_hoc": true,
+ "cluster_stratum_day": {
+  "clusters": 13,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 36.0,
+  "bootstrap_upper95": 0.09803921568627451,
+  "design_effect_upper95": 0.16473473302405445,
+  "largest_cluster_only_forecast": 1
+ },
+ "cluster_calendar_day": {
+  "clusters": 13,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 36.0,
+  "bootstrap_upper95": 0.09803921568627451,
+  "design_effect_upper95": 0.16473473302405445,
+  "largest_cluster_only_forecast": 1
+ },
+ "fragility": {
+  "only_forecast": 2,
+  "n": 36,
+  "upper95": 0.16473473302405445,
+  "upper95_with_one_more_only_forecast": 0.20151993207935265
+ },
+ "chained_tracking": {
+  "n": 36,
+  "only_forecast": 3,
+  "only_level": 2,
+  "both": 16,
+  "neither": 15,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.5277777777777778,
+  "recall_level": 0.5,
+  "upper95_p_only_forecast": 0.20151993207935265,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.5085114053662192
+ },
+ "chained_tracking_per_stratum": {
+  "bg-ChatGPT-API": {
+   "n": 1,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 1,
+   "neither": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 1.0,
+   "recall_level": 1.0,
+   "upper95_p_only_forecast": 0.95,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.9
+  },
+  "bg-GPT-4-API": {
+   "n": 35,
+   "only_forecast": 3,
+   "only_level": 2,
+   "both": 15,
+   "neither": 15,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.5142857142857142,
+   "recall_level": 0.4857142857142857,
+   "upper95_p_only_forecast": 0.20688091821913734,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.5309848659700338
+  }
+ }
+}

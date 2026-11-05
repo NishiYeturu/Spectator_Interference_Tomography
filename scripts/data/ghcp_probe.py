@@ -28,6 +28,7 @@ import sys
 import tarfile
 from collections import Counter
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,11 @@ def main() -> None:
     a = ap.parse_args()
     calls: list[dict[str, Any]] = []
     gaps: list[float] = []  # tool batch start minus call timestamp, divided by the call duration
+    # Ordering checks (seconds); each is >= 0 when the named reading of the timestamps holds.
+    seq_start: list[float] = []  # next call ts - (call ts + duration): ts marks the start
+    seq_end: list[float] = []  # (next call ts - its duration) - call ts: ts marks the end
+    req: dict[str, list[float]] = {"start": [], "end": []}  # batch after the call that asked
+    con: dict[str, list[float]] = {"start": [], "end": []}  # batch before the call it feeds
     shards: set[str] = set()
     manifest: Any = None
     ts_examples: list[str] = []
@@ -83,6 +89,7 @@ def main() -> None:
         sessions += 1
         for turn in rec.get("turns", []):
             by_id = {}
+            seq = []
             for c in turn.get("llm_calls", []):
                 if len(ts_examples) < 3:
                     ts_examples.append(str(c.get("timestamp")))
@@ -94,13 +101,42 @@ def main() -> None:
                               "completion": tok.get("completion"), "prompt": tok.get("prompt"),
                               "cached": tok.get("cached")})  # fmt: skip
                 by_id[c.get("message_id")] = (t, d)
+                seq.append((t, d))
+            seq.sort()
+            for (t1, d1), (t2, d2) in pairwise(seq):
+                seq_start.append(t2 - (t1 + d1))
+                seq_end.append((t2 - d2) - t1)
             for b in turn.get("tool_batches", []):
                 batches += 1
                 hit = by_id.get(b.get("request_id"))
                 if hit and hit[1] > 0:
-                    gaps.append((_ts(b["timestamp"]) - hit[0]) / hit[1])
+                    bt = _ts(b["timestamp"])
+                    bd = float(b.get("duration_ms") or 0.0) / 1000.0
+                    ct, cd = hit
+                    gaps.append((bt - ct) / cd)
+                    req["start"].append(bt - (ct + cd))
+                    req["end"].append(bt - ct)
+                    con["start"].append(ct - (bt + bd))
+                    con["end"].append((ct - cd) - (bt + bd))
     if not calls:
         sys.exit("no complete shard in the archive")
+
+    def holds(x: list[float], tol: float = 0.5) -> dict[str, float]:
+        v = np.asarray(x, dtype=float)
+        if not len(v):
+            return {"n": 0}
+        return {"n": len(v), "share_ge_minus_tol": float((v >= -tol).mean()),
+                "median_s": float(np.median(v))}  # fmt: skip
+
+    days = Counter(datetime.utcfromtimestamp(c["t"]).date().isoformat() for c in calls)
+    orderings = {
+        "consecutive_calls_if_timestamp_is_start": holds(seq_start),
+        "consecutive_calls_if_timestamp_is_end": holds(seq_end),
+        "batch_after_requesting_call_if_start": holds(req["start"]),
+        "batch_after_requesting_call_if_end": holds(req["end"]),
+        "batch_before_consuming_call_if_start": holds(con["start"]),
+        "batch_before_consuming_call_if_end": holds(con["end"]),
+    }
     t = np.array([c["t"] for c in calls])
     d = np.array([c["d"] for c in calls])
     g = np.array(gaps)
@@ -167,6 +203,9 @@ def main() -> None:
         "spearman_duration_completion_tokens": float(
             spearmanr(d[ok], comp[ok], nan_policy="omit").statistic
         ),
+        "orderings_tolerance_0p5s": orderings,
+        "calls_by_utc_date_top10": dict(days.most_common(10)),
+        "share_of_calls_on_top_date": days.most_common(1)[0][1] / len(calls),
         "models": len(models),
         "per_model_top8": per_model,
     }

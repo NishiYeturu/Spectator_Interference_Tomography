@@ -11,6 +11,7 @@
   "upper95_p_only_forecast": 0.08681174352273359,
   "margin": 0.1,
   "equivalence_shown": true,
+  "equivalence_p": 0.014538802413998103,
   "discordant": 10,
   "binom_p": 0.109375
  },
@@ -25,7 +26,8 @@
   "recall_level": 0.15384615384615385,
   "upper95_p_only_forecast": 0.22289365499449812,
   "margin": 0.1,
-  "equivalence_shown": false
+  "equivalence_shown": false,
+  "equivalence_p": 0.5105052356919835
  },
  "per_stratum": {
   "fi-deepseek-v4-flash-A": {
@@ -40,7 +42,10 @@
    "upper95_p_only_forecast": 0.09006031366495912,
    "margin": 0.1,
    "equivalence_shown": true,
-   "mcnemar_p_holm_strata": 0.328125
+   "equivalence_p": 0.020657139979166315,
+   "mcnemar_p_holm_strata": 0.328125,
+   "equivalence_p_holm_strata": 0.061971419937498946,
+   "equivalence_shown_holm": false
   },
   "fi-glm-5.1-B": {
    "n": 2,
@@ -54,7 +59,10 @@
    "upper95_p_only_forecast": 0.776393202250021,
    "margin": 0.1,
    "equivalence_shown": false,
-   "mcnemar_p_holm_strata": 1.0
+   "equivalence_p": 0.8099999999999999,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 1.0,
+   "equivalence_shown_holm": false
   },
   "fi-glm-5.2-B": {
    "n": 4,
@@ -68,7 +76,10 @@
    "upper95_p_only_forecast": 0.527129195498412,
    "margin": 0.1,
    "equivalence_shown": false,
-   "mcnemar_p_holm_strata": 1.0
+   "equivalence_p": 0.6561,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 1.0,
+   "equivalence_shown_holm": false
   }
  }
 }

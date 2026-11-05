@@ -1,0 +1,22 @@
+{
+ "machine": "x86_64",
+ "processor": "x86_64",
+ "python": "3.13.18",
+ "cpus": 2,
+ "load_avg_at_start": [
+  1.189453125,
+  0.91650390625,
+  0.4482421875
+ ],
+ "quick": false,
+ "allocations": {
+  "updates": 1900,
+  "retained_bytes_growth": 1032.0,
+  "detector_state_bytes_pickled": 1733.0
+ },
+ "load_avg_at_end": [
+  1.146484375,
+  0.9208984375,
+  0.4580078125
+ ]
+}

@@ -11,6 +11,7 @@
   "upper95_p_only_forecast": 0.1533175539572782,
   "margin": 0.1,
   "equivalence_shown": false,
+  "equivalence_p": 0.1500946352969991,
   "discordant": 0,
   "binom_p": 1.0
  },
@@ -25,7 +26,8 @@
   "recall_level": 0.5,
   "upper95_p_only_forecast": 0.39303776899708265,
   "margin": 0.1,
-  "equivalence_shown": false
+  "equivalence_shown": false,
+  "equivalence_p": 0.531441
  },
  "per_stratum": {
   "bg-ChatGPT-API": {
@@ -40,7 +42,10 @@
    "upper95_p_only_forecast": 0.450719728346941,
    "margin": 0.1,
    "equivalence_shown": false,
-   "mcnemar_p_holm_strata": 1.0
+   "equivalence_p": 0.59049,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 0.59049,
+   "equivalence_shown_holm": false
   },
   "bg-GPT-4-API": {
    "n": 13,
@@ -54,7 +59,10 @@
    "upper95_p_only_forecast": 0.20581666518655062,
    "margin": 0.1,
    "equivalence_shown": false,
-   "mcnemar_p_holm_strata": 1.0
+   "equivalence_p": 0.2541865828329,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 0.5083731656658,
+   "equivalence_shown_holm": false
   }
  }
 }

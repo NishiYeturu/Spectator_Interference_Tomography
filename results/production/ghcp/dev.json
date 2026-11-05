@@ -1,0 +1,1346 @@
+{
+ "dates": [
+  "2026-06-01",
+  "2026-06-02",
+  "2026-06-03",
+  "2026-06-04"
+ ],
+ "checks": {
+  "n_rows": 7039627,
+  "latency_types": 1,
+  "unknown_status": 0,
+  "duplicate_request_ids": 0,
+  "missing_timestamps": 0,
+  "observed_before_start": 0,
+  "invalid_latency_ok_rows": 0,
+  "latency_above_max": 57,
+  "t_obs_not_start_plus_latency": 0,
+  "errors": 100479,
+  "timeouts": 0,
+  "start_order_inversions_in_file": 3518829,
+  "fatal": []
+ },
+ "calls": 7039627,
+ "results": {
+  "Success": 6948136,
+  "UserCancel": 53501,
+  "Failure": 31620,
+  "UserFault": 6370
+ },
+ "initiator": {
+  "agent": 6158184,
+  "user": 871365,
+  "": 10078
+ },
+ "archive_bytes": {
+  "date.2026-06-01.tar.gz": 594479134,
+  "date.2026-06-02.tar.gz": 621345734,
+  "date.2026-06-03.tar.gz": 618403924,
+  "date.2026-06-04.tar.gz": 572771629,
+  "date.2026-06-05.tar.gz": 548375182,
+  "date.2026-06-06.tar.gz": 124247983,
+  "date.2026-06-07.tar.gz": 139262550
+ },
+ "strata": [
+  {
+   "model": "Model A",
+   "ok_calls": 1871047,
+   "error_calls": 17729,
+   "w15": {
+    "slo_s": 41.151,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 11333,
+     "breach_windows": 1134,
+     "episodes": 701,
+     "eligible": 668
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 5642,
+     "breach_windows": 569,
+     "episodes": 342,
+     "eligible": 318
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 5582,
+     "breach_windows": 1402,
+     "episodes": 285,
+     "eligible": 254
+    }
+   },
+   "w60": {
+    "slo_s": 35.954,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2880,
+     "breach_windows": 288,
+     "episodes": 158,
+     "eligible": 157
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1440,
+     "breach_windows": 142,
+     "episodes": 86,
+     "eligible": 86
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1439,
+     "breach_windows": 509,
+     "episodes": 50,
+     "eligible": 50
+    }
+   },
+   "w300": {
+    "slo_s": 32.956,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 33,
+     "eligible": 32
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 28,
+     "episodes": 18,
+     "eligible": 17
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 113,
+     "episodes": 10,
+     "eligible": 9
+    }
+   },
+   "train_duration_s": {
+    "p50": 5.237,
+    "p90": 17.375,
+    "p95": 28.95,
+    "p99": 79.501
+   },
+   "train_spearman_duration_completion": 0.7938061069399551,
+   "train_spearman_duration_prompt": 0.27026705917089705
+  },
+  {
+   "model": "Model B",
+   "ok_calls": 1006398,
+   "error_calls": 13652,
+   "w15": {
+    "slo_s": 33.784,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 10055,
+     "breach_windows": 1006,
+     "episodes": 578,
+     "eligible": 525
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 5145,
+     "breach_windows": 502,
+     "episodes": 303,
+     "eligible": 262
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 5042,
+     "breach_windows": 441,
+     "episodes": 280,
+     "eligible": 247
+    }
+   },
+   "w60": {
+    "slo_s": 30.997,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2856,
+     "breach_windows": 286,
+     "episodes": 141,
+     "eligible": 137
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1440,
+     "breach_windows": 122,
+     "episodes": 73,
+     "eligible": 73
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1437,
+     "breach_windows": 120,
+     "episodes": 61,
+     "eligible": 61
+    }
+   },
+   "w300": {
+    "slo_s": 28.3,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 28,
+     "eligible": 27
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 14,
+     "episodes": 10,
+     "eligible": 10
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 24,
+     "episodes": 13,
+     "eligible": 13
+    }
+   },
+   "train_duration_s": {
+    "p50": 5.25,
+    "p90": 15.944,
+    "p95": 24.192,
+    "p99": 53.297
+   },
+   "train_spearman_duration_completion": 0.7889528383856735,
+   "train_spearman_duration_prompt": 0.3280942862366557
+  },
+  {
+   "model": "Model C",
+   "ok_calls": 756535,
+   "error_calls": 6413,
+   "w15": {
+    "slo_s": 29.731,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 7868,
+     "breach_windows": 787,
+     "episodes": 496,
+     "eligible": 425
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 3713,
+     "breach_windows": 335,
+     "episodes": 219,
+     "eligible": 179
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 3920,
+     "breach_windows": 724,
+     "episodes": 246,
+     "eligible": 185
+    }
+   },
+   "w60": {
+    "slo_s": 27.323,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2818,
+     "breach_windows": 282,
+     "episodes": 162,
+     "eligible": 155
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1415,
+     "breach_windows": 122,
+     "episodes": 81,
+     "eligible": 77
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1403,
+     "breach_windows": 341,
+     "episodes": 61,
+     "eligible": 55
+    }
+   },
+   "w300": {
+    "slo_s": 24.244,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 32,
+     "eligible": 32
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 26,
+     "episodes": 16,
+     "eligible": 15
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 97,
+     "episodes": 13,
+     "eligible": 13
+    }
+   },
+   "train_duration_s": {
+    "p50": 5.222,
+    "p90": 14.184,
+    "p95": 21.015,
+    "p99": 51.082
+   },
+   "train_spearman_duration_completion": 0.7406431527999061,
+   "train_spearman_duration_prompt": 0.3141225907859438
+  },
+  {
+   "model": "Model D",
+   "ok_calls": 569862,
+   "error_calls": 6292,
+   "w15": {
+    "slo_s": 34.926,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 6891,
+     "breach_windows": 689,
+     "episodes": 378,
+     "eligible": 278
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 3481,
+     "breach_windows": 312,
+     "episodes": 218,
+     "eligible": 160
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 3063,
+     "breach_windows": 230,
+     "episodes": 169,
+     "eligible": 120
+    }
+   },
+   "w60": {
+    "slo_s": 32.356,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2835,
+     "breach_windows": 284,
+     "episodes": 148,
+     "eligible": 143
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1434,
+     "breach_windows": 151,
+     "episodes": 79,
+     "eligible": 78
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1403,
+     "breach_windows": 129,
+     "episodes": 70,
+     "eligible": 66
+    }
+   },
+   "w300": {
+    "slo_s": 30.61,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 20,
+     "eligible": 19
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 25,
+     "episodes": 9,
+     "eligible": 8
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 23,
+     "episodes": 9,
+     "eligible": 9
+    }
+   },
+   "train_duration_s": {
+    "p50": 6.096,
+    "p90": 18.515,
+    "p95": 26.146,
+    "p99": 50.042
+   },
+   "train_spearman_duration_completion": 0.7778857129792364,
+   "train_spearman_duration_prompt": 0.27102807144672514
+  },
+  {
+   "model": "Model F",
+   "ok_calls": 564301,
+   "error_calls": 11477,
+   "w15": {
+    "slo_s": 36.842,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 6870,
+     "breach_windows": 687,
+     "episodes": 434,
+     "eligible": 302
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 4014,
+     "breach_windows": 403,
+     "episodes": 247,
+     "eligible": 182
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 3797,
+     "breach_windows": 254,
+     "episodes": 194,
+     "eligible": 124
+    }
+   },
+   "w60": {
+    "slo_s": 33.106,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2873,
+     "breach_windows": 288,
+     "episodes": 150,
+     "eligible": 150
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1440,
+     "breach_windows": 149,
+     "episodes": 84,
+     "eligible": 84
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1427,
+     "breach_windows": 83,
+     "episodes": 52,
+     "eligible": 49
+    }
+   },
+   "w300": {
+    "slo_s": 30.509,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 28,
+     "eligible": 28
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 31,
+     "episodes": 12,
+     "eligible": 12
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 7,
+     "episodes": 4,
+     "eligible": 4
+    }
+   },
+   "train_duration_s": {
+    "p50": 4.996,
+    "p90": 17.94,
+    "p95": 25.596,
+    "p99": 54.132
+   },
+   "train_spearman_duration_completion": 0.8185973791788504,
+   "train_spearman_duration_prompt": 0.2169272837838525
+  },
+  {
+   "model": "Model E",
+   "ok_calls": 552472,
+   "error_calls": 6217,
+   "w15": {
+    "slo_s": 26.057,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 6818,
+     "breach_windows": 682,
+     "episodes": 266,
+     "eligible": 175
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 3193,
+     "breach_windows": 126,
+     "episodes": 101,
+     "eligible": 68
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 3420,
+     "breach_windows": 116,
+     "episodes": 89,
+     "eligible": 61
+    }
+   },
+   "w60": {
+    "slo_s": 25.512,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2849,
+     "breach_windows": 285,
+     "episodes": 82,
+     "eligible": 80
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1412,
+     "breach_windows": 41,
+     "episodes": 29,
+     "eligible": 24
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1421,
+     "breach_windows": 28,
+     "episodes": 24,
+     "eligible": 22
+    }
+   },
+   "w300": {
+    "slo_s": 24.354,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 11,
+     "eligible": 11
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 2,
+     "episodes": 2,
+     "eligible": 2
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 2,
+     "episodes": 2,
+     "eligible": 2
+    }
+   },
+   "train_duration_s": {
+    "p50": 3.817,
+    "p90": 10.983,
+    "p95": 17.386,
+    "p99": 36.613
+   },
+   "train_spearman_duration_completion": 0.6933351574294686,
+   "train_spearman_duration_prompt": 0.2747473729974891
+  },
+  {
+   "model": "Model H",
+   "ok_calls": 302525,
+   "error_calls": 2783,
+   "w15": {
+    "slo_s": 59.026,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 957,
+     "breach_windows": 96,
+     "episodes": 80,
+     "eligible": 7
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1804,
+     "breach_windows": 116,
+     "episodes": 97,
+     "eligible": 35
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1486,
+     "breach_windows": 175,
+     "episodes": 131,
+     "eligible": 28
+    }
+   },
+   "w60": {
+    "slo_s": 56.532,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2550,
+     "breach_windows": 255,
+     "episodes": 139,
+     "eligible": 115
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1398,
+     "breach_windows": 122,
+     "episodes": 77,
+     "eligible": 72
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1346,
+     "breach_windows": 470,
+     "episodes": 60,
+     "eligible": 50
+    }
+   },
+   "w300": {
+    "slo_s": 52.478,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 32,
+     "eligible": 30
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 17,
+     "episodes": 10,
+     "eligible": 10
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 120,
+     "episodes": 11,
+     "eligible": 11
+    }
+   },
+   "train_duration_s": {
+    "p50": 6.978,
+    "p90": 25.564,
+    "p95": 40.317,
+    "p99": 87.57
+   },
+   "train_spearman_duration_completion": 0.8949500854571212,
+   "train_spearman_duration_prompt": 0.16267046879669886
+  },
+  {
+   "model": "Model I",
+   "ok_calls": 301356,
+   "error_calls": 3095,
+   "w15": {
+    "slo_s": 46.597,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 3091,
+     "breach_windows": 309,
+     "episodes": 223,
+     "eligible": 79
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1092,
+     "breach_windows": 106,
+     "episodes": 73,
+     "eligible": 24
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 602,
+     "breach_windows": 68,
+     "episodes": 59,
+     "eligible": 6
+    }
+   },
+   "w60": {
+    "slo_s": 45.821,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2660,
+     "breach_windows": 266,
+     "episodes": 152,
+     "eligible": 133
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1254,
+     "breach_windows": 149,
+     "episodes": 77,
+     "eligible": 59
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1200,
+     "breach_windows": 136,
+     "episodes": 67,
+     "eligible": 53
+    }
+   },
+   "w300": {
+    "slo_s": 40.163,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 576,
+     "breach_windows": 58,
+     "episodes": 33,
+     "eligible": 32
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 54,
+     "episodes": 13,
+     "eligible": 13
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 50,
+     "episodes": 11,
+     "eligible": 11
+    }
+   },
+   "train_duration_s": {
+    "p50": 7.271,
+    "p90": 22.234,
+    "p95": 32.385,
+    "p99": 72.599
+   },
+   "train_spearman_duration_completion": 0.7439315300651573,
+   "train_spearman_duration_prompt": 0.23661321360199383
+  },
+  {
+   "model": "Model G",
+   "ok_calls": 286951,
+   "error_calls": 2917,
+   "w15": {
+    "slo_s": 43.769,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 1848,
+     "breach_windows": 185,
+     "episodes": 149,
+     "eligible": 18
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1301,
+     "breach_windows": 152,
+     "episodes": 109,
+     "eligible": 41
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 876,
+     "breach_windows": 157,
+     "episodes": 121,
+     "eligible": 6
+    }
+   },
+   "w60": {
+    "slo_s": 43.426,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 2536,
+     "breach_windows": 254,
+     "episodes": 160,
+     "eligible": 133
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 1185,
+     "breach_windows": 100,
+     "episodes": 69,
+     "eligible": 59
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 1205,
+     "breach_windows": 343,
+     "episodes": 80,
+     "eligible": 63
+    }
+   },
+   "w300": {
+    "slo_s": 39.663,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 575,
+     "breach_windows": 58,
+     "episodes": 32,
+     "eligible": 30
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 24,
+     "episodes": 17,
+     "eligible": 17
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 288,
+     "breach_windows": 112,
+     "episodes": 19,
+     "eligible": 19
+    }
+   },
+   "train_duration_s": {
+    "p50": 6.003,
+    "p90": 21.463,
+    "p95": 31.756,
+    "p99": 65.694
+   },
+   "train_spearman_duration_completion": 0.8531424100917622,
+   "train_spearman_duration_prompt": 0.21598439870063513
+  },
+  {
+   "model": "Model K",
+   "ok_calls": 136550,
+   "error_calls": 12755,
+   "w15": {
+    "slo_s": 75.371,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 17,
+     "breach_windows": 2,
+     "episodes": 2,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 49,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 27,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w60": {
+    "slo_s": 68.3,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 1555,
+     "breach_windows": 156,
+     "episodes": 85,
+     "eligible": 43
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 860,
+     "breach_windows": 47,
+     "episodes": 38,
+     "eligible": 20
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 820,
+     "breach_windows": 43,
+     "episodes": 35,
+     "eligible": 22
+    }
+   },
+   "w300": {
+    "slo_s": 66.145,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 568,
+     "breach_windows": 57,
+     "episodes": 26,
+     "eligible": 24
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 285,
+     "breach_windows": 17,
+     "episodes": 11,
+     "eligible": 8
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 286,
+     "breach_windows": 11,
+     "episodes": 11,
+     "eligible": 10
+    }
+   },
+   "train_duration_s": {
+    "p50": 7.849,
+    "p90": 45.294,
+    "p95": 55.764,
+    "p99": 86.056
+   },
+   "train_spearman_duration_completion": 0.8234206869731672,
+   "train_spearman_duration_prompt": 0.2375979787019779
+  },
+  {
+   "model": "Model J",
+   "ok_calls": 128012,
+   "error_calls": 1443,
+   "w15": {
+    "slo_s": 38.004,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 30,
+     "breach_windows": 3,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 19,
+     "breach_windows": 1,
+     "episodes": 1,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 11,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w60": {
+    "slo_s": 33.701,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 1471,
+     "breach_windows": 147,
+     "episodes": 84,
+     "eligible": 50
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 840,
+     "breach_windows": 134,
+     "episodes": 56,
+     "eligible": 25
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 691,
+     "breach_windows": 95,
+     "episodes": 59,
+     "eligible": 20
+    }
+   },
+   "w300": {
+    "slo_s": 33.805,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 559,
+     "breach_windows": 56,
+     "episodes": 35,
+     "eligible": 31
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 280,
+     "breach_windows": 63,
+     "episodes": 14,
+     "eligible": 11
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 282,
+     "breach_windows": 46,
+     "episodes": 17,
+     "eligible": 15
+    }
+   },
+   "train_duration_s": {
+    "p50": 6.275,
+    "p90": 18.304,
+    "p95": 25.144,
+    "p99": 57.912
+   },
+   "train_spearman_duration_completion": 0.7307357722434497,
+   "train_spearman_duration_prompt": 0.27610442864323426
+  },
+  {
+   "model": "Model L",
+   "ok_calls": 91320,
+   "error_calls": 1133,
+   "w15": {
+    "slo_s": 23.903,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 5760
+    },
+    "train": {
+     "days": 2,
+     "determined": 25,
+     "breach_windows": 3,
+     "episodes": 2,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 6,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 16,
+     "breach_windows": 3,
+     "episodes": 3,
+     "eligible": 0
+    }
+   },
+   "w60": {
+    "slo_s": 29.586,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 951,
+     "breach_windows": 95,
+     "episodes": 58,
+     "eligible": 21
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 493,
+     "breach_windows": 45,
+     "episodes": 34,
+     "eligible": 16
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 498,
+     "breach_windows": 32,
+     "episodes": 26,
+     "eligible": 11
+    }
+   },
+   "w300": {
+    "slo_s": 29.556,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 486,
+     "breach_windows": 49,
+     "episodes": 29,
+     "eligible": 25
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 232,
+     "breach_windows": 15,
+     "episodes": 12,
+     "eligible": 9
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 243,
+     "breach_windows": 18,
+     "episodes": 13,
+     "eligible": 8
+    }
+   },
+   "train_duration_s": {
+    "p50": 4.8,
+    "p90": 14.066,
+    "p95": 20.671,
+    "p99": 48.298
+   },
+   "train_spearman_duration_completion": 0.7694861901000359,
+   "train_spearman_duration_prompt": 0.3251589610495455
+  },
+  {
+   "model": "tool-model",
+   "ok_calls": 84704,
+   "error_calls": 1554,
+   "w15": {
+    "slo_s": 7.897,
+    "windows": {
+     "train": 11520,
+     "cal_a": 5760,
+     "cal_b": 0
+    },
+    "train": {
+     "days": 2,
+     "determined": 2,
+     "breach_windows": 1,
+     "episodes": 1,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 3,
+     "breach_windows": 3,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w60": {
+    "slo_s": 45.508,
+    "windows": {
+     "train": 2880,
+     "cal_a": 1440,
+     "cal_b": 1440
+    },
+    "train": {
+     "days": 2,
+     "determined": 943,
+     "breach_windows": 95,
+     "episodes": 55,
+     "eligible": 15
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 439,
+     "breach_windows": 54,
+     "episodes": 33,
+     "eligible": 13
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 326,
+     "breach_windows": 30,
+     "episodes": 22,
+     "eligible": 4
+    }
+   },
+   "w300": {
+    "slo_s": 43.641,
+    "windows": {
+     "train": 576,
+     "cal_a": 288,
+     "cal_b": 288
+    },
+    "train": {
+     "days": 2,
+     "determined": 558,
+     "breach_windows": 56,
+     "episodes": 31,
+     "eligible": 27
+    },
+    "cal_a": {
+     "days": 1,
+     "determined": 268,
+     "breach_windows": 44,
+     "episodes": 21,
+     "eligible": 18
+    },
+    "cal_b": {
+     "days": 1,
+     "determined": 266,
+     "breach_windows": 37,
+     "episodes": 23,
+     "eligible": 18
+    }
+   },
+   "train_duration_s": {
+    "p50": 4.202,
+    "p90": 26.185,
+    "p95": 35.461,
+    "p99": 63.365
+   },
+   "train_spearman_duration_completion": NaN,
+   "train_spearman_duration_prompt": NaN
+  }
+ ]
+}

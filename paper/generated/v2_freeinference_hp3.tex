@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrr}
+\toprule
+Detector & Early recall (\%) & SIT-forecast minus it (pts, 95\% CI) & Only SIT-forecast / only it & McNemar $p$ (Holm) \\
+\midrule
+sit-level & 18.7 & 3.7 [-1.4, 10.3] & 5 / 1 & 0.66 \\
+static & 24.3 & -1.9 [-12.5, 10.0] & 11 / 13 & 1.00 \\
+gbt & 18.7 & 3.7 [-8.4, 18.6] & 18 / 14 & 1.00 \\
+ewma & 15.9 & 6.5 [-2.2, 15.7] & 11 / 4 & 0.47 \\
+zscore & 11.2 & 11.2 [4.3, 19.5] & 19 / 7 & 0.14 \\
+page-hinkley & 9.3 & 13.1 [4.1, 23.1] & 17 / 3 & 0.02 \\
+holt & 9.3 & 13.1 [4.4, 21.9] & 16 / 2 & 0.009 \\
+sit-spread & 6.5 & 15.9 [6.2, 27.1] & 20 / 3 & 0.004 \\
+cusum & 2.8 & 19.6 [9.2, 31.4] & 23 / 2 & <0.001 \\
+\bottomrule
+\end{tabular}
