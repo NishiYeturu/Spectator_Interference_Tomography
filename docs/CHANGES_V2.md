@@ -73,10 +73,15 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | Coding-agent trace: probe of one development day, download of all seven archives, development conversion and analysis (four development days, TEST-period calls removed) | 17:05-17:29 | 17:31:51 (code, `0fe031b`) | harness log; `ghcp_convert_dev.out` |
 | Campaign B chunk 2 (b-05 onward) | from 17:31:07 | -- | `campaign-b.log` |
 | **PROTOCOL_P3 registration** (`df494d9`) | 17:35:30 | **17:35:30** | commit |
+| Campaign B chunk 2 ends (b-05 to b-09 complete) | 19:14:00 | -- | `campaign-b.log` |
+| Coding-agent archive digests, P3 step 1 (`5465816`) | 19:14:50 | 19:14:52 | commit; `data/production/ghcp/files.sha256` |
+| Coding-agent rehearsal, P3 step 2 (CAL-B as TEST, development days only) | 19:14:53-19:16:15 | -- | `gapb2.out` |
+| **Coding-agent TEST archives first opened**, P3 step 3 | **19:16:15** | -- | `results/production/ghcp/TEST_READ.txt` |
 
 What the timeline shows and does not show:
-- Both production registrations reached GitHub before the TEST data they govern were read: 5 s
-  before for FreeInference, 14 s for BurstGPT, by the local clock.
+- All three production registrations reached GitHub before the TEST data they govern were read:
+  5 s before for FreeInference, 14 s for BurstGPT and 1 h 41 min for the coding-agent trace, by
+  the local clock. The coding-agent archive digests were received 83 s before the first read.
 - The Campaign B registration reached GitHub 74 minutes before run b-01 began.
 - The pilot decision rule was committed 38 s before the pilot ended but pushed only together with
   the pilot's result; its order rests on local commit times (audit A23).
@@ -92,6 +97,7 @@ What the timeline shows and does not show:
 | FreeInference Agentic Trace | Hugging Face `harvardMadsys/freeinference_agentic_trace`, revision `bb26cf7`, CC BY 4.0 | Publisher's LFS SHA-256, `data/production/freeinference/files.sha256` | No (fetched on demand) |
 | BurstGPT | GitHub `HPMLL/BurstGPT` release v2.0, CC BY 4.0 | `data/production/burstgpt/files.sha256` | No |
 | GenTD26 | Alibaba cluster-data repository, commit `3858992`, research or study use | Repository commit | No; derived tables only |
+| Coding-agent trace (June 2026) | Azure Public Dataset release `ghcp-coding-agent-2026`, repository license CC BY | SHA-256 computed here and pushed before the TEST archives were opened, `data/production/ghcp/files.sha256` (the publisher gives none) | No |
 | RCAEval RE2 (v0.1) | RCAEval benchmark | `data/rcaeval_sha256.txt` | No |
 
 ## 4. How the work was produced
