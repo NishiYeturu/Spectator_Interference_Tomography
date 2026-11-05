@@ -3,86 +3,72 @@
 
 Each source answers a different part of the question (\cref{tab:evidence}). Every confirmatory
 analysis was fixed in a protocol committed before its held-out data were read
-(\cref{tab:registration}); \cref{app:protocols} reproduces the protocols and their deviation logs.
+(\cref{tab:registration}); \cref{app:protocols} gives the protocols and their deviation logs.
 
 \paragraph{Controlled testbed (Campaigns A and B).} A llama.cpp server runs SmolLM2-360M-Instruct
-(Q8\_0, 8 slots, 2 threads) on a 2-vCPU VM. It is driven open-loop at 2.5 requests per second
-with arrival times and token counts of the Azure LLM conversation trace \citep{azurellmtrace}.
-Lengths are divided by 32 and prompts are random tokens with end-of-sequence ignored, so the
-latencies are this server's, not Azure's. A seeded noisy neighbor injects CPU and
-memory-bandwidth contention with ramps of 0--60 s, and logs its actual start and end times, so
-the cause of every disturbance is known. Each run lasts 20 minutes, with 15 s windows,
-$n_{\min} = 20$ and $H = 4$. Campaign A (v0.1, 28 runs) answered its calibration question but had
-only \res{TBConvEligible} eligible TEST episodes for the main one, too few to resolve any
-difference. Its SLO, \res{TBSLOconv}~s, was raised by build activity on the host during two
-TRAIN runs (v0.1, deviation D7). Campaign B keeps the testbed and the question and changes only
-what limited the answer. It uses a denser interference schedule (about five disturbances per
-run, plateaus of 15--45 s, intensities 0.6--1.0) and 23 runs: TRAIN 4, CAL-A 3, CAL-B 2 and
-TEST 14. It also follows a strict rule: no CPU-heavy command on the host while a run is active.
-One excluded pilot run selected the SLO rule by a decision rule committed before the pilot was
-read (\cref{app:protocols}). One TRAIN run was cut short when the host's container restarted;
-the protocol's exclusion rule applied, and the run was repeated with the same seed after the
-last TEST run.
+(Q8\_0, 8 slots, 2 threads) on a 2-vCPU VM, driven open-loop at 2.5 requests per second with the
+arrival times and token counts of the Azure LLM conversation trace \citep{azurellmtrace}; lengths
+are divided by 32 and prompts are random tokens, so the latencies are this server's, not Azure's.
+A seeded noisy neighbor injects CPU and memory-bandwidth contention with ramps of 0--60 s and
+logs its actual start and end, so the cause of every disturbance is known. Runs last 20 minutes,
+with 15 s windows, $n_{\min} = 20$ and $H = 4$. Campaign A (v0.1, 28 runs) had only
+\res{TBConvEligible} eligible TEST episodes, too few to resolve any difference, and its SLO
+(\res{TBSLOconv}~s) was raised by build activity on the host during two TRAIN runs (v0.1,
+deviation D7). Campaign B changes only what limited that answer: a denser interference schedule
+(about five disturbances per run, plateaus of 15--45 s, intensities 0.6--1.0), 23 runs (TRAIN 4,
+CAL-A 3, CAL-B 2, TEST 14), and no CPU-heavy command on the host while a run is active. An
+excluded pilot run selected the SLO rule by a decision rule committed before the pilot was read.
+One TRAIN run was cut short when the host's container restarted; the protocol's exclusion rule
+applied, and the run was repeated with the same seed after the last TEST run.
 
-\paragraph{Production TTFT (FreeInference).} The trace holds \res{FIRequests} requests in
-\res{FISessions} sessions of coding and assistant agents, sent to \res{FIModels} models through a
-gateway over 16 weeks \citep{nixon2026requests}. TTFT is recorded at the gateway and includes
-network and provider queueing. A request becomes observable at its start plus its TTFT.
-\begin{itemize}
-  \item \emph{Release.} Only completed requests are released, and sessions whose agent harness
-    could not be identified (1{,}729) were removed by the publisher.
-  \item \emph{Windows.} The original 15 s windows are infeasible: only 78 and 114 windows of the
-    two busiest strata ever reach 20 requests. We therefore registered 300 s windows, with 900 s
-    as a sensitivity analysis, and kept $n_{\min} = 20$ and $H = 4$.
-  \item \emph{Strata.} Models and anonymized providers are kept apart. Four (model, provider)
-    strata pass a traffic rule fixed on development data, and each gets its own SLO by the
-    original rule.
-  \item \emph{Splits.} By release week: TRAIN weeks 1--10, CAL-A 11, CAL-B 12, TEST 13--16. No
-    session crosses a week. Runs are UTC days.
-\end{itemize}
+\paragraph{Production TTFT (FreeInference).} \res{FIRequests} requests in \res{FISessions}
+sessions of coding and assistant agents, sent to \res{FIModels} models through a gateway over 16
+weeks \citep{nixon2026requests}; TTFT is recorded at the gateway and includes network and provider
+queueing. Only completed requests are released, and sessions whose agent harness could not be
+identified (1{,}729) were removed by the publisher. The original 15 s windows are infeasible
+(only 78 and 114 windows of the two busiest strata reach 20 requests), so we registered 300 s
+windows, with 900 s as a sensitivity analysis. Four (model, provider) strata pass a traffic rule
+fixed on development data, each with its own SLO by the original rule. Splits are by release week
+(TRAIN 1--10, CAL-A 11, CAL-B 12, TEST 13--16); runs are UTC days.
 
-\paragraph{Production end-to-end latency (BurstGPT).} File 3 of BurstGPT v2.0 holds
-\res{BGRows} requests to ChatGPT and GPT-4 over 110 days, with end-to-end elapsed time in whole
-seconds \citep{wang2025burstgpt}. \res{BGZeroShare}\% of successful requests record 0~s: these are
-short responses truncated to the second, not missing values. End-to-end latency grows with
-response length, so a window's p95 mixes service speed with response mix. Two API-log strata pass
-the same traffic rule. The splits are by day: TRAIN 0--54, CAL-A 55--65, CAL-B 66--76 and TEST
-77--109.
+\paragraph{Production end-to-end latency (BurstGPT).} File 3 of BurstGPT v2.0: \res{BGRows}
+requests to ChatGPT and GPT-4 over 110 days, with end-to-end elapsed time in whole seconds
+\citep{wang2025burstgpt}; \res{BGZeroShare}\% of successful requests record 0~s, short responses
+truncated to the second. Two API-log strata pass the same traffic rule. Splits are by day (TRAIN
+0--54, CAL-A 55--65, CAL-B 66--76, TEST 77--109).
 
 \paragraph{Production end-to-end call latency (coding agent).} A uniformly sampled week of GitHub
-Copilot agent sessions, 2026-06-01 to 06-07: \res{GHCalls} LLM calls in \res{GHSessions} sessions,
-with their end-to-end durations, anonymized model labels and token counts \citep{liu2026copilot}. A probe of one
-development day showed that a call's timestamp marks its end (99.95\% of consecutive call pairs
-agree), so a call becomes observable at its timestamp. On weekdays the two busiest models fill
-87--98\% of 15 s windows with at least 20 calls, so this trace can test SIT at its original window
-width; a registered secondary analysis uses 60 s windows on the nine models dense enough for
-them. The splits are by UTC day: TRAIN Monday--Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
-Friday--Sunday, so TEST holds the weekend's fall to \res{GHWeekendTraffic}\% of a weekday's calls
-(judged from archive sizes when the protocol was written). Like
-BurstGPT's, these latencies grow with response length (Spearman 0.69--0.89 against output
-tokens).
+Copilot agent sessions, 2026-06-01 to 06-07: \res{GHCalls} LLM calls in \res{GHSessions}
+sessions, with end-to-end durations, anonymized model labels and token counts
+\citep{liu2026copilot}. A probe of one development day showed that a call's timestamp marks its
+end (99.95\% of consecutive call pairs agree), so a call becomes observable at its timestamp. On
+weekdays the two busiest models fill 87--98\% of 15 s windows with at least 20 calls, so this
+trace can test SIT at its original window width; a registered secondary analysis uses 60 s
+windows on nine models. Splits are by UTC day: TRAIN Monday--Tuesday, CAL-A Wednesday, CAL-B
+Thursday, TEST Friday--Sunday, whose weekend carries \res{GHWeekendTraffic}\% of a weekday's
+calls (judged from archive sizes when the protocol was written). Like BurstGPT's, these latencies
+grow with response length (Spearman 0.69--0.89 against output tokens), so a window's p95 mixes
+service speed with response mix.
 
-\paragraph{Cross-workload, exploratory (GenTD26).} About 23 hours of container-level metrics
-from a production diffusion-model service \citep{lin2025diffusion}: end-to-end pipeline latency,
-pure inference latency, model-loading latency, queue time and size, GPU duty cycle and memory.
-The files share an anonymized clock and container identifiers. The user-side request trace shares
-neither and cannot be joined to them. Its samples are container reports, not requests, and
-nothing here is confirmatory.
+\paragraph{Cross-workload, exploratory (GenTD26).} About 23 hours of container-level latency,
+queue and GPU metrics from a production diffusion-model service \citep{lin2025diffusion}. Its
+samples are container reports, not requests; the user-side request trace cannot be joined to
+them, and nothing here is confirmatory.
 
 \paragraph{Statistics.} Exact two-sided McNemar tests compare paired early detections, and
 Wilcoxon signed-rank tests compare leads on episodes both detectors catch. Holm's method corrects
 within each family. Episodes from one run are dependent, so every pooled test is repeated on
 each run's first eligible episode, and recall differences carry run-cluster bootstrap intervals
-(2000 resamples). The co-primary equivalence analysis bounds the spread's gain directly. The
-gain in early recall is at most $P(\text{only SIT-forecast detects})$. A one-sided 95\%
-Clopper--Pearson bound on that probability below 10 points therefore excludes a gain of 10 points
-or more, provided the episodes are independent. The margin can be reached from 29 eligible
-episodes onward. Because episodes cluster in time, we also report the bound after the Kish design
-effect $1 + (\bar m_w - 1)\hat\rho$, where $\hat\rho$ is the intra-cluster correlation of the
+(2000 resamples). The co-primary equivalence analysis bounds the spread's gain directly: the gain
+in early recall is at most $P(\text{only SIT-forecast detects})$, so a one-sided 95\%
+Clopper--Pearson bound on that probability below 10 points excludes a gain of 10 points or more,
+provided the episodes are independent. The margin can be reached from 29 eligible episodes
+onward. Because episodes cluster in time, we also report the bound after the Kish design effect
+$1 + (\bar m_w - 1)\hat\rho$, where $\hat\rho$ is the intra-cluster correlation of the
 forecast-only indicator and $\bar m_w$ the size-weighted mean cluster size, and a cluster
-bootstrap of the same probability. These checks are post hoc for the first two production traces
-and registered, as part of the decision rule, for the coding-agent trace. False-alarm rates carry
-run-cluster bootstrap intervals.
+bootstrap of the same probability. These checks are post hoc for the first two production
+traces; for the coding-agent trace the design effect by hour is part of the registered decision
+rule. False-alarm rates carry run-cluster bootstrap intervals.
 
 \begin{table}[t]
 \centering

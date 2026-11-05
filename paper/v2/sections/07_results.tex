@@ -100,14 +100,13 @@ shows. Model A had only \res{GHANormal} normal TEST windows, too few for trackin
 errors reached \res{GHAMaxErr} points, so HP1 fails in this stratum, the bound of
 \cref{thm:track} is vacuous, and its false-alarm rates are known only within wide margins
 (SIT-forecast \res{GHAFAForecast}\%, SIT-level \res{GHAFALevel}\%). \res{GHAOnlyForecastTopDay}
-of the \res{GHAOnlyForecast} episodes fell on one day, and clustering episodes by model and day
-lifts the pooled bound to \res{GHDeffRunDay} points after the design effect and
-\res{GHBootRunDay} by bootstrap, over only \res{GHClustersRunDay} clusters (\res{GHBootDay} over
-the \res{GHClustersDay} calendar days). The protocol reports the day bootstrap outside its
-decision rule; the day design effect is post hoc. And the stratum was registered before TEST was
-read, so it was not selected after the fact, but it is one day of one model. The observation is
-a hypothesis for a registered test on sustained degradations, not a finding. The registered
-60-second analysis over nine models and the SLO sensitivity analyses are in \cref{app:results}.
+of the \res{GHAOnlyForecast} episodes fell on one day, and clustering by model and day lifts the
+pooled bound to \res{GHBootRunDay} points by bootstrap, a check the protocol reports outside its
+decision rule, and to \res{GHDeffRunDay} after the design effect (post hoc), over only
+\res{GHClustersRunDay} clusters. And the stratum was registered before TEST was read, but it is
+one day of one model. The observation is a hypothesis for a registered test on sustained
+degradations, not a finding. The registered 60-second analysis over nine models and the SLO
+sensitivity analyses are in \cref{app:results}.
 
 \paragraph{A plain p95 threshold does about as well.} Pooled, the static p95 threshold reached
 \res{FIStaticRecall}\% early recall on FreeInference and \res{GHStaticRecall}\% on the coding
