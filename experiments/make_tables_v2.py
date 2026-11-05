@@ -483,6 +483,47 @@ def campaign_b_tables() -> None:
         table("v2_tbb_hb4", pd.DataFrame(rows), "lrrrrrr")
 
 
+def campaign_b_sensitivity() -> None:
+    """Campaign B's registered SLO sensitivity analyses (PROTOCOL_B section 5; reported, never
+    primary): HB2 at the 80th and 95th percentiles of TRAIN-window p95 and at three times the
+    median p95 of quiet TRAIN windows, beside the primary; and the primary SLO's ratio to that
+    quiet median, which the protocol reports as its operational meaning."""
+    from experiments.production import analyze as an
+
+    base = load_json(RES / "testbed-b" / "meta.json")
+    q3 = load_json(RES / "testbed-b-quiet3" / "meta.json")
+    if base and q3:
+        quiet = float(q3["slo_conv_s"]) / 3.0
+        m("TBBQuietMedian", num(quiet, 2))
+        m("TBBSLORatio", num(float(base["slo_conv_s"]) / quiet, 1))
+    rows = []
+    for sub, label, mac in (("testbed-b", "Primary (quantile 0.9)", ""),
+                            ("testbed-b-slo80", "SLO quantile 0.8", "QEight"),
+                            ("testbed-b-slo95", "SLO quantile 0.95", "QNinetyFive"),
+                            ("testbed-b-quiet3", "3 $\\times$ quiet median", "Quiet")):  # fmt: skip
+        root = RES / sub
+        meta = load_json(root / "meta.json")
+        if (root / "not_evaluable.json").exists():
+            rows.append({"Run": label, "SLO (s)": "--", "Eligible": "--", "Only F / only L": "--",
+                         "McNemar $p$": "--", "Recall F / L (\\%)": "--",
+                         "Bound (pts)": "not evaluable"})  # fmt: skip
+            continue
+        if not meta or not (root / "episodes.csv").exists():
+            continue
+        eq = an.equivalence(an._primary(pd.read_csv(root / "episodes.csv")))
+        if not eq.get("n"):
+            continue
+        if mac:
+            eq_macros("TBB" + mac, eq)
+        rows.append({"Run": label, "SLO (s)": num(meta["slo_conv_s"], 2), "Eligible": integer(eq["n"]),
+                     "Only F / only L": f"{eq['only_forecast']} / {eq['only_level']}",
+                     "McNemar $p$": pval(eq["mcnemar_p"]),
+                     "Recall F / L (\\%)": f"{pct(eq['recall_forecast'])} / {pct(eq['recall_level'])}",
+                     "Bound (pts)": pct(eq["upper95_p_only_forecast"]) + (" (shown)" if eq["equivalence_shown"] else "")})  # fmt: skip
+    if rows:
+        table("v2_tbb_sens", pd.DataFrame(rows), "lrrrrrr")
+
+
 def reliability_table() -> None:
     p = RES / "reliability" / "summary.csv"
     if not p.exists():
@@ -883,6 +924,7 @@ def main() -> None:
     theory()
     campaign_b()
     campaign_b_tables()
+    campaign_b_sensitivity()
     bench()
     bench_table()
     rules_table()
