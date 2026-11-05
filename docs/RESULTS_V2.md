@@ -6,9 +6,11 @@ results (Campaign A, RCAEval) are unchanged and are not repeated here.
 
 ## 1. FreeInference Agentic Trace: production-measured TTFT (`PROTOCOL_P.md`, registered)
 
-TEST weeks 13-16 (2026-08-09 to 09-05) were read once, at commit `5241b58`
-(`results/production/freeinference/TEST_READ.txt`). A second run reproduced every output file
-byte for byte. 300 s windows, H = 4 (20-minute horizon), n_min = 20, one run per UTC day.
+TEST weeks 13-16 (2026-08-09 to 09-05) were read at commit `5241b58`
+(`results/production/freeinference/TEST_READ.txt`). The TEST run was repeated at 15:39 after a
+speed-only change to the GBT scorer (deviation P2), and a third time during the v0.2 checks:
+every per-stratum output file except wall-clock `timing.json` was byte-identical to the committed
+one. 300 s windows, H = 4 (20-minute horizon), n_min = 20, one run per UTC day.
 
 | Stratum | TEST days | Determined windows | Requests | SLO (TRAIN rule) | Normal windows | Eligible episodes |
 |---|---|---|---|---|---|---|
@@ -17,18 +19,44 @@ byte for byte. 300 s windows, H = 4 (20-minute horizon), n_min = 20, one run per
 | glm-5.2 / B | 27 | 1,049 | 60,918 | 30.4 s | 120 | 2 |
 | minimax-m3 / C | 27 | 415 | 25,548 | 12.5 s | 14 | 1 |
 
-**HP2 (primary): the spread adds no practically meaningful early warning.** On the 107 eligible
-episodes pooled across strata, with per-run tracking at alpha = 0.05:
+**HP2 (primary): no detectable gain; a 10-point gain is excluded only if episodes are
+independent.** On the 107 eligible episodes pooled across strata, with per-run tracking at
+alpha = 0.05:
 
 - SIT-forecast detected 24 episodes early, SIT-level 20. Five were detected only by SIT-forecast
   and one only by SIT-level. Early recall was 22.4% against 18.7%; exact McNemar p = 0.22.
-- **Co-primary equivalence:** the one-sided 95% upper bound on P(only SIT-forecast) is
-  **9.6 points**, below the registered 10-point margin. The recall gain is at most this, so a gain
-  of 10 points or more is excluded at the 5% level.
-- Day-cluster bootstrap of the recall difference: +3.7 points, 95% interval [-1.4, +10.3].
+- **Co-primary equivalence, as registered:** the one-sided 95% upper bound on P(only
+  SIT-forecast) is **9.6 points** (exact p = 0.037), below the 10-point margin. The recall gain
+  is at most this probability, so under the registered analysis, which treats episodes as
+  independent, a gain of 10 points or more is excluded at the 5% level.
+- Day-cluster bootstrap of the recall difference: +3.7 points, 95% interval [-1.4, +10.3]; the
+  upper end exceeds the margin.
 - First episode per day only (22 episodes): 1 against 0; the bound is 19.8 points, not informative.
-- Per stratum, only deepseek-v4-flash / A is informative (102 episodes, bound 8.7 points). The
-  other three hold one or two eligible episodes each.
+- Per stratum, only deepseek-v4-flash / A is informative (102 episodes, bound 8.7 points, exact
+  p = 0.021), and after the registered Holm correction across the four strata its equivalence is
+  not shown (p = 0.082). The other three strata hold one or two eligible episodes each.
+
+**The registered conclusion is fragile (post hoc, `robustness.json`; deviation P2).** Three of the
+five forecast-only episodes fell on one day (deepseek-v4-flash / A, 2026-08-17), four on one
+calendar day:
+
+| Dependence check | Clusters | Intra-cluster correlation | Design effect | Upper bound (pts) |
+|---|---|---|---|---|
+| None (registered) | -- | -- | -- | 9.6 |
+| Stratum-day clusters, design effect | 22 | 0.11 | 1.78 | 12.0 |
+| Stratum-day clusters, bootstrap | 22 | -- | -- | 9.8 |
+| Calendar-day clusters, design effect | 19 | 0.10 | 1.82 | 12.1 |
+| Calendar-day clusters, bootstrap | 19 | -- | -- | 10.7 |
+| One more forecast-only episode | -- | -- | -- | 10.8 |
+
+Allowing for clustering by day, a gain of about 10 points cannot be excluded.
+
+**HP2 under chained tracking (post hoc).** Per-run tracking realised 3.20% (SIT-forecast) and
+3.00% (SIT-level) false alarms in the dense stratum, not 5%, because each day restarts from the
+CAL-B threshold. Chained tracking holds both near 4.95%. Under it the order reverses: one episode
+was detected only by SIT-forecast and three only by SIT-level (pooled 21.5% against 23.4% early
+recall; McNemar p = 0.63; in the dense stratum 0 against 3). The direction of the small
+difference therefore depends on the calibration rule.
 
 **HP2-lead.** On the 19 episodes both detected, the median lead difference is 0 s (Wilcoxon p = 1).
 
@@ -68,8 +96,8 @@ deepseek-v4-flash / A, the split-conformal thresholds from CAL-B gave 0.1-3.3% f
 TEST, PAC 0.1-2.6%, and native thresholds 0-16%. Between CAL-B and TEST, daily traffic doubled
 and windows held more requests, so their p95 was less noisy.
 
-**Sensitivity (registered).** SIT-forecast is ahead of SIT-level in every run, by a few points,
-never significantly:
+**Sensitivity (registered).** Under per-run tracking, SIT-forecast is ahead of SIT-level in every
+run, by a few points, never significantly:
 
 | Run | Eligible episodes | Only SIT-forecast / only SIT-level | McNemar p | Recall SIT-forecast / SIT-level | Upper bound |
 |---|---|---|---|---|---|
@@ -89,7 +117,8 @@ TEST days 77-109 were read once, at commit `29902ec`. These are end-to-end laten
   SIT-forecast detected 5 episodes early, SIT-level 8; three episodes were detected only by
   SIT-level and none only by SIT-forecast (McNemar p = 0.25). The bound is 11.7 points.
   Sensitivity runs: 60 s windows (18 episodes, 0 against 0) and SLO quantile 0.8 (36 episodes,
-  2 against 5) agree in direction.
+  2 against 5) agree in direction. Under chained tracking (post hoc) the split reverses, 4
+  against 1 (McNemar p = 0.38): with 24 episodes neither order is established.
 - **HP1 holds.** Chained tracking kept every detector within 0.67 points (ChatGPT, 2,364 normal
   windows) and 1.57 points (GPT-4, 1,792) of every alpha. The fixed thresholds failed under the
   CAL-B to TEST shift (CAL-B held a quarter of TRAIN's daily determined windows for ChatGPT and a
@@ -98,6 +127,11 @@ TEST days 77-109 were read once, at commit `29902ec`. These are end-to-end laten
   (static p95) false alarms; PAC thresholds gave 0%, detecting nothing.
 - AUROC in GPT-4 / API log (159 pre-breach against 1,792 normal windows): SIT-forecast 0.834,
   SIT-level 0.831, SIT-spread 0.816, static p95 0.803.
+
+## 2b. Coding-agent call latency: production-measured, end to end (`PROTOCOL_P3.md`, registered)
+
+Registered at 17:35:30 (commit `df494d9`, received by GitHub at the same second), before the three
+TEST archives were opened. Results: pending the registered TEST run.
 
 ## 3. GenTD26: diffusion-model serving, exploratory (`experiments/production/gentd26.py`)
 
@@ -139,14 +173,58 @@ confirmatory.
   as often under tail growth, where it has no advantage. The production windows here hold 20 to
   about 150 requests.
 
+## 4b. What the guarantee is worth in operation (exploratory, `experiments/production/guarantee.py`)
+
+Written after the registered analyses, as announced in `PROTOCOL_P.md` section 5. Replaying the
+fitted SIT-forecast model and tracker reproduced the committed TEST decisions exactly in all six
+FreeInference and BurstGPT strata, under chained and per-run tracking, and so did a run that saved
+and restored the whole detector through `sit.checkpoint` every 6 hours (450 restores). On the
+dense FreeInference stratum (`results/production/guarantee/summary.json`):
+
+- **Long run against short run.** After 3,469 normal windows the chained error was 0.04 points
+  against a Theorem 1' bound of 1.6 (1.0 with the implemented start). At 124 normal windows a day
+  the bound reaches 5 points after 8.8 days and 2 points after 22. Daily false-alarm rates ranged
+  from 1.3% to 8.9% (10th to 90th percentile, maximum 13.5%), and 7% of days exceeded twice the
+  target. No day broke Corollary 4's block bound, which was at least 23 points for a day.
+- **Wrong start.** From the top of the range the tracker under-alarmed for 35 hours (207 normal
+  windows) before rejoining the calibrated trajectory (first-week false alarms 3.1% against 5.1%);
+  from the bottom it over-alarmed for 4.3 hours (first week 9.9%). The asymmetry is Proposition
+  5's.
+- **Restarts.** Cold restarts from the CAL-B threshold every week gave 4.7% false alarms, every
+  day 3.2% (the per-run tracking of HP2), against 4.96% for one tracker carried through. Each
+  restart adds a constant to the bound: 44 points with daily restarts.
+- **Delays and lost labels.** Labels 1 hour late changed nothing measurable; 4 hours late gave
+  5.1%; a day late 5.3%, with early recall falling from 19.6% to 13.7%. Losing 30% or 70% of
+  labels at random gave 4.8% and 4.7%.
+
+## 4c. Systems (`experiments/bench.py`, `experiments/reliability.py`)
+
+On the idle 2-vCPU host: one detector update (SIT-forecast with tracking) took a median of
+19 µs (p99 50-77 µs over five repeats of 20,000 windows; maximum 4.2 ms), one request insert into
+a DDSketch window about 1 µs. With 10,000 streams, each added 1.2 KiB of resident memory and a
+round over all of them took 213 ms. A detector's pickled state is 1.7 KB. Rebuilding the dense
+FreeInference stratum's windows with DDSketch quantiles (1% relative accuracy) changed 2.4-2.8%
+of alarm decisions: close to exact, not identical.
+
+Fault injection on synthetic streams (five seeds): a tripled request rate, clock skew, timeouts
+censored at twice the SLO and restarts from checkpoints left the false-alarm rate at 5.1% (no
+fault: 5.1%) and early recall at 100%; cold restarts every 30 minutes gave 4.9%. A checkpoint
+restore every 30 minutes reproduced the uninterrupted decisions exactly. Losing 30% of windows left too few labels (53 normal windows per seed against
+380). Requests up to 30 s late were dropped at a rate of 26% by a windower that closes windows
+15 s after their end, so a deployment needs a grace period. A broken feature that pushed every
+score above the range produced alarm runs of 27 windows on average, within Proposition 6's 57; a
+quiet hour of scores below the range lowered the threshold by as much as Proposition 5 allows
+and left 11% false alarms afterwards, while the threshold climbed back.
+
 ## 5. Cross-dataset summary
 
 | Dataset | Source | Workload | Latency | Metric | Requests | Coverage | Eligible TEST episodes | SLO | Calibration (chained, alpha 0.05) | Early warning (spread vs level) | Main limitations |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | CPU testbed A (v0.1) | This project | LLM, Azure 2023 arrivals replayed | Testbed | TTFT | 80,640 | 28 runs x 20 min | 6 | 13.49 s (rule) | 10 detectors 5.1-7.6% | No difference (underpowered) | Tiny model, CPU, few episodes |
 | CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 planned | 23 runs | (running) | rule | (running) | (running) | CPU testbed |
-| FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | Gain at most 9.6 points (equivalence shown); static p95 as good | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
-| BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; level ahead | Length-driven latency; integer seconds; low CAL traffic |
+| FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
+| BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule |
+| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | about 9.3 million calls | 7 days | (pending) | per model | (pending) | (pending) | Length-driven latency; one week; weekend in TEST | Length-driven latency; integer seconds; low CAL traffic |
 | GenTD26 | Production cluster trace (Lin et al.; cluster-data repository) | Diffusion image serving | **Production**, anonymized | End to end, inference, loading, queue | 34,421 container samples | 23 h | -- (exploratory) | 68.8 s | -- | Not evaluable | Container samples, not requests; one day |
 | RCAEval RE2 (v0.1) | Benchmark (Pham et al.) | Microservices with injected faults | Testbed | End to end | per case | OB and TT cases | per system | rule | within 0.4 points | Exploratory | Fault benchmark, not SLO labels |
 | GPU study | Specified | vLLM, SGLang, two models | -- | -- | -- | -- | not executed | -- | -- | -- | No GPU run exists |

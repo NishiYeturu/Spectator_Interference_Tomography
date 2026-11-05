@@ -17,6 +17,7 @@ Every result in v0.2 names its dataset and that dataset's **evidence class**:
 | RCAEval RE2 OB/TT (v0.1) | Benchmark fault injection on microservice testbeds | End-to-end request latency | Entry spans | v0.1 addendum A (exploratory) | Done, unchanged |
 | FreeInference Agentic Trace | **Production-measured** | TTFT | Inference gateway | `PROTOCOL_P.md` (registered) | Evaluated |
 | BurstGPT v2.0 (file 3) | **Production-measured** | End-to-end, whole seconds; *not* TTFT | Service logs | `PROTOCOL_P2.md` (registered) | Evaluated |
+| GitHub Copilot coding-agent trace | **Production-measured** | End-to-end LLM call duration; *not* TTFT | Agent service (call end time) | `PROTOCOL_P3.md` (registered) | Registered; TEST pending |
 | GenTD26 (diffusion serving) | **Production-measured**, anonymized; image generation, not LLM | End-to-end, inference, queue, loading (separate) | Containers, gateway, user side | `experiments/production/gentd26.py` (exploratory) | Evaluated (exploratory) |
 | Synthetic scenarios | Synthetic | -- | -- | Theory checks, property tests | Done (v0.1), extended |
 
@@ -69,3 +70,40 @@ Azure 2023 is the arrival trace of both CPU campaigns; v0.2 does not count it as
   requests, 23 days) has neither and is not joinable; `data_trace_processed.csv` has no time.
 - **Use.** Exploratory cross-workload study only (`experiments/production/gentd26.py`); results
   that use queue or GPU telemetry are an extension of SIT, not a replication.
+
+## GitHub Copilot coding-agent trace (June 2026)
+
+- **Source.** Release `ghcp-coding-agent-2026` of the Azure Public Dataset repository: a uniformly
+  sampled slice of GitHub Copilot agentic sessions, 2026-06-01 to 06-07, about 301,000 sessions
+  and 9.3 million LLM calls, metadata only (no prompts or code); Liu et al., "Agentic Coding in the
+  Wild: Characterizing GitHub Copilot Traces at Production Scale",
+  [arXiv:2608.00101](https://arxiv.org/abs/2608.00101); repository license CC BY. Seven
+  archives, one per session date, 3.2 GB; downloaded to `data/external/ghcp/` (git-ignored), with
+  SHA-256 digests in `data/production/ghcp/files.sha256`.
+- **Verified schema and timing** (`scripts/data/ghcp_probe.py` on one development day; the field
+  list is the publisher's `schema.json`). Each LLM call has `timestamp`, `duration_ms`
+  ("end-to-end LLM call duration"), `model` (anonymized, 37 labels), `result`, `status_code`,
+  `initiator_type` and token counts. The timestamp marks the call's **end**: 99.95% of 154,841
+  consecutive call pairs in a turn are consistent with that, 71% with a start time. Tool batches
+  name the call that consumes their results, not the one that requested them. 99.5% of an
+  archive's calls fall on its date; the rest are placed by their own end time.
+- **Development data** (four days, `results/production/ghcp/dev.json`). 7.04 million calls, 1.4%
+  errors or cancellations; the two busiest models hold 87-98% determined 15 s windows on
+  weekdays, so the original SIT window width is feasible there. Durations rise with output
+  length (Spearman 0.69-0.89 against completion tokens).
+- **Use.** `PROTOCOL_P3.md`: TRAIN Monday-Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
+  Friday-Sunday; 15 s primary on two models, 60 s secondary on nine.
+
+## Candidate datasets checked and not used
+
+Each was checked for what SIT needs: request-level latency with timestamps, enough requests per
+window, and enough time for TRAIN, CAL-A, CAL-B and TEST.
+
+| Dataset | What it holds | Why it is not used |
+|---|---|---|
+| Azure LLM inference traces 2023 and 2024 ([repository](https://github.com/Azure/AzurePublicDataset)) | Arrival times and input/output token counts | No latency: usable only as arrivals for a replay (Campaign A uses the 2023 trace that way) |
+| Azure multimodal (LMM) inference trace 2025 | Arrivals, image counts and token counts | No latency |
+| Azure Functions traces 2019 and 2021 | Per-function execution-time distributions (2019) and per-invocation durations (2021) | Serverless function execution, not LLM serving; no SLO-relevant request latency |
+| Alibaba `cluster-trace-v2026-maas` ([repository](https://github.com/alibaba/clusterdata)) | Six months of instance metrics; one week of hourly application metrics including mean TTFT and TPOT | Hourly means only: no distribution within a window, no tail quantiles |
+| Alibaba `cluster-trace-microservices-v2021` | Twelve hours of microservice call graphs with per-call response times | Twelve hours cannot hold four chronological splits; microservices, not LLM serving; v0.1's RCAEval already covers microservice latency |
+| One-year serverless TTFT trace announced by Nixon et al. ([arXiv:2608.13573](https://arxiv.org/abs/2608.13573)) | Request-level TTFT, 6.12 billion requests | Announced, not released as of 2026-11-04; the natural next independent test |

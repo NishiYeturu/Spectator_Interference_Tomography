@@ -19,20 +19,23 @@ from committed results.
 
 **Infrastructure / reliability engineering**
 - Built and evaluated an open-source streaming monitor that warns of p95 latency-SLO breaches
-  in LLM serving. It calibrates alarm thresholds online from delayed labels and runs at about
-  `BenchUpdatePfifty` µs per window update (fill from `results/bench/`) with constant memory per
-  stream. It checkpoints and restores bit-exactly and was tested under fault injection: surges,
-  telemetry gaps, clock skew, restarts.
-- Ran a pre-registered evaluation on 1.2M production LLM requests and a controlled contention
-  testbed. Adaptive calibration held all ten detectors within 0.7 points of a 5% false-alarm
-  target, where thresholds fixed on the preceding days reached 68%; a plain p95 threshold did as
-  well as learned forecasters.
+  in LLM serving. It calibrates alarm thresholds online from delayed labels, takes a median of
+  19 µs per window update and about 1 µs per request on a 2-vCPU host, and adds 1.2 KiB per stream
+  at 10,000 streams. It checkpoints and restores bit-exactly (verified on 450 restores against
+  production replays) and was tested under fault injection: surges, telemetry gaps, late data,
+  clock skew, restarts.
+- Ran pre-registered evaluations on public production LLM traces (1.2M and 5.3M requests) and a
+  controlled contention testbed. Adaptive calibration held all ten detectors within 0.7 points
+  of every false-alarm target on the densest stream; thresholds fixed on the preceding days
+  reached 68% at a 5% target on the other trace. A plain p95 threshold did as well as learned
+  forecasters.
 
 **Quantitative research / statistics**
 - Designed and pre-registered a paired test, exact McNemar with a Clopper-Pearson equivalence
   bound, of whether a distribution-shape signal adds early warning to a level signal. On 107
-  production breach episodes, the gain was bounded at 9.6 points of recall, below the
-  pre-specified 10-point margin: a registered null result.
+  production breach episodes no gain was detectable; the registered bound (9.6 points) excludes a
+  10-point gain only if episodes are independent, and a cluster-robust re-analysis, reported
+  beside it, widens it to 12 points.
 - Re-derived and sharpened a long-run false-alarm guarantee for online quantile tracking with
   delayed, selective feedback. Added the alarm-storm and adaptation-speed bounds, checked them
   with property-based adversarial tests, and showed when a quantile spread can carry information
@@ -98,9 +101,11 @@ from committed results.
    information. The exact test conditions on their number.
 2. *How do you show "no meaningful gain"?* Bound P(only the spread model detects) with a
    one-sided Clopper-Pearson interval. The recall gain is at most that probability, so a bound
-   under 10 points excludes a 10-point gain.
-3. *Dependence between episodes?* Day/run-cluster bootstrap, plus a first-episode-per-run
-   analysis as a dependence check.
+   under 10 points excludes a 10-point gain, if episodes are independent.
+3. *Dependence between episodes?* They are not independent: three of five decisive episodes fell
+   on one day. A design effect from the intra-cluster correlation (Kish) and a cluster bootstrap
+   widen the bound from 9.6 to 10.7-12.1 points. The later coding-agent study registered the
+   cluster-adjusted bound as part of its decision rule before seeing the data.
 4. *Multiple comparisons?* Holm within each family (nine detector comparisons, strata).
 5. *Why can't the CPU campaign A answer the question?* Six episodes: even zero discordant pairs
    allow a 39-point one-sided bound.

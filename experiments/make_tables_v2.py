@@ -167,6 +167,114 @@ def production(name: str, prefix: str) -> None:
     table(f"v2_{name}_sensitivity", pd.DataFrame(sens), "lrrrrr")
 
 
+def robustness(name: str, prefix: str) -> None:
+    """Dependence checks and the chained-tracking comparison (post hoc for FreeInference and
+    BurstGPT; the hour-cluster condition is registered for the coding-agent trace)."""
+    root = PROD / name / "test"
+    r = load_json(root / "robustness.json")
+    eq = load_json(root / "equivalence.json")
+    if not r or not eq:
+        return
+    for key, mac in (("cluster_calendar_day", "Day"), ("cluster_stratum_day", "RunDay"),
+                     ("cluster_utc_hour", "Hour")):  # fmt: skip
+        c = r.get(key)
+        if not c:
+            continue
+        m(prefix + "Deff" + mac, pct(c["design_effect_upper95"]))
+        m(prefix + "Boot" + mac, pct(c["bootstrap_upper95"]))
+        m(prefix + "Icc" + mac, num(c["icc"], 2))
+        m(prefix + "DesignEffect" + mac, num(c["design_effect"], 2))
+        m(prefix + "Clusters" + mac, integer(c["clusters"]))
+        m(prefix + "MaxCluster" + mac, integer(c["largest_cluster_only_forecast"]))
+    f = r.get("fragility")
+    if f:
+        m(prefix + "OneMore", pct(f["upper95_with_one_more_only_forecast"]))
+    ch = r.get("chained_tracking") or {}
+    if ch.get("n"):
+        m(prefix + "ChainOnlyForecast", integer(ch["only_forecast"]))
+        m(prefix + "ChainOnlyLevel", integer(ch["only_level"]))
+        m(prefix + "ChainRecallForecast", pct(ch["recall_forecast"]))
+        m(prefix + "ChainRecallLevel", pct(ch["recall_level"]))
+        m(prefix + "ChainUpper", pct(ch["upper95_p_only_forecast"]))
+        m(prefix + "ChainP", pval(ch["mcnemar_p"]))
+    p = eq["pooled"]
+    if p.get("n"):
+        m(prefix + "EqP", pval(p["equivalence_p"]))
+        if "equivalence_shown_cp_and_hour_clusters" in p:
+            m(prefix + "EquivalenceDependence",
+              "shown" if p["equivalence_shown_cp_and_hour_clusters"] else "not shown")  # fmt: skip
+    per = {k: v for k, v in eq["per_stratum"].items() if v.get("n")}
+    if per:
+        dense = max(per, key=lambda k: per[k]["n"])
+        m(prefix + "DenseEqP", pval(per[dense]["equivalence_p"]))
+        m(prefix + "DenseEqHolmP", pval(per[dense]["equivalence_p_holm_strata"]))
+        m(prefix + "DenseUpper", pct(per[dense]["upper95_p_only_forecast"]))
+
+
+def guarantee() -> None:
+    """The exploratory practical-value study (experiments/production/guarantee.py)."""
+    s = load_json(PROD / "guarantee" / "summary.json")
+    chk = load_json(PROD / "guarantee" / "replay_check.json")
+    if not s:
+        return
+    m("GUKFive", integer(s["normal_windows_for"]["5pts"]))
+    m("GUKTwo", integer(s["normal_windows_for"]["2pts"]))
+    if chk:
+        exact = all(
+            v["alarms_equal"] and v["thresholds_equal"] for c in chk.values() for v in c.values()
+        )
+        m("GUReplayStrata", integer(len(chk)))
+        m("GUReplayExact", "exactly" if exact else "not exactly")
+        m(
+            "GUCheckpointRestores",
+            integer(sum(c["checkpoint-every-6h"]["restores"] for c in chk.values())),
+        )
+    d = s["strata"].get("fi-deepseek-v4-flash-A")
+    if d:
+        m("GUDenseK", integer(d["K"]))
+        m("GUDensePerDay", integer(d["normal_per_day"]))
+        m("GUDenseErr", num(100 * d["abs_error"], 2))
+        m("GUDenseBound", num(100 * d["bound"], 1))
+        m("GUDenseBoundData", num(100 * d["bound_data"], 1))
+        m("GUDaysFive", num(d["days_to_5pts"], 1))
+        m("GUDaysTwo", num(d["days_to_2pts"], 0))
+        m("GUDailyLo", pct(d["daily_fa_p10"], 1))
+        m("GUDailyMed", pct(d["daily_fa_p50"], 1))
+        m("GUDailyHi", pct(d["daily_fa_p90"], 1))
+        m("GUDailyMax", pct(d["daily_fa_max"], 1))
+        m("GUDailyOverTwoAlpha", pct(d["daily_share_over_2alpha"], 0))
+        m("GUDailyBoundMin", pct(d["daily_bound_min"], 0))
+        i = d["init"]
+        m("GUTopHours", num(i["top"]["hours_to_rejoin"], 0))
+        m("GUTopUpdates", integer(i["top"]["updates_to_rejoin"]))
+        m("GUTopFAWeek", pct(i["top"]["fa_first_week"], 1))
+        m("GUBottomHours", num(i["bottom"]["hours_to_rejoin"], 1))
+        m("GUBottomFAWeek", pct(i["bottom"]["fa_first_week"], 1))
+        m("GUCalFAWeek", pct(i["calibrated"]["fa_first_week"], 1))
+        r = d["restarts"]
+        m("GUChainFA", pct(r["chained"]["fa"], 2))
+        m("GUChainRecall", pct(r["chained"]["recall"], 1))
+        m("GUWeeklyFA", pct(r["cold-weekly"]["fa"], 1))
+        m("GUDailyFA", pct(r["cold-daily"]["fa"], 1))
+        m("GUDailyRestartBound", pct(r["cold-daily"]["bound"], 0))
+        for x in d["delays"]:
+            if x["label_loss"] == 0 and round(x["delay_h"]) == 24:
+                m("GUDayDelayFA", pct(x["fa"], 1))
+                m("GUDayDelayRecall", pct(x["recall"], 1))
+            if x["label_loss"] == 0.7:
+                m("GULossFA", pct(x["fa"], 1))
+    rows = []
+    for tag, v in s["strata"].items():
+        rows.append({"Stratum": tag.split("-", 1)[1], "Normal $K$": integer(v["K"]),
+                     "Error (pts)": num(100 * v["abs_error"], 2),
+                     "Bound, Thm 1$'$ (pts)": num(100 * v["bound"], 1),
+                     "Bound, implemented start": num(100 * v["bound_data"], 1),
+                     "Days to $\\pm$5 pts": num(v["days_to_5pts"], 1),
+                     "Daily FA, 10th--90th pct (\\%)": f"{pct(v['daily_fa_p10'], 1)}--{pct(v['daily_fa_p90'], 1)}"
+                     if v["daily_days"] else "--"})  # fmt: skip
+    table("v2_guarantee", pd.DataFrame(rows), "lrrrrrr")
+
+
 def table(name: str, df: pd.DataFrame, cols: str) -> None:
     lines = [
         f"\\begin{{tabular}}{{{cols}}}",
@@ -277,6 +385,7 @@ def rules_table() -> None:
     frames = []
     for name, root in (("FreeInference", PROD / "freeinference" / "test"),
                        ("BurstGPT", PROD / "burstgpt" / "test"),
+                       ("Coding agent", PROD / "ghcp" / "test"),
                        ("Campaign B", RES / "testbed-b")):  # fmt: skip
         p = root / "calibration.csv"
         if p.exists():
@@ -339,7 +448,7 @@ def reliability_table() -> None:
               "late": "Requests up to 30 s late", "skew": "Half the clocks 7 s ahead",
               "timeouts": "Latency censored at 2T", "restart-checkpoint": "Restart every 30 min, checkpoint",
               "restart-cold": "Restart every 30 min, cold", "storm": "Scores above range, 20 min",
-              "quiet": "Scores below range, 2 h"}  # fmt: skip
+              "quiet": "Scores below range, 1 h"}  # fmt: skip
     rows = []
     for k, lab in labels.items():
         if k not in s.index:
@@ -392,6 +501,11 @@ def main() -> None:
     counts()
     production("freeinference", "FI")
     production("burstgpt", "BG")
+    production("ghcp", "GH")
+    robustness("freeinference", "FI")
+    robustness("burstgpt", "BG")
+    robustness("ghcp", "GH")
+    guarantee()
     gentd26()
     theory()
     campaign_b()

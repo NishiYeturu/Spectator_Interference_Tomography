@@ -9,10 +9,13 @@
 \IfFileExists{../generated/numbers_v2.tex}{\input{../generated/numbers_v2.tex}}{}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{adjustbox}
 \ifpreprint\newcommand{\repourl}{\url{https://github.com/ayaan-kk/SIT-2}}
 \else\newcommand{\repourl}{[anonymized for review]}\fi
-% \restabvtwo{name}: a generated v0.2 table, or a visible NOT YET RUN marker.
-\newcommand{\restabvtwo}[1]{\IfFileExists{../generated/#1.tex}{\input{../generated/#1.tex}}{%
+% \restabvtwo{name}: a generated v0.2 table (shrunk to the text width if wider), or a visible
+% NOT YET RUN marker.
+\newcommand{\restabvtwo}[1]{\IfFileExists{../generated/#1.tex}{%
+  \adjustbox{max width=\linewidth}{\input{../generated/#1.tex}}}{%
   \fbox{\textbf{[NOT YET RUN: table \detokenize{#1}]}}}}
 
 \title{Does the Latency Distribution Widen Before It Breaks?\\

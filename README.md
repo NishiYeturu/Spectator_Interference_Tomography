@@ -40,8 +40,9 @@ results are kept unchanged.
 
 | Source | Evidence class | Latency | Main result |
 |---|---|---|---|
-| FreeInference agentic trace, 1.22M requests (`PROTOCOL_P.md`, registered) | Production-measured | TTFT at the gateway | Spread gain in early recall at most 9.6 points (95% bound, 107 episodes); a plain p95 threshold does as well as learned forecasters; tracking within 0.7 points of every target on the dense stream |
-| BurstGPT v2.0 file 3, 5.3M requests (`PROTOCOL_P2.md`, registered) | Production-measured | End to end (1 s) | Underpowered (24 episodes), level-only ahead; tracking within 1.6 points while fixed thresholds reached 68% at a 5% target |
+| FreeInference agentic trace, 1.22M requests (`PROTOCOL_P.md`, registered) | Production-measured | TTFT at the gateway | No detectable spread gain (107 episodes): 95% bound 9.6 points if episodes are independent, 10.7-12.1 allowing for clustering by day; a plain p95 threshold does as well as learned forecasters; tracking within 0.7 points of every target on the dense stream |
+| BurstGPT v2.0 file 3, 5.3M requests (`PROTOCOL_P2.md`, registered) | Production-measured | End to end (1 s) | Underpowered (24 episodes); tracking within 1.6 points while fixed thresholds reached 68% at a 5% target |
+| GitHub Copilot coding-agent trace, 9.3M calls (`PROTOCOL_P3.md`, registered) | Production-measured | End to end per call | Original 15 s windows on two models; TEST run pending |
 | CPU testbed, Campaign B (`PROTOCOL_B.md`, registered) | Controlled testbed | TTFT | Running: 23 runs, about 56 eligible TEST episodes planned |
 | GenTD26 diffusion serving | Production-measured, exploratory | End to end, inference, loading, queue | Cold-start latency has a different shape from steady-state inference; telemetry question not answerable from one day |
 | GPU study (`docs/GPU_EXPERIMENT.md`) | -- | -- | Implemented and dry-run tested; **not executed** |

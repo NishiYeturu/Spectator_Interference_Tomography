@@ -100,12 +100,15 @@ Two further traces were checked and not used:
 
 **Contribution statement for v0.2.** It replaces the v0.1 sentence above.
 
-> A pre-registered test, on a controlled testbed and on two public production latency traces, of
-> whether the shape of the latency distribution (the p90-p75 spread) gives earlier warning of
-> p95 SLO breaches than the p95 level. On 107 production TTFT episodes the spread's gain in early
-> recall is at most 9.6 points (95% upper bound), and a plain p95 threshold does as well as
-> learned forecasters. The test comes with conditions under which a spread can lead at all:
-> two-factor mixtures and large windows. It also comes with a delayed-feedback calibration layer
+> A pre-registered test, on a controlled testbed and on three public production latency traces,
+> of whether the shape of the latency distribution (the p90-p75 spread) gives earlier warning of
+> p95 SLO breaches than the p95 level. On 107 production TTFT episodes there is no detectable
+> gain: the registered bound of 9.6 points assumes independent episodes and widens to about
+> 12 points when their clustering by day is allowed for. The coding-agent study registers that
+> dependence in its decision rule and tests the original 15-second windows. A plain p95
+> threshold does as well as learned forecasters. The test comes with conditions under which a
+> spread can carry information the p95 lacks at all (a degradation the p95 does not register)
+> and the window sizes needed to use it. It also comes with a delayed-feedback calibration layer
 > whose long-run false-alarm bound is re-derived, sharpened and shown to bite only on streams
 > with thousands of normal windows. Production shift pushed non-adaptive thresholds to 68% false
 > alarms at a 5% target. The artifact is open: a streaming library, adapters, benchmarks and fault

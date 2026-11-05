@@ -2,9 +2,10 @@
 \label{app:protocols}
 
 The complete protocols are in the repository (\texttt{docs/PROTOCOL.md},
-\texttt{docs/PROTOCOL\_B.md}, \texttt{docs/PROTOCOL\_P.md}, \texttt{docs/PROTOCOL\_P2.md}). Their
-commit history records when each choice was made. This appendix summarizes the choices and every
-deviation.
+\texttt{docs/PROTOCOL\_B.md}, \texttt{docs/PROTOCOL\_P.md}, \texttt{docs/PROTOCOL\_P2.md},
+\texttt{docs/PROTOCOL\_P3.md}). Their commit history, and the times at which the repository host
+received each push, record when each choice was made (\texttt{docs/CHANGES\_V2.md} tabulates
+both). This appendix summarizes the choices and every deviation.
 
 \paragraph{Campaign A (v0.1).} Registered before the campaign. Seven deviations (D1--D7,
 \texttt{docs/DEVIATIONS.md}) are reported in v0.1. The one that matters here is D7. Heavy commands
@@ -13,7 +14,8 @@ episodes.
 
 \paragraph{Campaign B.} The design was committed as a draft during one excluded pilot run. A
 decision rule for the SLO, committed 38 seconds before the pilot ended and before its windows
-were read, kept Campaign A's rule (90th percentile of determined TRAIN-window p95) if the pilot
+were read (but pushed only together with the pilot's result, so the order rests on the local
+commit time), kept Campaign A's rule (90th percentile of determined TRAIN-window p95) if the pilot
 yielded at least three eligible episodes. It yielded four of five, with every disturbance
 producing its own episode. From that yield alone, TEST was extended from 12 to 14 runs. The aim
 was to place the projected 56 eligible episodes where one discordant episode still allows the
@@ -43,14 +45,36 @@ registered script. Design choices made on development data:
     outcomes).
   \item \emph{SLO}: the original rule, applied per stratum.
 \end{itemize}
-One deviation: at the 0.8 SLO quantile, one stratum had no normal CAL-B window and was not
-evaluable. The development numbers behind each choice are in \texttt{docs/PROTOCOL\_P.md}
-section 4.
+At the 0.8 SLO quantile, one stratum had no normal CAL-B window and was not evaluable. The
+development numbers behind each choice are in \texttt{docs/PROTOCOL\_P.md} section 4. Two
+deviations are logged there. P1: before registration, the script that counted window occupancy
+over all weeks read the TTFT column of the TEST weeks, as a time offset and to count invalid
+values; it output no latency statistic, but the registration's statement that no TEST-week
+latency had been read was broader than the facts. P2: after the TEST read, the GBT forecaster
+gained a faster batch scorer, tested equal to streaming; a repeated TEST run, and a third one
+during the v0.2 checks, reproduced every output file except wall-clock timing. The analysis
+script then gained the registered Holm correction for per-stratum equivalence, which its first
+version had omitted, and the post-hoc dependence checks of \cref{sec:results-fi}.
 
 \paragraph{Production end-to-end latency (P2).} Registered at 15:49:28 with the same design rules.
 The day boundaries of the splits were fixed in code before the development summary was first
 computed, in the same working session, and were not committed separately. The registration says
-so.
+so. Deviation Q1 applies P2's analysis changes here.
+
+\paragraph{Coding-agent call latency (P3).} Registered at 17:35:30, after a probe of one
+development day established that a call's timestamp marks its end, and after a development
+analysis of the four development days from which every call observed in the TEST period had
+been removed. The TEST archives were opened afterwards, by the registered conversion. Choices
+made on development data:
+\begin{itemize}
+  \item \emph{Windows}: 15 s, the original definition, on every model with at least 80\% of its
+    CAL-B windows determined (two models); 60 s on the nine models meeting the same rule at that
+    width, as a registered secondary analysis.
+  \item \emph{Dependence}: equivalence is claimed only if the Clopper--Pearson bound and the
+    bound after the design effect for clustering by UTC hour are both below 10 points.
+  \item \emph{TEST traffic} was judged only from the archive sizes: the weekend holds about a
+    fifth of a weekday's sessions.
+\end{itemize}
 
 \paragraph{Hyperparameters.} Every study uses the same detectors and grids
 (\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC

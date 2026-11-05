@@ -97,10 +97,15 @@ The storm and silence bounds are checked at their attaining sequences.
 \paragraph{The efficiency comparison.} For i.i.d.\ samples from a density positive at its
 quantiles, $\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ with covariance
 $p_1(1-p_2)/(f(q(p_1)) f(q(p_2)))$ for $p_1 < p_2$
-\citep{bahadur1966note,serfling1980approximation}. Under a change of scale, the best linear
-combination of level and spread has $\mathrm{SNR}^2 = m^\top\Sigma^{-1}m$, against
-$m_1^2/\Sigma_{11}$ for the level alone. \Cref{tab:efficiency} reports the gain in effective
-sample size.
+\citep{bahadur1966note,serfling1980approximation}. Under a change of scale with mean shift $m$
+of the (level, spread) pair and joint covariance $\Sigma$, the best linear combination of level
+and spread has
+\begin{equation}
+  \mathrm{SNR}^2 = m^\top\Sigma^{-1}m,
+  \label{eq:snr}
+\end{equation}
+against $m_1^2/\Sigma_{11}$ for the level alone. \Cref{tab:efficiency} reports the gain in
+effective sample size.
 
 \restab{tab_efficiency}
 
