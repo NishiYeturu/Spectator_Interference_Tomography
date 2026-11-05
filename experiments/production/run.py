@@ -153,11 +153,13 @@ def burstgpt(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -
 def coding_agent(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> None:
     """PROTOCOL_P3: the rehearsal reads the development conversion (no TEST-period call); the
     TEST run reads the full conversion of all seven archives."""
-    if mode == "rehearsal":
-        rec = ghcp.to_records(ghcp.load(ghcp.DEV_DATES, sub="calls"))
-    else:
-        rec = ghcp.to_records(ghcp.load(ghcp.DATES, sub="calls_all"))
     models = GHCP_STRATA.get(width, GHCP_STRATA[15.0])  # SLO-quantile runs use the primary strata
+    if mode == "rehearsal":
+        calls = ghcp.load(ghcp.DEV_DATES, sub="calls")
+    else:
+        calls = ghcp.load(ghcp.DATES, sub="calls_all")
+    # Only the registered strata are evaluated; dropping the other models first saves memory.
+    rec = ghcp.to_records(calls[calls["model"].isin(models)])
     strata: dict[str, Callable[[], list[Run]]] = {}
     meta: dict[str, Any] = {}
     for model in models:
