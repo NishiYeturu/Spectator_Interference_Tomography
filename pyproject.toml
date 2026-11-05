@@ -10,8 +10,8 @@ readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 authors = [
-  { name = "Ayaan Khan" },
-  { name = "Sreenishanth Yeturu" },
+  { name = "Ayaan Khan", email = "askhan21@asu.edu" },
+  { name = "Sreenishanth Yeturu", email = "nyeturu2@illinois.edu" },
 ]
 keywords = [
   "tail latency", "SLO", "early warning", "conformal prediction",

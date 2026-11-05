@@ -32,8 +32,9 @@ topical fit if that cost is acceptable later. ASU's open-access fund is currentl
 
 ## Rules that shape the plan
 
-- **Authors are fixed at submission at TMLR**: no additions or removals afterwards. Confirm
-  Sreenishanth Yeturu's affiliation, email and CRediT roles, and get both authors' approval,
+- **Authors are fixed at submission at TMLR**: no additions or removals afterwards. Emails and
+  affiliations are filled in (Sreenishanth Yeturu: UIUC Grainger, nyeturu2@illinois.edu); confirm
+  his CRediT roles and get both authors' approval,
   before submitting.
 - **arXiv endorsement**: since 21 January 2026 an institutional email alone no longer qualifies a
   first-time submitter; a personal endorsement from an established arXiv author is required

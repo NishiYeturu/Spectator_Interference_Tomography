@@ -10,8 +10,11 @@ authors:
   - family-names: Khan
     given-names: Ayaan
     affiliation: "Arizona State University"
+    email: askhan21@asu.edu
   - family-names: Yeturu
     given-names: Sreenishanth
+    affiliation: "University of Illinois Urbana-Champaign"
+    email: nyeturu2@illinois.edu
 keywords:
   - tail latency
   - service-level objectives

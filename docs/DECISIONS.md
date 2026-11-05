@@ -38,7 +38,10 @@ Apache-2.0 for its explicit patent grant; note this matters if a patent is filed
 Paper authors: Ayaan Khan (first, corresponding) and Sreenishanth Yeturu (second), as instructed by
 the project owner. Sreenishanth's affiliation, email and CRediT contribution statement are left as
 marked placeholders for him to confirm; every author must approve the manuscript before
-submission.
+submission. Update (2026-11-04): the owner supplied both emails and Sreenishanth's affiliation
+(askhan21@asu.edu; nyeturu2@illinois.edu, The Grainger College of Engineering, University of
+Illinois Urbana-Champaign); they are in the v0.2 manuscript and the citation metadata. The CRediT
+statement and both authors' approval remain.
 
 ## D7 — Venue (2026-11-04)
 Submit the journal version to TMLR first ($0, open access, rolling submissions, double-blind,

@@ -213,7 +213,7 @@ with vLLM and a co-located training job; it has **not** been run for this releas
 
 ## Citing
 
-See `CITATION.cff`. Authors: Ayaan Khan (Arizona State University) and Sreenishanth Yeturu.
+See `CITATION.cff`. Authors: Ayaan Khan (Arizona State University, askhan21@asu.edu) and Sreenishanth Yeturu (University of Illinois Urbana-Champaign, The Grainger College of Engineering, nyeturu2@illinois.edu).
 Most of the software, the experiment runs and the manuscript draft were produced by an AI system
 (Claude, Anthropic) working from the authors' study specification and under their direction;
 see the paper's statement on the use of AI tools and `docs/DECISIONS.md`.

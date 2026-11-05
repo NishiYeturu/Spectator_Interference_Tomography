@@ -14,12 +14,15 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
    steps 3-6. Note that the repository is licensed Apache-2.0, which includes an explicit patent
    license to users of the code; discuss with the attorney whether that fits the patent plan before
    the repository becomes public.
-3. **Confirm authorship.** Sreenishanth Yeturu is listed as second author. Confirm his affiliation,
-   email and contribution statement (CRediT roles), and get both authors' written approval of the
-   manuscript. TMLR does not allow adding or removing authors after submission.
-4. **Fill the placeholders in the paper:** author emails and affiliations
-   (`paper/tmlr/main.tex`), the acknowledgments (`paper/sections/acknowledgments.tex`), and the
-   repository URL once it is public.
+3. **Confirm authorship.** Sreenishanth Yeturu (The Grainger College of Engineering, University
+   of Illinois Urbana-Champaign; nyeturu2@illinois.edu) is listed as second author. Both
+   authors' emails and affiliations are filled in the v0.2 manuscript (`paper/v2/main.tex`),
+   `CITATION.cff`, `.zenodo.json` and `pyproject.toml`. Confirm his contribution statement
+   (CRediT roles), and get both authors' written approval of the manuscript. TMLR does not allow
+   adding or removing authors after submission.
+4. **Fill the remaining placeholders:** the acknowledgments (`paper/sections/acknowledgments.tex`)
+   and the repository URL once it is public. The v0.1 record (`paper/tmlr/main.tex`) keeps its
+   placeholders unchanged.
 
 ## B. Repository
 
