@@ -11,65 +11,76 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
    episodes are independent. Three of the five decisive episodes fell on one day; with the
    design effect or a bootstrap over days the bound is 10.7-12.1 points. The cluster-robust
    analyses were added after the results were seen. The coding-agent study registered a
-   dependence condition in advance, but clusters by hour, and dependence across hours of one day
-   remains.
-2. **The direction of a small difference depends on the calibration rule.** Per-run tracking,
+   dependence condition in advance, clustering by hour; the hours showed no correlation and the
+   bound stayed at 6.5 points, but dependence across hours of one day remains: a bootstrap over
+   its five model-days, which its protocol also reports, gives 12.0 points.
+2. **The two coding-agent models disagree.** Pooled, the forecasters were equivalent. On Model A,
+   whose test Friday was mostly above its SLO with breaches lasting minutes, the spread-aware
+   forecaster detected 8 episodes early that the level-only one missed and none the other way
+   (Holm p = 0.016). That stratum had 49 normal TEST windows, so its false-alarm rates are not
+   calibrated (HP1 fails there), and 7 of the 8 episodes fell on one day. It is a hypothesis.
+3. **The direction of a small difference depends on the calibration rule.** Per-run tracking,
    the registered primary rule, realized about 3% false alarms on the dense FreeInference
    stream; under chained tracking (about 5%) the level-only forecaster detected more episodes.
    Neither difference is significant.
-3. **Smaller gains are not excluded.** The 10-point margin is a judgement about practical value,
+4. **Smaller gains are not excluded.** The 10-point margin is a judgement about practical value,
    fixed in advance; a gain of a few points is compatible with every result.
-4. **One stream dominates.** 102 of FreeInference's 107 eligible episodes come from one model on
-   one anonymized provider.
+5. **One stream, or one day, dominates.** 102 of FreeInference's 107 eligible episodes come from
+   one model on one anonymized provider; 274 of the coding agent's 294 come from one Friday.
 
 ## Data
 
-5. **Observational traces.** The production traces show how detectors behave on real latency
+6. **Observational traces.** The production traces show how detectors behave on real latency
    streams; no result attributes a slowdown to a cause, and lagged correlations with telemetry
    (GenTD26) are descriptions, not mechanisms.
-6. **Filtered and anonymized releases.** FreeInference releases only completed requests and drops
+7. **Filtered and anonymized releases.** FreeInference releases only completed requests and drops
    sessions whose harness could not be identified; BurstGPT records whole seconds; the
    coding-agent trace is a uniform sample of sessions from one week; providers and models are
    anonymized throughout.
-7. **End-to-end latency mixes speed with response length.** Two of the three production traces
+8. **End-to-end latency mixes speed with response length.** Two of the three production traces
    measure end to end (Spearman 0.69-0.89 between call duration and output tokens on the coding
    agent), so a breach can come from a burst of long responses rather than a slow service.
-8. **Window width.** FreeInference and BurstGPT need 5-minute windows (a registered deviation from
+9. **Window width.** FreeInference and BurstGPT need 5-minute windows (a registered deviation from
    15 s), which sets a 20-minute horizon. Only the coding-agent trace supports 15 s, on two models
-   and on weekdays; its weekend TEST days are sparse at that width.
-9. **The SLO is statistical.** Each SLO is the 90th percentile of a stratum's own TRAIN-window
-   p95, not a business objective; breaches are therefore frequent by construction.
+   and on weekdays; its weekend TEST days are sparse at that width and hold 20 of its 294 eligible
+   episodes.
+10. **The SLO is statistical.** Each SLO is the 90th percentile of a stratum's own TRAIN-window
+    p95, not a business objective; breaches are therefore frequent by construction. On the
+    coding agent's Model A, TEST latency rose so far above the TRAIN-derived SLO that breaches
+    were the norm (68% of Friday's windows).
 
 ## Testbed and systems
 
-10. **Small CPU testbed.** Campaign B uses a 360M-parameter model on a 2-vCPU host with a
+11. **Small CPU testbed.** Campaign B uses a 360M-parameter model on a 2-vCPU host with a
     synthetic noisy neighbour; the client shares the host with the server.
-11. **No GPU measurement.** The vLLM/SGLang study is implemented and dry-run tested only; no GPU
+12. **No GPU measurement.** The vLLM/SGLang study is implemented and dry-run tested only; no GPU
     result exists, and BurstGPT's replay mode was not run.
-12. **Benchmarks are one machine.** Timings come from one idle 2-vCPU host and are reported with
+13. **Benchmarks are one machine.** Timings come from one idle 2-vCPU host and are reported with
     it; sketch quantiles changed 2.4-2.8% of alarm decisions on the dense production stream, so
     a sketch-based deployment does not reproduce exact decisions.
-13. **Late data are dropped.** The streaming windower drops requests that arrive after their
+14. **Late data are dropped.** The streaming windower drops requests that arrive after their
     window closed (26% at up to 30 s of lateness in the fault-injection study); deployments need a
     grace period.
 
 ## Theory
 
-14. **Long-run only.** The calibration guarantee bounds a long-run average: on the dense stream it
+15. **Long-run only.** The calibration guarantee bounds a long-run average: on the dense stream it
     reaches 5 points only after about 9 days of traffic, and no single day is covered (daily
     false-alarm rates ranged from 1.3% to 8.9%, 10th to 90th percentile).
-15. **Vacuous on sparse streams.** Below 58 normal windows the bound says nothing; at 120 it is
-    45.6 points. Undetermined windows give no feedback, so even the alarm-run bound fails there.
-16. **Nothing about recall or lead time.** A score of pure noise satisfies the same bound.
-17. **Sufficient, not necessary.** The mixture analysis gives conditions within its models under
+16. **Vacuous on sparse streams.** Below 58 normal windows the bound says nothing; at 120 it is
+    45.6 points. The coding agent's Model A (49 normal TEST windows) shows it: chained errors
+    reached 46.5 points. Undetermined windows give no feedback, so even the alarm-run bound fails
+    there.
+17. **Nothing about recall or lead time.** A score of pure noise satisfies the same bound.
+18. **Sufficient, not necessary.** The mixture analysis gives conditions within its models under
     which a spread can carry information the p95 lacks; it is not a characterization of every
     latency process.
 
 ## Process
 
-18. **AI-produced work.** An AI system wrote the code, ran the experiments and drafted the text
+19. **AI-produced work.** An AI system wrote the code, ran the experiments and drafted the text
     under the author's direction; the internal reviews are by other AI instances. The items marked
     **[human]** in `REVIEW_V2.md`, `PROOFS_V2.md`, `NOVELTY.md` and `TODO_VERIFY.md` need a person.
-19. **Provenance rests partly on local clocks.** The order of the Campaign B pilot rule and the
+20. **Provenance rests partly on local clocks.** The order of the Campaign B pilot rule and the
     pilot's result rests on local commit times (audit A23); one pre-registration statement was
     broader than the facts (deviation P1).

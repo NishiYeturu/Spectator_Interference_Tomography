@@ -24,8 +24,8 @@ from committed results.
   at 10,000 streams. It checkpoints and restores bit-exactly (verified on 450 restores against
   production replays) and was tested under fault injection: surges, telemetry gaps, late data,
   clock skew, restarts.
-- Ran pre-registered evaluations on public production LLM traces (1.2M and 5.3M requests) and a
-  controlled contention testbed. Adaptive calibration held all ten detectors within 0.7 points
+- Ran pre-registered evaluations on public production LLM traces (1.2M and 5.3M requests, and
+  9.3M coding-agent calls) and a controlled contention testbed. Adaptive calibration held all ten detectors within 0.7 points
   of every false-alarm target on the densest stream; thresholds fixed on the preceding days
   reached 68% at a 5% target on the other trace. A plain p95 threshold did as well as learned
   forecasters.
@@ -35,7 +35,10 @@ from committed results.
   bound, of whether a distribution-shape signal adds early warning to a level signal. On 107
   production breach episodes no gain was detectable; the registered bound (9.6 points) excludes a
   10-point gain only if episodes are independent, and a cluster-robust re-analysis, reported
-  beside it, widens it to 12 points.
+  beside it, widens it to 12 points. A second registration built the clustering into the
+  decision rule: on 294 episodes of a coding agent's calls it showed equivalence pooled, and a
+  per-model split, 8 to 0 for the shape signal on one model's sustained degradation, is reported
+  as a hypothesis, not a finding.
 - Re-derived and sharpened a long-run false-alarm guarantee for online quantile tracking with
   delayed, selective feedback. Added the alarm-storm and adaptation-speed bounds, checked them
   with property-based adversarial tests, and showed when a quantile spread can carry information
@@ -43,9 +46,9 @@ from committed results.
   finite windows only at about 1,000 samples per window.
 
 **ML systems / research engineering**
-- Wrote adapters for three public production traces, with pinned revisions, checksum
+- Wrote adapters for four public production traces, with pinned revisions, checksum
   verification, causal windowing and leakage checks, and evaluated ten detectors under five
-  calibration rules on each. All results regenerate byte for byte from committed code.
+  calibration rules on each of the three with request latency. All results regenerate byte for byte from committed code.
 - Specified a 164-run GPU serving study (two engines, two models, counterbalanced blocks, client
   versus server metric boundaries). Implemented its harness with a CPU stand-in engine and
   dry-run tests; it is ready to run but not yet executed.
@@ -105,7 +108,11 @@ from committed results.
 3. *Dependence between episodes?* They are not independent: three of five decisive episodes fell
    on one day. A design effect from the intra-cluster correlation (Kish) and a cluster bootstrap
    widen the bound from 9.6 to 10.7-12.1 points. The later coding-agent study registered the
-   cluster-adjusted bound as part of its decision rule before seeing the data.
+   cluster-adjusted bound (by hour) as part of its decision rule before seeing the data; hours
+   showed no correlation, but a bootstrap over its five model-days, which the protocol also
+   reports, lifts the bound from 6.5 to 12.0 points, because one model's sustained degradation
+   held seven of the twelve decisive episodes. The registered unit of clustering decides the
+   verdict, which is why it has to be fixed in advance and why the other units are reported.
 4. *Multiple comparisons?* Holm within each family (nine detector comparisons, strata).
 5. *Why can't the CPU campaign A answer the question?* Six episodes: even zero discordant pairs
    allow a 39-point one-sided bound.

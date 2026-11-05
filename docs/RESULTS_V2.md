@@ -130,8 +130,94 @@ TEST days 77-109 were read once, at commit `29902ec`. These are end-to-end laten
 
 ## 2b. Coding-agent call latency: production-measured, end to end (`PROTOCOL_P3.md`, registered)
 
-Registered at 17:35:30 (commit `df494d9`, received by GitHub at the same second), before the three
-TEST archives were opened. Results: pending the registered TEST run.
+Registered at 17:35:30 (commit `df494d9`, received by GitHub at the same second). The archive
+digests were pushed at 19:14:52 (`5465816`) and the TEST archives were first opened at 19:16:15
+(`results/production/ghcp/TEST_READ.txt`), by the registered conversion. 9,310,255 calls in
+301,026 sessions; Saturday and Sunday hold 354,297 and 376,810 calls, 21% of a weekday's
+(`convert_all.json`). 15 s windows, H = 4 (one-minute horizon), n_min = 20, one run per model and
+UTC day.
+
+| Stratum | TEST days | Determined windows (of 17,280) | Calls | SLO (TRAIN rule) | Normal windows | Eligible episodes |
+|---|---|---|---|---|---|---|
+| Model A | 3 | 6,664 | 507,265 | 41.2 s | 49 | 74 |
+| Model B | 3 | 4,713 | 293,333 | 33.8 s | 2,698 | 220 |
+
+Window labels per TEST day (normal / pre-breach / in breach; eligible episodes):
+
+| Day | Model A | Model B |
+|---|---|---|
+| Friday 06-05 | 31 / 1,694 / 3,619; 55 | 2,669 / 1,158 / 407; 219 |
+| Saturday 06-06 | 4 / 111 / 177; 3 | 29 / 8 / 4; 1 |
+| Sunday 06-07 | 14 / 272 / 327; 16 | 0 / 0 / 1; 0 |
+
+TEST is in effect one Friday: at weekend traffic most 15 s windows hold fewer than 20 calls, and
+20 of the 294 eligible episodes fall on the weekend. On that Friday, Model A's window p95 was
+above its SLO in 68% of labelled windows; Model B's in 10%, as on its development days.
+
+**HP1 (calibration): holds in Model B, fails in Model A.** Model B: chained tracking kept all ten
+detectors within 0.37 points of every target from 1% to 20% (2,698 normal windows; Theorem 1'
+bound 2.0 points). Model A: 49 normal TEST windows; 39 of the 50 detector-target pairs were more
+than 3 points off, by up to 46.5 points (CUSUM at alpha = 0.025), and the bound is vacuous (112
+points). Fixed thresholds (native, split-conformal, PAC) reached 98-99% false alarms at a 5%
+target (Page-Hinkley in Model B, CUSUM in Model A).
+
+**HP2 (primary): not supported; HP2-equivalence (co-primary): shown, as registered.** Pooled over
+the two models, with per-run tracking at alpha = 0.05:
+
+- 294 eligible episodes: both forecasters detected 41 early, SIT-forecast alone 12, SIT-level
+  alone 6, neither 235. Early recall 18.0% against 16.0%; exact McNemar p = 0.24.
+- One-sided 95% Clopper-Pearson bound on P(only SIT-forecast): **6.5 points** (exact p = 0.0001).
+  Clustering by UTC hour of TEST (34 hours with eligible episodes) gave an intra-cluster
+  correlation estimate of zero, so the design effect is 1.00 and the bound stays **6.5 points**.
+  Both are below 10, so under the registered rule a gain of 10 points or more is excluded.
+
+Also reported, as registered:
+
+| Check | Clusters | Upper bound (pts) |
+|---|---|---|
+| Cluster bootstrap by UTC hour | 34 | 6.2 |
+| Cluster bootstrap by calendar day | 3 | 5.6 |
+| Cluster bootstrap by model and day | 5 | 12.0 |
+| One more forecast-only episode | -- | 6.9 |
+| First episode per model-day (5 episodes, 0 against 0) | -- | 45.1 |
+
+- Per model, Holm across the two: **Model A** 8 forecast-only against 0 level-only of 74 (recall
+  44.6% against 33.8%; McNemar p = 0.0078, Holm p = 0.016; bound 18.7 points, equivalence not
+  shown). **Model B** 4 against 6 of 220 (9.1% against 10.0%; p = 0.75; bound 4.1 points,
+  equivalence shown, Holm p < 0.001).
+- Under chained tracking: 13 against 6 pooled (15.6% against 13.3%; p = 0.17; bound 6.9); Model A
+  9 against 0 (p = 0.004), Model B 4 against 6.
+- HP2-lead: on the 41 episodes both detected, Wilcoxon p = 0.67.
+
+Post hoc (`robustness.json`, `episodes.csv`): clustering by model and day gives an intra-cluster
+correlation of 0.08 and a design effect of 14.5 over five clusters, and a bound of 20.2 points;
+seven of the twelve forecast-only episodes fell on Model A's Friday. Model A's eligible episodes
+lasted 16 minutes on average (the eight forecast-only ones 19 minutes), Model B's 38 seconds.
+Model A's per-run false-alarm rates on its 49 normal windows were 26.5% (SIT-forecast) and 32.7%
+(SIT-level).
+
+Reading: the registered pooled result is equivalence, but it rests on Model B's brief breaches.
+On Model A's Friday, a sustained degradation, the spread-aware forecaster detected eight onsets
+early that the level-only forecaster missed and none the other way, and the spread alone reached
+43.2% early recall. One day of one model, an uncalibrated false-alarm rate and clustered episodes
+make this a hypothesis for a registered test on sustained degradations, not a finding.
+
+**HP3 (Holm over nine comparisons, pooled):** the static p95 threshold reached 22.4% early recall
+(32 forecast-only against 45 static-only, Holm p = 0.68) and SIT-spread 24.5% (26 against 45,
+p = 0.16). SIT-forecast beat EWMA (32 against 12, p = 0.022), z-score (51 against 20, p = 0.002)
+and Holt (35 against 11, p = 0.004); GBT tied (18 against 18; its ten seeds coincide). CUSUM
+reached 30.6% (14 against 51, p < 0.001), from Model A, where it alarmed on 85.7% of normal
+windows under per-run tracking. In Model B, at matched false-alarm rates (4.7-4.9%), the static
+threshold (21.8%; 37 static-only against 9 forecast-only, Holm p < 0.001) and the spread alone
+(18.2%; 30 against 10, p = 0.018) beat SIT-forecast (9.1%); in Model A, SIT-forecast beat the
+static threshold (23 forecast-only against 8 static-only, p = 0.043). Holm here is over the nine
+comparisons within each model.
+- AUROC of pre-breach against normal windows: Model A (49 normal) SIT-forecast 0.593, SIT-level
+  0.575, SIT-spread 0.584, static 0.591; Model B SIT-forecast 0.611, SIT-level 0.611, SIT-spread
+  0.526, static 0.553.
+
+Registered secondary (60 s, nine models) and SLO sensitivity: pending the next gap between
+Campaign B runs.
 
 ## 3. GenTD26: diffusion-model serving, exploratory (`experiments/production/gentd26.py`)
 
@@ -224,7 +310,7 @@ and left 11% false alarms afterwards, while the threshold climbed back.
 | CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 planned | 23 runs | (running) | rule | (running) | (running) | CPU testbed |
 | FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
 | BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule | Length-driven latency; integer seconds; low CAL traffic |
-| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | about 9.3 million calls | 7 days | (pending) | per model | (pending) | (pending) | Length-driven latency; one week; weekend in TEST |
+| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap); Model A 8 against 0 (Holm p = 0.016) on a sustained degradation; Model B equivalent | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
 | GenTD26 | Production cluster trace (Lin et al.; cluster-data repository) | Diffusion image serving | **Production**, anonymized | End to end, inference, loading, queue | 34,421 container samples | 23 h | -- (exploratory) | 68.8 s | -- | Not evaluable | Container samples, not requests; one day |
 | RCAEval RE2 (v0.1) | Benchmark (Pham et al.) | Microservices with injected faults | Testbed | End to end | per case | OB and TT cases | per system | rule | within 0.4 points | Exploratory | Fault benchmark, not SLO labels |
 | GPU study | Specified | vLLM, SGLang, two models | -- | -- | -- | -- | not executed | -- | -- | -- | No GPU run exists |
