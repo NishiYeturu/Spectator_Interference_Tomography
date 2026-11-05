@@ -111,3 +111,13 @@ pooled; HP1 and HP2 whatever the result; any stratum or day dropped and why.
   calls of unregistered models before building request records, because the full table of 9.3
   million calls with string ids would strain the host's memory. Each stratum is evaluated on its
   own model's calls in either version, so no result can change.
+- **R2 (2026-11-04 about 20:00 MST, after the TEST read; a correction of section 4, not a change
+  of analysis).** Section 4 says the GBT forecaster is deterministic here, so that its ten seeds
+  coincide. On this trace they do not (`results/production/ghcp/test/gbt_seeds.csv`): GBT's early
+  recall ranges from 15.0% to 22.8% over seeds. The gradient-boosting library enables early
+  stopping on a random 10% validation split when a training set exceeds 10,000 rows, and the 15 s
+  TRAIN splits do (11,333 and 10,055 determined windows for Models A and B); the 300 s splits of
+  the other traces do not, which is why their seeds coincide. The statement was carried over from
+  those traces without a check. Seed 0 stays the reported configuration, as registered, and the
+  range over the ten seeds is reported beside it, as the testbed protocol does. No other analysis
+  uses GBT.

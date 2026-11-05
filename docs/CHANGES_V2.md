@@ -19,11 +19,14 @@ them.
 
 **Experiments**
 - Production adapters and runners: `experiments/production/{freeinference,burstgpt,run,analyze,
-  gentd26,guarantee,fi_counts,fi_dev,bg_dev}.py`.
+  gentd26,guarantee,fi_counts,fi_dev,bg_dev}.py`; for the coding-agent trace
+  `experiments/production/{ghcp,ghcp_dev}.py` and `scripts/data/ghcp_probe.py` (registered with
+  `PROTOCOL_P3.md`) and `ghcp_days.py` (descriptive, written after the TEST read).
 - `experiments/evaluate.py`: lead times use each stream's window width (identical at 15 s);
   window-level output can be limited to some methods.
 - New studies: `campaign_b.py` (HB1-HB5), `mixture.py` (spread theory), `bench.py`
-  (benchmarks), `reliability.py` (fault injection), `make_tables_v2.py` (every v0.2 number).
+  (benchmarks), `reliability.py` (fault injection), `make_tables_v2.py` (every v0.2 number) and
+  `make_figures_v2.py` (the guarantee figure).
 - `analyze.py` after the review: Holm across strata for per-stratum equivalence, as registered;
   post-hoc robustness outputs (`robustness.json`, `gbt_seeds.csv`).
 
@@ -34,7 +37,9 @@ them.
   scrapers, a CPU stand-in engine). Implemented and dry-run tested; **not executed**.
 
 **Documents**
-- Audit (`AUDIT.md`), protocols (`PROTOCOL_B.md`, `PROTOCOL_P.md`, `PROTOCOL_P2.md`), datasets
+- Audit (`AUDIT.md`), protocols (`PROTOCOL_B.md`, `PROTOCOL_P.md`, `PROTOCOL_P2.md`,
+  `PROTOCOL_P3.md`, the last with deviations R1 before and R2 after its TEST read), limitations
+  (`LIMITATIONS_V2.md`), datasets
   (`DATASETS.md`), proofs (`PROOFS_V2.md`), results (`RESULTS_V2.md`), GPU study
   (`GPU_EXPERIMENT.md`), novelty and venue re-checks (`NOVELTY.md`, `VENUE.md`), internal reviews
   (`REVIEW_V2.md`), portfolio package (`PORTFOLIO.md`, separate from the paper), this file.

@@ -212,6 +212,19 @@ def robustness(name: str, prefix: str) -> None:
         m(prefix + "DenseUpper", pct(per[dense]["upper95_p_only_forecast"]))
 
 
+def gbt_seed_range(name: str, prefix: str) -> None:
+    """GBT's ten seeds against SIT-forecast (seed 0 is the registered one)."""
+    p = PROD / name / "test" / "gbt_seeds.csv"
+    if not p.exists():
+        return
+    g = pd.read_csv(p)
+    m(prefix + "GbtRecallMin", pct(g["recall_gbt"].min()))
+    m(prefix + "GbtRecallMax", pct(g["recall_gbt"].max()))
+    m(prefix + "GbtPMin", pval(g["mcnemar_p"].min()))
+    m(prefix + "GbtSeedsDistinct", integer(g["recall_gbt"].nunique()))
+    m(prefix + "GbtSeedsSig", integer((g["mcnemar_p"] < 0.05).sum()))
+
+
 def guarantee() -> None:
     """The exploratory practical-value study (experiments/production/guarantee.py)."""
     s = load_json(PROD / "guarantee" / "summary.json")
@@ -655,6 +668,8 @@ def main() -> None:
     robustness("freeinference", "FI")
     robustness("burstgpt", "BG")
     robustness("ghcp", "GH")
+    for name, prefix in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH")):
+        gbt_seed_range(name, prefix)
     ghcp_models()
     ghcp_days_table()
     hp2_table()

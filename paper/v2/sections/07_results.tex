@@ -117,7 +117,10 @@ thresholds beat both forecasters at the same false-alarm rate: the static thresh
 \res{GHBRecallForecast}\% for SIT-forecast (Holm $p = \res{GHBStaticHolmNine}$ and
 \res{GHBSpreadHolmNine} over its nine comparisons). CUSUM's higher pooled recall on the coding
 agent comes from Model A, where it alarmed on \res{GHAFACusum}\% of normal windows. The GBT
-forecaster is deterministic, and its ten seeds gave identical results. Where breaches arrive as
+forecaster's ten seeds gave identical results on FreeInference and BurstGPT but not on the
+coding agent, whose 15 s training data are large enough for the library to stop early on a
+random validation split: over seeds its early recall ranged from \res{GHGbtRecallMin}\% to
+\res{GHGbtRecallMax}\%, and the registered seed tied with SIT-forecast. Where breaches arrive as
 excursions of the p95 itself, the current window shows them directly, while the forecasters
 smooth over several windows. This explains the observation; it does not establish a cause.
 

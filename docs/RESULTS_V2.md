@@ -205,7 +205,9 @@ make this a hypothesis for a registered test on sustained degradations, not a fi
 **HP3 (Holm over nine comparisons, pooled):** the static p95 threshold reached 22.4% early recall
 (32 forecast-only against 45 static-only, Holm p = 0.68) and SIT-spread 24.5% (26 against 45,
 p = 0.16). SIT-forecast beat EWMA (32 against 12, p = 0.022), z-score (51 against 20, p = 0.002)
-and Holt (35 against 11, p = 0.004); GBT tied (18 against 18; its ten seeds coincide). CUSUM
+and Holt (35 against 11, p = 0.004); GBT tied at the registered seed 0 (18 against 18). Unlike on the
+other traces, its ten seeds differ here (deviation R2): early recall 15.0-22.8%, and one seed of ten
+beat SIT-forecast at p < 0.05 uncorrected (26 against 12, p = 0.034). CUSUM
 reached 30.6% (14 against 51, p < 0.001), from Model A, where it alarmed on 85.7% of normal
 windows under per-run tracking. In Model B, at matched false-alarm rates (4.7-4.9%), the static
 threshold (21.8%; 37 static-only against 9 forecast-only, Holm p < 0.001) and the spread alone
