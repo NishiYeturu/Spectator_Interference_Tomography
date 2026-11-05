@@ -22,6 +22,9 @@ LIMITS: dict[str, tuple[str, int | None]] = {
     "tmlr/main.aux": ("TMLR submission", 12),
     "tmlr/main-preprint.aux": ("preprint", None),
     "workshop/main.aux": ("workshop", 4),
+    # v0.2: over 12 pages is allowed (four-week review), so its length is reported, not enforced.
+    "v2/main.aux": ("TMLR v0.2", None),
+    "v2/main-preprint.aux": ("v0.2 preprint", None),
 }
 LABEL = re.compile(r"\\newlabel\{main-end\}\{\{[^{}]*\}\{(\d+)\}")
 
