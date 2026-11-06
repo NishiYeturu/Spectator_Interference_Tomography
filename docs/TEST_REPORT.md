@@ -8,63 +8,64 @@ authors have not yet reproduced them (`docs/AUTHOR_CHECKLIST.md` section 4).
 
 | Selection | Tests |
 |---|---|
-| All | 509 |
-| Fast (not slow, not e2e) | 454 |
+| All | 530 |
+| Fast (not slow, not e2e) | 475 |
 | Slow (statistical reproductions) | 53 |
 | End to end (GPU harness on the stand-in engine) | 2 |
 
 ## `docs/logs/verify_all.json`
 
-Commit `66585c8`; 2026-11-06T06:06:00-0700 to 2026-11-06T06:54:29-0700; Python 3.13.18 on x86_64; reproduction level `bytes`.
+Commit `6a553ef`; 2026-11-06T12:20:44-0700 to 2026-11-06T14:10:44-0700; Python 3.13.18 on x86_64; reproduction level `bytes`.
 
-Passed 42, failed 0, unavailable 1, not run 3.
+Passed 45, failed 1, unavailable 1, not run 0.
 
 | Check | Layer | Status | Detail |
 |---|---|---|---|
-| `lint` | python quality | passed | 0.1 s |
+| `lint` | python quality | passed | 0.0 s |
 | `format` | python quality | passed | 0.0 s |
 | `mypy` | python quality | passed | 0.2 s |
-| `tests-fast` | python quality | passed | 247.3 s; 454 passed, 55 deselected |
-| `tests-slow` | scientific reproduction | passed | 171.4 s; 53 passed, 456 deselected |
-| `tests-e2e` | gpu workflow | passed | 267.3 s; 2 passed, 507 deselected |
-| `tests-dependency-floors` | python quality | passed | 229.5 s; 454 passed, 55 deselected, 269 warnings |
-| `v0.1-manifest` | scientific reproduction | passed | 268.7 s |
-| `v0.2-macros-and-tables` | scientific reproduction | passed | 1.5 s |
-| `v0.2-figures` | scientific reproduction | passed | 2.2 s |
-| `sketch-validation` | scientific reproduction | passed | 4.8 s |
-| `dependence-and-coverage-simulation` | scientific reproduction | passed | 800.5 s |
-| `remediation-zscore` | scientific reproduction | passed | 66.1 s |
-| `remediation-bg-shift` | scientific reproduction | passed | 63.8 s |
-| `remediation-intervals` | scientific reproduction | passed | 45.9 s |
+| `tests-fast` | python quality | passed | 258.6 s; 475 passed, 55 deselected |
+| `tests-slow` | scientific reproduction | passed | 174.7 s; 53 passed, 477 deselected |
+| `tests-e2e` | gpu workflow | passed | 267.6 s; 2 passed, 528 deselected |
+| `tests-dependency-floors` | python quality | passed | 260.7 s; 475 passed, 55 deselected, 269 warnings |
+| `v0.1-manifest` | scientific reproduction | passed | 398.7 s |
+| `v0.2-macros-and-tables` | scientific reproduction | passed | 1.7 s |
+| `v0.2-figures` | scientific reproduction | passed | 2.7 s |
+| `sketch-validation` | scientific reproduction | passed | 4.7 s |
+| `dependence-and-coverage-simulation` | scientific reproduction | passed | 779.1 s |
+| `remediation-zscore` | scientific reproduction | passed | 65.0 s |
+| `remediation-bg-shift` | scientific reproduction | passed | 61.4 s |
+| `remediation-intervals` | scientific reproduction | passed | 45.3 s |
 | `remediation-tracker-reach` | scientific reproduction | passed | 1.1 s |
-| `remediation-boot-units` | scientific reproduction | passed | 5.6 s |
-| `campaign-b-registered-analyses` | scientific reproduction | passed | 30.0 s |
-| `review-analyses` | scientific reproduction | passed | 48.4 s |
-| `positive-control` | scientific reproduction | passed | 5.7 s |
-| `theory-efficiency` | scientific reproduction | passed | 4.8 s |
-| `mixture-simulation` | scientific reproduction | passed | 9.1 s |
-| `reliability-scenarios` | scientific reproduction | passed | 2.9 s |
-| `campaign-b-planning` | scientific reproduction | passed | 25.0 s |
-| `independent-campaign-b` | scientific reproduction | passed | 1.2 s |
-| `independent-production` | scientific reproduction | passed | 22.6 s |
-| `rerun-campaign-b-from-raw-data` | scientific reproduction | passed | 19.0 s |
-| `rerun-freeinference-from-raw-data` | scientific reproduction | passed | 193.4 s |
-| `rerun-burstgpt-from-raw-data` | scientific reproduction | passed | 126.9 s |
-| `rerun-ghcp-from-raw-data` | scientific reproduction | passed | 202.6 s |
-| `ghcp-conversion-from-archives` | scientific reproduction | not run | --skip (logged apart) |
-| `production-sensitivity-from-raw-data` | scientific reproduction | not run | --skip (logged apart) |
-| `production-secondary-analyses` | scientific reproduction | not run | --skip (logged apart) |
+| `remediation-boot-units` | scientific reproduction | passed | 5.7 s |
+| `campaign-b-registered-analyses` | scientific reproduction | passed | 29.6 s |
+| `review-analyses` | scientific reproduction | passed | 52.1 s |
+| `positive-control` | scientific reproduction | passed | 5.9 s |
+| `theory-efficiency` | scientific reproduction | passed | 4.9 s |
+| `mixture-simulation` | scientific reproduction | passed | 9.0 s |
+| `reliability-scenarios` | scientific reproduction | passed | 3.0 s |
+| `campaign-b-planning` | scientific reproduction | passed | 25.2 s |
+| `independent-campaign-b` | scientific reproduction | passed | 1.3 s |
+| `independent-production` | scientific reproduction | passed | 35.7 s |
+| `rerun-campaign-b-from-raw-data` | scientific reproduction | passed | 18.7 s |
+| `rerun-freeinference-from-raw-data` | scientific reproduction | passed | 181.2 s |
+| `rerun-burstgpt-from-raw-data` | scientific reproduction | passed | 123.1 s |
+| `rerun-ghcp-from-raw-data` | scientific reproduction | passed | 195.0 s |
+| `rerun-chutes-from-raw-data` | scientific reproduction | passed | 586.0 s |
+| `ghcp-conversion-from-archives` | scientific reproduction | passed | 508.1 s |
+| `production-sensitivity-from-raw-data` | scientific reproduction | passed | 1319.4 s |
+| `production-secondary-analyses` | scientific reproduction | passed | 1112.3 s |
 | `paper-v2` | publication | passed | 0.1 s |
 | `paper-v2-preprint` | publication | passed | 0.1 s |
-| `paper-v2-arxiv` | publication | passed | 4.6 s |
+| `paper-v2-arxiv` | publication | passed | 4.8 s |
 | `latex-references` | publication | passed | 0.0 s |
 | `main-text-length` | publication | passed | 0.0 s |
 | `placeholders` | publication | passed | 0.4 s |
-| `stale-status` | publication | passed | 0.0 s |
-| `committed-pdfs` | publication | passed | 0.7 s |
-| `anonymous-supplement` | publication | passed | 7.8 s |
+| `stale-status` | publication | passed | 0.1 s |
+| `committed-pdfs` | publication | passed | 0.8 s |
+| `anonymous-supplement` | publication | passed | 18.2 s |
 | `supplement-size` | publication | passed | 0.0 s |
-| `anonymity-scan` | publication | passed | 27.1 s |
+| `anonymity-scan` | publication | failed | 36.9 s |
 | `citations-resolve` | publication | unavailable | no network access to doi.org (HTTPError) |
 | `git-clean` | repository | passed | 0.0 s |
 
@@ -83,6 +84,23 @@ Passed 4, failed 0, unavailable 0, not run 0.
 | `ghcp-conversion-from-archives` | scientific reproduction | passed | 435.3 s |
 | `production-sensitivity-from-raw-data` | scientific reproduction | passed | 1359.1 s |
 | `production-secondary-analyses` | scientific reproduction | passed | 724.7 s |
+| `git-clean` | repository | passed | 0.0 s |
+
+Skipped tests (pytest's `-rs` summary in the check's log):
+
+- none
+
+## `docs/logs/verify_supplement.json`
+
+Commit `8bbe576`; 2026-11-06T14:11:32-0700 to 2026-11-06T14:12:18-0700; Python 3.13.18 on x86_64; reproduction level `bytes`.
+
+Passed 4, failed 0, unavailable 0, not run 0.
+
+| Check | Layer | Status | Detail |
+|---|---|---|---|
+| `anonymous-supplement` | publication | passed | 9.4 s |
+| `supplement-size` | publication | passed | 0.0 s |
+| `anonymity-scan` | publication | passed | 36.4 s |
 | `git-clean` | repository | passed | 0.0 s |
 
 Skipped tests (pytest's `-rs` summary in the check's log):

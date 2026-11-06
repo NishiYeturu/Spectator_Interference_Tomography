@@ -39,6 +39,22 @@ spread alone caught 42.8% of episodes early, about twice chance and on a par wit
 threshold (exploratory). The paper now says that adding the spread to a level forecaster did not
 help and that whether the spread itself warns earlier remains open.
 
+## Verification
+
+- Re-runs from raw data, now including Study P4 from its extract: in the authoring environment all
+  five sources byte-identical and every reported number reproduced; with the newest libraries every
+  decision and reported number reproduced (`results/reverify/`).
+- Full verification matrix (`python scripts/verify_all.py` at `6a553ef`, `docs/logs/`): 45 checks
+  passed, `citations-resolve` unavailable (no network), and `anonymity-scan` failed: the new
+  author-facing reports put the account's numeric id and the repository's old name into the
+  anonymous supplement. They are now left out of it, and the four supplement checks, re-run at
+  `8bbe576`, passed (`docs/TEST_REPORT.md`).
+- **GitHub Actions did not run** on any push after `e4c28b0` (the registration commit, which passed):
+  every job was refused with "The job was not started because recent account payments have failed
+  or your spending limit needs to be increased". That is an account setting, not a test failure;
+  the owner can fix it under Billing and plans, after which the next push or a re-run of the
+  workflows runs CI. The local matrix above stands in for it meanwhile.
+
 ## Not done, and why
 
 - **GPU validation.** No GPU in this environment; the link to the first author's computer was

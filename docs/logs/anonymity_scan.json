@@ -21,30 +21,8 @@
   "Optimized": "no",
   "PDF version": "1.5"
  },
- "supplement_text_files": 1470,
- "identifying": [
-  {
-   "kind": "identifying",
-   "pattern": "164173557",
-   "where": "sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:11",
-   "match": "164173557",
-   "context": "| Authenticated account | `[anonymized]` (id 164173557) | `gh api user`. `gh auth status` calls the environment's token \"invalid\" because a proxy injects the credentials; every API call nevertheless r"
-  },
-  {
-   "kind": "identifying",
-   "pattern": "164173557",
-   "where": "sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:15",
-   "match": "164173557",
-   "context": "| Commit identity | All 118 commits: author and committer \"Anonymous Author\" with the account's GitHub-provided address `164173557+[anonymized]@users.noreply.github.com`; GitHub links every one of the"
-  },
-  {
-   "kind": "identifying",
-   "pattern": "\\bSIT-2\\b",
-   "where": "sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:12",
-   "match": "sit-2",
-   "context": "| Repository | `[anonymized repository]` (renamed from `sit-2`; the old URL redirects), **private**, **not a fork** | `gh api repos/[anonymized repository]` |"
-  }
- ],
+ "supplement_text_files": 1465,
+ "identifying": [],
  "review": [
   {
    "kind": "review",
@@ -1001,20 +979,6 @@
   {
    "kind": "review",
    "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
-   "where": "sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:22",
-   "match": "github.com/en/account-and-profile",
-   "context": "([docs.github.com](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/why-are-my-contributions-not-showing-up-on-"
-  },
-  {
-   "kind": "review",
-   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
-   "where": "sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:30",
-   "match": "github.com/en/enterprise-server",
-   "context": "([docs.github.com](https://docs.github.com/en/enterprise-server@3.13/account-and-profile/setting-up-and-managing-your-github-profile/managing-contribution-settings-on-your-profile/showing-your-private"
-  },
-  {
-   "kind": "review",
-   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
    "where": "sit-v2-supplement.zip/docs/PROTOCOL_P.md:30",
    "match": "github.com/HarvardMadSys/freeinference_agentic_trace",
    "context": "`bb26cf72c9c20f2b05f765d88548156a74d3c253`; [code](https://github.com/HarvardMadSys/freeinference_agentic_trace))."
@@ -1056,19 +1020,12 @@
   },
   {
    "kind": "review",
-   "pattern": "\\bUIUC\\b",
-   "where": "sit-v2-supplement.zip/docs/CONTRIBUTION_RECORD.md:28",
-   "match": "UIUC",
-   "context": "**Second author (Anonymous Author, UIUC).** The record available to the AI shows no"
-  },
-  {
-   "kind": "review",
    "pattern": "/home/[a-z_][a-z0-9_-]*",
    "where": "sit-v2-supplement.zip/docs/CHANGES_V2.md:62",
    "match": "/home/claude",
    "context": "(`/home/claude/campaign-logs/`, summarized in `data/testbed/campaign-2026-11b/` once committed)."
   }
  ],
- "clean": false,
+ "clean": true,
  "note": "A clean scan is necessary, not sufficient; check by hand."
 }

@@ -1,0 +1,83 @@
+{
+ "commit": "8bbe5760c120d06a77d7250da87150be613f16f6",
+ "dirty": false,
+ "started": "2026-11-06T14:11:32-0700",
+ "python": "3.13.18",
+ "machine": "x86_64",
+ "packages": {
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "pyarrow": "26.0.1"
+ },
+ "authoring_packages": {
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "pyarrow": "26.0.1"
+ },
+ "reproduction_level": "bytes",
+ "quick": false,
+ "finished": "2026-11-06T14:12:18-0700",
+ "summary": {
+  "passed": 4,
+  "failed": 0,
+  "unavailable": 0,
+  "not run": 0
+ },
+ "checks": [
+  {
+   "name": "anonymous-supplement",
+   "layer": "publication",
+   "command": "bash scripts/release/anonymous_supplement.sh /home/claude/sit-2/paper/build/sit-v2-supplement.zip",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 9.4,
+   "tail": [
+    "wrote /home/claude/sit-2/paper/build/sit-v2-supplement.zip (88M); check it by hand before uploading"
+   ],
+   "log": "docs/logs/verify/anonymous-supplement.log"
+  },
+  {
+   "name": "supplement-size",
+   "layer": "publication",
+   "command": "supplement_size()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 0.0,
+   "tail": [
+    "sit-v2-supplement.zip: 87.9 MiB, 1912 entries (TMLR limit 100 MB)"
+   ],
+   "log": "docs/logs/verify/supplement-size.log"
+  },
+  {
+   "name": "anonymity-scan",
+   "layer": "publication",
+   "command": "/usr/local/bin/python scripts/release/anonymity_scan.py --pdf paper/v2/main.pdf --zip /home/claude/sit-2/paper/build/sit-v2-supplement.zip --json docs/logs/anonymity_scan.json",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 36.4,
+   "tail": [
+    "review: 4 match(es) of \"host(name)?\"\\s*:\\s*\"[^\"]+\"",
+    "review: 115 match(es) of /home/[a-z_][a-z0-9_-]*",
+    "review: 24 match(es) of github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+    "{\"identifying\": 0, \"review\": 143, \"clean\": true}"
+   ],
+   "log": "docs/logs/verify/anonymity-scan.log"
+  },
+  {
+   "name": "git-clean",
+   "layer": "repository",
+   "command": "git_clean()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 0.0,
+   "tail": [
+    "working tree clean apart from docs/logs and paper/build"
+   ],
+   "log": "docs/logs/verify/git-clean.log"
+  }
+ ]
+}
