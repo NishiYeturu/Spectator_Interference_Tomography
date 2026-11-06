@@ -205,3 +205,222 @@ def test_the_runner_writes_its_manifests_atomically():
         if ".write_text(" in line and "write_text_atomic" not in line
     )
     assert src.count("write_text_atomic(") >= 5
+
+
+# --- the load generator (findings 2, 12, 18) ---------------------------------------------------
+
+LOADGEN = [sys.executable, str(REPO / "scripts" / "gpu_experiment" / "openai_loadgen.py")]
+URL = "http://engine.test/v1/completions"
+GOOD = [b'data: {"choices": [{"index": 0, "text": " a", "finish_reason": "length"}]}\n\n',
+        b'data: {"choices": [], "usage": {"completion_tokens": 1}}\n\n', b"data: [DONE]\n\n"]  # fmt: skip
+
+
+def _lg():  # imported per test: httpx is an optional dependency
+    pytest.importorskip("httpx")
+    from scripts.gpu_experiment import openai_loadgen
+
+    return openai_loadgen
+
+
+def _drive(tmp: Path, handler, plan: list[dict]) -> tuple[list[dict], dict]:
+    import asyncio
+    import time
+
+    import httpx
+
+    lg = _lg()
+    out = tmp / "requests.csv"
+    counts = asyncio.run(lg.drive(plan, URL, "m", time.time() + 0.05, out, 0, 10.0,
+                                  transport=httpx.MockTransport(handler)))  # fmt: skip
+    return list(csv.DictReader(out.open())), counts
+
+
+def _first_request_gets(first_body) -> object:
+    """A handler: the first request's response comes from ``first_body``; every other request
+    streams a normal answer after 0.2 s, so it is still in flight when the first one ends."""
+    import asyncio
+
+    import httpx
+
+    calls = [0]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls[0] += 1
+        if calls[0] == 1:
+            return first_body(request)
+
+        async def body():
+            await asyncio.sleep(0.2)
+            for c in GOOD:
+                yield c
+
+        return httpx.Response(200, content=body())
+
+    return handler
+
+
+def _plan(n: int, n_out: int = 1) -> list[dict]:
+    return [{"rid": k, "t_offset": 0.02 * k, "n_in": 4, "n_out": n_out} for k in range(n)]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [b'data: {"choices": "server overloaded"}\n\n', b'data: {"choices": {"0": {"text": " a"}}}\n\n',
+     b'data: {"choices": [], "usage": {"completion_tokens": "n/a"}}\n\n',
+     b'data: {"choices": [{"index": 0, "text": 7}]}\n\n', b'data: {"choices": ["a"]}\n\n',
+     b'data: {"choices": [], "usage": {"completion_tokens": true}}\n\n'],
+)  # fmt: skip
+def test_a_wrongly_typed_event_is_malformed_and_every_planned_row_is_written(tmp_path, bad):
+    """Review C, finding 12: a JSON event with fields of the wrong type raised out of measure(),
+    gather() re-raised it, and the rows of the requests still in flight were never written."""
+    import httpx
+
+    def first(request: httpx.Request) -> httpx.Response:
+        async def body():
+            yield bad
+
+        return httpx.Response(200, content=body())
+
+    rows, counts = _drive(tmp_path, _first_request_gets(first), _plan(8))
+    assert len(rows) == 8 and counts["task_errors"] == 0
+    assert [r["status"] for r in rows if r["rid"] == "0"] == ["malformed"]
+    assert {r["status"] for r in rows if r["rid"] != "0"} == {"ok"}
+
+
+def test_an_unexpected_exception_in_one_request_becomes_its_status(tmp_path: Path):
+    """Review C, finding 12: measure() caught only timeouts, cancellation and httpx errors."""
+    import httpx
+
+    def first(request: httpx.Request) -> httpx.Response:
+        raise RuntimeError("a bug in a transport")
+
+    rows, counts = _drive(tmp_path, _first_request_gets(first), _plan(6))
+    assert len(rows) == 6 and counts["task_errors"] == 0
+    assert [r["status"] for r in rows if r["rid"] == "0"] == ["error_RuntimeError"]
+    assert {r["status"] for r in rows if r["rid"] != "0"} == {"ok"}
+
+
+def test_a_task_that_fails_outside_its_measurement_still_gets_a_row(tmp_path, monkeypatch):
+    """Review C, finding 12: gather() without return_exceptions lost every in-flight row when
+    one task raised; now each task gets a row, and the failure is counted (and fails the run)."""
+    import httpx
+
+    lg = _lg()
+    real = lg.request_body
+
+    def request_body(model: str, ids: list[int], n_out: int, logprobs: bool = False) -> dict:
+        if n_out == 7:
+            raise ValueError("a request the generator cannot build")
+        return real(model, ids, n_out, logprobs)
+
+    monkeypatch.setattr(lg, "request_body", request_body)
+    plan = _plan(6)
+    plan[0]["n_out"] = 7
+    rows, counts = _drive(tmp_path, _first_request_gets(lambda r: httpx.Response(200, content=GOOD[0])),
+                          plan)  # fmt: skip
+    assert len(rows) == 6 and counts["task_errors"] == 1
+    assert [r["status"] for r in rows if r["rid"] == "0"] == ["error_ValueError"]
+    assert lg.outcome(counts)[0] == 1
+
+
+def test_the_in_flight_bound_counts_the_sends_within_one_timeout():
+    lg = _lg()
+    assert lg.peak_in_flight([], 120.0) == 0
+    assert lg.peak_in_flight([0.0, 1.0, 2.0, 3.0], 1.5) == 2
+    assert lg.peak_in_flight([0.0, 1.0, 2.0, 3.0], 10.0) == 4
+    steady = [0.5 * k for k in range(1200)]  # 2 requests per second for 600 s
+    assert lg.peak_in_flight(steady, 120.0) == 240
+    burst = [0.0] * 50 + [100.0 + k for k in range(10)]
+    assert lg.peak_in_flight(burst, 30.0) == 50
+
+
+def _loadgen_run(tmp: Path, nofile: tuple[int, int], n: int, gap: float, timeout: float):
+    """The generator as run_cell starts it, under an open-file limit, against a closed port."""
+    import resource
+    import time
+
+    plan = tmp / "plan.jsonl"
+    plan.write_text("".join(json.dumps({"rid": k, "t_offset": gap * k, "n_in": 4, "n_out": 1})
+                            + "\n" for k in range(n)))  # fmt: skip
+
+    def limit() -> None:
+        resource.setrlimit(resource.RLIMIT_NOFILE, nofile)
+
+    r = subprocess.run([*LOADGEN, "--requests", str(plan), "--url", "http://127.0.0.1:9/v1/completions",
+                        "--model", "fake", "--t0", repr(time.time() + 0.5), "--out",
+                        str(tmp / "requests.csv"), "--timeout", str(timeout), "--meta",
+                        str(tmp / "loadgen.json")],
+                       preexec_fn=limit, capture_output=True, text=True, timeout=120)  # fmt: skip
+    return r, json.loads((tmp / "loadgen.json").read_text())
+
+
+def test_the_generator_raises_its_open_file_limit_and_records_it(tmp_path: Path):
+    """Review C, finding 2: one connection per request in flight, and the soft limit (often 1024)
+    was never raised, so overload showed up as connection errors booked against the server."""
+    _lg()
+    import resource
+
+    hard = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    if hard != resource.RLIM_INFINITY and hard < 1024:
+        pytest.skip("this host's hard open-file limit is below 1024")
+    r, meta = _loadgen_run(tmp_path, (64, hard), n=3, gap=0.01, timeout=5.0)
+    assert r.returncode == 0, r.stderr[-2000:]
+    assert meta["rlimit_nofile"]["soft_before"] == 64
+    assert meta["rlimit_nofile"]["soft"] in (hard, 1 << 20, 1 << 16)
+    assert meta["counts"]["planned"] == meta["counts"]["sent"] == 3 and meta["failed"] is None
+    assert abs(meta["clock"]["step_s"]) < 0.5  # finding 18: the clock pair is recorded
+
+
+def test_the_generator_refuses_a_plan_that_could_exhaust_its_open_files(tmp_path: Path):
+    """Review C, finding 2: 150 requests within one 30 s timeout need more than 64 files."""
+    _lg()
+    r, meta = _loadgen_run(tmp_path, (64, 64), n=150, gap=0.01, timeout=30.0)
+    assert r.returncode == 4
+    assert meta["peak_in_flight_bound"] == 150 and "requests in flight" in meta["failed"]
+    assert not (tmp_path / "requests.csv").exists()  # refused before sending anything
+
+
+def test_running_out_of_file_descriptors_is_a_client_fault_that_fails_the_run(tmp_path: Path):
+    """Review C, finding 2: a connect that fails with EMFILE (httpx wraps it a few levels deep)
+    is recorded as client_fd_limit, not as a server's connection error, and fails the run."""
+    import errno
+
+    import httpx
+
+    lg = _lg()
+
+    def emfile() -> httpx.ConnectError:
+        try:
+            try:
+                raise OSError(errno.EMFILE, "Too many open files")
+            except OSError as e:
+                raise OSError("All connection attempts failed") from e
+        except OSError as e:
+            exc = httpx.ConnectError("All connection attempts failed")
+            exc.__cause__ = e
+            return exc
+
+    assert lg.fd_exhausted(emfile()) and not lg.fd_exhausted(httpx.ConnectError("refused"))
+
+    def first(request: httpx.Request) -> httpx.Response:
+        raise emfile()
+
+    rows, counts = _drive(tmp_path, _first_request_gets(first), _plan(5))
+    assert [r["status"] for r in rows if r["rid"] == "0"] == ["client_fd_limit"]
+    assert counts["client_fd_limit"] == 1
+    code, why = lg.outcome(counts)
+    assert code == 5 and "file descriptors" in why
+    assert is_error("client_fd_limit", "nan")  # and never an ok request
+
+
+def test_the_generator_records_a_wall_clock_step(monkeypatch):
+    """Review C, finding 18: the anchored timeline keeps latencies right, but after a step the
+    other logs no longer line up; the generator's clock pair shows the step."""
+    import time
+
+    lg = _lg()
+    clock = lg.Clock()
+    assert abs(clock.record()["step_s"]) < 0.05
+    real = time.time
+    monkeypatch.setattr(lg.time, "time", lambda: real() + 20.0)
+    assert 19.9 < clock.record()["step_s"] < 20.1

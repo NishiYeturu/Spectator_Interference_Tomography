@@ -550,13 +550,16 @@ def load_part(
     logprobs: bool = False,
 ) -> dict[str, Any]:  # fmt: skip
     """The load generator from T0 (a subprocess, stopped cleanly on a signal). A generator that
-    exits non-zero on its own is a failure; one stopped by our signal is an interruption."""
+    exits non-zero on its own is a failure; one stopped by our signal is an interruption. Its own
+    record (``loadgen.json``: open-file limits, clock pair, counts, why it failed) goes into the
+    client's record as ``loadgen``."""
     if time.time() > t0 + 1.0:
         raise RuntimeError(f"T0 passed {time.time() - t0:.1f} s ago before the load could start")
+    meta_path = out / "loadgen.json"
     cmd = [sys.executable, str(HERE / "openai_loadgen.py"), "--requests",
            str(out / "requests_plan.jsonl"), "--url", url, "--model", model, "--t0", str(t0),
            "--out", str(out / "requests.csv"), "--seed", str(cell["seed"]), "--timeout",
-           str(TIMEOUT_S * scaled(cell))]  # fmt: skip
+           str(TIMEOUT_S * scaled(cell)), "--meta", str(meta_path)]  # fmt: skip
     if logprobs:
         cmd.append("--logprobs")
     # Its own session: a signal to our process group reaches it only through us, once, so its
@@ -576,13 +579,18 @@ def load_part(
                 os.killpg(gen.pid, signal.SIGKILL)
             stdout, stderr = gen.communicate()
             interrupted += " (load generator killed after 60 s)"
+    meta: dict[str, Any] | None = None
+    with contextlib.suppress(OSError, ValueError):
+        meta = json.loads(meta_path.read_text())
     failed = None
     if gen.returncode != 0 and interrupted is None:
-        failed = f"load generator exited with code {gen.returncode}"
+        why = (meta or {}).get("failed")
+        failed = f"load generator exited with code {gen.returncode}" + (f": {why}" if why else "")
     (out / "loadgen.log").write_bytes(stdout + stderr)
     return {
         "loadgen_cmd": cmd,
         "loadgen_returncode": gen.returncode,
+        "loadgen": meta,
         "interrupted": interrupted,
         "failed": failed,
         "plan_record": record,
@@ -743,7 +751,7 @@ SERVER_FILES = (
     "interference_fake.jsonl",
 )
 CLIENT_FILES = ("requests_plan.jsonl", "plan_record.json", "offered_load.csv", "requests.csv",
-                "loadgen.log")  # fmt: skip
+                "loadgen.log", "loadgen.json")  # fmt: skip
 
 
 def merge(
