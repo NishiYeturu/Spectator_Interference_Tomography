@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 #: Two meaningfully different open-weight instruction models (Apache-2.0, ungated).
 MODELS = {
@@ -29,6 +30,25 @@ MODELS = {
 VERSIONS = {"vllm": "0.33.0", "sglang": "0.5.23", "aiperf": "0.13.0"}
 
 
+#: Engine start-up, warm-up and teardown per run, assumed until the pilot measures them (seconds).
+#: The study starts a fresh engine for every run (``LIFECYCLE``), so this is paid once per run.
+OVERHEAD_S = {"vllm": 300.0, "sglang": 300.0, "fake": 5.0}
+#: One engine process per run: start, wait until healthy, send ``WARMUP_REQUESTS`` unrecorded
+#: requests, settle for ``SETTLE_S``, run, stop the engine and wait for GPU memory to be released.
+#: Runs are thereby independent of one another's cache, allocator and scheduler state.
+LIFECYCLE = "per-run"
+WARMUP_REQUESTS = 16
+SETTLE_S = 10.0
+
+
+def base_url(completions_url: str) -> str:
+    """``http://host:port`` of a ``.../v1/completions`` URL (health, models and metrics live there)."""
+    suffix = "/v1/completions"
+    if not completions_url.endswith(suffix):
+        raise ValueError(f"expected a URL ending in {suffix}, got {completions_url!r}")
+    return completions_url[: -len(suffix)]
+
+
 @dataclass(frozen=True)
 class EngineConfig:
     engine: str  #: "vllm", "sglang" or "fake" (CPU stand-in for dry runs)
@@ -37,6 +57,11 @@ class EngineConfig:
     mem_fraction: float = 0.6  #: GPU memory share for weights + KV cache
     max_num_seqs: int = 256  #: batch (scheduler) limit
     chunked_prefill: bool = True
+    fake_args: tuple[str, ...] = ()  #: extra fake_server.py options (dry runs only)
+
+    def served_model(self) -> str:
+        """The model name clients must send (and ``/v1/models`` must list)."""
+        return "fake" if self.engine == "fake" else str(MODELS[self.model]["id"])
 
     def command(self) -> list[str]:
         m = MODELS[self.model]
@@ -61,8 +86,9 @@ class EngineConfig:
             ]  # fmt: skip
         if self.engine == "fake":
             return [
-                sys.executable, "scripts/gpu_experiment/fake_server.py",
+                sys.executable, str(Path(__file__).resolve().parent / "fake_server.py"),
                 "--port", str(self.port), "--max-concurrency", str(self.max_num_seqs),
+                *self.fake_args,
             ]  # fmt: skip
         raise ValueError(f"unknown engine {self.engine!r}")
 

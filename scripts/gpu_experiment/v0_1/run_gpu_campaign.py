@@ -1,4 +1,4 @@
-"""Pre-registered GPU replication campaign (same splits as the CPU testbed).
+"""v0.1 (superseded by matrix.py and run_cell.py; kept for the record, not maintained). Pre-registered GPU replication campaign (same splits as the CPU testbed).
 
 Rates must be re-sized on the target GPU with a short pilot (quiet utilisation near 75%), and the
 chosen rates recorded in docs/DEVIATIONS.md before the first evaluation run.
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+REPO = HERE.parents[2]  # moved into scripts/gpu_experiment/v0_1/
 
 
 def plan(rate_conv: float, rate_code: float, minimum: bool) -> list[dict[str, object]]:

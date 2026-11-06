@@ -1,4 +1,7 @@
-# GPU replication runbook (one rented GPU)
+# GPU replication runbook (one rented GPU), v0.1
+
+**Superseded (v0.1 record, not maintained or tested).** The v0.2 harness is `run_cell.py`,
+`matrix.py` and `dry_run.py` in the parent folder; its runbook is `docs/GPU_EXPERIMENT.md`.
 
 The paper's primary real data come from the CPU testbed (`scripts/cpu_testbed/`). This runbook
 replicates the same experiment on one GPU with a production serving engine (vLLM) and a
@@ -20,7 +23,7 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
 1. **Pilot (15 min).** Size the request rate so the GPU is about 75% utilised without
    interference:
    ```bash
-   python scripts/gpu_experiment/run_one_gpu.py --run-id pilot --seed 999 --rate 4 \
+   python scripts/gpu_experiment/v0_1/run_one_gpu.py --run-id pilot --seed 999 --rate 4 \
      --duration 300 --no-interference --out-dir data/testbed/gpu-pilot
    ```
    Repeat with other `--rate` values; read utilisation from `gpu.csv` and TTFT from
@@ -34,7 +37,7 @@ for. Outputs use the CPU testbed's schema, so `experiments/run_eval.py` analyses
    campaign (this keeps the pre-registration honest).
 3. **Minimum viable campaign** (6 runs, about 2.5 GPU-hours):
    ```bash
-   python scripts/gpu_experiment/run_gpu_campaign.py --rate-conv R1 --rate-code R2 --minimum
+   python scripts/gpu_experiment/v0_1/run_gpu_campaign.py --rate-conv R1 --rate-code R2 --minimum
    ```
    **Full campaign** (20 runs, about 8 GPU-hours): drop `--minimum`.
    Keep the host otherwise idle while a run is active: no builds, tests or analyses on the same

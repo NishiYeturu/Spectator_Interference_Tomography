@@ -1,71 +1,183 @@
-"""Run one planned cell of the GPU study (``matrix.py``): engine, load, interference, telemetry.
+"""Run one planned cell of the GPU study (``matrix.py``) on one host, or one side of it on two hosts.
 
-    python scripts/gpu_experiment/run_cell.py --plan gpu-plan.json --run-id RUN \
-        --capacity-rps 12.5 --out-dir data/testbed/gpu-campaign
-    python scripts/gpu_experiment/run_cell.py --dry-run --out-dir /tmp/x   # fake engine, no GPU
+One host (engine, telemetry, interference and load generator on the GPU machine)::
 
-Writes the CPU testbed's schema, so ``experiments/data.py`` loads the run unchanged:
-``requests_plan.jsonl``, ``requests.csv`` (client-observed TTFT, ITL, TPOT, end to end),
-``schedule.json`` and ``interference.jsonl`` (actual episode times), ``sysmon.csv`` (CPU),
-``engine_metrics.csv`` (the engine's own queue and KV-cache gauges, 1 Hz, server-internal),
-``gpu.csv`` (``nvidia-smi``, 1 Hz) and ``manifest.json`` (hardware inventory, versions, the exact
-server command, the model revision and every transformation of the arrival trace).
+    python scripts/gpu_experiment/run_cell.py --plan PLAN.json --run-id RUN --capacity-rps C \
+        --out-dir data/testbed/gpu-campaign
 
-``--capacity-rps`` is the request rate at which the engine saturates for this model, measured in
-the pilot (docs/GPU_EXPERIMENT.md step 2); the cell's target utilization multiplies it. The
-load generator should run on a separate host (``--url``); if it runs on the GPU host, the
-manifest records that, and its CPU use is in ``sysmon.csv``.
+Two hosts, sharing a start time T0 (wall clock; both hosts NTP-synchronized, their clock state is
+recorded in the manifest)::
+
+    GPU host:   run_cell.py --role server --plan PLAN.json --run-id RUN --capacity-rps C \
+                    --t0 T0 --out-dir server-out
+    load host:  run_cell.py --role client --url http://GPU-HOST:8000/v1/completions \
+                    --plan PLAN.json --run-id RUN --capacity-rps C --t0 T0 --out-dir client-out
+    afterwards: run_cell.py --merge --plan PLAN.json --run-id RUN --server-dir server-out \
+                    --client-dir client-out --out-dir data/testbed/gpu-campaign
+
+Roles. The **server** role owns the engine's lifecycle (one fresh engine per run: start, wait until
+healthy, send unrecorded warm-up requests, settle, run, stop, wait for GPU memory to be released;
+``engines.LIFECYCLE``) and everything that must observe or disturb the serving host: the host
+monitor, ``nvidia-smi``, the engine-gauge scraper and the interferers. The **client** role never
+starts an engine or an interferer: it checks that the remote server is healthy and serves the
+planned model, waits for T0 and runs the load generator. ``both`` does all of it on one host and
+records that the load generator shared the serving host.
+
+Outputs, merged into ``--out-dir/<run-id>/`` (the CPU testbed's schema plus the GPU files):
+``requests_plan.jsonl``, ``plan_record.json`` and ``offered_load.csv`` (the planned treatment);
+``requests.csv`` (client clock); ``engine_metrics.csv`` (engine-internal gauges scraped on the
+serving host); ``sysmon.csv`` and ``gpu.csv`` (serving host); ``schedule.json`` and
+``interference.jsonl`` (all interferers, one global episode numbering, actual start and end times);
+``server.log``; and ``manifest.json`` (roles, hosts, clock state, lifecycle, treatment, status).
+A run stopped by SIGINT or SIGTERM still writes its manifest, marked ``interrupted``; the campaign
+index and the analysis exclude it.
+
+``--dry-run`` runs a one-run plan against the CPU stand-in engine; ``dry_run.py`` runs the whole fake
+pipeline through the campaign index and the registered analysis.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import json
+import os
 import platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
-from dataclasses import replace
+from dataclasses import asdict
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "cpu_testbed"))
 
-from engines import MODELS, VERSIONS, EngineConfig  # noqa: E402
-from interferer import make_schedule  # noqa: E402
-from workload import build_requests, save_requests  # noqa: E402
+from arrivals import build_plan, profile_from_cell, save_plan  # noqa: E402
+from campaign_index import write_index  # noqa: E402
+from engines import (  # noqa: E402
+    LIFECYCLE,
+    MODELS,
+    SETTLE_S,
+    VERSIONS,
+    WARMUP_REQUESTS,
+    EngineConfig,
+    base_url,
+)
+from interferer import Episode, make_schedule  # noqa: E402
+
+KINDS = {"cpu", "membw", "gpu-train", "gpu-copy", "fake-slow"}
+TIMEOUT_S = 120.0  # client timeout per request (scaled in dry runs)
+WINDOW_S = 15.0  # the analysis window; offered load is recorded per window
 
 
-def wait_ready(url: str, timeout_s: float) -> None:
-    end = time.time() + timeout_s
-    while time.time() < end:
+class Interrupted(Exception):
+    """SIGINT or SIGTERM reached the runner."""
+
+
+_SIGNALLED: list[str] = []
+
+
+def _on_signal(signum: int, _frame: object) -> None:
+    """Raise once; later signals are ignored so that cleanup can finish."""
+    if _SIGNALLED:
+        return
+    _SIGNALLED.append(signal.Signals(signum).name)
+    raise Interrupted(_SIGNALLED[0])
+
+
+def wait_ready(url: str, timeout_s: float, proc: subprocess.Popen[bytes] | None = None) -> float:
+    """Seconds until ``url`` answers 200; fails early if the local engine process exits."""
+    start = time.monotonic()
+    while time.monotonic() - start < timeout_s:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"engine exited with code {proc.returncode} before it was ready")
         try:
             with urllib.request.urlopen(url, timeout=3) as r:
                 if r.status == 200:
-                    return
-        except OSError:
+                    return time.monotonic() - start
+        except (OSError, urllib.error.HTTPError):
             pass
-        time.sleep(0.5)
-    raise RuntimeError(f"server not ready at {url}")
+        time.sleep(0.25)
+    raise RuntimeError(f"server not ready at {url} after {timeout_s:.0f} s")
 
 
-def scrape(url: str, gauges: tuple[str, ...], until: float, out: Path) -> None:
-    """Engine-side gauges at 1 Hz (Prometheus text format); missing gauges are left empty."""
+def served_models(base: str) -> list[str]:
+    with urllib.request.urlopen(f"{base}/v1/models", timeout=10) as r:
+        data = json.loads(r.read().decode())
+    return [str(m.get("id")) for m in data.get("data", [])]
+
+
+def check_model(base: str, model: str) -> list[str]:
+    """The server's model list; fails loudly if the planned model is not among them."""
+    models = served_models(base)
+    if model not in models:
+        raise RuntimeError(f"{base} serves {models}, not the planned model {model!r}")
+    return models
+
+
+def clock_state() -> dict[str, Any]:
+    """Synchronization state of this host's clock (best effort; recorded, never assumed)."""
+    out: dict[str, Any] = {"wall": time.time(), "monotonic": time.monotonic()}
+    for cmd in (["chronyc", "-c", "tracking"], ["timedatectl", "show"]):
+        if shutil.which(cmd[0]):
+            r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=10)
+            out[cmd[0]] = r.stdout.strip()[:2000] or r.stderr.strip()[:500]
+    if len(out) == 2:
+        out["sync"] = "unknown (no chronyc or timedatectl on this host)"
+    return out
+
+
+def inventory() -> dict[str, Any]:
+    inv: dict[str, Any] = {
+        "host": platform.node(),
+        "cpu": platform.processor() or platform.machine(),
+        "nproc": os.cpu_count(),
+        "python": sys.version.split()[0],
+        "kernel": platform.release(),
+        "gpus": [],
+    }
+    if shutil.which("nvidia-smi"):
+        q = "name,driver_version,memory.total,pci.bus_id,clocks.max.sm,power.limit"
+        r = subprocess.run(
+            ["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader"],
+            capture_output=True, text=True, check=False, timeout=30,
+        )  # fmt: skip
+        inv["gpus"] = r.stdout.strip().splitlines()
+    return inv
+
+
+def gpu_memory_used_mib() -> list[float]:
+    if not shutil.which("nvidia-smi"):
+        return []
+    r = subprocess.run(
+        ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+        capture_output=True, text=True, check=False, timeout=30,
+    )  # fmt: skip
+    return [float(x) for x in r.stdout.split() if x.strip()]
+
+
+def scrape(url: str, gauges: tuple[str, ...], until: float, out: Path, flag: dict) -> None:
+    """Engine gauges at 1 Hz (Prometheus text format); a missing endpoint leaves empty values."""
     with open(out, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["t", *gauges])
-        while time.time() < until:
+        while time.time() < until and not flag.get("stop"):
             row = [f"{time.time():.3f}"]
             try:
                 with urllib.request.urlopen(url, timeout=0.5) as r:
                     text = r.read().decode()
-            except OSError:
+                flag["answered"] = True
+            except (OSError, urllib.error.HTTPError):
                 text = ""
             for g in gauges:
                 m = re.search(rf"^{re.escape(g)}(?:{{[^}}]*}})?\s+(\S+)", text, re.MULTILINE)
@@ -75,59 +187,433 @@ def scrape(url: str, gauges: tuple[str, ...], until: float, out: Path) -> None:
             time.sleep(1.0)
 
 
-def inventory() -> dict[str, object]:
-    inv: dict[str, object] = {
-        "host": platform.node(),
-        "cpu": platform.processor() or platform.machine(),
-        "python": sys.version.split()[0],
-        "kernel": platform.release(),
-    }
-    if shutil.which("nvidia-smi"):
-        q = "name,driver_version,memory.total,pci.bus_id"
-        out = subprocess.run(
-            ["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader"],
-            capture_output=True,
-            text=True,
-            check=False,
-        ).stdout.strip()
-        inv["gpus"] = out.splitlines()
-    else:
-        inv["gpus"] = []
-    return inv
+def scaled(cell: dict[str, Any]) -> float:
+    s = float(cell.get("time_scale", 1.0))
+    if not 0 < s <= 1:
+        raise ValueError("time_scale must be in (0, 1]")
+    return s
 
 
-def request_plan(cell: dict, rate: float, out: Path) -> dict[str, object]:
-    """Arrivals and sizes for the cell, saved with a record of every transformation."""
-    dur = float(cell["duration_s"])
-    scale_in = float(cell.get("prompt_scale", 1.0))
-    scale_out = float(cell.get("output_scale", 1.0))
-    if str(cell.get("source", "")).startswith("burstgpt"):
-        import pandas as pd
-        from replay_plan import build
+def schedule_for(cell: dict[str, Any]) -> list[Episode]:
+    """The cell's interference episodes, drawn from its seed (time-scaled in dry runs)."""
+    kinds = tuple(cell.get("interference", ()))
+    if not kinds:
+        return []
+    bad = set(kinds) - KINDS
+    if bad:
+        raise ValueError(f"unknown interference kinds {sorted(bad)}")
+    s = scaled(cell)
+    return make_schedule(
+        int(cell["seed"]), float(cell["duration_s"]), warmup_s=150.0 * s, mean_gap_s=150.0 * s,
+        min_gap_s=90.0 * s, tail_s=60.0 * s, kinds=kinds,
+        ramps=tuple(r * s for r in (0.0, 15.0, 30.0, 60.0)), plateau=(20.0 * s, 90.0 * s),
+    )  # fmt: skip
 
-        csv_path = HERE.parents[1] / "data" / "external" / "burstgpt" / "BurstGPT_3.csv"
-        cols = ["Timestamp", "Model", "Request tokens", "Response tokens"]
-        df = pd.read_csv(csv_path, usecols=cols)
-        start_day = 77 + int(cell["seed"]) % 33  # a TEST-period day of the observational study
-        plan, transform = build(df, start_day, dur, rate)
-        out.write_text("\n".join(json.dumps(r) for r in plan) + "\n")
-        return {"arrivals": "production replay", **transform}
-    reqs = build_requests("conv", dur, rate, int(cell["seed"]), 1.0, max_in=4096, max_out=1024)
-    reqs = [
-        replace(r, n_in=int(min(4096, round(r.n_in * scale_in))),
-                n_out=int(min(1024, round(r.n_out * scale_out))))
-        for r in reqs
-    ]  # fmt: skip
-    save_requests(reqs, out)
+
+def engine_config(cell: dict[str, Any], port: int) -> EngineConfig:
+    fake = cell.get("fake_engine", {})
+    fake_args: list[str] = []
+    for k, v in fake.items():
+        if k == "slowdown_max":
+            continue
+        flag = "--" + k.replace("_", "-")
+        if v is True:
+            fake_args.append(flag)
+        elif v is not False:
+            fake_args += [flag, str(v)]
+    return EngineConfig(
+        str(cell["engine"]), str(cell["model"]), port=port,
+        max_num_seqs=int(cell.get("max_num_seqs", 256)),
+        mem_fraction=0.6 * float(cell.get("mem_fraction_scale", 1.0)), fake_args=tuple(fake_args),
+    )  # fmt: skip
+
+
+def warmup(base: str, model: str, n: int, timeout_s: float) -> dict[str, Any]:
+    """Unrecorded requests that bring the fresh engine to a steady state before T0."""
+    body = json.dumps(
+        {"model": model, "prompt": list(range(1000, 1128)), "max_tokens": 16, "min_tokens": 16,
+         "ignore_eos": True, "temperature": 0.0, "stream": False}
+    ).encode()  # fmt: skip
+    start = time.monotonic()
+    failures = 0
+    for _ in range(n):
+        req = urllib.request.Request(
+            f"{base}/v1/completions", data=body, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as r:
+                r.read()
+        except (OSError, urllib.error.HTTPError):
+            failures += 1
+    if failures == n:
+        raise RuntimeError("every warm-up request failed")
+    return {"warmup_requests": n, "warmup_failures": failures, "warmup_s": time.monotonic() - start}
+
+
+def stop(proc: subprocess.Popen[bytes] | None, timeout_s: float) -> int | None:
+    """Stop a process and everything it started (its own session); returns its exit code."""
+    if proc is None:
+        return None
+    if proc.poll() is None:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(proc.pid, signal.SIGTERM)
+        try:
+            proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait(timeout=30)
+    return proc.returncode
+
+
+def spawn(cmd: list[str], **kw: Any) -> subprocess.Popen[bytes]:
+    return subprocess.Popen(cmd, start_new_session=True, **kw)
+
+
+def merge_interference(out: Path, sched: list[Episode]) -> int:
+    """One ``interference.jsonl`` with episode numbers of the full schedule (the interferers each
+    number their own sub-schedule)."""
+    key = {(e.kind, round(e.start_s, 3)): i for i, e in enumerate(sched)}
+    events = []
+    for name in ("interference_cpu.jsonl", "interference_gpu.jsonl", "interference_fake.jsonl"):
+        p = out / name
+        if not p.exists():
+            continue
+        for line in p.read_text().splitlines():
+            ev = json.loads(line)
+            ev["episode"] = key[(ev["kind"], round(float(ev["start_s"]), 3))]
+            ev["log"] = name
+            events.append(ev)
+    events.sort(key=lambda e: (e["wall"], e["event"] == "start"))
+    (out / "interference.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+    return len(events)
+
+
+class ServerSide:
+    """The serving host's part of one run."""
+
+    def __init__(self, cell: dict[str, Any], out: Path, port: int) -> None:
+        self.cell, self.out = cell, out
+        self.ec = engine_config(cell, port)
+        self.base = f"http://127.0.0.1:{port}"
+        self.scale = scaled(cell)
+        self.sched = schedule_for(cell)
+        self.engine: subprocess.Popen[bytes] | None = None
+        self.side: list[subprocess.Popen[bytes]] = []
+        self.flag: dict[str, Any] = {}
+        self.lifecycle: dict[str, Any] = {"mode": LIFECYCLE}
+        self.slog: Any = None
+        self.gpu_log: Any = None
+
+    def start(self) -> None:
+        kinds = {e.kind for e in self.sched}
+        if kinds & {"gpu-train", "gpu-copy"} and not shutil.which("nvidia-smi"):
+            raise RuntimeError("GPU interference planned but no GPU on this host")
+        if "fake-slow" in kinds and self.ec.engine != "fake":
+            raise RuntimeError("fake-slow interference only exists for the fake engine")
+        self.lifecycle["gpu_memory_before_mib"] = gpu_memory_used_mib()
+        self.slog = open(self.out / "server.log", "w")  # noqa: SIM115 - closed in finish()
+        self.lifecycle["engine_start"] = time.time()
+        self.engine = spawn(self.ec.command(), stdout=self.slog, stderr=subprocess.STDOUT)
+        timeout = 60.0 if self.ec.engine == "fake" else 900.0
+        self.lifecycle["startup_s"] = wait_ready(f"{self.base}/health", timeout, self.engine)
+        self.lifecycle["engine_ready"] = time.time()
+        self.lifecycle["served_models"] = check_model(self.base, self.ec.served_model())
+        self.lifecycle.update(warmup(self.base, self.ec.served_model(), WARMUP_REQUESTS, 600.0))
+        self.lifecycle["settle_s"] = SETTLE_S * self.scale
+
+    def run_side(self, t0: float, until: float) -> None:
+        """Telemetry and interference from ``t0`` (both stop at ``until``)."""
+        self.until = until
+        py = sys.executable
+        threading.Thread(
+            target=scrape,
+            args=(f"{self.base}/metrics", self.ec.queue_gauges(), until,
+                  self.out / "engine_metrics.csv", self.flag),
+            daemon=True,
+        ).start()  # fmt: skip
+        self.side.append(spawn([py, str(HERE.parent / "cpu_testbed" / "sysmon.py"), "--out",
+                                str(self.out / "sysmon.csv"), "--until", str(until),
+                                "--metrics-url", f"{self.base}/metrics"]))  # fmt: skip
+        if shutil.which("nvidia-smi"):
+            self.gpu_log = open(self.out / "gpu.csv", "w")  # noqa: SIM115 - closed in finish()
+            q = ("timestamp,utilization.gpu,utilization.memory,memory.used,clocks.sm,"
+                 "temperature.gpu,power.draw,clocks_throttle_reasons.active")  # fmt: skip
+            self.side.append(spawn(["nvidia-smi", f"--query-gpu={q}", "--format=csv", "-l", "1"],
+                                   stdout=self.gpu_log))  # fmt: skip
+        (self.out / "schedule.json").write_text(
+            json.dumps([asdict(e) for e in self.sched], indent=1)
+        )
+        dur = str(self.cell["duration_s"])
+        cpu = [e for e in self.sched if e.kind in ("cpu", "membw")]
+        gpu = [e for e in self.sched if e.kind.startswith("gpu")]
+        fake = [e for e in self.sched if e.kind == "fake-slow"]
+        if cpu:
+            (self.out / "schedule_cpu.json").write_text(json.dumps([asdict(e) for e in cpu]))
+            self.side.append(spawn([py, str(HERE.parent / "cpu_testbed" / "interferer.py"),
+                                    "--schedule", str(self.out / "schedule_cpu.json"),
+                                    "--t-load-start", str(t0), "--duration", dur, "--log",
+                                    str(self.out / "interference_cpu.jsonl")]))  # fmt: skip
+        if gpu:
+            (self.out / "schedule_gpu.json").write_text(json.dumps([asdict(e) for e in gpu]))
+            self.side.append(spawn([py, str(HERE / "gpu_interferer.py"), "--seed",
+                                    str(self.cell["seed"]), "--t-load-start", str(t0),
+                                    "--duration", dur, "--schedule",
+                                    str(self.out / "schedule_gpu.json"), "--log",
+                                    str(self.out / "interference_gpu.jsonl")]))  # fmt: skip
+        if fake:
+            factor = float(self.cell.get("fake_engine", {}).get("slowdown_max", 4.0))
+            body = json.dumps({"t0": t0, "episodes": [asdict(e) for e in fake],
+                               "max_factor": factor}).encode()  # fmt: skip
+            req = urllib.request.Request(f"{self.base}/admin/slowdown", data=body)
+            with urllib.request.urlopen(req, timeout=10) as r:
+                r.read()
+            with open(self.out / "interference_fake.jsonl", "w") as fh:  # applied by the clock
+                for e in fake:
+                    for ev, t in (("start", e.start_s), ("end", e.end_s)):
+                        fh.write(json.dumps({"event": ev, "episode": 0, "wall": t0 + t,
+                                             "rel": t, **asdict(e)}) + "\n")  # fmt: skip
+
+    def wait(self, until: float) -> None:
+        while time.time() < until:
+            if self.engine is not None and self.engine.poll() is not None:
+                return
+            time.sleep(0.2)
+
+    def finish(self, wait_for_until: bool) -> dict[str, Any]:
+        """Stop telemetry, interferers and the engine; returns the server-side record.
+
+        With ``wait_for_until`` (the server role on its own host, which cannot see when the load
+        ends) telemetry and interferers run until ``until``; otherwise they are stopped at once."""
+        early = self.engine is not None and self.engine.poll() is not None
+        code = self.engine.returncode if early and self.engine is not None else None
+        for p in self.side:
+            if wait_for_until and p.args[0] != "nvidia-smi":  # nvidia-smi -l never ends itself
+                remaining = max(getattr(self, "until", 0.0) - time.time(), 0.0)
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    p.wait(timeout=remaining + 10)
+            stop(p, 10)
+        self.flag["stop"] = True
+        t = time.monotonic()
+        stop(self.engine, 60)
+        if self.gpu_log is not None:
+            self.gpu_log.close()
+        if self.slog is not None:
+            self.slog.close()
+        before = self.lifecycle.get("gpu_memory_before_mib") or []
+        released = None
+        if before:
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
+                now = gpu_memory_used_mib()
+                if all(a <= b + 512 for a, b in zip(now, before, strict=False)):
+                    released = True
+                    break
+                time.sleep(1)
+            released = bool(released)
+        self.lifecycle.update(teardown_s=time.monotonic() - t, gpu_memory_released=released)
+        n_events = merge_interference(self.out, self.sched) if self.sched else 0
+        return {
+            "server_cmd": self.ec.command(),
+            "served_model": self.ec.served_model(),
+            "server_exited_early": early,
+            "server_returncode": code,
+            "lifecycle": self.lifecycle,
+            "metrics_available": bool(self.flag.get("answered")),
+            "n_episodes": len(self.sched),
+            "interference_events": n_events,
+        }
+
+
+def plan_part(cell: dict[str, Any], out: Path, capacity: float) -> dict[str, Any]:
+    """The planned treatment, written before anything starts (it depends on nothing measured)."""
+    plan, record = build_plan(cell, capacity)
+    save_plan(plan, record, cell, out, WINDOW_S * scaled(cell))
+    return record
+
+
+def load_part(
+    cell: dict[str, Any], url: str, model: str, out: Path, t0: float, record: dict[str, Any]
+) -> dict[str, Any]:
+    """The load generator from T0 (a subprocess, stopped cleanly on a signal)."""
+    if time.time() > t0 + 1.0:
+        raise RuntimeError(f"T0 passed {time.time() - t0:.1f} s ago before the load could start")
+    cmd = [sys.executable, str(HERE / "openai_loadgen.py"), "--requests",
+           str(out / "requests_plan.jsonl"), "--url", url, "--model", model, "--t0", str(t0),
+           "--out", str(out / "requests.csv"), "--seed", str(cell["seed"]), "--timeout",
+           str(TIMEOUT_S * scaled(cell))]  # fmt: skip
+    gen = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    interrupted = None
+    try:
+        stdout, stderr = gen.communicate()
+    except Interrupted as exc:
+        interrupted = str(exc)
+        gen.send_signal(signal.SIGTERM)
+        stdout, stderr = gen.communicate(timeout=60)
+    if gen.returncode != 0 and interrupted is None:
+        interrupted = f"load generator exited with code {gen.returncode}"
+    (out / "loadgen.log").write_bytes(stdout + stderr)
     return {
-        "arrivals": "Azure LLM 2023 conversation trace, segment drawn from the seed, time scaled to "
-        f"{rate:.3f} requests/s over {dur:.0f} s",
-        "length_scale": 1.0,
-        "prompt_scale": scale_in,
-        "output_scale": scale_out,
-        "caps": {"n_in": 4096, "n_out": 1024},
-        "requests": len(reqs),
+        "loadgen_cmd": cmd,
+        "loadgen_returncode": gen.returncode,
+        "interrupted": interrupted,
+        "plan_record": record,
+        "rate": record["mean_rate_rps"],
     }
+
+
+def manifest(
+    cell: dict[str, Any], t0: float, capacity: float, server: dict | None, client: dict | None,
+    roles: dict[str, Any], t_end: float,
+) -> dict[str, Any]:  # fmt: skip
+    engine = str(cell["engine"])
+    return {
+        "run_id": cell["run_id"],
+        "cell": cell,
+        "seed": cell["seed"],
+        "trace": cell["source"],
+        "rate": (client or {}).get("rate"),
+        "capacity_rps": capacity,
+        "duration_s": cell["duration_s"],
+        "time_scale": scaled(cell),
+        "t_load_start": t0,
+        "t_end": t_end,
+        "engine": engine,
+        "model": cell["model"],
+        "model_id": MODELS[cell["model"]]["id"] if engine != "fake" else "fake",
+        "versions": VERSIONS,
+        "executed_on_gpu": engine != "fake"
+        and bool(roles.get("server", {}).get("inventory", {}).get("gpus")),
+        "interrupted": (client or {}).get("interrupted") or (server or {}).get("interrupted"),
+        "failed": (client or {}).get("failed") or (server or {}).get("failed"),
+        "server_exited_early": bool((server or {}).get("server_exited_early")),
+        "server_returncode": (server or {}).get("server_returncode"),
+        "loadgen_on_serving_host": roles.get("server", {}).get("host")
+        == roles.get("client", {}).get("host"),
+        "server": server,
+        "client": client,
+        "roles": roles,
+        "repo_commit": subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
+        ).stdout.strip() or "unknown",
+    }  # fmt: skip
+
+
+def run_both(cell: dict[str, Any], out: Path, capacity: float, port: int) -> dict[str, Any]:
+    srv = ServerSide(cell, out, port)
+    server: dict[str, Any] = {}
+    client: dict[str, Any] | None = None
+    t0 = t_end = float("nan")
+    stopped: dict[str, str] = {}
+    try:
+        record = plan_part(cell, out, capacity)
+        srv.start()
+        t0 = time.time() + srv.lifecycle["settle_s"]
+        until = t0 + float(cell["duration_s"]) + TIMEOUT_S * scaled(cell) + 2.0
+        srv.run_side(t0, until)
+        url = f"{srv.base}/v1/completions"
+        client = load_part(cell, url, srv.ec.served_model(), out, t0, record)
+        t_end = time.time()
+    except Interrupted as exc:
+        stopped["interrupted"] = str(exc)
+    except (RuntimeError, OSError, ValueError) as exc:
+        stopped["failed"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        # One host: the load generator has finished (or stopped), so stop everything now.
+        server = srv.finish(wait_for_until=False)
+    server.update(stopped)
+    role = {"host": platform.node(), "inventory": inventory(), "clock": clock_state()}
+    return manifest(cell, t0, capacity, server, client, {"server": role, "client": role}, t_end)
+
+
+def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[str, Any]:
+    srv = ServerSide(cell, out, port)
+    record: dict[str, Any] = {}
+    try:
+        srv.start()
+        if time.time() + srv.lifecycle["settle_s"] > t0:
+            raise RuntimeError("the engine was not ready and settled before T0; choose a later T0")
+        until = t0 + float(cell["duration_s"]) + TIMEOUT_S * scaled(cell) + 2.0
+        srv.run_side(t0, until)
+        srv.wait(until)
+    except Interrupted as exc:
+        record["interrupted"] = str(exc)
+    except (RuntimeError, OSError, ValueError) as exc:
+        record["failed"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        record.update(srv.finish(wait_for_until=not record))
+    record.update(role="server", host=platform.node(), inventory=inventory(), clock=clock_state())
+    return record
+
+
+def run_client(
+    cell: dict[str, Any], out: Path, url: str, model: str, t0: float, capacity: float,
+    ready_timeout: float,
+) -> dict[str, Any]:  # fmt: skip
+    """The load host's part. It starts no engine and no interferer, whatever happens."""
+    base = base_url(url)
+    record: dict[str, Any] = {"role": "client", "url": url, "engine_started": False}
+    try:
+        plan_record = plan_part(cell, out, capacity)
+        record["server_ready_wait_s"] = wait_ready(f"{base}/health", ready_timeout)
+        record["served_models"] = check_model(base, model)
+        while time.time() < t0 - 0.5:
+            time.sleep(0.1)
+        record.update(load_part(cell, url, model, out, t0, plan_record))
+    except Interrupted as exc:
+        record["interrupted"] = str(exc)
+    except (RuntimeError, OSError, ValueError) as exc:
+        record["failed"] = f"{type(exc).__name__}: {exc}"
+    record["t_end"] = time.time()
+    record.update(host=platform.node(), inventory=inventory(), clock=clock_state())
+    return record
+
+
+SERVER_FILES = (
+    "server.log",
+    "sysmon.csv",
+    "gpu.csv",
+    "engine_metrics.csv",
+    "schedule.json",
+    "schedule_cpu.json",
+    "schedule_gpu.json",
+    "interference.jsonl",
+    "interference_cpu.jsonl",
+    "interference_gpu.jsonl",
+    "interference_fake.jsonl",
+)
+CLIENT_FILES = ("requests_plan.jsonl", "plan_record.json", "offered_load.csv", "requests.csv",
+                "loadgen.log")  # fmt: skip
+
+
+def merge(
+    cell: dict[str, Any], server_dir: Path, client_dir: Path, out: Path, capacity: float
+) -> None:
+    """One run folder from the two hosts' folders (files copied, manifests combined)."""
+    srv = json.loads((server_dir / "manifest_server.json").read_text())
+    cli = json.loads((client_dir / "manifest_client.json").read_text())
+    out.mkdir(parents=True, exist_ok=False)
+    for name in SERVER_FILES:
+        if (server_dir / name).exists():
+            shutil.copy2(server_dir / name, out / name)
+    for name in CLIENT_FILES:
+        if (client_dir / name).exists():
+            shutil.copy2(client_dir / name, out / name)
+    roles = {
+        "server": {k: srv[k] for k in ("host", "inventory", "clock")},
+        "client": {k: cli[k] for k in ("host", "inventory", "clock", "url")},
+    }
+    srv_rec = {k: v for k, v in srv.items() if k not in ("inventory", "clock", "t0")}
+    cli_rec = {k: v for k, v in cli.items() if k not in ("inventory", "clock", "t0")}
+    m = manifest(cell, float(cli["t0"]), capacity, srv_rec, cli_rec, roles, float(cli["t_end"]))
+    (out / "manifest.json").write_text(json.dumps(m, indent=1, default=str))
+
+
+DRY_CELL = {
+    "run_id": "dry-run", "block": 0, "engine": "fake", "model": "small", "cell": "steady-u60",
+    "split": "characterization", "seed": 1, "duration_s": 8, "source": "azure-2023-conv",
+    "profile": "steady", "utilization": 0.6, "max_out": 32, "time_scale": 0.25,
+}  # fmt: skip
 
 
 def main() -> None:
@@ -135,125 +621,73 @@ def main() -> None:
     ap.add_argument("--plan", type=Path)
     ap.add_argument("--run-id")
     ap.add_argument("--capacity-rps", type=float, default=10.0)
-    ap.add_argument("--url", help="completions URL when the engine runs elsewhere")
+    ap.add_argument("--role", choices=["both", "server", "client"], default=None)
+    ap.add_argument("--url", help="the remote engine's completions URL (client role)")
+    ap.add_argument("--t0", type=float, help="shared wall-clock load start (two hosts)")
+    ap.add_argument("--port", type=int, default=None)
+    ap.add_argument("--ready-timeout", type=float, default=900.0)
+    ap.add_argument("--merge", action="store_true")
+    ap.add_argument("--server-dir", type=Path)
+    ap.add_argument("--client-dir", type=Path)
     ap.add_argument("--out-dir", type=Path, required=True)
+    ap.add_argument("--no-index", action="store_true", help="do not refresh campaign.json")
     ap.add_argument("--dry-run", action="store_true", help="fake engine, 8 s, no GPU")
     a = ap.parse_args()
+    signal.signal(signal.SIGTERM, _on_signal)
+    signal.signal(signal.SIGINT, _on_signal)
     if a.dry_run:
-        cell = {"run_id": "dry-run", "engine": "fake", "model": "small", "cell": "steady-u60",
-                "split": "characterization", "seed": 1, "utilization": 0.6, "duration_s": 8,
-                "load": "steady"}  # fmt: skip
-        port = 18765
+        cell = dict(DRY_CELL)
+        port = a.port or 18765
     else:
+        if a.plan is None or a.run_id is None:
+            ap.error("--plan and --run-id are required")
         plan = json.loads(a.plan.read_text())
-        cell = next(r for r in plan["runs"] if r["run_id"] == a.run_id)
-        port = 8000
-    out = a.out_dir / str(cell["run_id"])
-    out.mkdir(parents=True, exist_ok=False)
-    util = cell["utilization"] if not isinstance(cell["utilization"], list) else 0.7
-    rate = float(util) * a.capacity_rps
-    transform = request_plan(cell, rate, out / "requests_plan.jsonl")
-    ec = EngineConfig(
-        str(cell["engine"]), str(cell["model"]), port=port,
-        max_num_seqs=int(cell.get("max_num_seqs", 256)),
-        mem_fraction=0.6 * float(cell.get("mem_fraction_scale", 1.0)),
-    )  # fmt: skip
-    server_cmd = ec.command()
-    py = sys.executable
-    t0 = t_end = float("nan")
-    with open(out / "server.log", "w") as slog:
-        server = subprocess.Popen(server_cmd, stdout=slog, stderr=subprocess.STDOUT)
-        try:
-            wait_ready(ec.health_url(), 60.0 if ec.engine == "fake" else 900.0)
-            t0 = time.time() + 2.0
-            until = t0 + float(cell["duration_s"]) + 5.0
-            threading.Thread(
-                target=scrape,
-                args=(ec.metrics_url(), ec.queue_gauges(), until, out / "engine_metrics.csv"),
-                daemon=True,
-            ).start()
-            side = [
-                subprocess.Popen(
-                    [py, str(HERE.parent / "cpu_testbed" / "sysmon.py"), "--out",
-                     str(out / "sysmon.csv"), "--until", str(until), "--metrics-url",
-                     ec.metrics_url()]
-                )
-            ]  # fmt: skip
-            if shutil.which("nvidia-smi"):
-                gpu_log = open(out / "gpu.csv", "w")  # noqa: SIM115 - closed with the process
-                q = "timestamp,utilization.gpu,utilization.memory,memory.used"
-                side.append(
-                    subprocess.Popen(
-                        ["nvidia-smi", f"--query-gpu={q}", "--format=csv", "-l", "1"],
-                        stdout=gpu_log,
-                    )
-                )
-            kinds = tuple(cell.get("interference", ()))
-            if kinds:
-                sched = make_schedule(int(cell["seed"]), float(cell["duration_s"]), kinds=kinds)
-                (out / "schedule.json").write_text(
-                    json.dumps([e.__dict__ for e in sched], indent=1)
-                )
-                cpu = [e for e in sched if e.kind in ("cpu", "membw")]
-                gpu = [e for e in sched if e.kind.startswith("gpu")]
-                if cpu:
-                    (out / "schedule_cpu.json").write_text(json.dumps([e.__dict__ for e in cpu]))
-                    side.append(subprocess.Popen(
-                        [py, str(HERE.parent / "cpu_testbed" / "interferer.py"), "--schedule",
-                         str(out / "schedule_cpu.json"), "--t-load-start", str(t0), "--duration",
-                         str(cell["duration_s"]), "--log", str(out / "interference_cpu.jsonl")]
-                    ))  # fmt: skip
-                if gpu:
-                    (out / "schedule_gpu.json").write_text(json.dumps([e.__dict__ for e in gpu]))
-                    side.append(subprocess.Popen(
-                        [py, str(HERE / "gpu_interferer.py"), "--seed", str(cell["seed"]),
-                         "--t-load-start", str(t0), "--duration", str(cell["duration_s"]),
-                         "--schedule", str(out / "schedule_gpu.json"), "--log",
-                         str(out / "interference.jsonl")]
-                    ))  # fmt: skip
-            url = a.url or f"http://127.0.0.1:{port}/v1/completions"
-            served = "fake" if ec.engine == "fake" else str(MODELS[ec.model]["id"])
-            subprocess.run(
-                [py, str(HERE / "openai_loadgen.py"), "--requests",
-                 str(out / "requests_plan.jsonl"), "--url", url, "--model", served,
-                 "--t0", str(t0), "--out", str(out / "requests.csv"), "--seed",
-                 str(cell["seed"])],
-                check=True,
-            )  # fmt: skip
-            t_end = time.time()
-            for p in side:
-                try:
-                    p.wait(timeout=float(cell["duration_s"]) + 60)
-                except subprocess.TimeoutExpired:
-                    p.terminate()
-        finally:
-            server.terminate()
-            try:
-                server.wait(timeout=60)
-            except subprocess.TimeoutExpired:
-                server.kill()
-    (out / "manifest.json").write_text(
-        json.dumps(
-            {
-                "run_id": cell["run_id"],
-                "cell": cell,
-                "seed": cell["seed"],
-                "trace": "conv",
-                "rate": rate,
-                "duration_s": cell["duration_s"],
-                "t_load_start": t0,
-                "t_end": t_end,
-                "engine": ec.engine,
-                "versions": VERSIONS,
-                "server_cmd": server_cmd,
-                "loadgen_url": a.url or "same host",
-                "transform": transform,
-                "inventory": inventory(),
-                "executed_on_gpu": ec.engine != "fake",
-            },
-            indent=1,
-        )
-    )
+        matches = [r for r in plan["runs"] if r["run_id"] == a.run_id]
+        if len(matches) != 1:
+            ap.error(f"run {a.run_id!r} is not in {a.plan}")
+        cell = matches[0]
+        port = a.port or (18765 if cell["engine"] == "fake" else 8000)
+    profile_from_cell(cell)  # malformed treatments fail here, before anything starts
+    schedule_for(cell)
+    role = a.role or ("client" if a.url else "both")
+    status: dict[str, str] = {}
+    if a.merge:
+        if not (a.server_dir and a.client_dir):
+            ap.error("--merge needs --server-dir and --client-dir")
+        merge(cell, a.server_dir / cell["run_id"], a.client_dir / cell["run_id"],
+              a.out_dir / cell["run_id"], a.capacity_rps)  # fmt: skip
+    elif role == "both":
+        if a.url:
+            ap.error("--url means the engine runs elsewhere: use --role client")
+        out = a.out_dir / str(cell["run_id"])
+        out.mkdir(parents=True, exist_ok=False)
+        man = run_both(cell, out, a.capacity_rps, port)
+        (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
+        status = {k: man[k] for k in ("interrupted", "failed") if man.get(k)}
+    elif role == "server":
+        if a.t0 is None:
+            ap.error("--role server needs --t0")
+        out = a.out_dir / str(cell["run_id"])
+        out.mkdir(parents=True, exist_ok=False)
+        rec = run_server(cell, out, port, a.t0)
+        rec["t0"] = a.t0
+        (out / "manifest_server.json").write_text(json.dumps(rec, indent=1, default=str))
+        status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
+    else:
+        if not a.url or a.t0 is None:
+            ap.error("--role client needs --url and --t0")
+        out = a.out_dir / str(cell["run_id"])
+        out.mkdir(parents=True, exist_ok=False)
+        model = engine_config(cell, port).served_model()
+        rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout)
+        rec["t0"] = a.t0
+        (out / "manifest_client.json").write_text(json.dumps(rec, indent=1, default=str))
+        status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
+    if a.plan is not None and not a.no_index and (a.merge or role == "both"):
+        write_index(a.plan, a.out_dir)
+    if status:
+        print(json.dumps({"run_id": cell["run_id"], **status}), file=sys.stderr)
+        sys.exit(3 if "failed" in status else 130)
 
 
 if __name__ == "__main__":

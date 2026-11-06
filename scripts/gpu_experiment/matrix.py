@@ -2,24 +2,31 @@
 
     python scripts/gpu_experiment/matrix.py --out data/testbed/gpu-plan.json [--minimum]
     python scripts/gpu_experiment/matrix.py --print-commands --gpu-gib 80
+    python scripts/gpu_experiment/matrix.py --dry-run --out /tmp/gpu-dry/gpu-plan.json
 
-Two engines x two models form four blocks. A block is one machine state (one engine process,
-one model), so engines and models are never mixed inside a block. Every block holds:
+Two engines x two models form four blocks. A block is the set of consecutive runs of one engine
+with one model, so engines and models are never mixed inside a block. Every run starts a fresh
+engine process (``engines.LIFECYCLE``: start, health, warm-up, settle, run, stop), so runs do not
+share cache, allocator or scheduler state, and the run order inside a block cannot leak from one
+run into the next. Every block holds:
 
-- **Characterization cells** (one factor changed at a time from the baseline, 3 replicates each):
-  steady load at two utilizations, a sinusoidal rate, production-arrival replay, sustained
-  overload and recovery, long prompts, long outputs, a smaller batch limit, and a reduced
-  KV-cache budget (GPU memory pressure through the engine's own allocation).
-- **Detection cells** (the SIT protocol, as in Campaign B): runs with a seeded schedule of
-  interference episodes of four kinds (CPU contention, memory-bandwidth contention, GPU compute
-  from a co-located training job, GPU memory-bandwidth copies), split by time order into TRAIN
-  (4 runs), CAL-A (2), CAL-B (2) and TEST (6).
+- **Characterization cells**, one factor changed at a time from the baseline (Azure conversation
+  arrivals at 70% of the engine's measured capacity), 3 replicates each: steady load at 60% and
+  80%; a sinusoidal rate (70% +/- 20%, 300 s period); production arrivals (BurstGPT) at 70%;
+  overload and recovery (60%, then 120% for 300 s, then 60%); four-times longer prompts; four-times
+  longer outputs; a batch limit of 32; and half the KV-cache budget.
+- **Detection cells** (the SIT protocol, as in Campaign B): Azure conversation arrivals at 70% with
+  a seeded schedule of interference episodes of four kinds (CPU contention, memory-bandwidth
+  contention, GPU compute from a co-located training job, GPU memory-bandwidth copies), split by
+  time order into TRAIN (4 runs), CAL-A (2), CAL-B (2) and TEST (6).
 
+Every cell names its arrival ``source`` and rate ``profile`` explicitly (``arrivals.py``), and every
+cell is validated here, so a malformed treatment fails when the plan is made, not during a run.
 Within a block, characterization cells are shuffled with a seeded generator and the detection runs
 keep their time order, because the splits are defined by it. The order of blocks follows a
 balanced Latin square over the four blocks, so each engine and model is run first equally often
 across machines. A configuration that would barely fit in GPU memory is dropped (``fits``).
-Nothing here has been run.
+Nothing here has been run on a GPU.
 """
 
 from __future__ import annotations
@@ -27,31 +34,77 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
 try:
-    from scripts.gpu_experiment.engines import MODELS, VERSIONS, EngineConfig, fits
+    from scripts.gpu_experiment.arrivals import profile_from_cell
+    from scripts.gpu_experiment.engines import (
+        LIFECYCLE,
+        MODELS,
+        OVERHEAD_S,
+        VERSIONS,
+        EngineConfig,
+        fits,
+    )
 except ImportError:  # run as a script
-    from engines import MODELS, VERSIONS, EngineConfig, fits  # type: ignore[no-redef]
+    from arrivals import profile_from_cell  # type: ignore[no-redef]
+    from engines import (  # type: ignore[no-redef]
+        LIFECYCLE,
+        MODELS,
+        OVERHEAD_S,
+        VERSIONS,
+        EngineConfig,
+        fits,
+    )
 
 DURATION_S = 1200
-CHARACTERIZATION = (
-    ("steady-u60", {"load": "steady", "utilization": 0.60}),
-    ("steady-u80", {"load": "steady", "utilization": 0.80}),
-    ("sinusoid", {"load": "sinusoid", "utilization": 0.70, "period_s": 300}),
-    ("replay-production", {"load": "replay", "source": "burstgpt-v2.0-file3", "utilization": 0.70}),
-    ("overload-recovery", {"load": "step", "utilization": [0.6, 1.2, 0.6], "steps_s": [400, 300, 500]}),
-    ("long-prompts", {"load": "steady", "utilization": 0.70, "prompt_scale": 4.0}),
-    ("long-outputs", {"load": "steady", "utilization": 0.70, "output_scale": 4.0}),
-    ("batch-limit-32", {"load": "steady", "utilization": 0.70, "max_num_seqs": 32}),
-    ("kv-budget-half", {"load": "steady", "utilization": 0.70, "mem_fraction_scale": 0.5}),
+#: Seconds the serving host keeps running after the load ends (the client timeout, two hosts).
+DRAIN_S = 122
+AZURE = "azure-2023-conv"
+BURSTGPT = "burstgpt-v2.0-file3"
+BASE = {"source": AZURE, "profile": "steady", "utilization": 0.70}
+CHARACTERIZATION: tuple[tuple[str, dict[str, Any]], ...] = (
+    ("steady-u60", {**BASE, "utilization": 0.60}),
+    ("steady-u80", {**BASE, "utilization": 0.80}),
+    ("sinusoid", {**BASE, "profile": "sinusoid", "amplitude": 0.20, "period_s": 300}),
+    ("replay-production", {**BASE, "source": BURSTGPT}),
+    ("overload-recovery", {**BASE, "profile": "step", "utilization": [0.6, 1.2, 0.6],
+                           "steps_s": [400, 300, 500]}),
+    ("long-prompts", {**BASE, "prompt_scale": 4.0}),
+    ("long-outputs", {**BASE, "output_scale": 4.0}),
+    ("batch-limit-32", {**BASE, "max_num_seqs": 32}),
+    ("kv-budget-half", {**BASE, "mem_fraction_scale": 0.5}),
 )  # fmt: skip
 DETECTION_SPLITS = (("train", 4), ("cal_a", 2), ("cal_b", 2), ("test", 6))
 INTERFERENCE_KINDS = ("cpu", "membw", "gpu-train", "gpu-copy")
+KNOWN_KINDS = {*INTERFERENCE_KINDS, "fake-slow"}
 REPLICATES = 3
 BLOCKS = [(e, m) for e in ("vllm", "sglang") for m in ("small", "large")]
 LATIN = [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]]  # balanced for 4 treatments
+
+
+def _scale_cell(cfg: dict[str, Any], s: float) -> dict[str, Any]:
+    """Time-scaled copy of a cell (dry runs): every duration, period and step shrinks by ``s``."""
+    out = dict(cfg)
+    if "period_s" in out:
+        out["period_s"] = out["period_s"] * s
+    if "steps_s" in out:
+        out["steps_s"] = [x * s for x in out["steps_s"]]
+    return out
+
+
+def validate(run: dict[str, Any]) -> None:
+    """Fail loudly on a malformed cell (``ValueError``)."""
+    profile_from_cell(run)
+    bad = set(run.get("interference", ())) - KNOWN_KINDS
+    if bad:
+        raise ValueError(f"run {run.get('run_id')}: unknown interference kinds {sorted(bad)}")
+    if run["engine"] not in (*{e for e, _ in BLOCKS}, "fake") or run["model"] not in MODELS:
+        raise ValueError(f"run {run.get('run_id')}: unknown engine or model")
+    if run["split"] not in ("characterization", "train", "cal_a", "cal_b", "test"):
+        raise ValueError(f"run {run.get('run_id')}: unknown split {run['split']!r}")
 
 
 def plan(machine: int = 0, gpu_gib: float = 80.0, minimum: bool = False, seed: int = 0) -> dict:
@@ -83,22 +136,56 @@ def plan(machine: int = 0, gpu_gib: float = 80.0, minimum: bool = False, seed: i
             for _ in range(n):
                 run_seed += 1
                 runs.append({"block": b, "engine": engine, "model": model, "cell": "detection",
-                             "split": split, "seed": run_seed, "load": "replay",
-                             "source": "azure-2023-conv", "utilization": 0.70,
+                             "split": split, "seed": run_seed, **BASE,
                              "interference": list(INTERFERENCE_KINDS)})  # fmt: skip
+    return _finish(runs, machine, gpu_gib, dropped, "planned, not executed")
+
+
+def dry_run_plan(time_scale: float = 1 / 40, capacity_rps: float = 160.0) -> dict:
+    """A plan for the CPU stand-in engine that exercises every load profile and the detection
+    protocol end to end (``dry_run.py``). Its latencies measure nothing."""
+    s = time_scale
+    fake = {"base_ms": 20.0, "itl_ms": 2.0, "slowdown_max": 5.0}  # batch limit: max_num_seqs
+    common = {"block": 0, "engine": "fake", "model": "small", "time_scale": s, "max_out": 8,
+              "fake_engine": fake}  # fmt: skip
+    runs: list[dict[str, Any]] = []
+    seed = 9000
+    for name in ("sinusoid", "overload-recovery", "replay-production"):
+        cfg = _scale_cell(dict(CHARACTERIZATION)[name], s)
+        if name == "replay-production":
+            cfg["replay_start_day"] = 0
+        seed += 1
+        runs.append({**common, "cell": name, "split": "characterization", "seed": seed, **cfg})
+    for split in ("train", "cal_a", "cal_b", "test"):
+        seed += 1
+        runs.append({**common, "cell": "detection", "split": split, "seed": seed, **BASE,
+                     "interference": ["fake-slow"]})  # fmt: skip
+    p = _finish(runs, 0, 0.0, [], "dry run on the CPU stand-in engine; not a GPU experiment", s)
+    p["dry_run_capacity_rps"] = capacity_rps
+    return p
+
+
+def _finish(
+    runs: list[dict[str, Any]], machine: int, gpu_gib: float, dropped: list, status: str,
+    time_scale: float = 1.0,
+) -> dict:  # fmt: skip
     for i, r in enumerate(runs):
         r["run_id"] = f"m{machine}-{i:03d}-{r['engine']}-{r['model']}-{r['cell']}"
-        r["duration_s"] = DURATION_S
-    hours = len(runs) * (DURATION_S + 300) / 3600  # +5 min server start and cool-down per run
+        r["duration_s"] = DURATION_S * time_scale
+        r["lifecycle"] = LIFECYCLE
+        validate(r)
+    per_run = [r["duration_s"] + OVERHEAD_S[r["engine"]] + DRAIN_S * time_scale for r in runs]
     return {
-        "status": "planned, not executed",
+        "status": status,
         "machine": machine,
         "gpu_gib": gpu_gib,
         "versions": VERSIONS,
         "models": MODELS,
+        "lifecycle": LIFECYCLE,
+        "overhead_s_per_run": {e: OVERHEAD_S[e] for e in sorted({r["engine"] for r in runs})},
         "runs": runs,
         "dropped": dropped,
-        "gpu_hours": round(hours, 1),
+        "gpu_hours": round(sum(per_run) / 3600, 1),
     }
 
 
@@ -107,10 +194,11 @@ def main() -> None:
     ap.add_argument("--machine", type=int, default=0)
     ap.add_argument("--gpu-gib", type=float, default=80.0)
     ap.add_argument("--minimum", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="the fake-engine plan (dry_run.py)")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--print-commands", action="store_true")
     a = ap.parse_args()
-    p = plan(a.machine, a.gpu_gib, a.minimum)
+    p = dry_run_plan() if a.dry_run else plan(a.machine, a.gpu_gib, a.minimum)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(p, indent=1))

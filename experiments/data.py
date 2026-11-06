@@ -26,11 +26,18 @@ TESTBED_DIR = Path(
     os.environ.get("SIT_TESTBED_DIR", str(REPO / "data" / "testbed" / "campaign-2026-11"))
 )
 
-WIDTH_S = 15.0
+#: Time compression of the GPU harness's dry runs (``SIT_TIME_SCALE``, scripts/gpu_experiment/
+#: dry_run.py): windows, warm-up and timeout shrink by this factor so the registered pipeline runs
+#: end to end in minutes. Every registered analysis uses 1, and a run recorded at another scale is
+#: refused (``load_campaign``).
+TIME_SCALE = float(os.environ.get("SIT_TIME_SCALE", "1"))
+if not 0 < TIME_SCALE <= 1:
+    raise ValueError("SIT_TIME_SCALE must be in (0, 1]")
+WIDTH_S = 15.0 * TIME_SCALE
 HORIZON = 4
 N_MIN = 20
-TIMEOUT_S = 120.0
-TESTBED_WARMUP_S = 150.0
+TIMEOUT_S = 120.0 * TIME_SCALE
+TESTBED_WARMUP_S = 150.0 * TIME_SCALE
 RCAEVAL_WARMUP_S = 60.0
 
 
@@ -100,6 +107,10 @@ MAX_ERROR_SHARE = 0.05  # protocol section 3.1: exclude runs with more non-timeo
 
 def exclusion_reason(run: Run) -> str | None:
     """Why the protocol's exclusion rule removes this run (None if it is kept)."""
+    if run.extra.get("interrupted"):  # GPU harness: stopped by a signal or a load-generator fault
+        return f"run interrupted ({run.extra.get('interrupted')})"
+    if run.extra.get("failed"):
+        return f"run failed ({run.extra.get('failed')})"
     if run.extra.get("server_exited_early"):
         return f"server exited during the run (code {run.extra.get('server_returncode')})"
     n = int(run.extra.get("n_requests", 0) or 0)  # type: ignore[call-overload]
@@ -119,7 +130,9 @@ def load_campaign(
 
     Runs that meet the protocol's exclusion rule raise an error by default, because the protocol
     requires re-running them with the same seed; ``on_excluded="skip"`` drops them instead.
-    ``splits`` or ``run_ids`` restrict loading to those runs; no other run is read.
+    ``splits`` or ``run_ids`` restrict loading to those runs; no other run is read. An entry's
+    ``path`` (GPU campaign indexes) locates its folder relative to ``root``; by default the folder is
+    ``root/<run_id>``. A run recorded at a time scale other than ``TIME_SCALE`` is an error.
     """
     plan = json.loads((root / "campaign.json").read_text())
     runs = []
@@ -129,9 +142,12 @@ def load_campaign(
             continue
         if run_ids is not None and r["run_id"] not in run_ids:
             continue
-        d = root / r["run_id"]
+        d = root / r.get("path", r["run_id"])
         if not (d / "manifest.json").exists():
             continue
+        scale = float(json.loads((d / "manifest.json").read_text()).get("time_scale", 1.0))
+        if not math.isclose(scale, TIME_SCALE):
+            raise ValueError(f"{r['run_id']} was recorded at time scale {scale}, not {TIME_SCALE}")
         run = load_testbed_run(d, r["split"])
         reason = exclusion_reason(run)
         if reason is None:

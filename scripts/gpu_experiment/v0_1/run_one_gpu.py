@@ -1,4 +1,4 @@
-"""One GPU run: vLLM server + open-loop trace replay + co-located training job on the same GPU.
+"""v0.1 (superseded by run_cell.py; kept for the record, not maintained). One GPU run: vLLM server + open-loop trace replay + co-located training job on the same GPU.
 
 Writes the same files as the CPU testbed (``requests.csv``, ``schedule.json``,
 ``interference.jsonl``, ``manifest.json``) plus ``gpu.csv`` (1 Hz GPU utilisation and memory
@@ -16,7 +16,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]  # scripts/gpu_experiment (moved into v0_1/)
 sys.path.insert(0, str(HERE.parent / "cpu_testbed"))
 
 from workload import build_requests, save_requests  # noqa: E402

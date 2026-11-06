@@ -6,7 +6,7 @@ PIP ?= $(PYTHON) -m pip
 SRC := src/sit
 COV_MIN ?= 90
 
-.PHONY: help install lock lint format typecheck test test-all reproduce-smoke reproduce-all \
+.PHONY: help install lock lint format typecheck test test-all test-e2e reproduce-smoke reproduce-all \
         data testbed-cpu figures paper verify-refs clean
 
 help:
@@ -16,6 +16,7 @@ help:
 	@echo "  make typecheck        mypy --strict on src/sit"
 	@echo "  make test             fast test suite with coverage gate (>= $(COV_MIN)% on core)"
 	@echo "  make test-all         include slow statistical tests"
+	@echo "  make test-e2e         GPU harness end to end on the fake engine (about 4 min)"
 	@echo "  make reproduce-smoke  end-to-end pipeline on the bundled sample (< 2 min)"
 	@echo "  make reproduce-all    every experiment, table and figure from saved raw data"
 	@echo "  make data             download public datasets (checksummed)"
@@ -42,10 +43,13 @@ typecheck:
 	$(PYTHON) -m mypy
 
 test:
-	$(PYTHON) -m pytest -m "not slow" --cov=sit --cov-report=term --cov-fail-under=$(COV_MIN)
+	$(PYTHON) -m pytest -m "not slow and not e2e" --cov=sit --cov-report=term --cov-fail-under=$(COV_MIN)
 
 test-all:
-	$(PYTHON) -m pytest --cov=sit --cov-report=term
+	$(PYTHON) -m pytest -m "not e2e" --cov=sit --cov-report=term
+
+test-e2e:
+	$(PYTHON) -m pytest -m e2e
 
 reproduce-smoke:
 	$(PYTHON) -m experiments.smoke

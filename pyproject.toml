@@ -73,6 +73,7 @@ testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [
   "slow: long-running statistical tests (deselect with -m 'not slow')",
+  "e2e: the GPU harness's fake-engine campaign end to end, about four minutes (make test-e2e)",
 ]
 
 [tool.coverage.run]

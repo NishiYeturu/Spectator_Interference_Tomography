@@ -26,6 +26,7 @@ from experiments.data import (
     N_MIN,
     REPO,
     TESTBED_DIR,
+    TIME_SCALE,
     TIMEOUT_S,
     Run,
     load_campaign,
@@ -44,7 +45,8 @@ from experiments.registry import ALPHAS, GBT_SEEDS, METHODS, PRIMARY_ALPHA, RULE
 from sit.models import ScoreModel
 
 RESULTS = REPO / "results"
-CAP_S = TIMEOUT_S - 1.0  # a window p95 this high means the window is dominated by timeouts
+DEFAULT_TESTBED_DIR = REPO / "data" / "testbed" / "campaign-2026-11"
+CAP_S = TIMEOUT_S - 1.0 * TIME_SCALE  # a window p95 this high is dominated by timeouts
 #: RCAEval RE2 cases (``python -m scripts.data.download_all``); ``SIT_RCAEVAL_DIR`` overrides.
 RCAEVAL_DIR = Path(os.environ.get("SIT_RCAEVAL_DIR", str(REPO / "data" / "external" / "rcaeval")))
 
@@ -298,6 +300,10 @@ def main() -> None:
     )
     ap.add_argument("--out", default=None, help="results subfolder (default: dataset name)")
     a = ap.parse_args()
+    other = TESTBED_DIR.resolve() != DEFAULT_TESTBED_DIR.resolve()
+    if a.dataset == "testbed" and a.out is None and other:
+        # Another campaign (e.g. a GPU block) must not overwrite the committed CPU results.
+        ap.error("SIT_TESTBED_DIR points at another campaign: pass --out (a new results folder)")
     if a.dataset == "testbed":
         alphas = (PRIMARY_ALPHA,) if a.primary_alpha_only else ALPHAS
         if a.slo_harness_free:
