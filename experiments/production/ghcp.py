@@ -128,6 +128,17 @@ def load(dates: Iterable[str], sub: str = "calls") -> pd.DataFrame:
     return df[(df["t_obs"] >= T_FIRST) & (df["t_obs"] < T_END)].reset_index(drop=True)
 
 
+def as_call_start(calls: pd.DataFrame) -> pd.DataFrame:
+    """The alternative reading of ``timestamp`` (audit F11, post hoc): the call's *start*, so a
+    call becomes observable at ``timestamp + duration``. Calls without a positive duration keep
+    their timestamp (they carry no latency)."""
+    out = calls.copy()
+    lat = out["latency_s"].to_numpy(float)
+    ok = np.isfinite(lat) & (lat > 0)
+    out["t_obs"] = out["t_obs"].to_numpy(float) + np.where(ok, lat, 0.0)
+    return out[(out["t_obs"] >= T_FIRST) & (out["t_obs"] < T_END)].reset_index(drop=True)
+
+
 def to_records(calls: pd.DataFrame) -> pd.DataFrame:
     ok = (
         (calls["result"].to_numpy() == "Success")
