@@ -367,3 +367,14 @@ def test_a_bare_alias_never_widens_the_allowlist(monkeypatch):
     # a bare top-level module is not an alias of anything
     with pytest.raises(CheckpointError):
         _unpickle(pickle.dumps(pickle.Pickler, protocol=5), allow=("sklearn",))
+
+
+@pytest.mark.parametrize("field", ["width_s", "slo_s", "alpha", "eta_frac", "margin"])
+@pytest.mark.parametrize("value", [True, False])
+def test_booleans_are_not_numbers_in_a_configuration(field: str, value: bool) -> None:
+    # Review C22: True and False passed as 1 and 0 for these fields, also from JSON.
+    raw = {"width_s": 15, "slo_s": 1.0, field: value}
+    with pytest.raises(ConfigError, match=field):
+        MonitorConfig.from_json(json.dumps(raw))
+    with pytest.raises(ConfigError, match=field):
+        MonitorConfig(**raw).validate()  # type: ignore[arg-type]

@@ -49,7 +49,8 @@ class MonitorConfig:
         out = []
 
         def finite(name: str, v: float) -> bool:
-            if not isinstance(v, (int, float)) or not math.isfinite(v):
+            # bool is an int, but True is not a width or an SLO (review C22)
+            if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v):
                 out.append(f"{name} must be a finite number, got {v!r}")
                 return False
             return True

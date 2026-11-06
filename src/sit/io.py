@@ -19,7 +19,7 @@ from numpy.typing import NDArray
 from sit.calibrate import Calibrator, DelayedQuantileTracker, PACThreshold, SplitConformal
 from sit.features import FeatureConfig
 from sit.models import SITForecast
-from sit.windows import WindowSeries
+from sit.windows import MAX_WINDOWS, WindowSeries
 
 __all__ = [
     "load_bundle",
@@ -55,13 +55,16 @@ def write_windows_csv(series: WindowSeries, path: str | Path) -> None:
             )
 
 
-def read_windows_csv(path: str | Path, width: float, run_id: str = "") -> WindowSeries:
+def read_windows_csv(
+    path: str | Path, width: float, run_id: str = "", max_windows: int = MAX_WINDOWS
+) -> WindowSeries:
     """Read a window file written by :func:`write_windows_csv`.
 
     Rows must be in time order with ``t_start`` spaced by multiples of ``width``, and at least one
     pair exactly ``width`` apart (so a wrong ``--width`` is caught, not read as huge gaps). Missing
     windows, a gap of ``k`` widths, are filled with ``k - 1`` empty windows, because the detector
-    needs consecutive windows; ``meta["filled_windows"]`` on the result counts them.
+    needs consecutive windows; ``meta["filled_windows"]`` on the result counts them. A file that
+    would need more than ``max_windows`` windows raises ``ValueError`` naming the widest gap.
     """
     if not (math.isfinite(width) and width > 0):
         raise ValueError(f"width must be positive and finite, got {width!r}")
@@ -92,6 +95,13 @@ def read_windows_csv(path: str | Path, width: float, run_id: str = "") -> Window
         if int(np.max(steps)) > 1:
             idx = np.concatenate([[0], np.cumsum(steps)])
             total = int(idx[-1]) + 1
+            if total > max_windows:
+                j = int(np.argmax(steps))
+                raise ValueError(
+                    f"{path}: rows {j + 1} and {j + 2} (t_start {t[j]!r} and {t[j + 1]!r}) are "
+                    f"{int(steps[j])} windows apart; filling the gaps would make {total} windows, "
+                    f"more than max_windows={max_windows} (is a t_start wrong?)"
+                )
             filled = total - len(t)
             t_all = t[0] + width * np.arange(total)
             n_all = np.zeros(total, dtype=np.int64)

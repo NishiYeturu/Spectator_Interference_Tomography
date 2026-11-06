@@ -8,6 +8,7 @@ at the end of the window. Quantiles are computed either exactly (offline evaluat
 from __future__ import annotations
 
 import math
+import threading
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 
@@ -25,6 +26,7 @@ __all__ = [
 ]
 
 DEFAULT_PROBS: tuple[float, ...] = (0.5, 0.75, 0.9, 0.95, 0.99)
+MAX_WINDOWS = 10_000_000  #: default bound on the windows an offline series may have
 
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
@@ -117,6 +119,7 @@ def windows_from_requests(
     method: str = "exact",
     eps: float = 0.01,
     run_id: str = "",
+    max_windows: int = MAX_WINDOWS,
 ) -> WindowSeries:
     """Bucket requests by completion time into windows ``[t0 + k*width, t0 + (k+1)*width)``.
 
@@ -125,9 +128,12 @@ def windows_from_requests(
     quantity a DDSketch estimates (so exact-versus-sketch comparisons can separate the quantile
     definition from the sketch's approximation). ``method="sketch"`` uses a DDSketch per window with
     relative accuracy ``eps``.
+
+    More than ``max_windows`` windows raise ``ValueError`` before anything is allocated: one wrong
+    timestamp (0 for "unknown", or milliseconds) would otherwise make ~10^8 windows.
     """
-    if width <= 0:
-        raise ValueError("width must be positive")
+    if not (math.isfinite(width) and width > 0):
+        raise ValueError(f"width must be positive and finite, got {width!r}")
     tc: FloatArray = np.asarray(t_complete, dtype=float).ravel()
     lat: FloatArray = np.asarray(latency, dtype=float).ravel()
     if tc.shape != lat.shape:
@@ -139,11 +145,18 @@ def windows_from_requests(
         start = float(np.min(tc)) if tc.size else 0.0
     else:
         start = float(t0)
-    if t1 is None:
-        last = float(np.max(tc)) if tc.size else start
-        num = max(1, math.floor((last - start) / width) + 1)
-    else:
-        num = max(1, math.ceil((float(t1) - start) / width))
+    last = (float(np.max(tc)) if tc.size else start) if t1 is None else float(t1)
+    if not (math.isfinite(start) and math.isfinite(last)):
+        raise ValueError(f"the window range must be finite, got {start!r} to {last!r}")
+    span = (last - start) / width
+    num = max(1, math.floor(span) + 1 if t1 is None else math.ceil(span))
+    if num > max_windows:
+        lo, hi = (float(np.min(tc)), float(np.max(tc))) if tc.size else (start, last)
+        raise ValueError(
+            f"{start!r} to {last!r} spans {num} windows of {width} s, more than "
+            f"max_windows={max_windows}: is a timestamp wrong (0, or in milliseconds)? The "
+            f"earliest completion time is {lo!r} and the latest {hi!r}"
+        )
     keep = (tc >= start) & (tc < start + num * width)
     tc, lat = tc[keep], lat[keep]
     idx: IntArray = np.floor((tc - start) / width).astype(np.int64)
@@ -190,6 +203,10 @@ class StreamingWindower:
     oldest open one, and one ``flush_until`` may emit at most ``max_flush`` windows. Both raise
     ``ValueError``; a stream that is silent for longer than ``max_ahead`` windows should call
     ``flush_until`` as time passes, or start a new windower.
+
+    Threads: ``add`` and ``flush_until`` hold the windower's lock, so request-handler threads may
+    call ``add`` while a timer thread calls ``flush_until``. A ``flush_until`` that raises leaves
+    every window in place. (A :class:`~sit.sketch.DDSketch` on its own is not thread-safe.)
     """
 
     def __init__(
@@ -215,48 +232,71 @@ class StreamingWindower:
         self._open: dict[int, tuple[DDSketch, float]] = {}
         self._next_emit = 0
         self.dropped_late = 0
+        self._lock = threading.Lock()
+
+    # The lock is not pickled; a windower restored from a pickle gets a fresh one.
+    def __getstate__(self) -> dict[str, object]:
+        state = self.__dict__.copy()
+        state.pop("_lock", None)
+        return state
+
+    def __setstate__(self, state: dict[str, object]) -> None:
+        self.__dict__.update(state)
+        self._lock = threading.Lock()
+
+    def _mutex(self) -> threading.Lock:
+        lock = self.__dict__.get("_lock")
+        if lock is None:
+            lock = self.__dict__.setdefault("_lock", threading.Lock())
+        return lock  # type: ignore[no-any-return]
 
     def add(self, t_complete: float, latency: float) -> None:
         if not (math.isfinite(t_complete) and math.isfinite(latency)):
             raise ValueError(f"time and latency must be finite, got {t_complete!r}, {latency!r}")
         k = math.floor((t_complete - self.t0) / self.width)
-        if k < self._next_emit:
-            self.dropped_late += 1
-            return
-        if k - self._next_emit > getattr(self, "max_ahead", 100_000):
-            raise ValueError(
-                f"a request lands {k - self._next_emit} windows after the oldest open window; "
-                "is the clock in the right unit? (call flush_until as time passes)"
-            )
-        sk, total = self._open.get(k, (DDSketch(self.eps), 0.0))
-        sk.add(latency)
-        self._open[k] = (sk, total + latency)
+        with self._mutex():
+            if k < self._next_emit:
+                self.dropped_late += 1
+                return
+            if k - self._next_emit > getattr(self, "max_ahead", 100_000):
+                raise ValueError(
+                    f"a request lands {k - self._next_emit} windows after the oldest open window; "
+                    "is the clock in the right unit? (call flush_until as time passes)"
+                )
+            entry = self._open.get(k)
+            if entry is None:
+                entry = (DDSketch(self.eps), 0.0)
+            sk, total = entry
+            sk.add(latency)
+            self._open[k] = (sk, total + latency)
 
     def flush_until(self, t_now: float) -> list[WindowSummary]:
-        """Emit every window that ended at or before ``t_now``, in order, including empty ones."""
-        out: list[WindowSummary] = []
+        """Emit every window that ended at or before ``t_now``, in order, including empty ones.
+
+        Every window is summarized before any is removed, so an exception leaves them all in
+        place."""
         if not math.isfinite(t_now):
             raise ValueError(f"t_now must be finite, got {t_now!r}")
-        last_closed = math.floor((t_now - self.t0) / self.width) - 1
-        if last_closed - self._next_emit + 1 > getattr(self, "max_flush", 1_000_000):
-            raise ValueError(
-                f"flushing to {t_now} would emit {last_closed - self._next_emit + 1} windows; "
-                "is the clock in the right unit? (start a new windower after a long gap)"
-            )
-        while self._next_emit <= last_closed:
-            k = self._next_emit
-            sk, total = self._open.pop(k, (DDSketch(self.eps), 0.0))
-            n = sk.count
-            q = tuple(sk.quantiles(self.probs)) if n else tuple(math.nan for _ in self.probs)
-            out.append(
-                WindowSummary(
-                    index=k,
-                    t_start=self.t0 + k * self.width,
-                    n=n,
-                    probs=self.probs,
-                    q=q,
-                    mean=total / n if n else math.nan,
+        with self._mutex():
+            first = self._next_emit
+            last_closed = math.floor((t_now - self.t0) / self.width) - 1
+            if last_closed - first + 1 > getattr(self, "max_flush", 1_000_000):
+                raise ValueError(
+                    f"flushing to {t_now} would emit {last_closed - first + 1} windows; "
+                    "is the clock in the right unit? (start a new windower after a long gap)"
                 )
-            )
-            self._next_emit += 1
-        return out
+            out: list[WindowSummary] = []
+            nan_q = tuple(math.nan for _ in self.probs)
+            for k in range(first, last_closed + 1):
+                entry = self._open.get(k)
+                n = entry[0].count if entry is not None else 0
+                if entry is not None and n:
+                    q, mean = tuple(entry[0].quantiles(self.probs)), entry[1] / n
+                else:
+                    q, mean = nan_q, math.nan
+                out.append(WindowSummary(index=k, t_start=self.t0 + k * self.width, n=n,
+                                         probs=self.probs, q=q, mean=mean))  # fmt: skip
+            for k in range(first, last_closed + 1):  # nothing raised: remove them
+                self._open.pop(k, None)
+            self._next_emit = max(first, last_closed + 1)
+            return out
