@@ -46,17 +46,16 @@ def _pct(ns: np.ndarray) -> dict[str, float]:
     return out
 
 
-def _replay(model, cal, slo, t_obs, lat, timed: bool):  # type: ignore[no-untyped-def]
+def _replay(model, cal, slo, ts, ls, timed: bool):  # type: ignore[no-untyped-def]
     """One pass of the streaming path; with ``timed`` it records per-call times in preallocated
     arrays (no tracing), otherwise it runs plain so that memory can be traced separately."""
     win = StreamingWindower(cu.WIDTH_S, t0=324 * cu.DAY_S)
     det = Detector(model, cal, slo=slo, n_min=N_MIN, horizon=HORIZON)
-    n = len(t_obs)
+    n = len(ts)
     add_ns = np.zeros(n if timed else 0, dtype=np.int64)
     flush_ns = np.zeros(n if timed else 0, dtype=np.int64)
     upd_ns = np.zeros(n if timed else 0, dtype=np.int64)
     nf = nu = 0
-    ts, ls = t_obs.tolist(), lat.tolist()
     next_flush = ts[0] + 1.0
     clock = time.perf_counter_ns
     wall0 = time.perf_counter()
@@ -109,10 +108,11 @@ def streaming() -> dict[str, object]:
     order = np.argsort(t_obs, kind="stable")  # observation order: start + TTFT
     t_obs, lat = t_obs[order], lat[order]
     # pass 1, timing, garbage collection left on so that its pauses show in the tails
-    wall, add_ns, flush_ns, upd_ns, win, det = _replay(model, cal, slo, t_obs, lat, timed=True)
+    ts, ls = t_obs.tolist(), lat.tolist()  # built before any measurement, so not counted
+    wall, add_ns, flush_ns, upd_ns, win, det = _replay(model, cal, slo, ts, ls, timed=True)
     # pass 2, memory only
     tracemalloc.start()
-    _replay(model, cal, slo, t_obs, lat, timed=False)
+    _replay(model, cal, slo, ts, ls, timed=False)
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
     covered = float(t_obs[-1] - t_obs[0])
@@ -127,7 +127,7 @@ def streaming() -> dict[str, object]:
         "add": _pct(add_ns),
         "flush": _pct(flush_ns),
         "window_update": _pct(upd_ns),
-        "peak_traced_mib_untimed_pass": peak / 2**20,
+        "peak_traced_mib_untimed_pass": peak / 2**20,  # the monitor's allocations, not the input
         "dropped_late": win.dropped_late,
         "alarms": int(det.stats.alarms) if hasattr(det.stats, "alarms") else None,
     }
