@@ -177,8 +177,13 @@ decided strictly below it), so `j < y`. At the defaults `y = 1,095` exactly, and
 1,099 windows (4.6 hours of 15 s windows, 3.8 days of 300 s windows): too long to be of
 operational use. It is attained from a start just below `hi`. (Corrected 2026-11-05: the first
 version said `H + 1 + floor(y)`, 1,100 at the defaults, "attained within one"; at the defaults
-`y` is an integer and the exact maximum is 1,099.) Neither bound says anything about breaches
-missed. *Tests:* `test_alarm_storms_are_bounded`, `test_alarm_storm_bound_is_attained_from_the_floor`,
+`y` is an integer and the exact maximum is 1,099.) These are statements in exact arithmetic. The
+implementation accumulates `tau += eta (a - alpha)` in floating point, and rounding can make an
+attaining sequence one window longer: from `tau_0 = 1 - 2^-53` on `[0, 1]` the silence lasts 1,100
+windows in the library and 1,099 in exact rational arithmetic (review A3, 2026-11-06). Computing
+`tau` from integer counters would remove the drift, but it would also change the registered
+pipeline's floating-point path, so the implementation is left as registered and the bounds are
+stated for exact arithmetic. Neither bound says anything about breaches missed. *Tests:* `test_alarm_storms_are_bounded`, `test_alarm_storm_bound_is_attained_from_the_floor`,
 `test_silences_on_normal_windows_are_bounded`, and the exhaustive checks of
 `tests/test_theory_exhaustive.py` (every sequence of up to 10 windows, small parameters).
 
@@ -193,8 +198,11 @@ missed. *Tests:* `test_alarm_storms_are_bounded`, `test_alarm_storm_bound_is_att
   `alpha = 0.2`) without contradicting Theorem 1. The bound bites only in the busiest stratum
   (3,469 normal windows, bound 1.6 points, every detector within 0.7 points of every target).
 - **The range is fixed at calibration.** Scores beyond `[lo, hi]` are clipped. After a regime
-  change that moves every score above `hi`, every window alarms until Proposition 6's limit, and
-  none alarms afterwards. The bound holds; the detector is useless until it is recalibrated.
+  change that moves every score above `hi`, every window alarms until Proposition 6's limit; after
+  that, quiet normal windows pull the threshold back below `hi` and alarms recur at rate `alpha`,
+  as Theorem 1 requires, but they no longer depend on the score (corrected 2026-11-06, review A9:
+  an earlier version said that none alarms afterwards). The bound holds; the detector is useless
+  until it is recalibrated.
 - **Restarts and checkpoints.** The state is `(tau, lo, hi, eta, alpha)` plus the queue of
   pending windows. Restoring all of it continues the run exactly. Restoring `tau` without the
   queue drops at most `H` labels, which Proposition 2 covers. Restarting from `tau_0` starts a new
@@ -216,11 +224,17 @@ missed. *Tests:* `test_alarm_storms_are_bounded`, `test_alarm_storm_bound_is_att
   in `paper/references.bib`.
 - **What this note adds, and how much it is.** The arguments are short adaptations of the
   boundedness-and-telescoping argument; no new technique is claimed, and each result may be
-  folklore. What the works above, as far as we found, do not state for this setting: a single
-  threshold updated by stale feedback (one sequence, not a phase decomposition), with feedback
-  restricted to the windows that the detector's own later labels mark normal (selective,
-  label-dependent feedback), and the range lemma that makes the `O(1/K)` argument go through for
-  it; bounded variable and out-of-order delays with lost labels (Proposition 2); the
+  folklore. The closest prior result (review A2, added 2026-11-06) is Corollary 1 of Wang and
+  Hyndman (2024, arXiv:2410.13115v2): a single update chain whose feedback is `h` steps stale, on
+  scores in `[-b, b]`, has long-run error at most `(b + eta h)/(eta (T - h))`; with `h = H + 1` and
+  every window normal this is Algorithm 1's update, and its Proposition 3 plays the role of our
+  range lemma. Hallberg Szabadvary (2024) runs ACI per horizon and inherits ACI's guarantees
+  without a delay analysis; El Halabi and Brandt (2026) split a fixed-delay recursion into
+  interleaved sequences. What remains here: feedback restricted to the windows that the detector's
+  own later labels mark normal, and lost labels (both direct consequences of the single-sequence
+  argument, since a skipped update changes neither the in-flight count nor the telescoping
+  identity); bounded variable and out-of-order delays (Proposition 2), where the bound covers only
+  the labels that were applied, so label loss that correlates with alarms is not controlled; the
   `max(alpha, 1-alpha)` constant and the constant of the implemented start; the tightness of
   `B/eta` for this tracker (Proposition 3); and the adaptation, storm and silence bounds
   (Propositions 5-6), which restate the long-run guarantee as operational limits. Proposition 7 is
@@ -302,14 +316,20 @@ assumption on production data. *Tests:* `tests/test_spread_theory.py`.
 **Empirical quantiles: sufficiency fails and the question is efficiency.** With `n` requests per
 window the empirical p95 is not sufficient for `theta` even on a one-parameter path (the other
 order statistics carry information about `theta` too), so the empirical spread can add
-information in finite windows. How much is an efficiency question. For location-scale changes the
-Bahadur representation gives the joint noise of the empirical quantiles. In the five location-scale
-models v0.1 evaluated, the best linear combination of level and spread had an effective sample
-size at most 3.7% larger than the level alone (`experiments/theory.py`,
-`results/theory/efficiency.csv`); this is a maximum over those models, not a general bound. A
-single queue's heavy-traffic slowdown is of the scale kind (the waiting time is approximately
-exponential with mean `~ 1/(1 - rho)`, Kingman), so along that one-parameter path the spread and
-the p95 move in proportion; the counterexample above combines it with a second factor.
+information in finite windows. How much is an efficiency question, and the answer depends on the
+direction of the change (corrected 2026-11-06, review A1; an earlier version read the scale figure
+as covering location-scale changes). The Bahadur representation gives the joint noise of the
+empirical quantiles. Under a change of *scale*, where every quantile grows in proportion, the best
+linear combination of level and spread had an effective sample size at most 3.7% larger than the
+level alone in the five models v0.1 evaluated (`experiments/theory.py`,
+`results/theory/efficiency.csv`). Under a change of *location*, where every quantile moves by the
+same amount, the exact spread does not move, but its noise is correlated with the p95's
+(correlation 0.44-0.62), so as a control variate it raises the effective sample size by
+`rho^2/(1 - rho^2)`: 24-63% asymptotically and 30-79% at 50 requests per window
+(`experiments/theory_v2.py`, `results/theory/efficiency_v2.csv`). The p90-p50 pair gains up to 25%
+even under scale changes. A single queue's heavy-traffic slowdown is of the scale kind (the waiting
+time is approximately exponential with mean `~ 1/(1 - rho)`, Kingman); in the two-factor model above
+a change in the waiting scale gains nothing and a change in the fixed service time gains 46%.
 
 **Proposition 8 (a slow subpopulation can hide a body stretch from the p95).** Let a fast class
 (share `1 - pi`, quantile function `Q_f`) and a slow class (share `pi`, quantile function `Q_s`) form
@@ -317,15 +337,17 @@ the window, and suppose first that the slow class lies entirely above the fast o
 quantile is then `Q_f(p / (1 - pi))` for `p < 1 - pi` and `Q_s((p - 1 + pi) / pi)` for
 `p > 1 - pi`. If `0.05 < pi < 0.10`, the p95 lies in the slow class and the p75 and p90 in the fast
 class. A stress that stretches the fast class (contention scaling `Q_f` by a rising `sigma(t)`)
-moves the spread and leaves the p95 exactly unchanged until the fast class reaches the slow one;
-only then can the p95 rise and breach. Here the exact spread carries information the exact p95
+moves the spread and leaves the p95 exactly unchanged as long as the stretched fast class puts no
+mass above the current p95; disjoint classes guarantee this (corrected 2026-11-06, review A7: overlap
+is not the condition; with overlap the p95 can stay put, as for a fast U(0, sigma) class and a slow
+U(0.5, 10) class at pi = 0.08, where the p95 is 4.0625 for every sigma from 1 to 4). Here the exact spread carries information the exact p95
 lacks: the p95 does not register the stress at all, a degenerate case of the one-parameter
 proposition. For `pi > 0.10` the p90 lies in the slow class too, and for `pi < 0.05` the p95 lies in
 the fast class and moves with the stretch (at `pi = 0.10` and `pi = 0.05` the p90, respectively
 the p95, sits at the top of the fast class).
 
-With overlapping classes, as in the log-normal model below, the p95 rises with the stretch from
-the start, so Proposition 7 applies again: in exact quantiles the spread's lead is one of
+With the overlapping log-normal classes below, the p95 rises with the stretch from the start
+(checked numerically, not implied by overlap), so Proposition 7 applies again: in exact quantiles the spread's lead is one of
 sensitivity, not of information. What remains is the efficiency question, which the simulation
 answers. *Tests:* `tests/test_mixture.py` checks the closed form and the insensitive p95 on
 disjoint uniform classes, and that the p95 rises strictly along the simulated stretch.
