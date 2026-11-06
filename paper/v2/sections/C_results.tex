@@ -17,7 +17,7 @@ eligible episodes.}
 One provider's stream holds most of the traffic and almost all eligible episodes
 (\cref{tab:fi-strata}). The others are sparse enough that few windows have four determined
 predecessors. On episodes both forecasters detected, leads did not differ (\res{FILeadBoth}
-episodes, Wilcoxon $p = \res{FILeadP}$). The first-episode-per-day analysis has \res{FIFirstN}
+episodes, Wilcoxon $\resp{FILeadP}$). The first-episode-per-day analysis has \res{FIFirstN}
 episodes and an uninformative bound of \res{FIFirstUpper} points. Under chained tracking, which
 holds every detector between 4.4\% and 5.0\% false alarms in the dense stratum, the static
 threshold detected the most episodes; the spread alone, CUSUM, Page--Hinkley and Holt were
@@ -36,8 +36,10 @@ detects), in points of early recall; ``shown'' marks those below the 10-point ma
 \begin{table}[h]
 \centering
 \caption{FreeInference, pooled eligible TEST episodes: SIT-forecast against every other detector
-under per-run tracking at $\alpha = 0.05$. CI: day-cluster bootstrap. McNemar $p$ values are
-exact and Holm-corrected over the nine comparisons.}
+under per-run tracking at $\alpha = 0.05$. CI: bootstrap over the stratum-days that hold an
+eligible episode (registered). McNemar $p$ values are exact and Holm-corrected over the nine
+comparisons. $^{\ddagger}$The registered z-score is degenerate; \cref{tab:zscore} compares a
+corrected one (post hoc).}
 \label{tab:fi-hp3}
 \small
 \restabvtwo{v2_freeinference_hp3}
@@ -55,8 +57,8 @@ columns as in \cref{tab:fi-strata}.}
 
 \begin{table}[h]
 \centering
-\caption{BurstGPT: SIT-forecast against every detector, as in \cref{tab:fi-hp3}. Underpowered
-(fewer than 29 eligible episodes).}
+\caption{BurstGPT: SIT-forecast against every detector, as in \cref{tab:fi-hp3} (including
+$^{\ddagger}$). Underpowered (fewer than 29 eligible episodes).}
 \small
 \restabvtwo{v2_burstgpt_hp3}
 \end{table}
@@ -96,8 +98,8 @@ mixes service speed with response length; the table describes and does not expla
 \begin{table}[h]
 \centering
 \caption{Coding-agent trace: SIT-forecast against every detector at 15 s, pooled over the two
-models, as in \cref{tab:fi-hp3}. The intervals resample whole stratum-days, of which five hold
-eligible episodes, and are coarse.}
+models, as in \cref{tab:fi-hp3} (including $^{\ddagger}$). The intervals resample whole
+stratum-days, of which five hold eligible episodes, and are coarse.}
 \label{tab:gh-hp3}
 \small
 \restabvtwo{v2_ghcp_hp3}
@@ -218,10 +220,22 @@ any disturbance), as in \cref{tab:fi-sens}. Reported, never primary.}
 \begin{table}[h]
 \centering
 \caption{Campaign B (pre-registered): SIT-forecast against every detector on eligible TEST
-episodes, as in \cref{tab:fi-hp3}. Holm's correction is over the eight comparisons HB3 registers;
-SIT-level's row is HB2, uncorrected (deviation C3).}
+episodes, as in \cref{tab:fi-hp3} (including $^{\ddagger}$). Holm's correction is over the eight
+comparisons HB3 registers; SIT-level's row is HB2, uncorrected (deviation C3).}
+\label{tab:tbb-hp3}
 \small
 \restabvtwo{v2_tbb_hp3}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Campaign B, HB3's threshold-free comparison: AUROC of the scores of pre-breach against
+normal TEST windows, with the run-bootstrap intervals that PROTOCOL\_B registers (2000
+resamples of TEST runs), which were first computed during the remediation. $^{\ddagger}$As in
+\cref{tab:fi-hp3}; the AUROC depends on the order of the scores, not on their scale. Source: \texttt{experiments/remediation\_checks.py intervals}.}
+\label{tab:tbb-auroc}
+\small
+\restabvtwo{v2_tbb_auroc}
 \end{table}
 
 \begin{table}[h]
@@ -247,6 +261,23 @@ statistic first exceeds its own normal 95th percentile; all disturbances and by 
 Sign test over the disturbances where one was first.}
 \small
 \restabvtwo{v2_tbb_hb4}
+\end{table}
+
+\subsection{The z-score baseline (post hoc)}
+
+\begin{table}[h]
+\centering
+\caption{SIT-forecast against the registered z-score, whose rolling history keeps forward-filled
+levels (with a window of four levels, three undetermined windows in a row collapse its standard
+deviation to the $10^{-6}$ floor), and against a corrected z-score (history over determined windows, standard deviation
+floored at 0.01), on every source's pooled eligible TEST episodes under per-run tracking at
+$\alpha = 0.05$: early recall, false alarms on normal windows, episodes only SIT-forecast / only
+the z-score detected early, and the McNemar $p$ value Holm-adjusted within each source's family
+with that z-score in it. Configuration selection on CAL-A as registered. Source:
+\texttt{experiments/remediation\_checks.py zscore}.}
+\label{tab:zscore}
+\small
+\restabvtwo{v2_zscore}
 \end{table}
 
 \subsection{Diffusion serving (exploratory)}

@@ -102,14 +102,21 @@ threshold on every production trace (\cref{tab:spread-static,tab:spread-raw}) we
 them, the second after an internal review, and are exploratory.
 
 \paragraph{Added after an external audit (all post hoc).} After every registered analysis had
-run, an external audit of the repository led to four analyses that qualify, and do not replace,
-registered results: the dependence-aware bounds and their coverage simulation
-(\cref{tab:dependence}); the exact-versus-sketch validation of HB5 against exact SLO truth
-(\cref{tab:sketch}); the coding-agent analysis with timestamps read as call starts; and the
-reconstruction of every pre-registration data access (\texttt{docs/DATA\_ACCESS.md}), which found
-deviation Q2. The audit also found an error in the first statement of the run bounds of
-\cref{prop:speed} (one window too many when the ratio is an integer), corrected in
-\cref{app:proofs}.
+run, an external audit of the repository, and the remediation that followed it, led to analyses
+that qualify, and do not replace, registered results: the dependence-aware bounds and their
+coverage simulation (\cref{tab:dependence}); the exact-versus-sketch validation of HB5 against
+exact SLO truth (\cref{tab:sketch}); the coding-agent analysis with timestamps read as call
+starts; the reconstruction of every pre-registration data access (\texttt{docs/DATA\_ACCESS.md}),
+which found deviation Q2; a corrected z-score beside the registered one, which is degenerate
+(\cref{tab:zscore}); BurstGPT with every request placed 1~s and 2~s later; Campaign B's
+registered HB2-lead and AUROC intervals, which had not been computed (\cref{tab:tbb-auroc}); which
+1\% trackers ever reached their calibration scores; and the recall-difference bootstrap over
+other resampling units (\cref{sec:evidence}). The remediation also found an error in the first
+statement of the run bounds of \cref{prop:speed} (one window too many when the ratio is an
+integer), corrected in \cref{app:proofs}, and an independent recomputation of the production
+results from the raw traces found deviation Q3: the registration's count of 2{,}793 determined
+GPT-4/API TEST windows was taken on a grid anchored 110~s before the registered one, on which it
+is 2{,}800; the count served only a threshold of 200 windows, so nothing changes.
 
 \paragraph{Hyperparameters.} Every study uses the same detectors and grids
 (\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC

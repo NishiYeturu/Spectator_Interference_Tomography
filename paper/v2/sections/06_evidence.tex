@@ -77,8 +77,11 @@ them, and nothing here is confirmatory.
 \paragraph{Statistics.} Exact two-sided McNemar tests compare paired early detections, and
 Wilcoxon signed-rank tests compare leads on episodes both detectors catch. Holm's method corrects
 within each family. Episodes from one run are dependent, so every pooled test is repeated on
-each run's first eligible episode, and recall differences carry run-cluster bootstrap intervals
-(2000 resamples). The co-primary equivalence analysis bounds the spread's gain directly: the gain
+each run's first eligible episode, and recall differences carry bootstrap intervals over the
+runs that hold an eligible episode (2000 resamples; on the production traces a run is a
+stratum-day). Resampling every TEST run or every calendar day instead widens FreeInference's
+interval for SIT-forecast against SIT-level from [\res{BURegLo}, \res{BURegHi}] to
+[\res{BURunsLo}, \res{BURunsHi}] and [\res{BUDaysLo}, \res{BUDaysHi}] points (post hoc). The co-primary equivalence analysis bounds the spread's gain directly: the gain
 in early recall is at most $P(\text{only SIT-forecast detects})$, so a one-sided 95\%
 Clopper--Pearson bound on that probability below 10 points excludes a gain of 10 points or more,
 provided the episodes are independent. The margin can be reached from 29 eligible episodes

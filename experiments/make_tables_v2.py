@@ -23,6 +23,8 @@ RES = REPO / "results"
 GEN = REPO / "paper" / "generated"
 PROD = RES / "production"
 macros: dict[str, str] = {}
+#: the registered z-score is degenerate (finding N16; results/remediation/zscore.json)
+ZS_LABEL = "zscore (registered)$^{\\ddagger}$"
 
 
 def m(name: str, value: Any) -> None:
@@ -166,7 +168,8 @@ def production(name: str, prefix: str) -> None:
     for o in ord_:
         if o in pooled.index:
             r = pooled.loc[o]
-            rows.append({"Detector": o, "Early recall (\\%)": pct(r["recall_other"]),
+            rows.append({"Detector": ZS_LABEL if o == "zscore" else o,
+                         "Early recall (\\%)": pct(r["recall_other"]),
                          "SIT-forecast minus it (pts, 95\\% CI)": f"{pct(r['recall_diff'])} [{pct(r['diff_lo'])}, {pct(r['diff_hi'])}]",
                          "Only SIT-forecast / only it": f"{int(r['mcnemar_only_a'])} / {int(r['mcnemar_only_b'])}",
                          "McNemar $p$ (Holm)": pval(r["mcnemar_p_holm"])})  # fmt: skip
@@ -513,7 +516,8 @@ def campaign_b_tables() -> None:
         rows = []
         for o in pooled.index:
             r = pooled.loc[o]
-            label = "sit-level (HB2, uncorrected)" if o == "sit-level" else o
+            label = ("sit-level (HB2, uncorrected)" if o == "sit-level"
+                     else ZS_LABEL if o == "zscore" else o)  # fmt: skip
             rows.append({"Detector": label, "Early recall (\\%)": pct(r["recall_other"]),
                          "SIT-forecast minus it (pts, 95\\% CI)": f"{pct(r['recall_diff'])} [{pct(r['diff_lo'])}, {pct(r['diff_hi'])}]",
                          "Only SIT-forecast / only it": f"{int(r['mcnemar_only_a'])} / {int(r['mcnemar_only_b'])}",
@@ -1064,6 +1068,99 @@ def timestamp_sensitivity() -> None:
     m("GHTSShiftPninetyfive", integer(sh["p95_shift_windows"]))
 
 
+REM = RES / "remediation"
+ZS_SOURCES = (("campaign_b", "TBB", "Campaign B"), ("freeinference", "FI", "FreeInference"),
+              ("burstgpt", "BG", "BurstGPT"), ("ghcp", "GH", "Coding agent"))  # fmt: skip
+
+
+def remediation() -> None:
+    """Post-hoc checks of the remediation (findings N16-N20; experiments/remediation_checks.py)."""
+    z = load_json(REM / "zscore.json")
+    if z:
+        rows = []
+        for key, pre, label in ZS_SOURCES:
+            v = z["sources"][key]
+            reg, cor = v["zscore"], v["zscore-corrected"]
+            hr, hc = v["holm_registered"]["zscore"], v["holm_with_corrected_zscore"]["zscore"]
+            for tag, w, h in (("Reg", reg, hr), ("Corr", cor, hc)):
+                m(f"ZS{pre}{tag}Recall", pct(w["recall"]))
+                m(f"ZS{pre}{tag}FA", pct(w["fa_rate"]))
+                m(f"ZS{pre}{tag}OnlyF", integer(w["only_forecast"]))
+                m(f"ZS{pre}{tag}OnlyZ", integer(w["only_z"]))
+                m(f"ZS{pre}{tag}Holm", pval(h))
+                m(f"ZS{pre}{tag}Range", integer(w["score_range_median"]))
+            m(f"ZS{pre}Eligible", integer(v["eligible"]))
+            m(f"ZS{pre}RecallForecast", pct(v["recall_forecast"]))
+            rows.append({"Source": label, "Eligible": integer(v["eligible"]),
+                         "SIT-forecast (\\%)": pct(v["recall_forecast"]),
+                         "Registered (\\%)": pct(reg["recall"]),
+                         "FA (\\%)": pct(reg["fa_rate"]),
+                         "F / z": f"{reg['only_forecast']} / {reg['only_z']}",
+                         "Holm $p$": pval(hr),
+                         "Corrected (\\%)": pct(cor["recall"]),
+                         "FA (\\%) ": pct(cor["fa_rate"]),
+                         "F / z ": f"{cor['only_forecast']} / {cor['only_z']}",
+                         "Holm $p$ ": pval(hc)})  # fmt: skip
+        table("v2_zscore", pd.DataFrame(rows), "lrrrrrrrrrr")
+        sig = [
+            k
+            for k, _, _ in ZS_SOURCES
+            if z["sources"][k]["holm_with_corrected_zscore"]["zscore"] < 0.05
+        ]
+        m("ZSCorrSignificant", integer(len(sig)))
+    b = load_json(REM / "bg_shift.json")
+    if b:
+        for key, tag in (("+1s", "One"), ("+2s", "Two")):
+            v = b["shifts"][key]
+            m(f"BGShift{tag}N", integer(v["n"]))
+            m(f"BGShift{tag}OnlyF", integer(v["only_forecast"]))
+            m(f"BGShift{tag}OnlyL", integer(v["only_level"]))
+            m(f"BGShift{tag}Upper", pct(v["upper95_p_only_forecast"]))
+            m(f"BGShift{tag}P", pval(v["mcnemar_p"]))
+    iv = load_json(REM / "campaign_b_intervals.json")
+    if iv:
+        ld = iv["hb2_lead"]
+        m("TBBLeadBoth", integer(ld["n_both"]))
+        m("TBBLeadMedian", num(ld["median_diff_s"], 0))
+        m("TBBLeadLo", num(ld["run_bootstrap_95"][0], 0))
+        m("TBBLeadHi", num(ld["run_bootstrap_95"][1], 0))
+        pr = pd.read_csv(RES / "testbed-b" / "paired.csv").set_index("other")
+        m("TBBLeadP", pval(pr.loc["sit-level", "wilcoxon_p"]))
+        au = pd.read_csv(RES / "testbed-b" / "auroc.csv").set_index("method")
+        rows = []
+        for meth, v in sorted(iv["hb3_auroc"].items(), key=lambda kv: -kv[1]["auroc"]):
+            lo, hi = v["run_bootstrap_95"]
+            rows.append({"Detector": ZS_LABEL if meth == "zscore" else meth,
+                         "AUROC": num(v["auroc"], 3), "95\\% CI (runs)": f"[{num(lo, 3)}, {num(hi, 3)}]",
+                         "Pre-breach windows": integer(au.loc[meth, "n_pre_breach"]),
+                         "Normal windows": integer(au.loc[meth, "n_normal"])})  # fmt: skip
+        table("v2_tbb_auroc", pd.DataFrame(rows), "lrrrr")
+        for meth, tag in (("zscore", "Z"), ("gbt", "Gbt"), ("sit-forecast", "F"), ("sit-level", "L"),
+                          ("static", "Static"), ("cusum", "Cusum")):  # fmt: skip
+            v = iv["hb3_auroc"][meth]
+            m(f"TBBAuroc{tag}", num(v["auroc"], 2))
+            m(f"TBBAuroc{tag}Lo", num(v["run_bootstrap_95"][0], 2))
+            m(f"TBBAuroc{tag}Hi", num(v["run_bootstrap_95"][1], 2))
+    tr = load_json(REM / "tracker_reach.json")
+    if tr:
+        st = tr["strata"]
+        m("TRTBBNever", integer(st["testbed-b"]["never_reached"]))
+        m("TRTBBDetectors", integer(st["testbed-b"]["detectors"]))
+        sparse = [
+            v["never_reached"] for k, v in st.items() if k.startswith("fi-") and v["never_reached"]
+        ]
+        m("TRFISparseStrata", integer(len(sparse)))
+        m("TRFISparseNeverMin", integer(min(sparse)))
+        m("TRFISparseNeverMax", integer(max(sparse)))
+    bu = load_json(REM / "boot_units.json")
+    if bu:
+        for key, tag in (("registered_runs_with_episodes", "Reg"), ("all_test_runs", "Runs"),
+                         ("calendar_days", "Days")):  # fmt: skip
+            v = bu[key]
+            m(f"BU{tag}Lo", pct(v[1]))
+            m(f"BU{tag}Hi", pct(v[2]))
+
+
 def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     counts()
@@ -1097,6 +1194,7 @@ def main() -> None:
     dependence()
     sketch_validation()
     timestamp_sensitivity()
+    remediation()
     lines = ["% Generated by experiments/make_tables_v2.py from results/. Do not edit."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(macros.items())]
     (GEN / "numbers_v2.tex").write_text("\n".join(lines) + "\n")

@@ -21,7 +21,7 @@
   \item \textbf{Where the mechanism should be easiest to see, it did not appear.} The testbed
     injects contention with known start times and ramps of up to a minute. After
     \res{TBBInjections} such disturbances the p95 crossed its normal range first more often than
-    the spread (\res{TBBPFirst} against \res{TBBSpreadFirst}, sign test $p = \res{TBBSignP}$; the rest
+    the spread (\res{TBBPFirst} against \res{TBBSpreadFirst}, sign test $\resp{TBBSignP}$; the rest
     mostly in the same window),
     slow ramps included. This is the registered test of the intuition itself, and it does not
     support it. One reading is that CPU and memory-bandwidth contention slow every request of
@@ -44,10 +44,13 @@
     matched or beat every learned forecaster on FreeInference and beat both forecasters on the
     coding agent's brief breaches and at 60-second windows. On the testbed, where disturbances
     build over several windows, SIT-forecast detected more (\res{TBBRecallForecast}\% against
-    \res{TBBStaticRecall}\%, Holm $p = \res{TBBStaticHolmP}$). Paired with the threshold directly
+    \res{TBBStaticRecall}\%, Holm $\resp{TBBStaticHolmP}$). Paired with the threshold directly
     (post hoc), the registered spread-only detector lost on FreeInference because of its
     smoothing, and the current window's spread was never significantly ahead in \res{SRAnalyses}
-    analyses (and behind in \res{SRStaticWins}). A monitoring team should start with a
+    analyses (and behind in \res{SRStaticWins}). A z-score of the level, once its implementation
+    was corrected, was never significantly behind SIT-forecast either, and on the testbed it was
+    nominally ahead (\res{ZSTBBCorrOnlyZ} to \res{ZSTBBCorrOnlyF}; post hoc, \cref{tab:zscore}).
+    A monitoring team should start with a
     well-calibrated threshold on the window p95 and add a learned forecaster or a shape feature
     only where it beats that threshold on its own data.
   \item \textbf{Calibration matters more than the score.} Under ordinary production drift,
@@ -85,7 +88,9 @@ them, and the two pre-registration statements that were broader than the facts. 
 dependence checks and the chained-tracking comparison of the first two production studies were
 added after their results were seen. Configuration selection was close to vacuous in sparse
 strata (0--3 eligible CAL-A episodes); the registered fallback treats every detector alike, so
-the comparison stays paired. On the testbed, the client shares the host with the server, and
+the comparison stays paired. The baselines' implementations were not reviewed independently
+before registration, and one was defective: the registered z-score is degenerate, which made
+SIT-forecast look better than it is against that baseline (\cref{tab:zscore}). On the testbed, the client shares the host with the server, and
 Campaign B ran under a logged no-heavy-work rule.
 
 \paragraph{Construct.} Each SLO is the 90th percentile of its stratum's own TRAIN-window p95, a
