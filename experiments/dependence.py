@@ -25,8 +25,11 @@ model-day, so this module:
 2. simulates the one-sided coverage of each bound at the 10-point margin (p = 0.10) under clustered
    data with each analysis's own cluster sizes: beta-binomial intra-cluster correlation, persistence
    from episode to episode within a cluster, and two heterogeneous strata. A bound "keeps coverage"
-   in a setting if at most 5% of simulated bounds fall below the true p (the decision rule "bound
-   below 10 points" then wrongly excludes a 10-point gain at most 5% of the time);
+   if in every setting at most 5% of simulated bounds, plus two Monte Carlo standard errors, fall
+   below the true p (the decision rule "bound below 10 points" then wrongly excludes a 10-point
+   gain at most about 5% of the time). 10,000 replications per setting, each setting with its own
+   random stream (the first version used 1,000 and one stream per analysis; statistics review
+   B5). The simulation generates dependence within clusters only, never between clusters;
 
 3. writes ``results/dependence/{bounds.csv, coverage.csv, summary.json}``.
 
@@ -135,6 +138,16 @@ RHO_GRID = np.array([0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 
 CHI2_1_90 = 2.705543454095404  # one-sided 95%: chi-square(1) at 0.90
 
 
+def _bb_decision(ll_bin: np.ndarray, ll_bb: np.ndarray) -> float:
+    """The profile bound from the binomial log-likelihood over ``P_GRID`` and the beta-binomial one
+    over ``P_GRID`` x ``RHO_GRID[1:]``."""
+    prof = np.maximum(ll_bin, ll_bb.max(1))
+    p_hat_idx = int(np.argmax(prof))
+    ok = np.nonzero(2 * (prof.max() - prof) <= CHI2_1_90)[0]
+    ok = ok[ok >= p_hat_idx]
+    return float(P_GRID[ok.max()]) if len(ok) else float(P_GRID[p_hat_idx])
+
+
 def bb_profile_upper(s: np.ndarray, m: np.ndarray) -> float:
     """Upper end of the one-sided 95% profile-likelihood interval for the mean of a beta-binomial
     model of cluster sums (the intra-cluster correlation profiled out over a grid)."""
@@ -143,14 +156,52 @@ def bb_profile_upper(s: np.ndarray, m: np.ndarray) -> float:
     a, b = p * (1 - rho) / rho, (1 - p) * (1 - rho) / rho
     ll_bb = (betaln(s + a, m - s + b) - betaln(a, b)).sum(-1)
     ll_bin = (s * np.log(P_GRID[:, None]) + (m - s) * np.log1p(-P_GRID[:, None])).sum(-1)
-    prof = np.maximum(ll_bin, ll_bb.max(1))
-    p_hat_idx = int(np.argmax(prof))
-    ok = np.nonzero(2 * (prof.max() - prof) <= CHI2_1_90)[0]
-    ok = ok[ok >= p_hat_idx]
-    return float(P_GRID[ok.max()]) if len(ok) else float(P_GRID[p_hat_idx])
+    return _bb_decision(ll_bin, ll_bb)
 
 
-def bounds_from_sums(s: np.ndarray, m: np.ndarray, rng: np.random.Generator, n_boot: int) -> dict:
+class BBTable:
+    """``bb_profile_upper`` for many integer cluster-sum vectors with the same cluster sizes, as the
+    coverage simulation needs: the beta-binomial log-likelihood of every possible (sum, size) pair
+    over the grid is computed once, and each call adds the rows its clusters select, weighted by how
+    many clusters select them. The same quantity summed in another order, so the bound can differ
+    from ``bb_profile_upper`` only when the profile sits within rounding of the chi-square cut-off;
+    ``tests/test_dependence.py`` checks that the two agree. (Speed: ``bb_profile_upper`` evaluates
+    5,200 grid points per cluster per call, which made 10,000 replications take hours.)"""
+
+    def __init__(self, m: np.ndarray) -> None:
+        self.m = np.asarray(m).astype(np.int64)
+        p = P_GRID[:, None]
+        rho = RHO_GRID[None, 1:]
+        a, b = p * (1 - rho) / rho, (1 - p) * (1 - rho) / rho
+        base = betaln(a, b)
+        self.sizes = [int(x) for x in np.unique(self.m)]
+        self.members = {mm: np.flatnonzero(self.m == mm) for mm in self.sizes}
+        self.table = {}
+        for mm in self.sizes:
+            k = np.arange(mm + 1, dtype=float)[:, None, None]
+            self.table[mm] = betaln(k + a, mm - k + b) - base
+        self.n = float(self.m.sum())
+        self.log_p, self.log_q = np.log(P_GRID), np.log1p(-P_GRID)
+
+    def upper(self, s: np.ndarray) -> float:
+        si = np.asarray(s).astype(np.int64)
+        ll_bb = np.zeros((len(P_GRID), len(RHO_GRID) - 1))
+        for mm in self.sizes:
+            cnt = np.bincount(si[self.members[mm]], minlength=mm + 1)
+            nz = np.nonzero(cnt)[0]
+            ll_bb += np.tensordot(cnt[nz].astype(float), self.table[mm][nz], axes=1)
+        total = float(si.sum())
+        ll_bin = total * self.log_p + (self.n - total) * self.log_q
+        return _bb_decision(ll_bin, ll_bb)
+
+
+def bounds_from_sums(
+    s: np.ndarray,
+    m: np.ndarray,
+    rng: np.random.Generator,
+    n_boot: int,
+    bb: Callable[[np.ndarray], float] | None = None,
+) -> dict:
     n, k = m.sum(), len(m)
     p_hat = s.sum() / n
     _, deff = kish(s, m)
@@ -163,7 +214,7 @@ def bounds_from_sums(s: np.ndarray, m: np.ndarray, rng: np.random.Generator, n_b
         "cp_kish": cp_upper(s.sum() / deff, n / deff),
         "bootstrap": float(np.quantile(boot, LEVEL)),
         "cr_t": float(min(1.0, p_hat + t.ppf(LEVEL, max(k - 1, 1)) * se)),
-        "bb_profile": bb_profile_upper(s, m),
+        "bb_profile": bb(s) if bb is not None else bb_profile_upper(s, m),
         "hoeffding_clusters": float(
             min(1.0, (s / m).mean() + np.sqrt(np.log(1 / (1 - LEVEL)) / (2 * k)))
         ),
@@ -262,22 +313,28 @@ def coverage(
     sizes: np.ndarray, p_true: float, n_sims: int, n_boot: int, seed: int
 ) -> list[dict[str, Any]]:
     rows = []
+    table = BBTable(sizes)
     for dgp, (gen, params) in DGPS.items():
         for par in params:
-            rng = np.random.default_rng(seed)
+            # An independent stream per setting (statistics review B5): with one seed for every
+            # setting the Monte Carlo errors of the "max over settings" rule were correlated.
+            rng = np.random.default_rng([seed, zlib.crc32(f"{dgp}/{par}".encode())])
             sums = gen(sizes, p_true, par, n_sims, rng)
             below = dict.fromkeys(METHODS, 0)
             for s in sums:
-                for k_, v in bounds_from_sums(s, sizes, rng, n_boot).items():
+                for k_, v in bounds_from_sums(s, sizes, rng, n_boot, bb=table.upper).items():
                     below[k_] += v < p_true
             rows.append({"dgp": dgp, "param": par, "p_true": p_true, "sims": n_sims,
-                         **{f"exclusion_rate_{k_}": below[k_] / n_sims for k_ in METHODS}})  # fmt: skip
+                         **{f"exclusion_rate_{k_}": below[k_] / n_sims for k_ in METHODS},
+                         **{f"mc_se_{k_}": float(np.sqrt(max(below[k_], 0.5) / n_sims
+                                                         * (1 - below[k_] / n_sims) / n_sims))
+                            for k_ in METHODS}})  # fmt: skip
     return rows
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("--sims", type=int, default=1000)
+    ap.add_argument("--sims", type=int, default=10_000)
     ap.add_argument(
         "--boot-sim", type=int, default=1000, help="bootstrap resamples per simulated bound"
     )
@@ -302,14 +359,16 @@ def main() -> None:
                 cov.append({"analysis": name, "cluster": cl, "clusters": len(m), **r})
     cv = pd.DataFrame(cov)
     cv.to_csv(a.out / "coverage.csv", index=False)
-    summary: dict[str, Any] = {"post_hoc": True, "margin": MARGIN, "level": LEVEL, "analyses": {}}
+    tol = 0.05 + 2 * np.sqrt(0.05 * 0.95 / a.sims)
+    summary: dict[str, Any] = {"post_hoc": True, "margin": MARGIN, "level": LEVEL, "sims": a.sims,
+                               "tolerance": float(tol), "analyses": {}}  # fmt: skip
     for name in obs["analysis"].unique():
         o = obs[obs["analysis"] == name].set_index("cluster")
         c = cv[cv["analysis"] == name]
         keeps = {}
         for meth in METHODS:
             col = f"exclusion_rate_{meth}"
-            keeps[meth] = {cl: bool((g[col] <= 0.05 + 2 * np.sqrt(0.05 * 0.95 / a.sims)).all())
+            keeps[meth] = {cl: bool((g[col] <= tol).all())
                            for cl, g in c.groupby("cluster")} if len(c) else {}  # fmt: skip
         summary["analyses"][name] = {
             "registered_cp_independent": float(o.loc["episode", "cp_independent"]),

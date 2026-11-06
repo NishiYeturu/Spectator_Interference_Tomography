@@ -79,3 +79,17 @@ def test_the_committed_observed_bounds_regenerate() -> None:
             assert np.allclose(fresh[c], committed[c], rtol=1e-9, atol=1e-12), c
         else:
             assert (fresh[c].astype(str) == committed[c].astype(str)).all(), c
+
+
+def test_the_tabulated_beta_binomial_bound_equals_the_direct_one() -> None:
+    """The coverage simulation uses BBTable for speed; it must give the same bound as
+    bb_profile_upper on every draw (statistics review B5, 10,000 replications)."""
+    from experiments.dependence import DGPS, BBTable, bb_profile_upper
+
+    rng = np.random.default_rng(7)
+    for m in (np.array([3.0, 5, 5, 8, 1, 2, 2, 13, 4, 6, 1, 1]), np.full(24, 1.0),
+              rng.integers(1, 40, size=30).astype(float)):  # fmt: skip
+        table = BBTable(m)
+        for gen, params in DGPS.values():
+            for s in gen(m, 0.1, params[-1], 40, rng):
+                assert table.upper(s) == bb_profile_upper(s, m)

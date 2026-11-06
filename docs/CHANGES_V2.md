@@ -198,9 +198,20 @@ commands); the statistical and mathematical re-verification is in `docs/STATS_VE
 | `616a660`, `5ac9dc8` | Manuscript revisions (F06-F13, F16; N16-N20) |
 | `c12764e`, `449672e`, `619ddcc`, `0e3b70a` | Library, harness and statistics defects found by the remediation (N16-N40) |
 | `c62214f` and later | Reproduction levels and the pandas parsing finding (N42) |
+| `cf9a8ea` | GPU runs record whether their planned load was delivered; unrealized runs excluded and re-run (N44) |
+| `0733d6f`, `3b4cba0`, `e4d8356`, `910c7b8`, `edfa740` | Fixes and post-hoc checks from the five internal review passes (mathematics, statistics, design, referee): calibration edge cases, assay sensitivity, the positive control, cluster-level tests, split order, look-ahead, the rehearsal logs |
+| `9e34a9f`, `270d60b`, `0bd2515` | Library fixes from the systems review (C4-C11, C19-C22) |
+| `0a7a04f`, `ce9c154`, `de8adc7`, `0acf7b4` | GPU harness and loader fixes from the systems review (C1-C3, C12-C18) |
+| `2e02305`, `a524a77`, `6467256` | Manuscript and proof notes revised for the review passes; bibliography |
+| `345ae78`, `26fafcf` and later | Verification reports, the remediation record, the coverage simulation at 10,000 replications |
 
 Scientific conclusions that changed: no source excludes a 10-point gain across days or
-deployments (only under the registered independence or hour-cluster rules); SIT-forecast's
+deployments (only under the registered independence or hour-cluster rules, which the review passes'
+checks call into question: FreeInference's day concentration and failed sensitivity analyses, the
+coding agent's near-chance detectors); a threshold on the window p95 is "not significantly worse"
+than the forecasters, not "as good"; the testbed's contention was not the mechanism under test, and a
+planted spread lead was detected; the spread's finite-window value depends on the direction of the
+change, so the theory no longer explains the null; SIT-forecast's
 significant wins over the z-score baseline were artifacts of a defective baseline; HB1 at 1% held
 vacuously in Campaign B; the sketch-backed detector loses early warnings against exact truth;
 Proposition 6's run bounds were one window too large at integer ratios. No registered result was

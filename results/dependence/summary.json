@@ -2,6 +2,8 @@
  "post_hoc": true,
  "margin": 0.1,
  "level": 0.95,
+ "sims": 10000,
+ "tolerance": 0.05435889894354068,
  "analyses": {
   "campaign_b": {
    "registered_cp_independent": 0.19197631701164247,
