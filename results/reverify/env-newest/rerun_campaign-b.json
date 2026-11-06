@@ -1,0 +1,129 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "close",
+   "columns": {
+    "thm1_bound": {
+     "cells": 30,
+     "beyond_tolerance": 0,
+     "max_abs": 1.249000902703301e-16,
+     "max_rel": 1.0650571333960867e-15
+    }
+   }
+  },
+  "episodes.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "hb4.csv": {
+   "status": "identical"
+  },
+  "hb4.json": {
+   "status": "identical"
+  },
+  "hb5.json": {
+   "status": "identical"
+  },
+  "meta.json": {
+   "status": "floats differ",
+   "keys": {
+    "sensitivity_slo_conv_s": "floats differ"
+   }
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "runs.csv": {
+   "status": "floats differ",
+   "columns": {
+    "tau_start": {
+     "cells": 4349,
+     "beyond_tolerance": 4342,
+     "max_abs": 0.37304949553799815,
+     "max_rel": 0.0002446004702914156
+    },
+    "tau_end": {
+     "cells": 4424,
+     "beyond_tolerance": 4410,
+     "max_abs": 0.3866517574642785,
+     "max_rel": 0.00024460047170728194
+    },
+    "score_range": {
+     "cells": 2660,
+     "beyond_tolerance": 2660,
+     "max_abs": 1.4470493134576827,
+     "max_rel": 2.345615603748157e-06
+    },
+    "eta": {
+     "cells": 2660,
+     "beyond_tolerance": 2660,
+     "max_abs": 0.028940986268935376,
+     "max_rel": 2.345615603730466e-06
+    }
+   }
+  },
+  "selection.csv": {
+   "status": "identical"
+  },
+  "windows.parquet": {
+   "status": "floats differ",
+   "columns": {
+    "score": {
+     "cells": 41780,
+     "beyond_tolerance": 41175,
+     "max_abs": 1.4931536770891398,
+     "max_rel": 0.00025665547041797313
+    },
+    "threshold": {
+     "cells": 38122,
+     "beyond_tolerance": 37959,
+     "max_abs": 0.15917512426676694,
+     "max_rel": 2.3596594408333367e-06
+    },
+    "p95": {
+     "cells": 19400,
+     "beyond_tolerance": 19300,
+     "max_abs": 4.2915344239391473e-07,
+     "max_rel": 2.5909437447816775e-06
+    }
+   }
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "close": 1,
+  "floats differ": 3,
+  "identical": 9
+ },
+ "all_reproduced": false,
+ "byte_identical": false,
+ "decisions_reproduced": true,
+ "reported": {
+  "macros_compared": 905,
+  "tables_compared": 25,
+  "macros_differing": {},
+  "tables_differing": [],
+  "reported_numbers_reproduced": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.4",
+   "pandas": "3.1.1",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "pyarrow": "26.0.1"
+  },
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "machine": "x86_64",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ }
+}
