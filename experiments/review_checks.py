@@ -8,6 +8,9 @@ independent human review, and none of these checks was registered).
     python -m experiments.review_checks lead            # Campaign B HB2-lead in detail (B8)
     python -m experiments.review_checks day-concentration  # FreeInference forecast-only days (B2)
     python -m experiments.review_checks bb-episode      # the beta-binomial bound per episode (B7)
+    python -m experiments.review_checks gh-stratified   # the coding agent's model-day design effect (B6)
+    python -m experiments.review_checks cluster-tests   # significance claims at cluster level (B3)
+    python -m experiments.review_checks spread-raw-holm # the twelve raw-spread pairings, Holm (B9)
 
 Each writes ``results/remediation/review_<name>.json``; ``docs/REMEDIATION.md`` maps each to its
 finding. They describe and qualify registered results and replace none of them.
@@ -379,11 +382,143 @@ def bb_episode() -> None:
     _write("bb_episode", out)
 
 
+# --- B6: how much of the coding agent's model-day design effect is the between-model difference? --
+
+
+def gh_stratified(n_boot: int = 20_000, seed: int = 0) -> None:
+    """ANOVA ICC of the forecast-only indicator over the coding agent's model-days, pooled and with
+    model as a fixed factor, and the 95th percentile of P(only SIT-forecast detects) from a day
+    bootstrap stratified by model, beside the unstratified model-day bootstrap."""
+    from experiments.dependence import kish, paired_episodes
+
+    d = paired_episodes("results/production/ghcp/test/*/episodes.csv")
+    d["model"] = d["run"].str.split("/").str[0]
+    g = d.groupby(["model", "run"]).agg(s=("only_forecast", "sum"), m=("only_forecast", "size"))
+    g = g.reset_index()
+    s, m = g["s"].to_numpy(float), g["m"].to_numpy(float)
+    n, k, n_models = m.sum(), len(m), g["model"].nunique()
+    icc_pooled, deff_pooled = kish(s, m)
+    rate = g.groupby("model").apply(lambda x: x["s"].sum() / x["m"].sum(), include_groups=False)
+    msb = (m * (s / m - g["model"].map(rate).to_numpy()) ** 2).sum() / (k - n_models)
+    msw = (s - s**2 / m).sum() / (n - k)
+    m0 = (n - (m**2).sum() / n) / (k - 1)
+    icc_fixed = float((msb - msw) / (msb + (m0 - 1) * msw))
+    rng = np.random.default_rng(seed)
+    groups = [x[["s", "m"]].to_numpy(float) for _, x in g.groupby("model")]
+    strat = np.empty(n_boot)
+    for b in range(n_boot):
+        tot_s = tot_m = 0.0
+        for arr in groups:
+            idx = rng.integers(0, len(arr), size=len(arr))
+            tot_s += arr[idx, 0].sum()
+            tot_m += arr[idx, 1].sum()
+        strat[b] = tot_s / tot_m
+    idx = rng.integers(0, k, size=(n_boot, k))
+    unstrat = s[idx].sum(1) / m[idx].sum(1)
+    _write("gh_stratified", {
+        "post_hoc": True, "episodes": int(n), "model_days": int(k),
+        "forecast_only_by_model": {mdl: [int(x["s"].sum()), int(x["m"].sum())]
+                                   for mdl, x in g.groupby("model")},
+        "icc_pooled": icc_pooled, "design_effect_pooled": deff_pooled,
+        "effective_n_pooled": float(n / deff_pooled),
+        "icc_model_fixed_raw": icc_fixed,
+        "bootstrap_upper95_stratified_by_model": float(np.quantile(strat, 0.95)),
+        "bootstrap_upper95_model_day": float(np.quantile(unstrat, 0.95)),
+        "days_per_model": {mdl: len(x) for mdl, x in g.groupby("model")},
+    })  # fmt: skip
+
+
+# --- B3: the significance claims that favour current-window thresholds, at cluster level ----------
+
+
+def _signflip(d: np.ndarray, rng: np.random.Generator, n_max: int = 200_000) -> tuple[float, int]:
+    """Two-sided sign-flip test of sum(d) = 0 over clusters: exact up to 20 nonzero clusters."""
+    d = np.asarray(d, float)
+    d = d[d != 0]
+    k = len(d)
+    if k == 0:
+        return 1.0, 0
+    obs = abs(d.sum())
+    if k <= 20:
+        signs = np.array(np.meshgrid(*[[-1.0, 1.0]] * k)).reshape(k, -1).T
+        return float((np.abs(signs @ d) >= obs - 1e-12).mean()), k
+    sg = rng.choice([-1.0, 1.0], size=(n_max, k))
+    return float(((np.abs(sg @ d) >= obs - 1e-12).sum() + 1) / (n_max + 1)), k
+
+
+def cluster_tests(seed: int = 0) -> None:
+    """For each significant comparison the text relies on: the discordant counts, the episode-level
+    exact McNemar p, and sign-flip p values with clusters of a UTC hour, a model and hour, a
+    model-day (the production traces' run) and a calendar day."""
+    rng = np.random.default_rng(seed)
+    cases = [
+        ("ghcp-15s-model-B static vs sit-forecast", "ghcp/test", "ghcp-Model-B", "static", "sit-forecast"),
+        ("ghcp-15s-model-B sit-spread vs sit-forecast", "ghcp/test", "ghcp-Model-B", "sit-spread", "sit-forecast"),
+        ("ghcp-15s-model-A sit-forecast vs sit-level", "ghcp/test", "ghcp-Model-A", "sit-forecast", "sit-level"),
+        ("ghcp-60s static vs sit-forecast", "ghcp/test-w60", None, "static", "sit-forecast"),
+        ("ghcp-60s sit-spread vs sit-forecast", "ghcp/test-w60", None, "sit-spread", "sit-forecast"),
+        ("freeinference sit-forecast vs sit-spread", "freeinference/test", None, "sit-forecast", "sit-spread"),
+    ]  # fmt: skip
+    out: dict[str, Any] = {"post_hoc": True, "cases": {}}
+    for label, sub, ds, a, b in cases:
+        root = RES / "production" / sub
+        files = sorted(root.glob("*/episodes.csv"))
+        eps = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+        width = {f.parent.name: float(json.loads((f.parent / "meta.json").read_text()).get("width_s", 15.0))
+                 for f in files if (f.parent / "meta.json").exists()}  # fmt: skip
+        p = eps[(eps["rule"] == "track") & np.isclose(eps["alpha"], 0.05) & (eps["seed"] == 0)
+                & eps["eligible"].astype(bool)]  # fmt: skip
+        if ds:
+            p = p[p["dataset"] == ds]
+        piv = p.pivot_table(index=["dataset", "run_id", "onset"], columns="method",
+                            values="early", aggfunc="first").reset_index()  # fmt: skip
+        piv["day"] = piv["run_id"].astype(str).str.rsplit("/", n=1).str[-1]
+        w = piv["dataset"].map(width).fillna(15.0)
+        piv["hour"] = piv["day"] + "T" + (piv["onset"] * w // 3600).astype(int).astype(str)
+        piv["model_hour"] = piv["dataset"] + "|" + piv["hour"]
+        x, y = piv[a].astype(bool), piv[b].astype(bool)
+        piv["oa"], piv["ob"] = (x & ~y).astype(int), (y & ~x).astype(int)
+        oa, ob = int(piv["oa"].sum()), int(piv["ob"].sum())
+        row: dict[str, Any] = {"only_" + a: oa, "only_" + b: ob,
+                               "episode_mcnemar_p": float(min(1.0, 2 * stats.binom.cdf(min(oa, ob), oa + ob, 0.5)))}  # fmt: skip
+        for cl in ("hour", "model_hour", "run_id", "day"):
+            gg = piv.groupby(cl)[["oa", "ob"]].sum()
+            pv, k = _signflip((gg["oa"] - gg["ob"]).to_numpy(), rng)
+            row[f"signflip_p_{cl}"] = pv
+            row[f"nonzero_clusters_{cl}"] = k
+        out["cases"][label] = row
+    _write("cluster_tests", out)
+
+
+# --- B9: the twelve raw-spread pairings, Holm-corrected ---------------------------------------------
+
+
+def spread_raw_holm() -> None:
+    sr = pd.read_csv(RES / "production" / "spread_raw.csv")
+    p = sr["mcnemar_p"].to_numpy(float)
+    order = np.argsort(p)
+    adj = np.empty_like(p)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(p) - rank) * p[i]))
+        adj[i] = running
+    rows = []
+    for (_, r), a in zip(sr.iterrows(), adj, strict=True):
+        rows.append({"trace": r["trace"], "analysis": r["analysis"], "only_spread": int(r["only_spread"]),
+                     "only_static": int(r["only_static"]), "p": float(r["mcnemar_p"]), "holm_p": float(a),
+                     "spread_nominally_ahead": bool(r["only_spread"] > r["only_static"])})  # fmt: skip
+    _write("spread_raw_holm", {"post_hoc": True, "analyses": len(rows),
+                               "significant_after_holm": int((adj < 0.05).sum()),
+                               "spread_nominally_ahead": int(sum(x["spread_nominally_ahead"] for x in rows)),
+                               "rows": rows})  # fmt: skip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     fns = {"sensitivity": sensitivity, "production": production, "matched-config": matched_config,
            "testbed": testbed, "lead": lead, "day-concentration": day_concentration,
-           "bb-episode": bb_episode}  # fmt: skip
+           "bb-episode": bb_episode, "gh-stratified": gh_stratified,
+           "cluster-tests": cluster_tests, "spread-raw-holm": spread_raw_holm}  # fmt: skip
     ap.add_argument("check", choices=sorted(fns))
     fns[ap.parse_args().check]()
 

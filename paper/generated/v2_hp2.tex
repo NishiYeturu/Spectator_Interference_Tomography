@@ -1,12 +1,12 @@
-\begin{tabular}{lrrrrrrr}
+\begin{tabular}{lrrrrrrrr}
 \toprule
-Source & Eligible & Both / only F / only L & Early recall F / L (\%) & McNemar $p$ & Bound (pts) & Run clusters (pts) & Chained F / L \\
+Source & Eligible & Both / only F / only L & Early recall F / L (\%) & False alarms F / L (\%) & McNemar $p$ & Bound (pts) & Run clusters (pts) & Chained F / L \\
 \midrule
-Testbed, Campaign B (TTFT, 15 s) & 45 & 21 / 4 / 1 & 55.6 / 48.9 & 0.38 & 19.2 & 19.2 / 14.6 & 5 / 1 \\
-FreeInference (TTFT, 300 s) & 107 & 19 / 5 / 1 & 22.4 / 18.7 & 0.22 & 9.6 & 12.0 / 9.8 & 1 / 3 \\
-BurstGPT (end to end, 300 s) & 24 & 5 / 0 / 3 & 20.8 / 33.3 & 0.25 & 11.7 & 11.7 / 0.0 & 4 / 1 \\
-Coding agent (end to end, 15 s) & 294 & 41 / 12 / 6 & 18.0 / 16.0 & 0.24 & 6.5 & 20.2 / 12.0 & 13 / 6 \\
-\quad Model A & 74 & 25 / 8 / 0 & 44.6 / 33.8 & 0.008 (0.02) & 18.7 & -- & 9 / 0 \\
-\quad Model B & 220 & 16 / 4 / 6 & 9.1 / 10.0 & 0.75 (0.75) & 4.1 & -- & 4 / 6 \\
+Testbed, Campaign B (TTFT, 15 s) & 45 & 21 / 4 / 1 & 55.6 / 48.9 & 3.0 / 3.2 & 0.38 & 19.2 & 19.2 / 14.6 & 5 / 1$^\ast$ \\
+FreeInference (TTFT, 300 s) & 107 & 19 / 5 / 1 & 22.4 / 18.7 & 3.2 / 3.0 & 0.22 & 9.6 & 12.0 / 9.8 & 1 / 3$^\ast$ \\
+BurstGPT (end to end, 300 s) & 24 & 5 / 0 / 3 & 20.8 / 33.3 & 3.8 / 4.6 & 0.25 & 11.7 & 11.7 / 0.0 & 4 / 1$^\ast$ \\
+Coding agent (end to end, 15 s) & 294 & 41 / 12 / 6 & 18.0 / 16.0 & 5.1 / 5.2 & 0.24 & 6.5 & -- / 11.7$^\S$ & 13 / 6 \\
+\quad Model A & 74 & 25 / 8 / 0 & 44.6 / 33.8 & 26.5 / 32.7 & 0.008 (0.02) & 18.7 & -- & 9 / 0 \\
+\quad Model B & 220 & 16 / 4 / 6 & 9.1 / 10.0 & 4.7 / 4.7 & 0.75 (0.75) & 4.1 & -- & 4 / 6 \\
 \bottomrule
 \end{tabular}

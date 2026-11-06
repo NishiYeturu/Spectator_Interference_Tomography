@@ -1,0 +1,25 @@
+{
+ "post_hoc": true,
+ "episodes": 294,
+ "model_days": 5,
+ "forecast_only_by_model": {
+  "Model A": [
+   8,
+   74
+  ],
+  "Model B": [
+   4,
+   220
+  ]
+ },
+ "icc_pooled": 0.07806847534971022,
+ "design_effect_pooled": 14.531337982552834,
+ "effective_n_pooled": 20.232135564735568,
+ "icc_model_fixed_raw": -0.0074004051527341574,
+ "bootstrap_upper95_stratified_by_model": 0.1171875,
+ "bootstrap_upper95_model_day": 0.11956521739130435,
+ "days_per_model": {
+  "Model A": 3,
+  "Model B": 2
+ }
+}

@@ -15,6 +15,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from experiments.data import REPO
@@ -427,6 +428,8 @@ def campaign_b() -> None:
         cs = calib_summary(pd.read_csv(cal))
         m("TBBChainMaxErr", num(100 * cs["max_err"].max(), 1))
         m("TBBChainNormal", integer(cs["n_normal"].max()))
+        # what Theorem 1 allows on this many normal windows, for comparison with the realized error
+        m("TBBChainThmBound", num(100 * HP1_CONSTANT / cs["n_normal"].max(), 1))
     h4 = load_json(root / "hb4.json")
     if h4:
         a = h4["all"]
@@ -655,19 +658,46 @@ def hp2_table() -> None:
     the main text's summary of HP2 (the per-source tables are in the appendix)."""
     rows: list[dict[str, str]] = []
 
-    def row(label: str, eq: dict[str, Any], rob: dict[str, Any] | None,
-            ch: dict[str, Any] | None, holm: float | None = None) -> None:  # fmt: skip
+    gs = load_json(REM / "review_gh_stratified.json")
+
+    def fa(cal: pd.DataFrame | None, ds: str | None) -> str:
+        """Realized false-alarm rates of SIT-forecast / SIT-level, per-run tracking at 5%."""
+        if cal is None:
+            return "--"
+        c = cal[(cal["rule"] == "track") & np.isclose(cal["alpha"], 0.05) & (cal["seed"] == 0)]
+        if ds is not None:
+            c = c[c["dataset"] == ds]
+        out = []
+        for meth in ("sit-forecast", "sit-level"):
+            g = c[c["method"] == meth]
+            n = g["n_normal"].sum()
+            out.append(pct((g["fa_rate"] * g["n_normal"]).sum() / n) if n else "--")
+        return " / ".join(out)
+
+    def row(label: str, eq: dict[str, Any], rob: dict[str, Any] | None, ch: dict[str, Any] | None,
+            fa_text: str, holm: float | None = None, chained_post_hoc: bool = False,
+            clusters: str | None = None) -> None:  # fmt: skip
         if not eq or not eq.get("n"):
             return
         sd = (rob or {}).get("cluster_stratum_day") or {}
         p = pval(eq["mcnemar_p"]) + (f" ({pval(holm)})" if holm is not None else "")
+        if clusters is None:
+            clusters = (
+                f"{pct(sd['design_effect_upper95'])} / {pct(sd['bootstrap_upper95'])}"
+                if sd
+                else "--"
+            )
+        chained = f"{ch['only_forecast']} / {ch['only_level']}" if ch and ch.get("n") else "--"
+        if chained != "--" and chained_post_hoc:
+            chained += "$^\\ast$"
         rows.append({
             "Source": label, "Eligible": integer(eq["n"]),
             "Both / only F / only L": f"{eq['both']} / {eq['only_forecast']} / {eq['only_level']}",
             "Early recall F / L (\\%)": f"{pct(eq['recall_forecast'])} / {pct(eq['recall_level'])}",
+            "False alarms F / L (\\%)": fa_text,
             "McNemar $p$": p, "Bound (pts)": pct(eq["upper95_p_only_forecast"]),
-            "Run clusters (pts)": f"{pct(sd['design_effect_upper95'])} / {pct(sd['bootstrap_upper95'])}" if sd else "--",
-            "Chained F / L": f"{ch['only_forecast']} / {ch['only_level']}" if ch and ch.get("n") else "--",
+            "Run clusters (pts)": clusters,
+            "Chained F / L": chained,
         })  # fmt: skip
 
     for label, root in (("Testbed, Campaign B (TTFT, 15 s)", RES / "testbed-b"),
@@ -677,14 +707,23 @@ def hp2_table() -> None:
         eq, rob = load_json(root / "equivalence.json"), load_json(root / "robustness.json")
         if not eq:
             continue
-        row(label, eq["pooled"], rob, (rob or {}).get("chained_tracking"))
-        if root.parent.name == "ghcp":
+        cal_p = root / "calibration.csv"
+        cal = pd.read_csv(cal_p) if cal_p.exists() else None
+        ghcp = root.parent.name == "ghcp"
+        # The coding agent's run clusters are model-days, whose design effect mostly measures the
+        # fixed difference between its two models (statistics review B6): report the day
+        # bootstrap stratified by model instead.
+        clusters = (f"-- / {pct(gs['bootstrap_upper95_stratified_by_model'])}$^\\S$"
+                    if ghcp and gs else None)  # fmt: skip
+        row(label, eq["pooled"], rob, (rob or {}).get("chained_tracking"), fa(cal, None),
+            chained_post_hoc=not ghcp, clusters=clusters)  # fmt: skip
+        if ghcp:
             per_ch = (rob or {}).get("chained_tracking_per_stratum", {})
             for ds, v in sorted(eq["per_stratum"].items()):
                 row("\\quad " + ds.split("-", 1)[1].replace("-", " "), v, None, per_ch.get(ds),
-                    v.get("mcnemar_p_holm_strata"))  # fmt: skip
+                    fa(cal, ds), v.get("mcnemar_p_holm_strata"))  # fmt: skip
     if rows:
-        table("v2_hp2", pd.DataFrame(rows), "lrrrrrrr")
+        table("v2_hp2", pd.DataFrame(rows), "lrrrrrrrr")
 
 
 def ghcp_models() -> None:
@@ -897,6 +936,19 @@ def hp1_overall() -> None:
         m("HPOneHeldNormalMin", integer(held["n_normal"].min()))
     if len(fail):
         m("HPOneFailNormalMax", integer(fail["n_normal"].max()))
+    # Where Theorem 1 alone implies HP1 (review E, W2): with the registered B/eta = 50 and H = 4,
+    # the worst constant over the targets 1%..20% is 50 + 5 * 0.99 = 54.95, so K normal windows
+    # bound every target's error by 54.95 / K, at most 3 points once K >= 1,832.
+    k_star = math.ceil(HP1_CONSTANT / 0.03)
+    m("HPOneConstant", num(HP1_CONSTANT, 2))
+    m("HPOneImpliedK", integer(k_star))
+    m("HPOneImpliedStrata", integer(int((cs["n_normal"] >= k_star).sum())))
+    m("HPOneHeldNotImplied", integer(int((held["n_normal"] < k_star).sum())))
+
+
+#: Theorem 1's constant for the registered tracker at its worst target (alpha = 0.01 of 1%..20%):
+#: B/eta + (H + 1) max(alpha, 1 - alpha) with eta = 0.02 B and H = 4.
+HP1_CONSTANT = 1 / 0.02 + (4 + 1) * 0.99
 
 
 def fi_lengths() -> None:
@@ -1208,13 +1260,16 @@ def review() -> None:
                 m(f"SEN{tag}Auroc{who}", num(x["auroc"], 2))
                 m(f"SEN{tag}PreRate{who}", pct(x["alarm_rate_pre_breach"]))
                 m(f"SEN{tag}NormRate{who}", pct(x["alarm_rate_normal"]))
+                m(f"SEN{tag}Recall{who}", pct(x["early_recall"]))
+                m(f"SEN{tag}Chance{who}", pct(x["chance_early_recall"]))
             rows.append({"Stratum": label, "Pre-breach windows": integer(f["pre_breach_windows"]),
                          "Normal windows": integer(f["normal_windows"]),
                          "Alarms, pre-breach / normal (\\%), F": f"{pct(f['alarm_rate_pre_breach'])} / {pct(f['alarm_rate_normal'])}",
                          "Ratio F / L": f"{num(f['lift'], 1)} / {num(lv['lift'], 1)}",
                          "AUROC F / L": f"{num(f['auroc'], 2)} / {num(lv['auroc'], 2)}",
-                         "Early recall F / L (\\%)": f"{pct(f['early_recall'])} / {pct(lv['early_recall'])}"})  # fmt: skip
-        table("v2_assay", pd.DataFrame(rows), "lrrrrrr")
+                         "Early recall F / L (\\%)": f"{pct(f['early_recall'])} / {pct(lv['early_recall'])}",
+                         "Chance F / L (\\%)": f"{pct(f['chance_early_recall'])} / {pct(lv['chance_early_recall'])}"})  # fmt: skip
+        table("v2_assay", pd.DataFrame(rows), "lrrrrrrr")
     pr = load_json(REM / "review_production.json")
     if pr:
         st = pr["strata"]
@@ -1300,6 +1355,35 @@ def review() -> None:
                  "Location, $n = 50$ (\\%)": pct(r["gain_location_mc_n50"])}
                 for _, r in e.iterrows()]  # fmt: skip
         table("v2_efficiency", pd.DataFrame(rows), "llrrrr")
+    gs = load_json(REM / "review_gh_stratified.json")
+    if gs:  # statistics review B6
+        m("GHStratICCPooled", num(gs["icc_pooled"], 3))
+        m("GHStratDeff", num(gs["design_effect_pooled"], 1))
+        m("GHStratNeff", num(gs["effective_n_pooled"], 1))
+        m("GHStratICCFixed", num(gs["icc_model_fixed_raw"], 3))
+        m("GHStratBootUpper", pct(gs["bootstrap_upper95_stratified_by_model"]))
+        m("GHStratDaysA", integer(gs["days_per_model"]["Model A"]))
+        m("GHStratDaysB", integer(gs["days_per_model"]["Model B"]))
+    ct = load_json(REM / "review_cluster_tests.json")
+    if ct:  # statistics review B3
+        tags = {"ghcp-15s-model-B static vs sit-forecast": "GHBStatic",
+                "ghcp-15s-model-B sit-spread vs sit-forecast": "GHBSpread",
+                "ghcp-15s-model-A sit-forecast vs sit-level": "GHAFL",
+                "ghcp-60s static vs sit-forecast": "SixtyStatic",
+                "ghcp-60s sit-spread vs sit-forecast": "SixtySpread",
+                "freeinference sit-forecast vs sit-spread": "FIFS"}  # fmt: skip
+        for label, tag in tags.items():
+            r = ct["cases"].get(label)
+            if not r:
+                continue
+            for cl, name in (("hour", "Hour"), ("run_id", "Run"), ("day", "Day")):
+                m(f"CT{tag}{name}P", pval(r[f"signflip_p_{cl}"]))
+                m(f"CT{tag}{name}K", integer(r[f"nonzero_clusters_{cl}"]))
+    sh = load_json(REM / "review_spread_raw_holm.json")
+    if sh:  # statistics review B9; review E, W3
+        m("SRHolmSignificant", integer(sh["significant_after_holm"]))
+        m("SRAheadNominal", integer(sh["spread_nominally_ahead"]))
+        m("SRHolmMin", pval(min(r["holm_p"] for r in sh["rows"])))
 
 
 def main() -> None:
