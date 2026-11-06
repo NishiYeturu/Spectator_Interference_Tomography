@@ -17,9 +17,10 @@ with the spread caught \res{GHAOnlyForecast} episodes early that the other misse
 reverse, but no sensitivity analysis reproduced this: a hypothesis for the next registered test,
 not a finding. On the production traces a tracked threshold on the p95 did as well as learned forecasters, and better on
 brief breaches, and the spread-only detector was never significantly better than it. The theory
-of \cref{sec:spread-theory} suggests why: a spread can add information only along a degradation
-the p95 does not register, such as a body stretch under a slow subpopulation, and is useful there
-only when windows are large enough to see it. What does carry over to production is the
+of \cref{sec:spread-theory} suggests why: when degradation moves along one path that the p95
+registers, the exact spread adds nothing; it can add information when the p95 misses the
+degradation or when several latent factors move, and in our simulated mixtures it helped only in
+windows far larger than ours. What does carry over to production is the
 calibration layer. Delayed-feedback tracking kept every detector near its target on dense
 streams, under drift that broke fixed thresholds badly in both directions. Its guarantee is
 vacuous or nearly so on sparse streams, which the theorem and the data both show. The protocols,

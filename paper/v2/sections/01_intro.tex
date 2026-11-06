@@ -59,10 +59,13 @@ guarantee from the implementation and extend it.
     preceding days missed a 5\% target in both directions, from \res{FIDenseSplitFAMin}\% to
     \res{GHFixedFAMax}\% false alarms. With \res{HPOneFailNormalMax} or fewer normal windows the
     bound is vacuous or weak, and the realized rates were far off.
-  \item \textbf{Theory says when a spread can help.} With exact quantiles, a spread adds
-    information only along a degradation the p95 does not register, such as a body stretch
-    under a slow subpopulation that holds the tail. Even then, with 50 requests per window the
-    p95 crosses its own threshold first in \res{THPFirstFifty}\% of simulated ramps.
+  \item \textbf{Theory says when a spread cannot help, and when it might.} If degradation moves
+    the latency distribution along one path on which the exact p95 rises strictly, the exact
+    spread is a function of the p95 and adds no information. It can add information when the p95
+    does not register the degradation, such as a body stretch under a slow subpopulation that
+    holds the tail, or when several latent factors move at once (\cref{sec:spread-theory} gives a
+    two-factor example). In simulated mixtures with 50 requests per window, even the favourable
+    body stretch let the p95 cross its own threshold first in \res{THPFirstFifty}\% of ramps.
 \end{itemize}
 
 \paragraph{Limitations, stated up front.}

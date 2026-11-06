@@ -52,16 +52,17 @@ $|\bar A_{\mathrm{block}} - \alpha| \le (B/\eta + H + 1)/K$.
 \label{prop:speed}
 Lowering the threshold by $\Delta$ takes at least $\Delta/(\eta\alpha)$ normal updates, and
 raising it at least $\Delta/(\eta(1-\alpha))$. A run of consecutive windows that are all normal
-and all alarm lasts at most $H + 1 + \lfloor (B/\eta + \alpha(H+1))/(1-\alpha) \rfloor$ windows,
-and a run of consecutive normal windows without an alarm at most
-$H + 1 + \lfloor (B/\eta + (1-\alpha)(H+1))/\alpha \rfloor$. Both run bounds are attained.
+and all alarm lasts at most $H + \lceil (B/\eta + \alpha(H+1))/(1-\alpha) \rceil$ windows, and a
+run of consecutive normal windows without an alarm at most
+$H + \lceil (B/\eta + (1-\alpha)(H+1))/\alpha \rceil$. Both run bounds are attained: the first
+from a threshold at the floor of the range lemma, the second from one just below $\mathit{hi}$.
 \end{proposition}
 
 With the registered $\eta = 0.02B$, $\alpha = 0.05$ and $H = 4$, crossing the range downward takes
 at least 1{,}000 normal windows (4.2 hours of 15-second windows, 83 hours of 5-minute windows)
 and upward 52.6: a detector that became quieter under-alarms for a long time, one that became
 noisier over-alarms only briefly. A storm of false alarms on normal windows lasts at most 57
-windows, a silence at most 1{,}100. Neither bound covers windows that give no feedback: if an
+windows, a silence at most 1{,}099. Neither bound covers windows that give no feedback: if an
 undetermined window occurs in every stretch of $H + 1$, no window is normal and an alarm run is
 unbounded.
 
@@ -71,27 +72,54 @@ recall: a score of pure noise satisfies it and warns early for $1 - (1-\alpha)^H
 of episodes at $\alpha = 0.05$. Its right side is $54.75/K$ ($42.25/K$ with the implemented
 start): vacuous below $K = 58$ normal windows, 45.6 points at $K = 120$, and 5 points at
 $K = 1{,}095$. \emph{Established vs.\ new}: the update and the telescoping argument are
-online quantile tracking \citep{gibbs2021aci,angelopoulos2023pid}. Selective feedback, chosen by
-the detector's own delayed labels, the delayed range lemma that handles it, the sharper constant
-and \cref{prop:delay,prop:tight,prop:speed} are new here, and modest (\cref{app:proofs-new}).
+online quantile tracking \citep{gibbs2021aci,angelopoulos2023pid}; fixed feedback delays are
+handled for adaptive conformal inference by \citet{szabadvary2024multistep} and
+\citet{elhalabi2026delayedaci}, and variable delays in online learning by
+\citet{joulani2013delayed}. Our arguments are short adaptations of these and introduce no new
+technique. What we did not find stated for this setting is a single threshold updated by stale
+feedback that the detector's own later labels select (only windows they mark normal update it),
+the range lemma that handles it, variable delays with lost labels, the sharper constants and the
+operational bounds of \cref{prop:delay,prop:tight,prop:speed}; they may be folklore
+(\cref{app:proofs-new}).
 
 \subsection{When can the spread carry information the p95 lacks?}
 \label{sec:spread-theory}
 
-\paragraph{A stress the p95 registers leaves the spread nothing to add.} Let a stress move the
-window's latency distribution $F_\theta$ along a one-parameter path on which the exact
-$q_{0.95}(\theta)$ is strictly monotone. Then the exact spread is a deterministic function $g$ of
-the exact p95 along the path: it carries no information about $\theta$, or about any future
-breach that depends on the past only through $\theta$, and any alarm on it is an alarm on the p95
-alone, $\mathbf{1}\{g(q_{0.95}) > c\}$. That alarm is a single threshold on the p95 when $g$ is
-monotone, as under location and scale changes; otherwise it is a threshold on the transformed
-p95 $g(q_{0.95})$. With empirical quantiles the question becomes one of efficiency, which the
-Bahadur representation \citep{bahadur1966note,serfling1980approximation} answers for
-location--scale changes: in the \res{EffNumModels} such models of v0.1, the best linear
-combination of level and spread had an effective sample size only
-\res{EffGainMin}--\res{EffGainMax}\% larger than the level alone. Heavy-traffic queueing
-slowdowns are of the scale kind: waiting times are approximately exponential with a mean that
-grows like $1/(1-\rho)$ \citep{kingman1961heavy}, so the spread and the p95 move in proportion.
+Five questions are easy to run together here: whether the exact spread is a \emph{function} of
+the exact p95; whether the p95 is \emph{sufficient} for the stress parameter; whether the spread
+adds \emph{predictive information} about a later breach; which statistic is more
+\emph{efficient} in finite windows; and whether a calibrated detector using the spread has an
+\emph{operational advantage}. The evaluation measures only the last; the theory below speaks to
+the others, each under its own assumptions.
+
+\paragraph{On one one-parameter path, the exact spread adds nothing.} Suppose that at every time
+the window's latency distribution lies on one and the same one-parameter path $F_\theta$, along
+which the exact $q_{0.95}(\theta)$ is strictly monotone. Then the exact spread is a deterministic
+function $g$ of the exact p95, so conditioning on the histories of both is conditioning on the
+p95 history alone: the exact spread carries no information about $\theta$ or about any later
+event. Any alarm on it is an alarm on the p95, $\mathbf{1}\{g(q_{0.95}) > c\}$: a single
+threshold on the p95 when $g$ is monotone, as under location and scale changes, and otherwise a
+threshold on the transformed p95 $g(q_{0.95})$.
+
+\paragraph{With two latent factors it can add information.} The condition is not a technicality.
+Model latency as a fixed service time $m$ plus an exponential wait of scale $s$, so that
+$q_p = m - s\ln(1-p)$: the exact p95 rises strictly in $m$ and in $s$, yet the states
+$(m, s) = (3, 1)$ and $(0, 2.0)$ share a p95 of 6.0 with spreads of 0.92 and 1.83. If a further
+rise in load multiplies the waiting scale by 1.5, as heavy-traffic waits grow like
+$1/(1-\rho)$ \citep{kingman1961heavy}, the next p95 is 7.5 from the first state and 9.0 from the
+second, and with an SLO of 8 only the second breaches. Here the exact spread carries predictive
+information that the exact p95 lacks. The one-parameter conclusion is restored only by a
+sufficiency assumption on the target, that the breach depends on the stress only through the p95;
+nothing in this study tests that assumption on production data
+(\texttt{tests/test\_spread\_theory.py} checks these examples).
+
+\paragraph{Finite windows: efficiency.} With empirical quantiles the p95 is not sufficient even
+on one path, and the question becomes one of efficiency, which the Bahadur representation
+\citep{bahadur1966note,serfling1980approximation} answers for location--scale changes: in the
+\res{EffNumModels} such models of v0.1, the best linear combination of level and spread had an
+effective sample size only \res{EffGainMin}--\res{EffGainMax}\% larger than the level alone, a
+maximum over those models rather than a general bound. A single queue's heavy-traffic slowdown is
+of the scale kind, so along that path the spread and the p95 move in proportion.
 
 \paragraph{A slow subpopulation can hide a body stretch from the p95.} Let a window mix a fast
 class (share $1-\pi$, quantile function $Q_f$) with a slow class (share $\pi$). If the slow class
@@ -105,9 +133,11 @@ only under body stretch with a slow tail (25\% up at $t = \res{THBodySpreadT}$ a
 $t = \res{THBodyPT}$ for the p95). In finite windows that lead mostly disappears: with 50 requests
 per window the p95 crosses its own threshold first in \res{THPFirstFifty}\% of ramps, because a
 few extra slow requests push the empirical p90 into the slow class and inflate the spread's
-noise. The spread crosses first in a majority of ramps (\res{THSpreadFirstThousand}\%) only at
-1{,}000 requests per window; at 50 and 200 requests it crosses first more often under tail
-growth, where it has no advantage, than under the body stretch (\cref{tab:mixture}).
+noise. In these mixtures the spread crosses first in a majority of ramps
+(\res{THSpreadFirstThousand}\%) only at 1{,}000 requests per window, a number that belongs to
+these simulated parameters and is not a general minimum; at 50 and 200 requests it crosses first
+more often under tail growth, where it has no advantage, than under the body stretch
+(\cref{tab:mixture}).
 
 \begin{table}[t]
 \centering
@@ -122,6 +152,9 @@ Source: \texttt{experiments/mixture.py}.}
 \restabvtwo{v2_mixture}
 \end{table}
 
-So, within these models, the spread can add early warning only when degradation is one the p95
-barely registers, a body stretch under a slow subpopulation, \emph{and} windows are large. The
-determined production windows of this paper hold from 20 to a few hundred requests.
+Within these simulations, then, the spread added early warning only under a body stretch beneath
+a slow subpopulation, a degradation the p95 barely registers, \emph{and} with large windows. These
+are findings about three simulated stresses, neither necessary nor sufficient conditions for
+other latency processes; with several latent factors the exact spread can carry information
+whenever the p95 does not determine the factor that drives the next breach. The determined
+production windows of this paper hold from 20 to a few hundred requests.

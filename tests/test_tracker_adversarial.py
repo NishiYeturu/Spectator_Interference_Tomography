@@ -24,6 +24,11 @@ from sit.windows import WindowSummary
 POLICIES = ("normal", "not", "normal_if_alarm", "normal_if_quiet")
 
 
+def _ceil(x: float) -> int:
+    """Ceiling that ignores floating-point noise (54.75 / 0.05 is 1094.99... in floats)."""
+    return math.ceil(round(x, 9))
+
+
 def _tracker(alpha: float, eta_frac: float, lo: float = 0.0, hi: float = 1.0, tau0: float = 0.5):
     t = DelayedQuantileTracker(alpha=alpha, eta_frac=eta_frac)
     t.lo, t.hi = lo, hi
@@ -202,7 +207,7 @@ def test_blocks_of_updates_obey_the_bound(data, alpha, delay):
 @pytest.mark.parametrize("delay", [0, 2, 4, 8])
 @pytest.mark.parametrize("alpha", [0.01, 0.05, 0.2])
 def test_alarm_storms_are_bounded(delay, alpha):
-    """Proposition 6: consecutive alarmed normal windows are at most H+1+floor((B/eta+a(H+1))/(1-a))."""
+    """Proposition 6: consecutive alarmed normal windows are at most H+ceil((B/eta+a(H+1))/(1-a))."""
     tr = _tracker(alpha, 0.02, tau0=0.0)
     # Drive tau as low as Lemma 1 allows (quiet normal windows), then hit it with top scores.
     n_quiet, n_storm = 5000, 2000
@@ -215,7 +220,7 @@ def test_alarm_storms_are_bounded(delay, alpha):
         run = run + 1 if alarm else 0
         longest = max(longest, run)
     b_over_eta = 1.0 / tr.eta
-    limit = delay + 1 + math.floor((b_over_eta + alpha * (delay + 1)) / (1 - alpha))
+    limit = delay + _ceil((b_over_eta + alpha * (delay + 1)) / (1 - alpha))
     assert 0 < longest <= limit
 
 
@@ -228,7 +233,7 @@ def test_alarm_storm_bound_is_attained_from_the_floor(delay, alpha):
     n = 3000
     alarms = _decisions(tr, [0.0] * (delay + 1) + [1.0] * (n - delay - 1), delay)
     assert not any(alarms[: delay + 1])
-    limit = delay + 1 + math.floor((1.0 / tr.eta + alpha * (delay + 1)) / (1 - alpha))
+    limit = delay + _ceil((1.0 / tr.eta + alpha * (delay + 1)) / (1 - alpha))
     assert _first_run(alarms, delay + 1, True) == limit
     if (delay, alpha) == (4, 0.05):
         assert limit == 57
@@ -237,17 +242,19 @@ def test_alarm_storm_bound_is_attained_from_the_floor(delay, alpha):
 @pytest.mark.parametrize("delay", [0, 2, 4])
 @pytest.mark.parametrize("alpha", [0.05, 0.2])
 def test_silences_on_normal_windows_are_bounded(delay, alpha):
-    """Mirror of Proposition 6: from just below the top, H+1 alarms push tau to Lemma 1's
-    ceiling; bottom scores on normal windows then stay silent for at most
-    H+1+floor((B/eta+(1-alpha)(H+1))/alpha) windows (1,100 at the defaults), attained within one."""
+    """Mirror of Proposition 6: from just below the top, H+1 alarms push tau almost to Lemma 1's
+    ceiling (an alarm needs a threshold strictly below the top, so the ceiling itself is never
+    reached); bottom scores on normal windows then stay silent for exactly
+    H+ceil((B/eta+(1-alpha)(H+1))/alpha) windows: 1,099 at the defaults. (The first version stated
+    H+1+floor(...), which is one more whenever the ratio is an integer, as at the defaults.)"""
     tr = _tracker(alpha, 0.02, tau0=1.0 - 1e-6)
     n = 4000
     alarms = _decisions(tr, [1.0] * (delay + 1) + [0.0] * (n - delay - 1), delay)
     assert all(alarms[: delay + 1])
-    limit = delay + 1 + math.floor((1.0 / tr.eta + (1 - alpha) * (delay + 1)) / alpha)
-    assert limit - 1 <= _first_run(alarms, delay + 1, False) <= limit
+    limit = delay + _ceil((1.0 / tr.eta + (1 - alpha) * (delay + 1)) / alpha)
+    assert _first_run(alarms, delay + 1, False) == limit
     if (delay, alpha) == (4, 0.05):
-        assert limit == 1100
+        assert limit == 1099
 
 
 class _Scripted(ScoreModel):

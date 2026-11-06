@@ -30,6 +30,8 @@ $\tau_s \le B$. For $s < r < t$ we have $\tau_r > B \ge c_r$, so $A_r = 0$. The 
 applied at step $r$ concerns window $r - H$ and is positive only if $A_{r-H} = 1$, which needs
 $r - H \le s$. So among steps $s, \dots, t-1$, at most $H+1$ (those with $r \le s+H$) apply a
 positive increment, and $\tau_t \le \tau_s + (H+1)\eta(1-\alpha) \le B + \eta(1-\alpha)(H+1)$.
+The inequality is strict: window $s$ itself alarms only if $\tau_s < B$, so either fewer than
+$H+1$ increments are positive or $\tau_s < B$.
 
 \emph{Range lemma, lower side.} While $\tau < 0$, every decision alarms, because
 $c \ge 0 > \tau$. So only windows decided before the threshold fell below 0 can apply a decrease,
@@ -79,12 +81,15 @@ counts. \emph{Storms}: let a run of consecutive windows, all normal and all alar
 window $t_1$. The decisions at $t_1, \dots, t_1 + H$ precede the run's first update. The decision
 at $t_1 + H + j$ has $j$ increments of $\eta(1-\alpha)$ applied on top of a threshold that the
 range lemma keeps at or above $-\eta\alpha(H+1)$. It can alarm only while its threshold is below
-$B$, that is, only while $j < (B/\eta + \alpha(H+1))/(1-\alpha)$. The bound is attained: $H+1$
-quiet windows decided at $\tau = 0$ bring the threshold to $-\eta\alpha(H+1)$, and scores at $B$
-then alarm for exactly that long. \emph{Silences} are the mirror image: quiet normal windows
-apply $-\eta\alpha$, the threshold never exceeds $B + \eta(1-\alpha)(H+1)$, and no decision is
-quiet once it is below 0, so a run of quiet normal windows has $j \le (B/\eta +
-(1-\alpha)(H+1))/\alpha$. Windows that are not normal give no feedback; runs that contain them are
+$B$, that is, only while $j < x = (B/\eta + \alpha(H+1))/(1-\alpha)$, so for
+$j \le \lceil x \rceil - 1$, and the run has at most $H + \lceil x \rceil$ windows. The bound is
+attained: $H+1$ quiet windows decided at $\tau = 0$ bring the threshold to $-\eta\alpha(H+1)$, and
+scores at $B$ then alarm for exactly that long. \emph{Silences} are the mirror image: quiet normal
+windows apply $-\eta\alpha$, the threshold stays strictly below $B + \eta(1-\alpha)(H+1)$, and no
+decision is quiet once the threshold is below 0, so a run of quiet normal windows has
+$j < y = (B/\eta + (1-\alpha)(H+1))/\alpha$ and at most $H + \lceil y \rceil$ windows; a start
+just below $B$ attains it. At the registered parameters $x = 52.9$ and $y = 1{,}095$ exactly,
+giving 57 and 1{,}099. Windows that are not normal give no feedback; runs that contain them are
 not bounded by either argument. \qed
 
 All three propositions, \cref{thm:track} on every prefix and the block bound are checked by
@@ -92,7 +97,11 @@ property-based tests (\texttt{tests/test\_tracker\_adversarial.py}). The tests u
 NaN and infinite values, four label policies (including ``normal only when the window
 alarmed''), variable and out-of-order delays, and up to 400 windows per case; one drives the
 streaming detector itself, with its own breach labels and an adversary that sees every alarm.
-The storm and silence bounds are checked at their attaining sequences.
+The storm and silence bounds are checked at their attaining sequences. Exhaustive enumeration
+(\texttt{tests/test\_theory\_exhaustive.py}) checks the range lemma, \eqref{eq:bound} on every
+prefix, the block bound, \cref{prop:delay} with lost and out-of-order labels, and the run bounds
+on every sequence of scores, labels and delays up to 5--10 windows for parameters small enough
+that the bounds are reachable; there the run bounds are exact.
 
 \paragraph{The efficiency comparison.} For i.i.d.\ samples from a density positive at its
 quantiles, $\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ with covariance

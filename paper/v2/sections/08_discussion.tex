@@ -48,11 +48,13 @@
     thresholds fixed on the preceding days missed a 5\% target in both directions, from
     \res{FIDenseSplitFAMin}\% to \res{GHFixedFAMax}\% false alarms. Tracking removed that failure
     wherever it saw enough normal windows to bite, and only there.
-  \item \textbf{The mechanism is narrow, and the theory suggests why.} With exact quantiles a
-    spread adds information only along a degradation the p95 does not register; with finite
-    windows it is useful there only when windows are large. No production stream had windows of a
-    thousand requests, and on the testbed the injected contention moved the p95 at least as early
-    as the spread.
+  \item \textbf{The mechanism is narrow, and the theory suggests why.} Along one degradation
+    path that moves the exact p95, the exact spread adds nothing; it can add information when the
+    p95 misses the degradation or when several latent factors move. In the simulated mixtures the
+    spread helped only with about a thousand requests per window, a number specific to those
+    mixtures. No production stream had windows that large, and on the testbed the injected
+    contention moved the p95 at least as early as the spread. The production results cannot say
+    which explanation applies; they show only that no gain was detected.
 \end{enumerate}
 
 \paragraph{When should a monitor use what?} On a \emph{dense stream} (thousands of normal
@@ -60,9 +62,10 @@ windows per calibration horizon), track the threshold of a p95-level score and e
 false-alarm rate. On a \emph{sparse stream} the guarantee is vacuous or nearly so: pool
 calibration across similar streams, lengthen windows, or accept an uncalibrated alarm and say
 so; undetermined windows give no feedback, so even the alarm-storm bound fails there.
-\emph{Shape features} are worth their cost only where windows hold on the order of a thousand
-requests and a slow subpopulation is known to hold the tail; long stretches in breach are the case
-to test next, not yet to deploy for.
+\emph{Shape features} earned their cost on none of our streams. The theory and the simulations
+point to where to test them next: large windows with a slow subpopulation holding the tail, and
+degradations that move several factors at once; long stretches in breach are a third case to
+test, not yet to deploy for.
 
 \subsection{Threats to validity}
 \label{sec:threats}

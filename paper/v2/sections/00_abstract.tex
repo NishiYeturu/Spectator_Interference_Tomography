@@ -22,8 +22,9 @@ production traces a threshold on the window p95 did as well as both forecasters,
 spread-only threshold was never significantly better. Chained tracking held every detector
 within \res{FIDenseMaxErr} points of every target on the busiest stream, where thresholds fixed
 on the preceding days missed a 5\% target in both directions (\res{FIDenseSplitFAMin}\% to
-\res{GHFixedFAMax}\% false alarms); with few breach-free windows the bound is vacuous or weak. A
-mixture analysis suggests why: with exact quantiles the spread adds information only along
-degradations the p95 does not register. We release the adapters, protocols and a streaming
-library.
+\res{GHFixedFAMax}\% false alarms); with few breach-free windows the bound is vacuous or weak.
+Theory suggests why the spread rarely helps: along a single degradation path that moves the
+exact p95, the exact spread is a function of the p95 and adds nothing; it can add information
+when the p95 misses the degradation or several latent factors move. We release the adapters,
+protocols and a streaming library.
 \end{abstract}
