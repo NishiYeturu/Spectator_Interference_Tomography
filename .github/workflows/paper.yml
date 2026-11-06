@@ -19,17 +19,21 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # The whole build takes about 3 minutes, but the package installation twice hung for over 30
-    # minutes (finding N52): a hung attempt is now stopped after 5 minutes and retried, the job
-    # after 40, instead of holding the check for the default six hours.
-    timeout-minutes: 40
+    # The whole build takes about 3 minutes, but the package installation hung for over 30 minutes
+    # in several runs (finding N52). Each apt call now gives up on a stalled connection after 30 s,
+    # retries it, and is stopped after 5 or 10 minutes; the installation is tried three times, and
+    # the job is stopped after 55 minutes instead of the default six hours. The output is kept, so
+    # a failed run shows where it stalled.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - name: Install TeX Live (the packages the paper was written with)
         run: |
+          apt_opts="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
           for attempt in 1 2 3; do
-            if timeout 300 sudo apt-get update -qq &&
-               timeout 300 sudo apt-get install -y -qq latexmk texlive-latex-base \
+            timeout 300 sudo apt-get $apt_opts update ||
+              echo "apt-get update did not finish (attempt $attempt)" >&2
+            if timeout 600 sudo apt-get $apt_opts install -y -q latexmk texlive-latex-base \
                  texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
                  texlive-pictures texlive-science; then
               exit 0
