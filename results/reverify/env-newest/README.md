@@ -4,9 +4,11 @@ The same re-runs as `results/reverify/rerun_*.json` and the independent Campaign
 (`campaign_b.json`), made on the authoring machine in a second software environment: Python
 3.13 with numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, scikit-learn 1.9.1 and pyarrow 26.0.1 (the
 versions GitHub's runners installed on 2026-11-06), instead of the authoring environment
-(`requirements-authoring.txt`: numpy 2.5.3, pandas 3.0.5).
+(`requirements-authoring.txt`: numpy 2.5.3, pandas 3.0.5). The re-runs were repeated on
+2026-11-06 after the review passes had added macros and tables to the manuscript, so that every
+record compares all of them (finding N48, `docs/REMEDIATION.md`); every per-file result is as before.
 
-| Re-run | Files | Every decision and count | Every reported number (905 macros, 25 tables) |
+| Re-run | Files | Every decision and count | Every reported number (1,183 macros, 28 tables) |
 |---|---|---|---|
 | Campaign B from raw logs | 9 identical, 1 close, 3 floats differ | same | same |
 | FreeInference from raw data | 22 identical, 4 equal, 1 close | same | same |

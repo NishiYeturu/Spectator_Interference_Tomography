@@ -116,3 +116,23 @@ def test_overlay_replaces_one_folder_and_links_the_rest(tmp_path: Path) -> None:
         dst / "production" / "fi" / "dev"
     ).is_symlink()
     assert not (dst / "production").is_symlink()  # only folders on the way are real
+
+
+def test_every_committed_rerun_record_covers_the_current_manuscript() -> None:
+    """Each re-run record in results/reverify/ says how many of the manuscript's macros and tables
+    it regenerated and compared. A record written before macros or tables were added understates
+    what was checked: the review passes added 278 macros and 3 tables after the records were first
+    written, and only re-running them showed it (finding N48). When this fails, re-run the records
+    (``python -m experiments.reverify.rerun <name>``; results/reverify/env-newest/README.md)."""
+    repo = Path(__file__).resolve().parents[1]
+    gen = repo / "paper" / "generated"
+    lines = (gen / "numbers_v2.tex").read_text().splitlines()
+    macros = sum(1 for s in lines if s.startswith("\\newcommand{\\"))
+    tables = len(list(gen.glob("v2_*.tex")))
+    records = sorted((repo / "results" / "reverify").rglob("rerun_*.json"))
+    assert len(records) == 8  # four sources, authoring and newest libraries
+    for r in records:
+        rep = json.loads(r.read_text())["reported"]
+        where = r.relative_to(repo)
+        assert (rep["macros_compared"], rep["tables_compared"]) == (macros, tables), where
+        assert rep["reported_numbers_reproduced"], where

@@ -177,6 +177,41 @@ def committed_pdfs() -> tuple[bool, str]:
     return ok, "\n".join(out)
 
 
+#: Campaign B's registered analysis and its three registered SLO sensitivity analyses.
+CAMPAIGN_B_RESULTS = tuple(f"results/testbed-b{v}" for v in ("", "-slo80", "-slo95", "-quiet3"))
+#: Post-hoc analyses of the review passes (experiments/review_checks.py). ``membw-timing`` is left
+#: out: it measures this host's speed, like the benchmarks, so it cannot regenerate elsewhere.
+REVIEW_ANALYSES = ("bb-episode", "cluster-tests", "day-concentration", "gh-stratified", "lead",
+                   "lookahead", "matched-config", "production", "sensitivity", "split-order",
+                   "spread-raw-holm", "testbed")  # fmt: skip
+
+
+def review_analyses() -> tuple[bool, str]:
+    """Regenerate every post-hoc analysis of the review passes into results/remediation/."""
+    ok, out = True, []
+    for name in REVIEW_ANALYSES:
+        r = subprocess.run([PY, "-m", "experiments.review_checks", name], cwd=REPO,
+                           capture_output=True, text=True, timeout=3600)  # fmt: skip
+        ok &= r.returncode == 0
+        out.append(f"{name}: exit {r.returncode}")
+        if r.returncode:
+            out.append(r.stdout[-2000:] + r.stderr[-2000:])
+    return ok, "\n".join(out)
+
+
+def campaign_b_planning() -> tuple[bool, str]:
+    """Campaign B's pilot summary and power analysis (results/planning/)."""
+    ok, out = True, []
+    for mod in ("experiments.pilot_b", "experiments.power_b"):
+        r = subprocess.run([PY, "-m", mod], cwd=REPO, capture_output=True, text=True,
+                           timeout=3600)  # fmt: skip
+        ok &= r.returncode == 0
+        out.append(f"{mod}: exit {r.returncode}")
+        if r.returncode:
+            out.append(r.stdout[-2000:] + r.stderr[-2000:])
+    return ok, "\n".join(out)
+
+
 def supplement_size() -> tuple[bool, str]:
     if not SUPPLEMENT.exists():
         return False, "supplement not built"
@@ -394,6 +429,48 @@ def checks(level: str) -> list[Check]:
         ),
         *rem,
         Check(
+            "campaign-b-registered-analyses",
+            "scientific reproduction",
+            [PY, "-m", "experiments.campaign_b", "--stage", "all"],
+            unchanged=CAMPAIGN_B_RESULTS,
+        ),
+        Check(
+            "review-analyses",
+            "scientific reproduction",
+            func=review_analyses,
+            unchanged=("results/remediation",),
+        ),
+        Check(
+            "positive-control",
+            "scientific reproduction",
+            [PY, "-m", "experiments.positive_control"],
+            unchanged=("results/remediation",),
+        ),
+        Check(
+            "theory-efficiency",
+            "scientific reproduction",
+            [PY, "-m", "experiments.theory_v2"],
+            unchanged=("results/theory",),
+        ),
+        Check(
+            "mixture-simulation",
+            "scientific reproduction",
+            [PY, "-m", "experiments.mixture"],
+            unchanged=("results/theory",),
+        ),
+        Check(
+            "reliability-scenarios",
+            "scientific reproduction",
+            [PY, "-m", "experiments.reliability"],
+            unchanged=("results/reliability",),
+        ),
+        Check(
+            "campaign-b-planning",
+            "scientific reproduction",
+            func=campaign_b_planning,
+            unchanged=("results/planning",),
+        ),
+        Check(
             "independent-campaign-b",
             "scientific reproduction",
             [PY, "-m", "experiments.reverify.campaign_b", "--check"],
@@ -419,12 +496,13 @@ def checks(level: str) -> list[Check]:
                     # the committed record names the authoring environment; elsewhere write aside
                     *([] if level == "bytes" else ["--report", str(SCRATCH / f"rerun_{ds}.json")]),
                 ],
-                requires=need_raw(ds),
+                # Campaign B's raw request logs are committed; the production traces are not
+                requires=None if ds == "campaign-b" else need_raw(ds),
                 long=True,
                 timeout=7200,
                 unchanged=(f"results/reverify/rerun_{ds}.json",),
             )
-            for ds in ("freeinference", "burstgpt", "ghcp")
+            for ds in ("campaign-b", "freeinference", "burstgpt", "ghcp")
         ],
         Check(
             "paper-v2", "publication", ["make", "-C", "paper", "v2"], requires=need_tool("latexmk")

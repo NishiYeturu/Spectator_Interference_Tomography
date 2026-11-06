@@ -1,0 +1,79 @@
+# scripts/verify_all.py at ea8a375
+# 2026-11-06T01:58:55-0700 to 2026-11-06T02:44:05-0700; Python 3.13.18 on x86_64; reproduction level bytes
+# packages: numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, scikit-learn 1.9.1, pyarrow 26.0.1
+# summary: {'passed': 30, 'failed': 4, 'unavailable': 1, 'not run': 0}
+
+passed       lint                                   python quality           0.0 s
+passed       format                                 python quality           0.0 s
+passed       mypy                                   python quality           0.2 s
+passed       tests-fast                             python quality           251.4 s
+passed       tests-slow                             scientific reproduction  174.8 s
+passed       tests-e2e                              gpu workflow             267.5 s
+passed       tests-dependency-floors                python quality           230.9 s
+passed       v0.1-manifest                          scientific reproduction  269.1 s
+passed       v0.2-macros-and-tables                 scientific reproduction  1.6 s
+passed       v0.2-figures                           scientific reproduction  2.1 s
+passed       sketch-validation                      scientific reproduction  4.9 s
+passed       dependence-and-coverage-simulation     scientific reproduction  773.1 s
+passed       remediation-zscore                     scientific reproduction  65.2 s
+passed       remediation-bg-shift                   scientific reproduction  61.7 s
+passed       remediation-intervals                  scientific reproduction  45.4 s
+passed       remediation-tracker-reach              scientific reproduction  1.0 s
+passed       remediation-boot-units                 scientific reproduction  5.8 s
+passed       independent-campaign-b                 scientific reproduction  1.2 s
+passed       independent-production                 scientific reproduction  22.0 s
+failed       rerun-freeinference-from-raw-data      scientific reproduction  178.8 s
+    |                        sit-forecast  0.000  0.000  0.000  0.000  0.000
+    |                        sit-level     0.000  0.000  0.000  0.000  0.000
+    |                        sit-spread    0.357  0.357  0.357  0.357  0.357
+    |                        static        0.071  0.071  0.071  0.143  0.214
+    |                        zscore        0.000  0.000  0.000  0.000  0.000
+    | 1183 macros
+    | {"summary": {"identical": 27}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 177.8}
+    | 
+    | 
+    | regenerated files differ from the committed ones:
+    |  results/reverify/rerun_freeinference.json | 4 ++--
+    |  1 file changed, 2 insertions(+), 2 deletions(-)
+failed       rerun-burstgpt-from-raw-data           scientific reproduction  123.1 s
+    |                sit-forecast  0.006  0.028  0.052  0.103  0.203
+    |                sit-level     0.007  0.028  0.054  0.104  0.203
+    |                sit-spread    0.004  0.025  0.048  0.098  0.199
+    |                static        0.007  0.028  0.054  0.104  0.204
+    |                zscore        0.004  0.026  0.051  0.100  0.200
+    | 1183 macros
+    | {"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 122.2}
+    | 
+    | 
+    | regenerated files differ from the committed ones:
+    |  results/reverify/rerun_burstgpt.json | 4 ++--
+    |  1 file changed, 2 insertions(+), 2 deletions(-)
+failed       rerun-ghcp-from-raw-data               scientific reproduction  191.2 s
+    |              sit-forecast  0.010  0.024  0.049  0.099  0.199
+    |              sit-level     0.010  0.024  0.048  0.099  0.199
+    |              sit-spread    0.010  0.024  0.049  0.100  0.200
+    |              static        0.010  0.024  0.049  0.099  0.198
+    |              zscore        0.011  0.026  0.050  0.100  0.200
+    | 1183 macros
+    | {"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 190.3}
+    | 
+    | 
+    | regenerated files differ from the committed ones:
+    |  results/reverify/rerun_ghcp.json | 4 ++--
+    |  1 file changed, 2 insertions(+), 2 deletions(-)
+passed       paper-v2                               publication              0.1 s
+passed       paper-v2-preprint                      publication              0.1 s
+passed       paper-v2-arxiv                         publication              4.4 s
+passed       latex-references                       publication              0.0 s
+passed       main-text-length                       publication              0.0 s
+passed       placeholders                           publication              0.3 s
+passed       stale-status                           publication              0.0 s
+passed       committed-pdfs                         publication              0.7 s
+passed       anonymous-supplement                   publication              7.2 s
+passed       supplement-size                        publication              0.0 s
+passed       anonymity-scan                         publication              25.2 s
+unavailable  citations-resolve                      publication              no network access to doi.org (HTTPError)
+failed       git-clean                              repository               0.0 s
+    |  M results/reverify/rerun_burstgpt.json
+    |  M results/reverify/rerun_freeinference.json
+    |  M results/reverify/rerun_ghcp.json
