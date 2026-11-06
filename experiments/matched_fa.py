@@ -14,6 +14,13 @@ alarms, and rescores every eligible episode with the library's own
 ``sit.metrics.evaluate_alarms``. Everything else is the registered pipeline's output
 (``windows.parquet`` and ``episodes.csv`` of each TEST run). Sources: Campaign B and the four
 production traces with TEST windows on file. Output: ``results/remediation/matched_fa.json``.
+
+Limits (from the final AI review pass): the shifted margin score - threshold ignores windows in
+which the registered tracker had a score above its threshold but raised no alarm (1,342 of
+15,552 windows of one sparse FreeInference stratum); there the matched rules alarm, which turned
+that stratum's single episode from detected by neither forecaster to detected by both without
+changing any discordant count. "Exactly 5%" cannot be reached in strata with very few normal
+windows (one FreeInference stratum has 14).
 """
 
 from __future__ import annotations

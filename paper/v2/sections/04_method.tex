@@ -23,15 +23,17 @@ the last six windows. Undetermined windows carry the previous value forward.
 log-ratio over the horizon, $y_t = \max_{1 \le h \le H} \ell_{t+h}$, from the standardized level
 and spread features; its score is the prediction. \textbf{SIT-level} is the same model without
 the spread features, with its own hyperparameters selected on calibration data. Comparing the two
-under the same calibration is the primary test of every study. In every production stratum the
+under the same calibration is the primary test of every study. In every stratum of the three smaller production traces the
 selection gave both the same configuration, so there the comparison isolates the spread; on
-Campaign B it gave them different ridge and smoothing constants, both by tie-break, so there it
-compares the selected model with the spread against the selected model without it
-(\cref{sec:results-testbed} also reports the split with the configurations matched). \textbf{SIT-spread}, the spread-only detector, is an EWMA of the spread alone, with its
+Campaign B and in two of the one-year trace's six strata it gave them different ridge or smoothing
+constants, so there it compares the selected model with the spread against the selected model
+without it (\cref{sec:results-testbed,sec:results-year} also report the split with the
+configurations matched). \textbf{SIT-spread}, the spread-only detector, is an EWMA of the spread alone, with its
 smoothing factor ($\lambda \in \{0.1, 0.3, 0.6, 1\}$; $\lambda = 1$ is the current window) and
 lower quantile (p75 or p50) selected on calibration data like every other configuration. The
 seven baselines are a static p95
-threshold, a z-score of the level, EWMA, CUSUM and Page--Hinkley charts
+threshold (despite its name, a threshold on the current window's p95 that is calibrated, and under
+tracking moved, like every other detector's), a z-score of the level, EWMA, CUSUM and Page--Hinkley charts
 \citep{roberts1959ewma,page1954cusum,hinkley1971inference}, a Holt forecaster
 \citep{holt2004forecasting} and a gradient-boosted tree forecaster on lagged levels;
 \cref{app:protocols} lists their configuration grids.

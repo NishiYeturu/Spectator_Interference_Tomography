@@ -123,6 +123,24 @@ What the timeline shows and does not show:
 - Before registration, `fi_counts.py` read the TTFT column of the TEST weeks as a time offset and
   for invalid-value counts, without outputting any latency statistic (audit A22, deviation P1).
 
+
+### Study P4, 2026-11-06 (MST)
+
+| Event | Local time | Pushed | Record |
+|---|---|---|---|
+| Discovery: dataset card, file list, Parquet footers of all 45 shards (no row read) | 09:05-09:16 | -- | `docs/PROTOCOL_P4.md` section 0 |
+| Development counts (days 282-323) and TEST-period request counts (start times only, no TTFT) | 09:16-09:31 | -- | same |
+| Development latency extraction (a first attempt ran out of memory) | 09:33-09:42 | with the registration | `data/production/chutes/files_dev.sha256` |
+| Development exploration; choice of the day-level bound by simulation | 09:46-09:48 | same | `results/production/chutes/dev.json`, `day_level_design.csv` |
+| Rehearsal (CAL-B as TEST), first output after the bound was chosen | 09:46:44-09:50:36 | same | `results/production/chutes/rehearsal/` |
+| **PROTOCOL_P4 registration** (`e4c28b0`) | 10:03:19 | before 10:03:30 | commit |
+| **TEST days first read** (extraction, behind a guard that refuses an uncommitted protocol) | **10:03:30**-10:07:50 | -- | `results/production/chutes/TEST_READ.txt`, `files_test.sha256` |
+| Registered TEST run | 10:07:57-10:15:58 | -- | run log |
+| Deviation D1: a post-hoc script read three finished strata during the run | 10:12:46 | 10:19:16 | `docs/PROTOCOL_P4.md` |
+| Registered analyses (`analyze`, `day_level`), once | 10:15:58-10:17:40 | 10:19:16 (`f46e1e6`) | commit |
+| Registered sensitivity analyses (SLO 0.8 and 0.95, 60 s windows) | from 10:17:48 | with their results | run logs |
+| Post-hoc checks (matched rates, power, crossing order, day-level checks) and manuscript | 10:12-10:35 | 10:29:41 (`4e904b1`) and later | commits |
+
 ## 3. Data provenance
 
 | Dataset | Source and version | Integrity | Redistributed here |

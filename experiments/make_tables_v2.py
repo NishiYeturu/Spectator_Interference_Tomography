@@ -698,7 +698,7 @@ def hp2_table() -> None:
             "Only F / only L": f"{eq['only_forecast']} / {eq['only_level']}",
             "Early recall F / L (\\%)": f"{pct(eq['recall_forecast'])} / {pct(eq['recall_level'])}",
             "McNemar $p$": p, "Bound (pts)": pct(eq["upper95_p_only_forecast"]),
-            "Clusters (pts)": clusters,
+            "Clustered, Kish / bootstrap (pts)": clusters,
         })  # fmt: skip
         detail.append({
             "Source": label, "Eligible": integer(eq["n"]),
@@ -744,8 +744,11 @@ def chutes_p4() -> None:
         st = dev["strata"].values()
         med = [s["w300"]["requests_per_window_median"] for s in st]
         slo = [s["w300"]["slo_s"] for s in st]
-        m("CUWindowMedMin", integer(min(med)))
-        m("CUWindowMedMax", integer(max(med)))
+        m("CUDevWindowMedMin", integer(min(med)))
+        m("CUDevWindowMedMax", integer(max(med)))
+        miss = [s["w300"]["without_ttft"] / s["w300"]["requests"] for s in st]
+        m("CUDevMissMin", pct(min(miss), 0))
+        m("CUDevMissMax", pct(max(miss), 0))
         m("CUSLOMin", num(min(slo), 1))
         m("CUSLOMax", num(max(slo), 0))
         m("CUStrata", integer(len(med)))
@@ -756,7 +759,14 @@ def chutes_p4() -> None:
     root = base / "test"
     calp = root / "calibration.csv"
     if calp.exists():
-        m("CUChainMaxErr", num(100 * calib_summary(pd.read_csv(calp))["max_err"].max(), 1))
+        cs = calib_summary(pd.read_csv(calp))
+        m("CUChainMaxErr", num(100 * cs["max_err"].max(), 1))
+        k_star = math.ceil(
+            HP1_CONSTANT / 0.03
+        )  # where Theorem 1 alone implies HP1 (see hp1_overall)
+        m("CUHPOneImplied", integer(int((cs["n_normal"] >= k_star).sum())))
+        m("CUHPOneTestedNormal", integer(int(cs.loc[cs["n_normal"] < k_star, "n_normal"].max()))
+          if (cs["n_normal"] < k_star).any() else "--")  # fmt: skip
     summ = load_json(root / "summary.json")
     if summ:
         c = [v["counts"]["test"] for v in summ["strata"].values() if "counts" in v]
@@ -823,17 +833,127 @@ def chutes_p4() -> None:
                 if d2["primary"]["no_meaningful_gain_on_a_new_day"]
                 else "not concluded",
             )
+    ph = load_json(root / "posthoc.json")
+    if ph:
+        ws = {k: v for k, v in ph["window_sizes"].items() if k.startswith("cu-")}
+        meds = [v["median_requests_per_window"] for v in ws.values()]
+        m("CUWindowMedMin", integer(min(meds)))
+        m("CUWindowMedMax", integer(max(meds)))
+        m("CUBusyWindowMed", integer(ws["cu-deepseek-v3-0324-tee"]["median_requests_per_window"]))
+        m(
+            "CUWindowsOverThousand",
+            integer(sum(v["share_windows_at_least_1000"] > 0.5 for v in ws.values())),
+        )
+        bp = ph["window_sizes"]["busiest_pre_onset"]
+        m("CUBusyPreOnsetMed", integer(bp["median"]))
+        m("CUBusyPreOnsetShareK", pct(bp["share_at_least_1000"], 0))
+        mt = ph["missing_ttft"]
+        sh = mt["share_by_split"]
+        m("CUMissBusyTest", pct(sh["cu-deepseek-v3-0324-tee"]["test"], 0))
+        m("CUMissBusyTrain", pct(sh["cu-deepseek-v3-0324-tee"]["train"], 0))
+        m("CUMissVTwoTest", pct(sh["cu-deepseek-v3.2-tee"]["test"], 0))
+        m("CUMissGptTest", pct(sh["cu-gpt-oss-120b-tee"]["test"], 0))
+        m("CUMissQwenTest", pct(sh["cu-qwen3-235b-2507-tee"]["test"], 0))
+        m("CUMissDayMax", pct(max(v["max"] for v in mt["test_day_share"].values()), 0))
+        for cap in (10, 20):
+            r = mt[f"primary_on_days_missing_at_most_{cap}pct"]
+            tag = {10: "Ten", 20: "Twenty"}[cap]
+            m(f"CUMiss{tag}N", integer(r["n"]))
+            m(f"CUMiss{tag}Days", integer(r["stratum_days"]))
+            m(f"CUMiss{tag}OnlyForecast", integer(r["only_forecast"]))
+            m(f"CUMiss{tag}OnlyLevel", integer(r["only_level"]))
+            m(f"CUMiss{tag}Upper", pct(r["upper95_p_only_forecast"]))
+        mb = mt["busiest_missing_vs_breach_share"]
+        m("CUMissBreachRho", num(mb["spearman"], 2))
+        m("CUMissBreachP", pval(mb["p"]))
+        ou = ph["operator_units"]
+        m("CUOpFAPerDay", num(ou["track/sit-forecast"]["false_alarm_windows_per_stream_day"], 0))
+        m(
+            "CUOpChainFAPerDay",
+            num(ou["track-chain/sit-forecast"]["false_alarm_windows_per_stream_day"], 0),
+        )
+        m("CUOpPrecForecast", num(ou["track/sit-forecast"]["precision"], 2))
+        m("CUOpPrecStatic", num(ou["track/static"]["precision"], 2))
+        m("CUOpLeadForecast", num(ou["track/sit-forecast"]["median_lead_s_of_run_medians"] / 60, 0))
+        m("CUOpLeadStatic", num(ou["track/static"]["median_lead_s_of_run_medians"] / 60, 0))
+        m("CUOpChainRecallStatic", pct(ou["track-chain/static"]["early_recall"]))
+        m("CUOpChainRecallForecast", pct(ou["track-chain/sit-forecast"]["early_recall"]))
+        bd = ph["busiest_detectors"]
+        er, fa = bd["early_recall"], bd["realized_fa"]
+        for meth, tag in (
+            ("sit-forecast", "F"),
+            ("sit-level", "L"),
+            ("sit-spread", "Spread"),
+            ("static", "Static"),
+        ):
+            m(f"CUBusyRecall{tag}", pct(er[meth]))
+            m(f"CUBusyFA{tag}", pct(fa[meth]))
+        m(
+            "CUBusySpreadVsLevel",
+            f"{bd['spread_vs_sit-level']['only_spread']} to {bd['spread_vs_sit-level']['only_other']}",
+        )
+        m("CUBusySpreadVsLevelP", pval(bd["spread_vs_sit-level"]["mcnemar_p"]))
+        m(
+            "CUBusySpreadVsStatic",
+            f"{bd['spread_vs_static']['only_spread']} to {bd['spread_vs_static']['only_other']}",
+        )
+        m("CUBusySpreadVsStaticP", pval(bd["spread_vs_static"]["mcnemar_p"]))
+        mc = ph["matched_config"].get("cu-qwen3-235b-2507-tee")
+        if mc:
+            r = mc["forecast_with_level_config"]
+            m("CUMcQwen", f"{r['only_forecast']} to {r['only_level']}")
+            m("CUMcQwenP", pval(r["mcnemar_p"]))
+        m("CUMcStrata", integer(len(ph["matched_config"])))
+        eqj = load_json(root / "equivalence.json")
+        big = ("cu-deepseek-v3-0324-tee", "cu-gpt-oss-120b-tee", "cu-qwen3-235b-2507-tee")
+        m("CUBigEligible", integer(sum(eqj["per_stratum"][k]["n"] for k in big)))
+    ck = load_json(root / "day_level_checks.json")
+    if ck:
+        m("CUDayFinalUpper", pct(ck["test"]["final_time"]))
+        m("CUDayReverseUpper", pct(ck["test"]["reverse_order"]))
+        cov = ck["coverage_at_margin"]
+        ident = [
+            v["running_false_exclusion"]
+            for k, v in cov.items()
+            if "identical" in k or "all-or-nothing" in k
+        ]
+        m("CUDayCoverageMax", pct(max(ident), 1))
+        step = cov["quiet days, then a block of high days (heterogeneous)"]
+        m("CUDayStepRunning", pct(step["running_false_exclusion"], 0))
+        m("CUDayStepFinal", pct(step["final_time_false_exclusion"], 0))
+        m("CUDayCoverageSettings", integer(len(cov)))
     cr = load_json(root / "crossing.json")
     if cr:
         tot = cr["total"]
-        m("CUCrossSpreadFirst", integer(tot["spread_first"]))
-        m("CUCrossPFirst", integer(tot["p95_first"]))
-        m("CUCrossSame", integer(tot["same_window"]))
-        m("CUCrossSignP", pval(tot["sign_p"]))
-        b = cr["cu-deepseek-v3-0324-tee"]
-        m("CUCrossBusySpreadFirst", integer(b["spread_first"]))
-        m("CUCrossBusyPFirst", integer(b["p95_first"]))
-        m("CUCrossBusySame", integer(b["same_window"]))
+        for k, tag in (("spread_earlier", "SpreadEarlier"), ("p95_earlier", "PEarlier"),
+                       ("same_window", "Same"), ("spread_only", "SpreadOnly"),
+                       ("p95_only", "POnly"), ("neither", "Neither")):  # fmt: skip
+            m(f"CUCross{tag}", integer(tot[k]))
+        m("CUCrossSignP", pval(tot["sign_p_both_crossed"]))
+        m("CUCrossBoth", integer(tot["spread_earlier"] + tot["p95_earlier"]))
+    c60 = load_json(root / "crossing_w60.json")
+    if c60:
+        tot = c60["total"]
+        m("CUCrossSixtySpreadEarlier", integer(tot["spread_earlier"]))
+        m("CUCrossSixtyPEarlier", integer(tot["p95_earlier"]))
+        m("CUCrossSixtySame", integer(tot["same_window"]))
+        m(
+            "CUCrossSixtyN",
+            integer(
+                sum(
+                    tot[k]
+                    for k in (
+                        "spread_earlier",
+                        "p95_earlier",
+                        "same_window",
+                        "spread_only",
+                        "p95_only",
+                        "neither",
+                    )
+                )
+            ),
+        )
+        m("CUCrossSixtySignP", pval(tot["sign_p_both_crossed"]))
     dl = load_json(root / "day_level.json")
     if not dl:
         return
@@ -857,7 +977,7 @@ def chutes_p4() -> None:
             "Tracking": label, "Days": integer(d["days"]), "Episodes": integer(d["episodes"]),
             "Daily share F / L (\\%)":
                 f"{pct(d['theta_hat'])} / {pct(d['theta_hat'] - d['delta_hat'])}",
-            "Bound on $\\theta$": pct(d["theta_upper95"]),
+            "Bound on $\\theta$": pct(d["theta_upper95"]) if key == "primary" else "--",
             "Days with only F": integer(d["days_with_only_forecast"]),
             "Days F / L ahead ($p$)":
                 f"{d['days_forecast_wins']} / {d['days_level_wins']} ({pval(d['sign_test_p'])})",
@@ -1002,7 +1122,12 @@ def spread_static_table() -> None:
     of every production analysis (post hoc): SIT-spread as registered and selected
     (experiments/production/spread_vs_static.py; macros SS*) and an unsmoothed current-window
     p90-p75 spread (experiments/production/spread_raw.py; macros SR*)."""
-    trace_name = {"freeinference": "FreeInference", "burstgpt": "BurstGPT", "ghcp": "Coding agent"}
+    trace_name = {
+        "freeinference": "FreeInference",
+        "burstgpt": "BurstGPT",
+        "ghcp": "Coding agent",
+        "chutes": "One-year trace",
+    }
     run_name = {"test": "Primary", "test-w900": "900 s windows", "test-w60": "60 s windows",
                 "test-q0.8": "SLO quantile 0.8", "test-q0.95": "SLO quantile 0.95"}  # fmt: skip
     for csv, name, key in (("spread_vs_static.csv", "v2_spread_static", "SS"),
@@ -1019,7 +1144,12 @@ def spread_static_table() -> None:
                          "Only spread / only p95": f"{int(r['only_spread'])} / {int(r['only_static'])}",
                          "McNemar $p$": pval(r["mcnemar_p"]),
                          "False alarms (\\%)": f"{pct(r['fa_spread'])} / {pct(r['fa_static'])}"})  # fmt: skip
-            pre = key + {"freeinference": "FI", "burstgpt": "BG", "ghcp": "GH"}[r["trace"]]
+            pre = (
+                key
+                + {"freeinference": "FI", "burstgpt": "BG", "ghcp": "GH", "chutes": "CU"}[
+                    r["trace"]
+                ]
+            )
             pre += {"test": "", "test-w60": "Sixty", "test-w900": "NineHundred", "test-q0.8": "QEight",
                     "test-q0.95": "QNinetyFive"}[r["analysis"]]  # fmt: skip
             m(pre + "OnlySpread", integer(r["only_spread"]))
@@ -1033,7 +1163,8 @@ def spread_static_table() -> None:
         m(key + "Analyses", integer(len(d)))
         m(key + "SpreadWins", integer(int((sig & (d["only_spread"] > d["only_static"])).sum())))
         m(key + "StaticWins", integer(int((sig & (d["only_static"] > d["only_spread"])).sum())))
-        for trace, mac in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH")):
+        for trace, mac in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH"),
+                           ("chutes", "CU")):  # fmt: skip
             g = d[d["trace"] == trace]
             if len(g):
                 m(key + mac + "PMax", pval(g["mcnemar_p"].max()))
@@ -1427,7 +1558,10 @@ def remediation() -> None:
 
 SEN_TAGS = {"testbed-b": ("TBB", "Campaign B"), "fi-deepseek-v4-flash-A": ("FIA", "FreeInference, dense"),
             "bg-GPT-4-API": ("BGG", "BurstGPT, GPT-4/API"), "ghcp-Model-A": ("GHA", "Coding agent, Model A"),
-            "ghcp-Model-B": ("GHB", "Coding agent, Model B")}  # fmt: skip
+            "ghcp-Model-B": ("GHB", "Coding agent, Model B"),
+            "cu-deepseek-v3-0324-tee": ("CUA", "One-year, DeepSeek-V3-0324"),
+            "cu-gpt-oss-120b-tee": ("CUB", "One-year, gpt-oss-120b"),
+            "cu-qwen3-235b-2507-tee": ("CUC", "One-year, Qwen3-235B")}  # fmt: skip
 
 
 def review() -> None:

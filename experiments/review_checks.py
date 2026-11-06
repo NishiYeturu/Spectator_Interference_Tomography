@@ -48,6 +48,8 @@ SOURCES = {
     "freeinference": sorted((RES / "production" / "freeinference" / "test").glob("fi-*")),
     "burstgpt": sorted((RES / "production" / "burstgpt" / "test").glob("bg-*")),
     "ghcp": sorted((RES / "production" / "ghcp" / "test").glob("ghcp-*")),
+    # added in the final pass for the one-year trace (Study P4); only the assay uses it
+    "chutes": sorted((RES / "production" / "chutes" / "test").glob("cu-*")),
 }
 
 

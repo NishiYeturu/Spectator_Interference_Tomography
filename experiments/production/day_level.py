@@ -14,7 +14,11 @@ delta = E[p_d - q_d] average over the population of days, each day weighted equa
 assumed independent and identically distributed; episodes within a day may depend on each other
 in any way, so no assumption is made inside a day.
 
-Inference (every bound below is valid for independent days, with no assumption inside a day).
+Inference (every bound below is valid for independent, identically distributed days, with no
+assumption inside a day). [Corrected after registration, deviation D2 of docs/PROTOCOL_P4.md: an
+earlier wording said "independent days". With days of different means the running bounds can
+fail badly; experiments/production/day_level_checks.py shows a case and a final-time form that
+covers the average of the observed days' means instead. The computation is unchanged.]
 
 - **Primary:** ``theta_upper95``, a one-sided 95% upper confidence bound on theta: the betting
   bound of Waudby-Smith and Ramdas (2024, "Estimating means of bounded random variables by
@@ -97,7 +101,8 @@ def _capital_reject(
 def betting_upper(
     x: np.ndarray, alpha: float = ALPHA, grid: int = 2001, bet: float | str = "plugin"
 ) -> float:
-    """One-sided (1 - alpha) upper confidence bound for the mean of independent [0, 1] values.
+    """One-sided (1 - alpha) upper confidence bound for the common mean of independent [0, 1]
+    values with that mean (identically distributed in mean; corrected wording, deviation D2).
 
     The confidence set is every m in [0, 1] whose hypothesis "mean >= m" is not rejected; the
     bound is its supremum on a grid of step 1/(grid - 1).
@@ -171,6 +176,8 @@ def main() -> None:
     m = (eps["rule"] == PRIMARY["rule"]) & np.isclose(eps["alpha"], PRIMARY["alpha"])
     res = {"primary": analyse(eps[m & (eps["seed"] == PRIMARY["seed"])])}
     chain = (eps["rule"] == "track-chain") & np.isclose(eps["alpha"], PRIMARY["alpha"])
+    # descriptive only: chained tracking carries the threshold across days, so its day shares are
+    # not independent and its bound has no guarantee (noted in the final AI review pass)
     res["chained_tracking"] = analyse(eps[chain & (eps["seed"] == PRIMARY["seed"])])
     (a.root / "day_level.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res, indent=1, default=float))

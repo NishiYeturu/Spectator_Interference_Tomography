@@ -58,7 +58,7 @@ def fig_guarantee() -> bool:
     conv = pd.read_csv(conv_p)
     blocks = pd.read_csv(blocks_p)
     style()
-    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL_W, 2.4), constrained_layout=True)
+    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL_W, 2.9), constrained_layout=True)
 
     k_total = conv.groupby("stratum")["K"].max()
     others = [t for t in k_total[k_total >= MIN_K].index if t != DENSE]
@@ -75,14 +75,14 @@ def fig_guarantee() -> bool:
     c_data = d["bound_data"] * d["K"]
     a.plot(ks, 100 * c_data / ks, color=INK2, lw=1.0, ls=":", label="bound, implemented start")
     a.axhline(95, color=AXIS, lw=0.8)
-    a.text(ks.iloc[0], 97, "vacuous above", fontsize=6.5, color=INK2, va="bottom")
+    a.text(ks.iloc[-1], 120, "vacuous above", fontsize=6.5, color=INK2, va="bottom", ha="right")
     a.set_xscale("log")
     a.set_yscale("log")
     a.set_ylim(0.01, 300)
     a.set_xlabel("normal windows whose labels were applied, $K$")
     a.set_ylabel("|false-alarm rate $-$ target| (points)")
     a.set_title("Long run: the error and its bound")
-    a.legend(loc="lower left", fontsize=6.5)
+    a.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2, fontsize=6.5)
 
     days = blocks[(blocks["stratum"] == DENSE) & (blocks["period"] == "day") & (blocks["K"] > 0)]
     b.scatter(days["K"], 100 * days["error"].abs(), s=14, color=BLUE, edgecolor="white",
@@ -94,7 +94,7 @@ def fig_guarantee() -> bool:
     b.set_xlabel("normal windows in the day")
     b.set_ylabel("|daily rate $-$ target| (points)")
     b.set_title("Short run: each day of the densest stream")
-    b.legend(loc="lower right", fontsize=6.5)
+    b.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=2, fontsize=6.5)
     save(fig, "fig_v2_guarantee", FIGS)
     return True
 

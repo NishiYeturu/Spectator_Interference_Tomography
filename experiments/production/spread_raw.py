@@ -133,8 +133,33 @@ def coding_agent() -> list[dict[str, object]]:
     return out
 
 
+def one_year() -> list[dict[str, object]]:
+    """The one-year trace (Study P4), added in the final pass; needs the local extract."""
+    from experiments.production import chutes as cu
+
+    def strata(width: float) -> Strata:
+        return {
+            tag: (lambda tag=tag: cu.stratum_runs(tag, range(282, cu.TEST_DAYS[1]), width=width))
+            for tag, *_rest in cu.STRATA
+        }
+
+    out = [pair("chutes", "test", strata(300.0), 0.9)]
+    out.append(pair("chutes", "test-w60", strata(60.0), 0.9))
+    out += [pair("chutes", f"test-q{q:g}", strata(300.0), q) for q in (0.8, 0.95)]
+    return out
+
+
 def main() -> None:
-    rows = freeinference() + burstgpt() + coding_agent()
+    import sys
+
+    if sys.argv[1:] == ["chutes"]:  # add or replace the one-year trace's rows only
+        old = pd.read_csv(OUT)
+        old = old[old["trace"] != "chutes"]
+        out = pd.concat([old, pd.DataFrame(one_year())], ignore_index=True)
+        out.to_csv(OUT, index=False, float_format="%.4g")
+        print(out.to_string(index=False))
+        return
+    rows = freeinference() + burstgpt() + coding_agent() + one_year()
     out = pd.DataFrame(rows)
     out.to_csv(OUT, index=False, float_format="%.4g")
     with pd.option_context("display.width", 200, "display.max_columns", 20):

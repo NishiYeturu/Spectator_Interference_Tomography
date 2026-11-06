@@ -2,6 +2,9 @@
 
 These items cannot be done by the AI system that built and remediated the project, because they
 need a person's judgement, a signature, money, hardware or a decision that belongs to the authors.
+**Start with `docs/SIGNOFF.md`** (added 2026-11-06), which turns sections 1-4 into rows to
+complete and initial, and read `docs/TMLR_READINESS.md` (TMLR's current requirements, checked the
+same day) and `docs/CONTRIBUTION_RECORD.md` (who did what, as the record shows).
 Everything that could be prepared has been (`docs/REMEDIATION.md` lists it). Each item says what
 to do, where to look, and what counts as done. Tick an item only when it is true.
 
@@ -10,6 +13,10 @@ to do, where to look, and what counts as done. Tick an item only when it is true
 - [ ] **Confirm the author list and order** in `paper/v2/main.tex` (named build), `CITATION.cff`,
   `.zenodo.json` and `pyproject.toml`. TMLR does not allow adding or removing authors after
   submission.
+- [ ] **Check TMLR's authorship criteria for each author**: a substantial intellectual
+  contribution, a part in drafting or revising the submission, and full responsibility for all of
+  it ([editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html)). The record shows
+  no contribution yet by the second author (`docs/CONTRIBUTION_RECORD.md`).
 - [ ] **Write the contribution statement yourselves** (CRediT roles: conceptualization,
   methodology, software, investigation, formal analysis, writing, supervision). It must say
   truthfully what each author did and what the AI system did; do not let the AI draft claims about
@@ -71,12 +78,23 @@ human review, however many there were.
   campaign-b`) and one production trace from raw data (`make data`, then
   `python -m experiments.reverify.rerun freeinference`), and read the outputs.
 
+## 4a. Study P4 (added 2026-11-06)
+
+- [ ] Read `docs/PROTOCOL_P4.md`, including deviations D1 (an interim read during the TEST run)
+  and D2 (a wording correction), and decide whether the paper's account of them is enough.
+- [ ] Re-run P4 from raw data on your machine (`python -m experiments.production.chutes extract
+  --dev`, `--test`, then the commands of the protocol's section 5); the extraction reads about
+  100 million rows' worth of four columns over HTTP. Compare with
+  `data/production/chutes/files_*.sha256` and the committed results.
+- [ ] Decide whether the day-level result (9.6 points against a 10-point margin) should be called
+  a conclusion, as registered, or described as borderline in the abstract as well.
+
 ## 5. Data terms and ethics
 
 - [ ] Confirm each dataset's terms allow the use and the redistribution of derived tables
   (`docs/DATASETS.md`): FreeInference and BurstGPT CC BY 4.0; the coding-agent trace's repository
   license; GenTD26 "for research or study purpose" with no license file (derived tables only are
-  committed); RCAEval MIT / CC BY 4.0; the 2023 LLM inference traces CC BY 4.0.
+  committed); the one-year serving trace CC BY 4.0 (derived results only are committed); RCAEval MIT / CC BY 4.0; the 2023 LLM inference traces CC BY 4.0.
 - [ ] Confirm that no data used contains personal data beyond what the publishers released
   (the paper's impact statement says the traces contain none).
 

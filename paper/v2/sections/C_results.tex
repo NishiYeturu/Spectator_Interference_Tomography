@@ -168,6 +168,10 @@ an internal review (post hoc). Source: \texttt{experiments/production/spread\_ra
 
 \subsection{One-year serving trace}
 
+The tables below give the one-year trace's TEST strata, its registered sensitivity analyses and the
+comparison of SIT-forecast with every other detector; \cref{sec:results-year} discusses them. The
+last three tables of this subsection report post-hoc checks for every source.
+
 \begin{table}[h]
 \centering
 \caption{The one-year trace's TEST days (324--366) per registered stratum (model / endpoint): days
@@ -239,6 +243,9 @@ observed only-L share); and the smallest gain the exact McNemar test detects wit
 
 \subsection{Bounds under dependence (post hoc)}
 
+The table gives, for every source and cluster unit, the bounds discussed in
+\cref{sec:results-prod} and \cref{app:dependence}.
+
 \begin{table}[h]
 \centering
 \caption{The bound on P(only SIT-forecast detects), in points, under every analysis of
@@ -255,6 +262,10 @@ proportions. Source: \texttt{experiments/dependence.py}.}
 
 
 \subsection{False-alarm rates by calibration rule}
+
+How far each calibration rule's realized rate strayed from its target on the three smaller
+production traces; \cref{sec:results-calibration} discusses it, and \cref{sec:results-year} the
+one-year trace.
 
 \begin{table}[h]
 \centering
@@ -285,7 +296,7 @@ Source: \texttt{experiments/production/guarantee.py}.}
 \resfigvtwo{fig_v2_guarantee}
 \caption{Long run against short run on the production streams (exploratory). Left: the chained
 tracker's running false-alarm error after $K$ normal windows, against \cref{thm:track}'s bound and
-the bound with the implemented start. Right: the error on each TEST day of the densest TTFT
+the bound with the implemented start, on the three smaller traces' dense streams. Right: the error on each TEST day of FreeInference's densest TTFT
 stream against that day's block bound (\cref{prop:tight}); every day is inside its bound, which is
 too wide to say anything about a day. Data: \texttt{results/production/guarantee/}.}
 \label{fig:guarantee}
@@ -412,6 +423,9 @@ Sign test over the disturbances where one was first.}
 
 \subsection{The z-score baseline (post hoc)}
 
+The registered z-score is degenerate (its standard deviation sits at a floor); the table compares a
+corrected z-score with SIT-forecast.
+
 \begin{table}[h]
 \centering
 \caption{SIT-forecast against the registered z-score, whose rolling history keeps forward-filled
@@ -437,7 +451,7 @@ end-to-end p95 (300 s windows), the p95 itself exceeded its normal 95th percenti
 four preceding windows before \res{GTPBefore} onsets, the spread before \res{GTSpreadBefore}, and
 GPU memory in use before \res{GTGpuMemBefore}. Queue time did so before \res{GTQueueBefore}.
 With one day of data, these are descriptions of a single stretch, not tests. Whether telemetry
-adds warning beyond latency (RQ4) cannot be answered from 14 held-out windows.
+adds warning beyond latency cannot be answered from 14 held-out windows.
 
 \subsection{Systems: cost, sketch and faults}
 

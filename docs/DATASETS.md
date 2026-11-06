@@ -18,7 +18,7 @@ Every result in v0.2 names its dataset and that dataset's **evidence class**:
 | FreeInference Agentic Trace | **Production-measured** | TTFT | Inference gateway | `PROTOCOL_P.md` (registered) | Evaluated |
 | BurstGPT v2.0 (file 3) | **Production-measured** | End-to-end, whole seconds; *not* TTFT | Service logs | `PROTOCOL_P2.md` (registered) | Evaluated |
 | GitHub Copilot coding-agent trace | **Production-measured** | End-to-end LLM call duration; *not* TTFT | Agent service (timestamp read as the call's end; see below) | `PROTOCOL_P3.md` (registered) | Evaluated |
-| One-year serving trace (Nixon et al. 2026) | **Production-measured**, 6.12 billion requests over a year | TTFT of streaming requests | Not documented (the platform's API layer is likely) | `PROTOCOL_P4.md` (registered) | Registered 2026-11-06; TEST evaluation follows registration |
+| One-year serving trace (Nixon et al. 2026) | **Production-measured**, 6.12 billion requests over a year | TTFT of streaming requests | Not documented (the platform's API layer is likely) | `PROTOCOL_P4.md` (registered) | Evaluated (registered analysis run once, 2026-11-06) |
 | GenTD26 (diffusion serving) | **Production-measured**, anonymized; image generation, not LLM | End-to-end, inference, queue, loading (separate) | Containers, gateway, user side | `experiments/production/gentd26.py` (exploratory) | Evaluated (exploratory) |
 | Synthetic scenarios | Synthetic | -- | -- | Theory checks, property tests | Done (v0.1), extended |
 

@@ -35,6 +35,10 @@ ANALYSES = (
     ("ghcp", "test-w60"),
     ("ghcp", "test-q0.8"),
     ("ghcp", "test-q0.95"),
+    ("chutes", "test"),  # the one-year trace (Study P4), added in the final pass
+    ("chutes", "test-w60"),
+    ("chutes", "test-q0.8"),
+    ("chutes", "test-q0.95"),
 )
 SPREAD, STATIC = "sit-spread", "static"
 

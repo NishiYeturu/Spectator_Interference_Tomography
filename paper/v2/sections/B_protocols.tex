@@ -3,7 +3,7 @@
 
 The complete protocols are in the repository (\texttt{docs/PROTOCOL.md},
 \texttt{docs/PROTOCOL\_B.md}, \texttt{docs/PROTOCOL\_P.md}, \texttt{docs/PROTOCOL\_P2.md},
-\texttt{docs/PROTOCOL\_P3.md}). Their commit history, and the times at which the repository host
+\texttt{docs/PROTOCOL\_P3.md}, \texttt{docs/PROTOCOL\_P4.md}). Their commit history, and the times at which the repository host
 received each push, record when each choice was made (\texttt{docs/CHANGES\_V2.md} tabulates
 both). This appendix summarizes the choices and every deviation.
 
@@ -76,7 +76,7 @@ over all weeks read the TTFT column of the TEST weeks, as a time offset and to c
 values; it output no latency statistic, but the registration's statement that no TEST-week
 latency had been read was broader than the facts. P2: after the TEST read, the GBT forecaster
 gained a faster batch scorer, tested equal to streaming; a repeated TEST run, and a third one
-during the v0.2 checks, reproduced every output file except wall-clock timing. The analysis
+during verification, reproduced every output file except wall-clock timing. The analysis
 script then gained the registered Holm correction for per-stratum equivalence, which its first
 version had omitted, and the post-hoc dependence checks of \cref{sec:results-prod}.
 
@@ -116,7 +116,7 @@ beside the registered seed 0. After the TEST read, a descriptive table of each d
 (\cref{tab:gh-days}) and the lengths of eligible episodes by outcome, on TEST and on the
 rehearsal, were added to describe what the registered analyses met; neither is a test. The
 registered analysis script also computed the design effect and a bootstrap with model-days as
-clusters; earlier versions of this paper called these post hoc. They are registered outputs,
+clusters. They are registered outputs,
 though not part of the decision rule, and they mostly measure the difference between the two
 models (\cref{sec:results-prod}). The registered secondary and sensitivity analyses ran
 after these were written. The paired comparisons of the spread-only detector with the p95
@@ -124,8 +124,7 @@ threshold on every production trace (\cref{tab:spread-static,tab:spread-raw}) we
 them, the second after an internal review, and are exploratory.
 
 \paragraph{One-year serving trace (P4).} Registered at 17:03:19 UTC on 2026-11-06, two days after
-the other studies had been evaluated and after an external review asked for an independent
-deployment and for days as units. Before registration the protocol records four reads, each with
+the other studies had been evaluated. Before registration the protocol records four reads, each with
 its time: the dataset card and the Parquet footers; request counts per model, endpoint and day of
 the development days (282--323) and their TTFT; and request counts of the TEST days from start
 times alone, without the latency column. Choices made on development data:
@@ -146,7 +145,14 @@ refused to read TEST days until the protocol was committed. The TEST days were f
 \res{CUTestReadTimeUTC}, 11 s after registration, and the registered run and analyses ran once.
 Deviation D1: while that run was going, a post-hoc script written for the other sources read the
 three strata already finished and printed their discordant counts (13 and 18 of 595 eligible
-episodes); no registered choice could change, and none did.
+episodes); no registered choice could change, and none did. D2 corrects the protocol's wording of
+the day-level bound's assumption (independent days that share one mean, not merely independent
+days). D3 discloses details of the development reads: the development extraction read whole Parquet
+row groups, so the TTFTs of the row group straddling the first TEST day were held in memory and
+discarded unused; the share of requests without a TTFT had risen in two streams' CAL-B days, which
+the protocol did not report; the first TRAIN day lacked requests started the day before; and the
+code's guard checked that the protocol was committed, not that it was pushed (the local record
+shows the push 8~s before the TEST read).
 
 \paragraph{Added after an external audit (all post hoc).} After every registered analysis had
 run, an external audit of the repository, and the remediation that followed it, led to analyses

@@ -8,6 +8,13 @@ together with the pilot's outputs and the plan file, and push, all before the fi
 Until then no result may cite it. The harness it uses is implemented and tested end to end on a
 CPU stand-in engine (`make test-e2e`; `docs/GPU_EXPERIMENT.md`).
 
+**Re-checked 2026-11-06 (final pass).** Still pending. This session's container has no GPU; the
+link to the first author's computer was present but its device was not connected, so not even its
+hardware could be listed; no cloud spending was authorized, and the environment's cloud
+credentials were not used. The harness was not changed. To run it: authorize a GPU (one 24 GB-class
+GPU for about 7.5 GPU-hours), follow `docs/GPU_EXPERIMENT.md`, freeze and push this protocol
+before the first detection run. Nothing in the paper may describe a dry run as GPU validation.
+
 ## 1. Purpose, and what this study cannot show
 
 The full GPU study (`docs/GPU_EXPERIMENT.md`, 164 runs, about 74 GPU-hours) would test the paper's

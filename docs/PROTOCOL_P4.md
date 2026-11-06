@@ -197,3 +197,30 @@ and the spread pairings of `spread_vs_static.py` and `spread_raw.py`.
   Every registered choice had been fixed at registration and none was changed; the registered run
   continued unchanged, and the registered analyses were run once, on its complete output, by the
   commands of section 5. The script now reads a source only after its run has finished.
+- **D2 (2026-11-06, after the TEST analysis), a correction of wording, not of the analysis.**
+  Section 3 says the HP4-3 bound "is valid for independent [0, 1]-valued day shares with no other
+  assumption". The running betting bound also needs the days to share the mean theta (identically
+  distributed days), which the estimand, the share for a new day, presumes; the module docstring
+  registered with this file says so, though two of its lines said only "independent" (corrected,
+  computation unchanged). Checked post hoc (`experiments/production/day_level_checks.py`): with
+  days of different means the running bound can fail completely (70% quiet days, then high days
+  averaging 10 points: wrongly below 10 in every replication), while its final-time form, which
+  covers the average of the observed days' means, does not; on the TEST days both give 9.6. The
+  TEST days show trends (episodes per day fall; the share of requests without a TTFT varies from
+  0 to 91% of a stream's day), so the statement about a new day rests on an assumption these data
+  question; the statement about the 43 observed days does not.
+- **D3 (2026-11-06, found by the final AI review pass), disclosures about the development reads.**
+  (a) The development extraction fetched whole Parquet row groups, so the TTFT values of the row
+  group straddling days 323 and 324 were read into memory and then discarded by the day filter
+  (with 25 requests of the busiest stream that started on day 323 and were observed on day 324);
+  none was stored, summarized or used, but section 0's "the TTFT column of a TEST day was not read"
+  is not literally true. (b) The share of requests without a TTFT rose in CAL-B in two streams
+  (DeepSeek-V3-0324 from 1% in TRAIN and CAL-A to 14%; gpt-oss-120b from 1-6% to 7%), which the
+  development data showed before registration; section 4 reported only the development-wide shares.
+  On TEST the shares were 47% and 57% for the two DeepSeek streams and 21% for gpt-oss-120b and
+  Qwen3-235B (3-18% on development days). Requests without a TTFT are excluded from the windows
+  by the registered rule. (c) The development extraction had no lookback before day 282, so the
+  slowest requests started on day 281 are missing from day 282 (a small downward bias in TRAIN's
+  first hour). (d) The guard in `chutes.py` checked that this file was committed, not that it was
+  pushed or that the code was unmodified; the local reflog shows the push at 10:03:22, 8 s before
+  the TEST read, and the registered code was unchanged when it ran.

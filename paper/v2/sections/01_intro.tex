@@ -30,9 +30,9 @@ implementation, building on a known bound for online conformal inference with st
   \item \textbf{A registered, multi-source test} of whether latency-distribution shape warns of
     p95 breaches earlier than the p95 level, on a contention testbed and four production traces
     (\cref{tab:evidence}). The largest is a public year of a serverless serving platform, analysed
-    with days as independent units as well as episodes. No source detected a gain; on the
-    largest, a gain of 10 points in early detection is excluded per episode and, narrowly, per
-    day (\cref{sec:results-year}).
+    with days as well as episodes as units. Adding the spread to a level forecaster brought no
+    detectable gain in any source; on the largest a 10-point gain is excluded per episode, though
+    there both forecasters performed at chance level (\cref{sec:results-year}).
   \item \textbf{Calibration under production shift, measured where the theorem does not decide
     it}: fixed thresholds failed in opposite directions on different streams, and delayed-feedback
     tracking held detectors near their targets on streams of a few hundred normal windows and up
@@ -43,21 +43,29 @@ implementation, building on a known bound for online conformal inference with st
     and bounds on its speed and on runs of false alarms, each checked by adversarial and exhaustive
     tests.
   \item \textbf{When a spread can and cannot lead} (\cref{sec:spread-theory}), exactly and in
-    finite windows; the one-year trace is the first source in the regime where it can.
+    finite windows; the one-year trace's busiest stream is the first with windows that large.
   \item \textbf{An open artifact}: a streaming library, adapters for public production traces,
     the protocols with their timestamps and the re-verification scripts (\repourl).
 \end{enumerate}
 
 \paragraph{What we found.}
 \begin{itemize}
-  \item \textbf{In production the spread added nothing detectable, and on the largest source a
-    meaningful gain is excluded.} On the one-year trace, of \res{CUEligible} eligible breach
-    episodes over \res{CUDayDays} days, the forecaster with the spread alone caught
-    \res{CUOnlyForecast} early and the one without it alone \res{CUOnlyLevel}
-    ($\resp{CUMcNemarP}$). A 10-point gain is excluded per episode (bound \res{CUUpper} points,
-    \res{CUDeffRunDay} with clustering) and per day (\res{CUDayUpper} points, just inside the
-    margin). On the three smaller traces no gain was detected either, and whether a 10-point gain
-    is excluded depends on assumptions about dependence.
+  \item \textbf{Adding the spread to a level forecaster brought no detectable gain in production,
+    but the largest test compares two weak detectors.} On the one-year trace, of
+    \res{CUEligible} eligible breach episodes over \res{CUDayDays} days, the forecaster with the
+    spread alone caught \res{CUOnlyForecast} early and the one without it alone \res{CUOnlyLevel}
+    ($\resp{CUMcNemarP}$), and a 10-point gain is excluded per episode (bound \res{CUUpper} points,
+    \res{CUDeffRunDay} with clustering); per day the registered bound is \res{CUDayUpper} points,
+    just inside the margin, and \res{CUDaySensQNinetyFiveUpper} under one registered sensitivity
+    analysis. Yet on the streams holding most episodes both forecasters caught no more breaches
+    early than chance alarms at their rates would, and the TEST period lost many latency records.
+    On the three smaller traces no gain was detected either, and whether a 10-point gain is
+    excluded depends on assumptions about dependence.
+  \item \textbf{A detector on the spread alone did well where windows were largest
+    (exploratory).} In the one-year trace's busiest stream (median \res{CUBusyWindowMed} requests
+    per window) it caught \res{CUBusyRecallSpread}\% of episodes early, about twice the chance
+    level and as many as the p95 threshold (\res{CUBusyRecallStatic}\%), against
+    \res{CUBusyRecallL}\% for the level forecaster.
   \item \textbf{On the testbed, the spread did not move first more often than the p95, and the
     gain is unresolved.} After \res{TBBInjections} injected disturbances the spread exceeded its
     normal range first after \res{TBBSpreadFirst} and the p95 after \res{TBBPFirst}; the
@@ -67,7 +75,8 @@ implementation, building on a known bound for online conformal inference with st
     predicts no lead.
   \item \textbf{A threshold on the window p95 was hard to beat}: not significantly worse than
     either forecaster on the three smaller traces, and better than both on the one-year trace
-    (\res{CUStaticRecall}\% early recall against \res{CURecallForecast}\%).
+    (\res{CUStaticRecall}\% early recall against \res{CURecallForecast}\%), where it was the only
+    detector above chance in two of the three busiest streams.
   \item \textbf{Fixed thresholds failed under production shift, in opposite directions on
     different streams; tracking held where its bound bites.} On the six streams of the one-year
     trace chained tracking stayed within \res{CUChainMaxErr} points of every target, while
@@ -75,14 +84,15 @@ implementation, building on a known bound for online conformal inference with st
     detector on one of them.
   \item \textbf{Theory says when a spread cannot help.} Along one degradation path on which the
     exact p95 rises strictly, the exact spread adds no information. In finite windows its value
-    depends on the direction of the change, and a lead needs large windows; the one-year trace
-    supplies them, and no lead appeared.
+    depends on the direction of the change, and a lead needs large windows, which only the one-year
+    trace's busiest stream supplies.
 \end{itemize}
 
 \paragraph{Limitations, stated up front.}
 The production traces are observational: no result attributes a slowdown to a cause. They
 release completed requests or sampled sessions, with anonymized providers and models; the
-one-year trace normalizes its timestamps and does not document where TTFT is measured. Three of
+one-year trace normalizes its timestamps, does not document where TTFT is measured, and on its TEST
+days up to \res{CUMissVTwoTest}\% of a stream's requests carry no TTFT. Three of
 them need 5-minute windows instead of the testbed's 15 seconds, and two measure end-to-end latency, which grows
 with response length. The testbed is a small model on a CPU host with synthetic interference. No
 GPU experiment was run. The guarantee is long-run only, says nothing about recall, and is vacuous

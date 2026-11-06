@@ -50,8 +50,8 @@ shape leads the tail.
 
 \paragraph{Production traces.}
 Public LLM traces mostly release arrivals and token counts
-\citep{azurellmtrace,patel2024splitwise,qin2025mooncake,xiang2025servegen}. Four releases we found
-carry measured per-request latency, and we use all four. The FreeInference agentic trace records
+\citep{azurellmtrace,patel2024splitwise,qin2025mooncake,xiang2025servegen}. Five releases we found
+carry measured per-request latency, and we use all of them. The FreeInference agentic trace records
 gateway-side TTFT for 16 weeks of agent sessions \citep{nixon2026requests}. BurstGPT's v2.0
 release adds end-to-end elapsed time \citep{wang2025burstgpt}. A week of sampled sessions of a
 commercial coding agent records every LLM call's end-to-end duration \citep{liu2026copilot}.
@@ -59,7 +59,7 @@ GenTD26 records container-level latency and resource telemetry of diffusion-mode
 \citep{lin2025diffusion}. Coding-agent session traces released since, such as TraceLab
 \citep{zhu2026tracelab}, may carry timing we have not assessed. A one-year trace of a serverless
 serving platform with request-level TTFT, 6.1 billion requests \citep{nixon2026year}, is the
-fourth production source here; an earlier version of this paper wrongly called it unreleased.
+fourth production LLM source here.
 
 \paragraph{Conformal and sequential monitoring.}
 Conformal prediction gives distribution-free guarantees under exchangeability
