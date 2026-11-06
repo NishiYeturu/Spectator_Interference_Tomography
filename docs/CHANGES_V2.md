@@ -178,7 +178,7 @@ remediation is in section 6.
 
 An external technical audit of PR #11 at `da4daee` reported sixteen findings (F01-F16). The
 remediation, done by the same AI system under the author's direction, fixed or qualified each
-one, and found 42 further defects or qualifications of its own (N1-N42). Every change is in
+one, and found further defects or qualifications of its own (N1-N52). Every change is in
 `docs/REMEDIATION.md` (resolution matrix with commits, regression tests and verification
 commands); the statistical and mathematical re-verification is in `docs/STATS_VERIFICATION.md` and
 `docs/MATH_VERIFICATION.md`, and the external requirements left are in `docs/AUTHOR_CHECKLIST.md`.
@@ -204,6 +204,13 @@ commands); the statistical and mathematical re-verification is in `docs/STATS_VE
 | `0a7a04f`, `ce9c154`, `de8adc7`, `0acf7b4` | GPU harness and loader fixes from the systems review (C1-C3, C12-C18) |
 | `2e02305`, `a524a77`, `6467256` | Manuscript and proof notes revised for the review passes; bibliography |
 | `345ae78`, `26fafcf` and later | Verification reports, the remediation record, the coverage simulation at 10,000 replications |
+| `4bcf8f9`, `a71f614`, `3d721fb` | CI portability and a flaky thread test (N45); sketch timings moved to `timing.json` (N46) |
+| `c829448`, `ea8a375` | GBT checkpoints at scikit-learn 1.4, the declared floor; the floors pinned and tested in CI (N47) |
+| `a1e57ad` | Appendix E says which regenerations were byte-identical where; papers rebuilt |
+| `ea5d22d`, `9138338`, `66585c8` | Re-run records cover the whole manuscript (N48); the verification matrix regenerates every deterministic result (N49); the conversion check in its own process (N51) |
+| `b03839f` | The anonymous supplement leaves out the verification logs (N50) |
+| `b7045ad` | The verification record at `66585c8`: logs, `docs/TEST_REPORT.md`, gate verdicts, reference checks |
+| `5a2813b`, `027e632` | The paper workflow stops and retries a hung TeX Live installation (N52) |
 
 Scientific conclusions that changed: no source excludes a 10-point gain across days or
 deployments (only under the registered independence or hour-cluster rules, which the review passes'
