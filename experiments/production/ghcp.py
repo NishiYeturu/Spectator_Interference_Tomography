@@ -32,7 +32,7 @@ import io
 import json
 import tarfile
 from collections.abc import Iterable, Iterator
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import numpy as np
@@ -40,6 +40,8 @@ import pandas as pd
 
 from experiments.data import N_MIN, REPO, Run
 from sit.records import to_windows
+
+UTC = timezone.utc  # datetime.UTC needs Python 3.11; the package supports 3.10
 
 RAW = REPO / "data" / "external" / "ghcp"
 
