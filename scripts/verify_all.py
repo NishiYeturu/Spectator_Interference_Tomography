@@ -262,35 +262,6 @@ def production_secondary() -> tuple[bool, str]:
     return ok, "\n".join(out)
 
 
-def ghcp_conversion() -> tuple[bool, str]:
-    """Convert the coding-agent archives again, after checking each against its committed SHA-256,
-    into a scratch folder, and compare the call tables with the ones the registered analysis read
-    (``data/external/ghcp/calls_all``) and the record with ``results/production/ghcp/convert_all.json``.
-    With ``rerun-ghcp-from-raw-data`` this covers the whole chain from the published archives."""
-    import pandas as pd
-
-    sys.path.insert(0, str(REPO))
-    from experiments.production import ghcp
-
-    sub, out, ok, rec = "calls_all_verify", [], True, {}
-    try:
-        for d in ghcp.DATES:  # one at a time: an archive's calls take a few GB in memory
-            rec[d] = ghcp.convert(d, None, sub)
-            same = pd.read_parquet(ghcp.RAW / sub / f"date={d}.parquet").equals(
-                pd.read_parquet(ghcp.RAW / "calls_all" / f"date={d}.parquet")
-            )
-            ok &= same
-            out.append(f"{d}: {rec[d]['calls']} calls, {'same table' if same else 'TABLE DIFFERS'}")
-    finally:
-        shutil.rmtree(ghcp.RAW / sub, ignore_errors=True)
-    committed = json.loads((REPO / "results/production/ghcp/convert_all.json").read_text())
-    ok &= rec == committed
-    out.append(
-        f"conversion record {'matches' if rec == committed else 'DIFFERS FROM'} the committed one"
-    )
-    return ok, "\n".join(out)
-
-
 def supplement_size() -> tuple[bool, str]:
     if not SUPPLEMENT.exists():
         return False, "supplement not built"
@@ -586,7 +557,8 @@ def checks(level: str) -> list[Check]:
         Check(
             "ghcp-conversion-from-archives",
             "scientific reproduction",
-            func=ghcp_conversion,
+            # a process of its own: the conversion's memory must not stay with this one (N51)
+            [PY, "-m", "experiments.reverify.ghcp_conversion"],
             requires=need_raw("ghcp"),
             long=True,
         ),

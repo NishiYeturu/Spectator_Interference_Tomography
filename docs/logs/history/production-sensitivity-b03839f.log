@@ -1,0 +1,21 @@
+experiments.production.run freeinference --test --slo-q 0.8 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/freeinference/test-q0.8: exit 0
+experiments.production.run freeinference --test --slo-q 0.95 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/freeinference/test-q0.95: exit 0
+experiments.production.run freeinference --test --width 900 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/freeinference/test-w900: exit 0
+experiments.production.run burstgpt --test --slo-q 0.8 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/burstgpt/test-q0.8: exit 0
+experiments.production.run burstgpt --test --slo-q 0.95 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/burstgpt/test-q0.95: exit 0
+experiments.production.run burstgpt --test --width 60 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/burstgpt/test-w60: exit 0
+experiments.production.run ghcp --test --slo-q 0.8 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/ghcp/test-q0.8: exit 0
+experiments.production.run ghcp --test --slo-q 0.95 --primary-alpha-only: exit 0
+experiments.production.analyze results/production/ghcp/test-q0.95: exit 0
+experiments.production.run ghcp --test --width 60: exit -9
+
+experiments.production.analyze results/production/ghcp/test-w60: exit 0
+experiments.production.run ghcp --test --ghcp-timestamp start: exit 0
+experiments.production.analyze results/production/ghcp/test-tsstart: exit 0
