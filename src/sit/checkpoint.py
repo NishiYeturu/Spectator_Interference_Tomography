@@ -46,6 +46,7 @@ import io
 import json
 import os
 import pickle
+import sys
 import tempfile
 from collections.abc import Collection
 from pathlib import Path
@@ -94,11 +95,22 @@ class _Unpickler(pickle.Unpickler):
         if (module, name) in _SAFE:
             return super().find_class(module, name)
         roots = ("sit", "numpy.dtypes", *self._allow)
-        if not any(module == r or module.startswith(r + ".") for r in roots):
+        real = module
+        if "." not in module:
+            # A compiled extension can register itself under a bare name as well, and its classes
+            # then report it (scikit-learn 1.7: "_loss" for sklearn._loss._loss, so a GBT
+            # checkpoint names "_loss.CyHalfSquaredError"). Such a name counts as the module it
+            # aliases, and only if that module was already imported.
+            alias = getattr(sys.modules.get(module), "__name__", None)
+            if isinstance(alias, str) and alias != module:
+                real = alias
+        if not any(real == r or real.startswith(r + ".") for r in roots):
             raise refused
         obj = super().find_class(module, name)
         # Classes defined in the allowed package only: no modules, no functions.
         owner = getattr(obj, "__module__", "") or ""
+        if owner == module:
+            owner = real
         if not (
             isinstance(obj, type) and any(owner == r or owner.startswith(r + ".") for r in roots)
         ):

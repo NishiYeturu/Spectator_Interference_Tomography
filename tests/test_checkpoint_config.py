@@ -311,3 +311,59 @@ def test_concurrent_saves_to_one_path_never_leave_a_broken_file(fitted, tmp_path
         t.join()
     assert not errors, errors[:3]
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def _bare_alias_payload(monkeypatch, alias: str, real: str, obj_factory):
+    """A pickle naming ``alias.Probe`` where ``alias`` is registered in sys.modules as a bare
+    name for the module ``real`` (as scikit-learn 1.7's compiled ``_loss`` is)."""
+    import sys
+    import types
+
+    mod = types.ModuleType(real)
+    probe = obj_factory()
+    probe.__module__ = alias
+    probe.__qualname__ = probe.__name__ = "Probe"
+    mod.Probe = probe
+    monkeypatch.setitem(sys.modules, alias, mod)
+    return pickle.dumps(probe, protocol=5)
+
+
+def _unpickle(payload: bytes, allow=()):
+    import io
+
+    from sit.checkpoint import _Unpickler
+
+    return _Unpickler(io.BytesIO(payload), allow).load()
+
+
+def test_a_class_under_a_bare_alias_of_an_allowed_module_loads(monkeypatch):
+    # Python 3.10 CI (scikit-learn 1.7.2) refused GBT checkpoints: "_loss.CyHalfSquaredError".
+    payload = _bare_alias_payload(monkeypatch, "_sitprobe", "sit._probe", lambda: type("P", (), {}))
+    assert _unpickle(payload).__name__ == "Probe"
+    payload = _bare_alias_payload(
+        monkeypatch, "_sklprobe", "sklearn._probe", lambda: type("P", (), {})
+    )
+    with pytest.raises(CheckpointError):
+        _unpickle(payload)  # sklearn is not allowed by default
+    assert _unpickle(payload, allow=("sklearn",)).__name__ == "Probe"
+
+
+def test_a_bare_alias_never_widens_the_allowlist(monkeypatch):
+    # an alias of a module outside the allowed packages is refused
+    payload = _bare_alias_payload(monkeypatch, "_osprobe", "os._probe", lambda: type("P", (), {}))
+    with pytest.raises(CheckpointError):
+        _unpickle(payload, allow=("sklearn",))
+
+    # a function under an allowed alias is refused: classes only
+    def make_function():
+        def f():
+            return None
+
+        return f
+
+    payload = _bare_alias_payload(monkeypatch, "_fnprobe", "sit._probe_fn", make_function)
+    with pytest.raises(CheckpointError):
+        _unpickle(payload)
+    # a bare top-level module is not an alias of anything
+    with pytest.raises(CheckpointError):
+        _unpickle(pickle.dumps(pickle.Pickler, protocol=5), allow=("sklearn",))
