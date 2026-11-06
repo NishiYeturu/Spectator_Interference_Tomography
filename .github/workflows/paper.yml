@@ -19,13 +19,25 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    # The whole build takes about 3 minutes, but the package installation twice hung for over 30
+    # minutes (finding N52): a hung attempt is now stopped after 5 minutes and retried, the job
+    # after 40, instead of holding the check for the default six hours.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install TeX Live (the packages the paper was written with)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq latexmk texlive-latex-base texlive-latex-recommended \
-            texlive-latex-extra texlive-fonts-recommended texlive-pictures texlive-science
+          for attempt in 1 2 3; do
+            if timeout 300 sudo apt-get update -qq &&
+               timeout 300 sudo apt-get install -y -qq latexmk texlive-latex-base \
+                 texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended \
+                 texlive-pictures texlive-science; then
+              exit 0
+            fi
+            echo "attempt $attempt to install TeX Live failed or timed out; retrying" >&2
+            sleep 30
+          done
+          exit 1
       - name: Build the submission, preprint, workshop and arXiv versions, and v0.2's three builds
         run: make -C paper tmlr preprint workshop arxiv v2 v2-preprint v2-arxiv
       - name: Check main-text length
