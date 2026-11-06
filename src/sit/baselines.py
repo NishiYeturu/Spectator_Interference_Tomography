@@ -112,6 +112,9 @@ class _Baseline(ScoreModel):
     def native_threshold(self) -> float:
         raise NotImplementedError
 
+    def required_levels(self) -> tuple[float, ...]:
+        return (0.95,)  # the level from each window's p95
+
     def config(self) -> dict[str, Any]:
         return {}
 
@@ -355,6 +358,10 @@ class GBTForecast(_Baseline):
 
     def _features(self) -> FeatureConfig:
         return FeatureConfig(slo=self.slo, n_min=self.n_min, use_spread=False, lags=6)
+
+    def required_levels(self) -> tuple[float, ...]:
+        f = self._features()  # its feature state reads the spread levels too
+        return (f.p_level, f.p_lo, f.p_hi)
 
     def fit(self, train: Sequence[WindowSeries]) -> None:
         super().fit(train)

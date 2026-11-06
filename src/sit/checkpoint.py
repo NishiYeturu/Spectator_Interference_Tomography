@@ -8,8 +8,11 @@ A checkpoint holds the whole detector: the fitted score model, the score stream'
 (EWMA levels, lag buffers), the calibrator's threshold and range, the queue of windows whose labels
 are still pending, the index of the last window seen, and the monitoring counters. Restoring it and
 feeding the same windows gives the same decisions, bit for bit, as never stopping
-(``tests/test_checkpoint_config.py``). ``docs/PROOFS_V2.md`` section 7 says what happens to the
-guarantee when only the threshold survives a restart.
+(``tests/test_checkpoint_config.py``), also when the checkpoint is saved from another thread while
+the detector updates: ``save`` pickles under the detector's lock. A broken detector (an update
+failed part-way) is never saved, and never loaded from a file an older version wrote.
+``docs/PROOFS_V2.md`` section 7 says what happens to the guarantee when only the threshold
+survives a restart.
 
 Format (version 2): one JSON header line (format, version, library version, SHA-256 of the payload,
 and, with a key, ``auth`` and ``mac``), then a pickle payload. Files are written to a unique
@@ -52,7 +55,7 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import Any
 
-from sit.detector import Detector
+from sit.detector import BrokenDetectorError, Detector
 
 FORMAT, VERSION = "sit-checkpoint", 2
 READABLE_VERSIONS = (1, 2)
@@ -80,7 +83,7 @@ _SAFE = {
 
 class CheckpointError(ValueError):
     """The file is not a valid, intact (and, with a key, authentic) SIT checkpoint, or holds a
-    class outside the allowlist."""
+    class outside the allowlist or a broken detector; or the detector to save is broken."""
 
 
 class _Unpickler(pickle.Unpickler):
@@ -131,10 +134,19 @@ def _mac(key: bytes, header: dict[str, Any], payload: bytes) -> str:
 
 
 def save(detector: Detector, path: str | Path, key: bytes | None = None) -> str:
-    """Write ``detector`` to ``path`` atomically and durably; return the payload's SHA-256."""
+    """Write ``detector`` to ``path`` atomically and durably; return the payload's SHA-256.
+
+    The detector is pickled under its lock (:meth:`~sit.detector.Detector.snapshot`), so saving
+    from another thread never captures half an update. A broken detector (an update failed
+    part-way) is refused with :class:`CheckpointError`, so it never replaces a good checkpoint."""
     from sit import __version__
 
-    payload = pickle.dumps(detector, protocol=5)
+    try:
+        payload = detector.snapshot()
+    except BrokenDetectorError as e:
+        raise CheckpointError(
+            f"refusing to save a broken detector ({e}); the last good checkpoint is kept"
+        ) from e
     digest = hashlib.sha256(payload).hexdigest()
     header: dict[str, Any] = {"format": FORMAT, "version": VERSION, "sit": __version__,
                               "sha256": digest}  # fmt: skip
@@ -190,4 +202,10 @@ def load(path: str | Path, allow: Collection[str] = (), key: bytes | None = None
     obj = _Unpickler(io.BytesIO(payload), allow).load()
     if not isinstance(obj, Detector):
         raise CheckpointError("checkpoint does not hold a Detector")
+    broken = getattr(obj, "_broken", None)
+    if broken is not None:  # older versions saved broken detectors
+        raise CheckpointError(
+            f"the checkpoint holds a broken detector (an update had failed: {broken}); restore an "
+            "earlier checkpoint"
+        )
     return obj
