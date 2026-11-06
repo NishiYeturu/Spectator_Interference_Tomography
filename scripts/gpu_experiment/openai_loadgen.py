@@ -228,10 +228,17 @@ async def drive(
     If this coroutine is cancelled (SIGINT/SIGTERM in ``main``), requests in flight are recorded as
     ``cancelled`` and the ones not yet sent as ``not_sent``, so the file accounts for the whole plan.
     """
-    rng = np.random.default_rng(seed)
-    prompts = [rng.integers(vocab_lo, vocab_hi, size=r["n_in"]).tolist() for r in requests]
+
+    def prompt(req: dict[str, Any]) -> list[int]:
+        # Drawn when the request is sent, from its own seed: holding every prompt of a long,
+        # fast run in memory as Python ints would need gigabytes (remediation finding N31).
+        rng = np.random.default_rng([seed, int(req["rid"])])
+        return rng.integers(vocab_lo, vocab_hi, size=int(req["n_in"])).tolist()
+
     clock = Clock()
-    limits = httpx.Limits(max_connections=2048, max_keepalive_connections=128)
+    # No connection cap: a capped pool would queue requests inside the client after t_send was
+    # taken, hiding overload from sched_delay_ms (remediation finding N32).
+    limits = httpx.Limits(max_connections=None, max_keepalive_connections=128)
     counts = {"planned": len(requests), "sent": 0}
     async with httpx.AsyncClient(timeout=None, limits=limits, transport=transport) as client:
         with open(out, "w", newline="") as fh:
@@ -245,7 +252,8 @@ async def drive(
                 fh.flush()
                 written.add(int(req["rid"]))
 
-            async def one(req: dict[str, Any], ids: list[int]) -> None:
+            async def one(req: dict[str, Any]) -> None:
+                ids = prompt(req)
                 body = request_body(model, ids, int(req["n_out"]), logprobs)
                 try:
                     m = await measure(client, url, body, timeout_s, clock)
@@ -257,11 +265,11 @@ async def drive(
 
             tasks: list[asyncio.Task[None]] = []
             try:
-                for req, ids in zip(requests, prompts, strict=True):
+                for req in requests:
                     delay = t0 + float(req["t_offset"]) - clock.now()
                     if delay > 0:
                         await asyncio.sleep(delay)
-                    tasks.append(asyncio.create_task(one(req, ids)))
+                    tasks.append(asyncio.create_task(one(req)))
                     counts["sent"] += 1
                 await asyncio.gather(*tasks)
             except asyncio.CancelledError:
@@ -269,12 +277,12 @@ async def drive(
                     t.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
                 now = clock.now()
-                for i, (req, ids) in enumerate(zip(requests, prompts, strict=True)):
+                for i, req in enumerate(requests):
                     if int(req["rid"]) in written:
                         continue
                     m = _new(NAN)  # a task cancelled before it sent anything, or never created
                     m.update(status="cancelled" if i < counts["sent"] else "not_sent", t_done=now)
-                    emit(req, len(ids), m)
+                    emit(req, int(req["n_in"]), m)
                 raise
     return counts
 
@@ -301,8 +309,16 @@ def main() -> None:
         )  # fmt: skip
         loop = asyncio.get_running_loop()
         stopped: list[int] = []
+
+        def on_signal(sig: int) -> None:
+            # Only the first signal cancels: a second one would interrupt the cleanup that
+            # writes a row for every planned request (remediation finding N30).
+            if not stopped:
+                stopped.append(sig)
+                task.cancel()
+
         for sig in (signal.SIGINT, signal.SIGTERM):
-            loop.add_signal_handler(sig, lambda s=sig: (stopped.append(int(s)), task.cancel()))
+            loop.add_signal_handler(sig, on_signal, int(sig))
         try:
             counts = await task
         except asyncio.CancelledError:

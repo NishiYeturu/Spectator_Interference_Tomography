@@ -41,12 +41,15 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import http.client
 import json
+import math
 import os
 import platform
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -85,14 +88,39 @@ class Interrupted(Exception):
 
 
 _SIGNALLED: list[str] = []
+_DEFER = [False]
 
 
 def _on_signal(signum: int, _frame: object) -> None:
-    """Raise once; later signals are ignored so that cleanup can finish."""
+    """Raise once; later signals are ignored so that cleanup can finish. A signal that arrives
+    during cleanup is only recorded: raising there would skip stopping the engine and writing the
+    manifest (remediation finding N34)."""
     if _SIGNALLED:
         return
     _SIGNALLED.append(signal.Signals(signum).name)
+    if _DEFER[0]:
+        return
     raise Interrupted(_SIGNALLED[0])
+
+
+@contextlib.contextmanager
+def cleanup_phase() -> Any:
+    """Signals during the block are recorded, not raised (see ``_on_signal``)."""
+    prev = _DEFER[0]
+    _DEFER[0] = True
+    try:
+        yield
+    finally:
+        _DEFER[0] = prev
+
+
+def signalled_during_cleanup(record: dict[str, Any]) -> None:
+    """Mark a run interrupted if a signal arrived while it was cleaning up."""
+    if _SIGNALLED and not record.get("interrupted"):
+        record["interrupted"] = f"{_SIGNALLED[0]} (during cleanup)"
+
+
+_HTTP_ERRORS = (OSError, urllib.error.HTTPError, http.client.HTTPException)
 
 
 def wait_ready(url: str, timeout_s: float, proc: subprocess.Popen[bytes] | None = None) -> float:
@@ -105,16 +133,19 @@ def wait_ready(url: str, timeout_s: float, proc: subprocess.Popen[bytes] | None 
             with urllib.request.urlopen(url, timeout=3) as r:
                 if r.status == 200:
                     return time.monotonic() - start
-        except (OSError, urllib.error.HTTPError):
+        except _HTTP_ERRORS:
             pass
         time.sleep(0.25)
     raise RuntimeError(f"server not ready at {url} after {timeout_s:.0f} s")
 
 
 def served_models(base: str) -> list[str]:
-    with urllib.request.urlopen(f"{base}/v1/models", timeout=10) as r:
-        data = json.loads(r.read().decode())
-    return [str(m.get("id")) for m in data.get("data", [])]
+    try:
+        with urllib.request.urlopen(f"{base}/v1/models", timeout=10) as r:
+            data = json.loads(r.read().decode())
+        return [str(m.get("id")) for m in data.get("data", [])]
+    except (*_HTTP_ERRORS, ValueError, AttributeError) as e:
+        raise RuntimeError(f"cannot read the model list at {base}/v1/models: {e!r}") from e
 
 
 def check_model(base: str, model: str) -> list[str]:
@@ -125,14 +156,27 @@ def check_model(base: str, model: str) -> list[str]:
     return models
 
 
+MAX_CLOCK_OFFSET_S = 1.0  #: two-host runs fail when a host's NTP offset exceeds this
+
+
 def clock_state() -> dict[str, Any]:
-    """Synchronization state of this host's clock (best effort; recorded, never assumed)."""
-    out: dict[str, Any] = {"wall": time.time(), "monotonic": time.monotonic()}
+    """Synchronization state of this host's clock (best effort; recorded, never assumed).
+
+    ``offset_s`` is chrony's estimate of this host's offset from NTP time (field 5 of
+    ``chronyc -c tracking``), or None when it cannot be read."""
+    out: dict[str, Any] = {"wall": time.time(), "monotonic": time.monotonic(), "offset_s": None}
     for cmd in (["chronyc", "-c", "tracking"], ["timedatectl", "show"]):
         if shutil.which(cmd[0]):
-            r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=10)
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=10)
+            except subprocess.TimeoutExpired:
+                out[cmd[0]] = "timed out"
+                continue
             out[cmd[0]] = r.stdout.strip()[:2000] or r.stderr.strip()[:500]
-    if len(out) == 2:
+            if cmd[0] == "chronyc" and r.returncode == 0:
+                with contextlib.suppress(IndexError, ValueError):
+                    out["offset_s"] = abs(float(r.stdout.strip().split(",")[4]))
+    if len(out) == 3:
         out["sync"] = "unknown (no chronyc or timedatectl on this host)"
     return out
 
@@ -167,24 +211,28 @@ def gpu_memory_used_mib() -> list[float]:
 
 
 def scrape(url: str, gauges: tuple[str, ...], until: float, out: Path, flag: dict) -> None:
-    """Engine gauges at 1 Hz (Prometheus text format); a missing endpoint leaves empty values."""
-    with open(out, "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["t", *gauges])
-        while time.time() < until and not flag.get("stop"):
-            row = [f"{time.time():.3f}"]
-            try:
-                with urllib.request.urlopen(url, timeout=0.5) as r:
-                    text = r.read().decode()
-                flag["answered"] = True
-            except (OSError, urllib.error.HTTPError):
-                text = ""
-            for g in gauges:
-                m = re.search(rf"^{re.escape(g)}(?:{{[^}}]*}})?\s+(\S+)", text, re.MULTILINE)
-                row.append(m.group(1) if m else "")
-            w.writerow(row)
-            fh.flush()
-            time.sleep(1.0)
+    """Engine gauges at 1 Hz (Prometheus text format); a missing endpoint leaves empty values.
+    A failure of the scraper itself is recorded in ``flag["error"]``, never lost with the thread."""
+    try:
+        with open(out, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["t", *gauges])
+            while time.time() < until and not flag.get("stop"):
+                row = [f"{time.time():.3f}"]
+                try:
+                    with urllib.request.urlopen(url, timeout=0.5) as r:
+                        text = r.read().decode(errors="replace")
+                    flag["answered"] = True
+                except _HTTP_ERRORS:
+                    text = ""
+                for g in gauges:
+                    m = re.search(rf"^{re.escape(g)}(?:{{[^}}]*}})?\s+(\S+)", text, re.MULTILINE)
+                    row.append(m.group(1) if m else "")
+                w.writerow(row)
+                fh.flush()
+                time.sleep(1.0)
+    except Exception as e:  # recorded in the manifest (metrics_error)
+        flag["error"] = f"{type(e).__name__}: {e}"
 
 
 def scaled(cell: dict[str, Any]) -> float:
@@ -243,26 +291,57 @@ def warmup(base: str, model: str, n: int, timeout_s: float) -> dict[str, Any]:
         try:
             with urllib.request.urlopen(req, timeout=timeout_s) as r:
                 r.read()
-        except (OSError, urllib.error.HTTPError):
+        except _HTTP_ERRORS:
             failures += 1
     if failures == n:
         raise RuntimeError("every warm-up request failed")
     return {"warmup_requests": n, "warmup_failures": failures, "warmup_s": time.monotonic() - start}
 
 
+def group_members(pgid: int) -> list[int]:
+    """Live (not zombie) processes in process group ``pgid``: from /proc on Linux, else a probe."""
+    proc = Path("/proc")
+    if not proc.is_dir():
+        try:
+            os.killpg(pgid, 0)
+        except ProcessLookupError:
+            return []
+        except PermissionError:
+            pass
+        return [pgid]
+    members = []
+    for d in proc.iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            rest = (d / "stat").read_text().rsplit(")", 1)[-1].split()
+        except OSError:
+            continue
+        if len(rest) >= 3 and rest[0] != "Z" and rest[2] == str(pgid):
+            members.append(int(d.name))
+    return members
+
+
 def stop(proc: subprocess.Popen[bytes] | None, timeout_s: float) -> int | None:
-    """Stop a process and everything it started (its own session); returns its exit code."""
+    """Stop a process and everything it started (its own session), even if the session's leader
+    has already exited and left children behind; returns the leader's exit code."""
     if proc is None:
         return None
-    if proc.poll() is None:
-        with contextlib.suppress(ProcessLookupError):
-            os.killpg(proc.pid, signal.SIGTERM)
-        try:
-            proc.wait(timeout=timeout_s)
-        except subprocess.TimeoutExpired:
-            with contextlib.suppress(ProcessLookupError):
-                os.killpg(proc.pid, signal.SIGKILL)
-            proc.wait(timeout=30)
+    pgid = proc.pid
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(pgid, signal.SIGTERM)
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if proc.poll() is not None and not group_members(pgid):
+            return proc.returncode
+        time.sleep(0.1)
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(pgid, signal.SIGKILL)
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        proc.wait(timeout=30)
+    end = time.monotonic() + 10
+    while group_members(pgid) and time.monotonic() < end:
+        time.sleep(0.1)
     return proc.returncode
 
 
@@ -300,12 +379,27 @@ class ServerSide:
         self.sched = schedule_for(cell)
         self.engine: subprocess.Popen[bytes] | None = None
         self.side: list[subprocess.Popen[bytes]] = []
+        self.side_names: list[str] = []
+        self.side_logs: list[Any] = []
         self.flag: dict[str, Any] = {}
         self.lifecycle: dict[str, Any] = {"mode": LIFECYCLE}
         self.slog: Any = None
         self.gpu_log: Any = None
 
+    def _side(self, name: str, cmd: list[str], **kw: Any) -> None:
+        log = open(self.out / f"side-{name}.log", "w")  # noqa: SIM115 - closed in finish()
+        self.side_logs.append(log)
+        self.side.append(spawn(cmd, stderr=log, **({"stdout": log} | kw)))
+        self.side_names.append(name)
+
     def start(self) -> None:
+        with (
+            contextlib.suppress(OSError),
+            socket.create_connection(("127.0.0.1", self.ec.port), timeout=1),
+        ):
+            raise RuntimeError(
+                f"port {self.ec.port} is already in use (a stale engine from an earlier run?)"
+            )
         kinds = {e.kind for e in self.sched}
         if kinds & {"gpu-train", "gpu-copy"} and not shutil.which("nvidia-smi"):
             raise RuntimeError("GPU interference planned but no GPU on this host")
@@ -332,15 +426,15 @@ class ServerSide:
                   self.out / "engine_metrics.csv", self.flag),
             daemon=True,
         ).start()  # fmt: skip
-        self.side.append(spawn([py, str(HERE.parent / "cpu_testbed" / "sysmon.py"), "--out",
-                                str(self.out / "sysmon.csv"), "--until", str(until),
-                                "--metrics-url", f"{self.base}/metrics"]))  # fmt: skip
+        self._side("sysmon", [py, str(HERE.parent / "cpu_testbed" / "sysmon.py"), "--out",
+                              str(self.out / "sysmon.csv"), "--until", str(until),
+                              "--metrics-url", f"{self.base}/metrics"])  # fmt: skip
         if shutil.which("nvidia-smi"):
             self.gpu_log = open(self.out / "gpu.csv", "w")  # noqa: SIM115 - closed in finish()
             q = ("timestamp,utilization.gpu,utilization.memory,memory.used,clocks.sm,"
                  "temperature.gpu,power.draw,clocks_throttle_reasons.active")  # fmt: skip
-            self.side.append(spawn(["nvidia-smi", f"--query-gpu={q}", "--format=csv", "-l", "1"],
-                                   stdout=self.gpu_log))  # fmt: skip
+            self._side("nvidia-smi", ["nvidia-smi", f"--query-gpu={q}", "--format=csv", "-l", "1"],
+                       stdout=self.gpu_log)  # fmt: skip
         (self.out / "schedule.json").write_text(
             json.dumps([asdict(e) for e in self.sched], indent=1)
         )
@@ -350,17 +444,17 @@ class ServerSide:
         fake = [e for e in self.sched if e.kind == "fake-slow"]
         if cpu:
             (self.out / "schedule_cpu.json").write_text(json.dumps([asdict(e) for e in cpu]))
-            self.side.append(spawn([py, str(HERE.parent / "cpu_testbed" / "interferer.py"),
-                                    "--schedule", str(self.out / "schedule_cpu.json"),
-                                    "--t-load-start", str(t0), "--duration", dur, "--log",
-                                    str(self.out / "interference_cpu.jsonl")]))  # fmt: skip
+            self._side("interferer-cpu", [py, str(HERE.parent / "cpu_testbed" / "interferer.py"),
+                                          "--schedule", str(self.out / "schedule_cpu.json"),
+                                          "--t-load-start", str(t0), "--duration", dur, "--log",
+                                          str(self.out / "interference_cpu.jsonl")])  # fmt: skip
         if gpu:
             (self.out / "schedule_gpu.json").write_text(json.dumps([asdict(e) for e in gpu]))
-            self.side.append(spawn([py, str(HERE / "gpu_interferer.py"), "--seed",
-                                    str(self.cell["seed"]), "--t-load-start", str(t0),
-                                    "--duration", dur, "--schedule",
-                                    str(self.out / "schedule_gpu.json"), "--log",
-                                    str(self.out / "interference_gpu.jsonl")]))  # fmt: skip
+            self._side("interferer-gpu", [py, str(HERE / "gpu_interferer.py"), "--seed",
+                                          str(self.cell["seed"]), "--t-load-start", str(t0),
+                                          "--duration", dur, "--schedule",
+                                          str(self.out / "schedule_gpu.json"), "--log",
+                                          str(self.out / "interference_gpu.jsonl")])  # fmt: skip
         if fake:
             factor = float(self.cell.get("fake_engine", {}).get("slowdown_max", 4.0))
             body = json.dumps({"t0": t0, "episodes": [asdict(e) for e in fake],
@@ -387,12 +481,18 @@ class ServerSide:
         ends) telemetry and interferers run until ``until``; otherwise they are stopped at once."""
         early = self.engine is not None and self.engine.poll() is not None
         code = self.engine.returncode if early and self.engine is not None else None
-        for p in self.side:
-            if wait_for_until and p.args[0] != "nvidia-smi":  # nvidia-smi -l never ends itself
+        side: list[dict[str, Any]] = []
+        for name, p in zip(self.side_names, self.side, strict=True):
+            if wait_for_until and name != "nvidia-smi":  # nvidia-smi -l never ends itself
                 remaining = max(getattr(self, "until", 0.0) - time.time(), 0.0)
                 with contextlib.suppress(subprocess.TimeoutExpired):
                     p.wait(timeout=remaining + 10)
+            own = p.poll()  # exited on its own before we stopped it?
             stop(p, 10)
+            side.append({"name": name, "exited_on_its_own": own is not None,
+                         "returncode": own if own is not None else p.returncode})  # fmt: skip
+        for log in self.side_logs:
+            log.close()
         self.flag["stop"] = True
         t = time.monotonic()
         stop(self.engine, 60)
@@ -413,16 +513,28 @@ class ServerSide:
             released = bool(released)
         self.lifecycle.update(teardown_s=time.monotonic() - t, gpu_memory_released=released)
         n_events = merge_interference(self.out, self.sched) if self.sched else 0
-        return {
+        rec: dict[str, Any] = {
             "server_cmd": self.ec.command(),
             "served_model": self.ec.served_model(),
             "server_exited_early": early,
             "server_returncode": code,
             "lifecycle": self.lifecycle,
-            "metrics_available": bool(self.flag.get("answered")),
+            "metrics_available": bool(self.flag.get("answered")) and not self.flag.get("error"),
+            "metrics_error": self.flag.get("error"),
+            "side_processes": side,
             "n_episodes": len(self.sched),
             "interference_events": n_events,
         }
+        # A run whose interference did not happen as planned is not the planned treatment.
+        crashed = [s for s in side if s["name"].startswith("interferer")
+                   and s["exited_on_its_own"] and s["returncode"] != 0]  # fmt: skip
+        if crashed:
+            rec["failed"] = "; ".join(f"{s['name']} exited with code {s['returncode']} "
+                                      f"(side-{s['name']}.log)" for s in crashed)  # fmt: skip
+        elif self.sched and self.engine is not None and n_events != 2 * len(self.sched):
+            rec["failed"] = (f"interference incomplete: {n_events} of {2 * len(self.sched)} "
+                             "start and end events logged")  # fmt: skip
+        return rec
 
 
 def plan_part(cell: dict[str, Any], out: Path, capacity: float) -> dict[str, Any]:
@@ -446,14 +558,23 @@ def load_part(
            str(TIMEOUT_S * scaled(cell))]  # fmt: skip
     if logprobs:
         cmd.append("--logprobs")
-    gen = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    # Its own session: a signal to our process group reaches it only through us, once, so its
+    # cleanup (writing a row for every planned request) is not cut short by a second signal.
+    gen = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           start_new_session=True)  # fmt: skip
     interrupted = None
     try:
         stdout, stderr = gen.communicate()
     except Interrupted as exc:
         interrupted = str(exc)
         gen.send_signal(signal.SIGTERM)
-        stdout, stderr = gen.communicate(timeout=60)
+        try:
+            stdout, stderr = gen.communicate(timeout=60)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(gen.pid, signal.SIGKILL)
+            stdout, stderr = gen.communicate()
+            interrupted += " (load generator killed after 60 s)"
     failed = None
     if gen.returncode != 0 and interrupted is None:
         failed = f"load generator exited with code {gen.returncode}"
@@ -524,14 +645,20 @@ def run_both(
         t_end = time.time()
     except Interrupted as exc:
         stopped["interrupted"] = str(exc)
-    except (RuntimeError, OSError, ValueError) as exc:
+    except (RuntimeError, OSError, ValueError, http.client.HTTPException) as exc:
         stopped["failed"] = f"{type(exc).__name__}: {exc}"
     finally:
         # One host: the load generator has finished (or stopped), so stop everything now.
-        server = srv.finish(wait_for_until=False)
-    server.update(stopped)
-    role = {"host": platform.node(), "inventory": inventory(), "clock": clock_state()}
-    return manifest(cell, t0, capacity, server, client, {"server": role, "client": role}, t_end)
+        with cleanup_phase():
+            server = srv.finish(wait_for_until=False)
+    with cleanup_phase():
+        if "failed" in server and "failed" in stopped:
+            stopped["failed"] += "; " + server["failed"]
+        server.update(stopped)
+        signalled_during_cleanup(server)
+        role = {"host": platform.node(), "inventory": inventory(), "clock": clock_state()}
+        return manifest(cell, t0, capacity, server, client, {"server": role, "client": role},
+                        t_end)  # fmt: skip
 
 
 def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[str, Any]:
@@ -546,11 +673,18 @@ def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[st
         srv.wait(until)
     except Interrupted as exc:
         record["interrupted"] = str(exc)
-    except (RuntimeError, OSError, ValueError) as exc:
+    except (RuntimeError, OSError, ValueError, http.client.HTTPException) as exc:
         record["failed"] = f"{type(exc).__name__}: {exc}"
     finally:
-        record.update(srv.finish(wait_for_until=not record))
-    record.update(role="server", host=platform.node(), inventory=inventory(), clock=clock_state())
+        with cleanup_phase():
+            fin = srv.finish(wait_for_until=not record)
+            if fin.get("failed") and record.get("failed"):
+                fin["failed"] = record["failed"] + "; " + fin["failed"]
+            record.update({k: v for k, v in fin.items() if k != "failed" or v})
+    with cleanup_phase():
+        signalled_during_cleanup(record)
+        record.update(role="server", host=platform.node(), inventory=inventory(),
+                      clock=clock_state())  # fmt: skip
     return record
 
 
@@ -570,10 +704,12 @@ def run_client(
         record.update(load_part(cell, url, model, out, t0, plan_record, logprobs))
     except Interrupted as exc:
         record["interrupted"] = str(exc)
-    except (RuntimeError, OSError, ValueError) as exc:
+    except (RuntimeError, OSError, ValueError, http.client.HTTPException) as exc:
         record["failed"] = f"{type(exc).__name__}: {exc}"
-    record["t_end"] = time.time()
-    record.update(host=platform.node(), inventory=inventory(), clock=clock_state())
+    with cleanup_phase():
+        signalled_during_cleanup(record)
+        record["t_end"] = time.time()
+        record.update(host=platform.node(), inventory=inventory(), clock=clock_state())
     return record
 
 
@@ -614,7 +750,32 @@ def merge(
     srv_rec = {k: v for k, v in srv.items() if k not in ("inventory", "clock", "t0")}
     cli_rec = {k: v for k, v in cli.items() if k not in ("inventory", "clock", "t0")}
     m = manifest(cell, float(cli["t0"]), capacity, srv_rec, cli_rec, roles, float(cli["t_end"]))
+    problems = []
+    if not math.isclose(float(srv["t0"]), float(cli["t0"]), rel_tol=0.0, abs_tol=1e-6):
+        problems.append(f"server and client used different T0 ({srv['t0']} and {cli['t0']})")
+    offsets = {r: (roles[r]["clock"] or {}).get("offset_s") for r in roles}
+    m["clock_offsets_s"] = offsets
+    bad = {r: o for r, o in offsets.items() if o is not None and o > MAX_CLOCK_OFFSET_S}
+    if bad:
+        problems.append(f"NTP offset above {MAX_CLOCK_OFFSET_S} s on {bad}")
+    if problems:
+        m["failed"] = "; ".join(filter(None, [m.get("failed"), *problems]))
     (out / "manifest.json").write_text(json.dumps(m, indent=1, default=str))
+
+
+@contextlib.contextmanager
+def fallback_manifest(path: Path, cell: dict[str, Any], **extra: Any) -> Any:
+    """If the role fails in a way it does not catch itself, still leave a manifest that marks the
+    run failed or interrupted, so that the campaign index and the loader exclude it."""
+    try:
+        yield
+    except BaseException as exc:
+        if not path.exists():
+            key = "interrupted" if isinstance(exc, (Interrupted, KeyboardInterrupt)) else "failed"
+            rec = {"run_id": cell.get("run_id"), "cell": cell, "time_scale": scaled(cell),
+                   key: f"runner error: {type(exc).__name__}: {exc}", **extra}  # fmt: skip
+            path.write_text(json.dumps(rec, indent=1, default=str))
+        raise
 
 
 DRY_CELL = {
@@ -683,17 +844,19 @@ def main() -> None:
             ap.error("--url means the engine runs elsewhere: use --role client")
         out = a.out_dir / str(cell["run_id"])
         out.mkdir(parents=True, exist_ok=False)
-        man = run_both(cell, out, a.capacity_rps, port, a.logprobs)
-        (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
+        with fallback_manifest(out / "manifest.json", cell):
+            man = run_both(cell, out, a.capacity_rps, port, a.logprobs)
+            (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
         status = {k: man[k] for k in ("interrupted", "failed") if man.get(k)}
     elif role == "server":
         if a.t0 is None:
             ap.error("--role server needs --t0")
         out = a.out_dir / str(cell["run_id"])
         out.mkdir(parents=True, exist_ok=False)
-        rec = run_server(cell, out, port, a.t0)
-        rec["t0"] = a.t0
-        (out / "manifest_server.json").write_text(json.dumps(rec, indent=1, default=str))
+        with fallback_manifest(out / "manifest_server.json", cell, t0=a.t0):
+            rec = run_server(cell, out, port, a.t0)
+            rec["t0"] = a.t0
+            (out / "manifest_server.json").write_text(json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
     else:
         if not a.url or a.t0 is None:
@@ -701,9 +864,11 @@ def main() -> None:
         out = a.out_dir / str(cell["run_id"])
         out.mkdir(parents=True, exist_ok=False)
         model = engine_config(cell, port).served_model()
-        rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout, a.logprobs)
-        rec["t0"] = a.t0
-        (out / "manifest_client.json").write_text(json.dumps(rec, indent=1, default=str))
+        with fallback_manifest(out / "manifest_client.json", cell, t0=a.t0):
+            rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout,
+                             a.logprobs)  # fmt: skip
+            rec["t0"] = a.t0
+            (out / "manifest_client.json").write_text(json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
     if a.plan is not None and not a.no_index and (a.merge or role == "both"):
         write_index(a.plan, a.out_dir)

@@ -43,10 +43,14 @@ def run_status(run_dir: Path) -> tuple[str, str | None, dict[str, Any] | None]:
     """(status, exclusion reason, manifest) from the run's manifest and request statuses only."""
     mpath = run_dir / "manifest.json"
     if not mpath.exists():
+        if run_dir.exists():  # started, then stopped before it could write a manifest
+            return ("incomplete", "run folder without a manifest", None)
         return ("planned", None, None)
     man = json.loads(mpath.read_text())
     if man.get("interrupted"):
         return ("interrupted", f"run interrupted ({man.get('interrupted')})", man)
+    if man.get("failed"):
+        return ("failed", f"run failed ({man.get('failed')})", man)
     if man.get("server_exited_early"):
         return (
             "complete",

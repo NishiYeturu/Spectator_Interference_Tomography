@@ -47,7 +47,12 @@ WEEKS = (
 
 
 def read_week(week: str, root: Path = REQUESTS) -> pd.DataFrame:
-    return pd.read_parquet(root / f"{week}.parquet")
+    path = root / f"{week}.parquet"
+    if root == REQUESTS:  # the committed digests cover the default location only
+        from experiments.production.provenance import verify
+
+        verify("freeinference", f"requests_sit/{week}.parquet", path)
+    return pd.read_parquet(path)
 
 
 def to_records(raw: pd.DataFrame, week: str) -> pd.DataFrame:

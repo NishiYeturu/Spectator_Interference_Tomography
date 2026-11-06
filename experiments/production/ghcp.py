@@ -91,6 +91,9 @@ def convert(date: str, t_max: float | None = None, sub: str = "calls") -> dict[s
     """Write ``<sub>/date=<date>.parquet`` from one archive; drop calls with ``t_obs >= t_max``."""
     import orjson
 
+    from experiments.production.provenance import verify
+
+    verify("ghcp", f"date.{date}.tar.gz", RAW / f"date.{date}.tar.gz")
     cols: dict[str, list[Any]] = {c: [] for c in COLUMNS}
     dropped = sessions = 0
     for line in _lines(RAW / f"date.{date}.tar.gz"):

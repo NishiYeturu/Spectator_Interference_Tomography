@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import sys
 import urllib.request
@@ -71,12 +72,26 @@ def fetch(url: str, dest: Path) -> None:
     part = dest.with_suffix(dest.suffix + ".part")
     req = urllib.request.Request(url, headers={"User-Agent": "sit-research-download"})
     with urllib.request.urlopen(req, timeout=900) as r, part.open("wb") as f:
-        while block := r.read(1 << 20):
-            f.write(block)
+        length = r.headers.get("Content-Length")
+        expected, got = (int(length) if length else None), 0
+        try:
+            while block := r.read(1 << 20):
+                f.write(block)
+                got += len(block)
+        except http.client.IncompleteRead as e:  # some Python versions raise instead
+            got += len(e.partial)
+    if expected is not None and got != expected:  # a cut-short transfer reads as a short file
+        part.unlink(missing_ok=True)
+        raise RuntimeError(f"{url}: received {got} of {expected} bytes (truncated download)")
     part.replace(dest)
 
 
-def record(dataset: str, rows: dict[str, str]) -> None:
+UPDATE = [False]
+
+
+def record(dataset: str, rows: dict[str, str], update: bool = False) -> None:
+    """Add new digests; a digest that differs from the committed one is an error unless
+    ``update`` (``--update-digests``) says the publisher's file really changed."""
     out = DERIVED / dataset / "files.sha256"
     out.parent.mkdir(parents=True, exist_ok=True)
     old = {}
@@ -84,6 +99,13 @@ def record(dataset: str, rows: dict[str, str]) -> None:
         for line in out.read_text().splitlines():
             digest, name = line.split(maxsplit=1)
             old[name] = digest
+    changed = {n: d for n, d in rows.items() if n in old and old[n] != d}
+    if changed and not update:
+        sys.exit(
+            f"{dataset}: {sorted(changed)} differ from the committed SHA-256 (a truncated or "
+            "replaced download?). Delete them and download again; pass --update-digests only if "
+            "the publisher's files changed."
+        )
     old.update(rows)
     out.write_text("".join(f"{d}  {n}\n" for n, d in sorted(old.items())))
 
@@ -119,7 +141,7 @@ def freeinference(small_only: bool = True) -> None:
         if lfs and digest != lfs.get("sha256"):
             sys.exit(f"{name}: SHA-256 {digest} differs from the published {lfs.get('sha256')}")
         rows[name] = digest
-    record("freeinference", rows)
+    record("freeinference", rows, UPDATE[0])
     print(f"freeinference: {len(rows)} files verified")
 
 
@@ -146,7 +168,7 @@ def freeinference_requests(columns: tuple[str, ...] = FI_REQUEST_COLUMNS) -> Non
             pq.write_table(table, dest)
         rows[f"requests_sit/{week}.parquet"] = sha256(dest)
         print(f"{week}: {pq.ParquetFile(dest).metadata.num_rows} requests")
-    record("freeinference", rows)
+    record("freeinference", rows, UPDATE[0])
 
 
 def burstgpt() -> None:
@@ -158,14 +180,20 @@ def burstgpt() -> None:
             fetch(BURST_URL.format(name=name), dest)
         rows[name] = sha256(dest)
         print(f"ok {name}")
-    record("burstgpt", rows)
+    record("burstgpt", rows, UPDATE[0])
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("dataset", choices=["freeinference", "burstgpt"])
     ap.add_argument("--tables", nargs="*", default=[], choices=["requests"])
+    ap.add_argument(
+        "--update-digests",
+        action="store_true",
+        help="accept digests that differ from the committed ones (publisher changed)",
+    )
     a = ap.parse_args()
+    UPDATE[0] = a.update_digests
     if a.dataset == "freeinference":
         freeinference()
         if "requests" in a.tables:

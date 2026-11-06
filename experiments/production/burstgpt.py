@@ -41,6 +41,9 @@ def split_of_day(day: int) -> str:
 
 def read(days: Iterable[int] | None = None) -> pd.DataFrame:
     """Raw rows, optionally restricted to the given trace days (by submission time)."""
+    from experiments.production.provenance import verify
+
+    verify("burstgpt", RAW.name, RAW)
     df = pd.read_csv(RAW)
     t0 = float(df["Timestamp"].min())
     df["day"] = ((df["Timestamp"] - t0) // DAY_S).astype(int)

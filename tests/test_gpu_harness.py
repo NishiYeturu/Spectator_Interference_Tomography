@@ -501,3 +501,140 @@ def test_interference_logs_merge_with_one_episode_numbering(tmp_path: Path):
     assert [(e["episode"], e["kind"]) for e in evs if e["event"] == "start"] == [
         (0, "cpu"), (1, "gpu-copy"), (2, "membw")]  # fmt: skip
     assert math.isclose(evs[-1]["wall"], 1055.0)
+
+
+# --- found by the remediation's reliability audit -----------------------------------------------
+
+FAKE_SMI = """#!/usr/bin/env bash
+# A stand-in for nvidia-smi: inventory, memory readings and a 1 Hz logger.
+case "$*" in
+  *"--query-gpu=memory.used"*) echo 1000 ;;
+  *"-l 1"*) [ "${FAKE_SMI_IGNORE_TERM:-0}" = "1" ] && trap '' TERM
+            echo "timestamp, utilization.gpu [%]"
+            while true; do echo "$(date +%s), 50 %"; sleep 1; done ;;
+  *"--query-gpu=name"*) echo "Fake GPU, 1.0, 81920 MiB, 00000000:00:00.0, 1980 MHz, 700 W" ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+def _fake_smi_env(tmp_path: Path, **extra: str) -> dict[str, str]:
+    b = tmp_path / "bin"
+    b.mkdir(exist_ok=True)
+    (b / "nvidia-smi").write_text(FAKE_SMI)
+    (b / "nvidia-smi").chmod(0o755)
+    return {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", **extra}
+
+
+def _dry_cell(split: str = "train") -> dict:
+    return dict(next(c for c in dry_run_plan()["runs"] if c["split"] == split))
+
+
+def test_a_crashed_interferer_fails_the_run_and_its_log_is_kept(tmp_path: Path):
+    """Before the fix the run was indexed complete with no interference at all (the GPU
+    interferer cannot run here: no GPU, and its failure was discarded)."""
+    pytest.importorskip("httpx")
+    cell = _dry_cell()
+    cell["interference"] = ["gpu-train"]
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"status": "test", "runs": [cell]}))
+    r = subprocess.run([*RUN_CELL, "--plan", str(plan), "--run-id", cell["run_id"],
+                        "--capacity-rps", "160", "--port", str(free_port()), "--out-dir",
+                        str(tmp_path / "camp")], cwd=REPO, env=_fake_smi_env(tmp_path),
+                       capture_output=True, text=True, timeout=300)  # fmt: skip
+    assert r.returncode == 3, r.stderr[-2000:]
+    run = tmp_path / "camp" / cell["run_id"]
+    man = json.loads((run / "manifest.json").read_text())
+    assert "interferer-gpu exited with code" in man["failed"]
+    assert (run / "side-interferer-gpu.log").exists()
+    idx = json.loads((tmp_path / "camp" / "campaign.json").read_text())["runs"][0]
+    assert idx["status"] == "failed" and idx["excluded"]
+
+
+def test_stop_kills_children_left_behind_by_a_dead_leader():
+    from scripts.gpu_experiment import run_cell
+
+    # The leader starts a long-running child in its own group and exits at once.
+    leader = run_cell.spawn([sys.executable, "-c", "import subprocess, sys; subprocess.Popen("
+                             "[sys.executable, '-c', 'import time; time.sleep(600)']); print('ok')"],
+                            stdout=subprocess.PIPE)  # fmt: skip
+    leader.wait(timeout=30)
+    time.sleep(0.5)
+    assert run_cell.group_members(leader.pid), "the orphaned child should still be running"
+    run_cell.stop(leader, 5)
+    assert run_cell.group_members(leader.pid) == []
+
+
+def test_a_signal_during_cleanup_still_stops_the_engine_and_writes_the_manifest(tmp_path: Path):
+    """The GPU logger ignores SIGTERM (a hung driver call), so teardown is slow; a SIGTERM to the
+    runner during teardown used to raise there, losing the manifest and leaving the engine up."""
+    pytest.importorskip("httpx")
+    cell = _dry_cell()
+    cell["interference"] = []
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"status": "test", "runs": [cell]}))
+    port = free_port()
+    p = subprocess.Popen([*RUN_CELL, "--plan", str(plan), "--run-id", cell["run_id"],
+                          "--capacity-rps", "160", "--port", str(port), "--out-dir",
+                          str(tmp_path / "camp")], cwd=REPO,
+                         env=_fake_smi_env(tmp_path, FAKE_SMI_IGNORE_TERM="1"),
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE)  # fmt: skip
+    run = tmp_path / "camp" / cell["run_id"]
+    deadline = time.time() + 240
+    while time.time() < deadline and not (run / "loadgen.log").exists():
+        time.sleep(0.2)  # the load generator has finished: cleanup is under way
+    time.sleep(1.0)
+    p.send_signal(signal.SIGTERM)
+    p.wait(timeout=120)
+    man = json.loads((run / "manifest.json").read_text())
+    assert man["interrupted"] and "during cleanup" in man["interrupted"]
+    assert fake_servers(port) == []
+    idx = json.loads((tmp_path / "camp" / "campaign.json").read_text())["runs"][0]
+    assert idx["status"] == "interrupted"
+
+
+def test_merge_refuses_different_t0_on_the_two_hosts(tmp_path: Path):
+    from scripts.gpu_experiment import run_cell
+
+    cell = {**_dry_cell(), "run_id": "r1"}
+    srv, cli = tmp_path / "s" / "r1", tmp_path / "c" / "r1"
+    srv.mkdir(parents=True)
+    cli.mkdir(parents=True)
+    clock = {"offset_s": 0.001}
+    (srv / "manifest_server.json").write_text(json.dumps({"host": "a", "inventory": {},
+                                                          "clock": clock, "t0": 1000.0}))  # fmt: skip
+    (cli / "manifest_client.json").write_text(json.dumps({"host": "b", "inventory": {},
+                                                          "clock": clock, "url": "u",
+                                                          "t0": 4600.0, "t_end": 5000.0}))  # fmt: skip
+    run_cell.merge(cell, srv, cli, tmp_path / "m" / "r1", 160.0)
+    man = json.loads((tmp_path / "m" / "r1" / "manifest.json").read_text())
+    assert "different T0" in man["failed"]
+
+
+def test_a_stale_engine_on_the_port_is_refused(tmp_path: Path):
+    from scripts.gpu_experiment import run_cell
+
+    port = free_port()
+    srv = start_fake(port)
+    try:
+        side = run_cell.ServerSide({**_dry_cell(), "interference": []}, tmp_path, port)
+        with pytest.raises(RuntimeError, match="already in use"):
+            side.start()
+    finally:
+        os.killpg(srv.pid, signal.SIGTERM)
+        srv.wait(timeout=10)
+
+
+def test_a_run_folder_without_a_manifest_is_incomplete_and_the_loader_says_so(tmp_path: Path):
+    from scripts.gpu_experiment.campaign_index import run_status
+
+    (tmp_path / "r1").mkdir()
+    assert run_status(tmp_path / "r1")[0] == "incomplete"
+    assert run_status(tmp_path / "never-started")[0] == "planned"
+    (tmp_path / "campaign.json").write_text(json.dumps({"runs": [
+        {"run_id": "r1", "split": "train"}]}))  # fmt: skip
+    code = ("import sys; from pathlib import Path; from experiments.data import load_campaign\n"
+            "load_campaign(Path(sys.argv[1]))")  # fmt: skip
+    r = subprocess.run([sys.executable, "-c", code, str(tmp_path)], cwd=REPO,
+                       capture_output=True, text=True, timeout=60)  # fmt: skip
+    assert r.returncode != 0 and "without a manifest" in r.stderr

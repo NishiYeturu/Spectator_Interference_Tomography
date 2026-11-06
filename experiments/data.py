@@ -144,6 +144,8 @@ def load_campaign(
             continue
         d = root / r.get("path", r["run_id"])
         if not (d / "manifest.json").exists():
+            if d.exists():  # started but never finished: the protocol re-runs it
+                excluded.append(f"{r['run_id']}: run folder without a manifest (incomplete)")
             continue
         scale = float(json.loads((d / "manifest.json").read_text()).get("time_scale", 1.0))
         if not math.isclose(scale, TIME_SCALE):
