@@ -1,0 +1,58 @@
+ghcp-Model-A: slo 41.15s, 87s
+ghcp-Model-B: slo 33.78s, 87s
+{
+ "n": 294,
+ "only_forecast": 12,
+ "only_level": 6,
+ "both": 41,
+ "neither": 235,
+ "mcnemar_p": 0.237884521484375,
+ "recall_forecast": 0.18027210884353742,
+ "recall_level": 0.1598639455782313,
+ "upper95_p_only_forecast": 0.0652933437040703,
+ "margin": 0.1,
+ "equivalence_shown": true,
+ "equivalence_p": 0.0001361367854254195,
+ "discordant": 18,
+ "binom_p": 0.237884521484375,
+ "upper95_design_effect_utc_hour": 0.0652933437040703,
+ "equivalence_shown_cp_and_hour_clusters": true
+}
+{
+ "n": 5,
+ "only_forecast": 0,
+ "only_level": 0,
+ "both": 2,
+ "neither": 3,
+ "mcnemar_p": 1.0,
+ "recall_forecast": 0.4,
+ "recall_level": 0.4,
+ "upper95_p_only_forecast": 0.450719728346941,
+ "margin": 0.1,
+ "equivalence_shown": false,
+ "equivalence_p": 0.59049
+}
+alpha                      0.010  0.025  0.050  0.100  0.200
+dataset      method                                         
+ghcp-Model-A cusum         0.469  0.490  0.490  0.510  0.531
+             ewma          0.102  0.143  0.184  0.245  0.327
+             gbt           0.102  0.163  0.224  0.286  0.347
+             holt          0.122  0.143  0.163  0.224  0.286
+             page-hinkley  0.367  0.408  0.449  0.531  0.633
+             sit-forecast  0.204  0.245  0.245  0.286  0.347
+             sit-level     0.245  0.265  0.286  0.306  0.367
+             sit-spread    0.041  0.061  0.102  0.122  0.245
+             static        0.020  0.041  0.061  0.122  0.204
+             zscore        0.020  0.020  0.041  0.102  0.184
+ghcp-Model-B cusum         0.010  0.026  0.050  0.102  0.200
+             ewma          0.010  0.024  0.049  0.099  0.199
+             gbt           0.009  0.023  0.048  0.098  0.198
+             holt          0.010  0.024  0.049  0.099  0.199
+             page-hinkley  0.014  0.029  0.053  0.101  0.199
+             sit-forecast  0.010  0.024  0.049  0.099  0.199
+             sit-level     0.010  0.024  0.048  0.099  0.199
+             sit-spread    0.010  0.024  0.049  0.100  0.200
+             static        0.010  0.024  0.049  0.099  0.198
+             zscore        0.011  0.026  0.050  0.100  0.200
+1183 macros
+{"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 201.6}

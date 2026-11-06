@@ -61,10 +61,12 @@ human review, however many there were.
 
 - [ ] On a machine of your own, in a fresh environment:
   `python -m pip install -e ".[dev,eval,testbed]"`, then `python scripts/verify_all.py`
-  (about 40 minutes on 2 CPUs; logs in `docs/logs/`). With `requirements-authoring.txt` on Python
-  3.13 expect level "close"; with the newest libraries, level "decisions"
-  (`docs/REMEDIATION.md`, finding N42). Done when the summary shows no failed check, or every
-  failure is understood and recorded.
+  (about 1.5 hours on 2 CPUs with the raw traces downloaded, `make data`; logs in `docs/logs/`).
+  With `requirements-authoring.txt` on Python 3.13 expect level "close"; with the newest
+  libraries, level "decisions" (`docs/REMEDIATION.md`, finding N42). For the dependency-floor
+  check, build a Python 3.10 environment from `requirements-floors.txt` and name it in
+  `SIT_FLOORS_PYTHON`; without network access, `citations-resolve` is unavailable. Done when the
+  summary shows no failed check, or every failure is understood and recorded.
 - [ ] Re-run at least Campaign B from its raw logs (`python -m experiments.reverify.rerun
   campaign-b`) and one production trace from raw data (`make data`, then
   `python -m experiments.reverify.rerun freeinference`), and read the outputs.

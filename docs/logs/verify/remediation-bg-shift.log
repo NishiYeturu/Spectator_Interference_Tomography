@@ -1,0 +1,55 @@
+shift +0 s bg-ChatGPT-API: SLO 44.0, chosen {'sit-forecast': {'ridge': 0.1, 'ewma': 0.3}, 'sit-level': {'ridge': 0.1, 'ewma': 0.3}}
+shift +0 s bg-GPT-4-API: SLO 33.0, chosen {'sit-forecast': {'ridge': 0.1, 'ewma': 0.3}, 'sit-level': {'ridge': 0.1, 'ewma': 0.3}}
+shift +1 s bg-ChatGPT-API: SLO 44.0, chosen {'sit-forecast': {'ridge': 0.1, 'ewma': 0.3}, 'sit-level': {'ridge': 0.1, 'ewma': 0.3}}
+shift +1 s bg-GPT-4-API: SLO 33.0, chosen {'sit-forecast': {'ridge': 0.1, 'ewma': 0.3}, 'sit-level': {'ridge': 0.1, 'ewma': 0.3}}
+shift +2 s bg-ChatGPT-API: SLO 44.0, chosen {'sit-forecast': {'ridge': 0.1, 'ewma': 0.3}, 'sit-level': {'ridge': 0.1, 'ewma': 0.3}}
+shift +2 s bg-GPT-4-API: SLO 33.0, chosen {'sit-forecast': {'ridge': 0.1, 'ewma': 0.3}, 'sit-level': {'ridge': 0.1, 'ewma': 0.3}}
+{
+ "post_hoc": true,
+ "width_s": 300.0,
+ "shifts": {
+  "+0s": {
+   "n": 24,
+   "only_forecast": 0,
+   "only_level": 3,
+   "both": 5,
+   "neither": 16,
+   "mcnemar_p": 0.25,
+   "recall_forecast": 0.20833333333333334,
+   "recall_level": 0.3333333333333333,
+   "upper95_p_only_forecast": 0.11734615615494873,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.07976644307687251
+  },
+  "+1s": {
+   "n": 24,
+   "only_forecast": 1,
+   "only_level": 3,
+   "both": 6,
+   "neither": 14,
+   "mcnemar_p": 0.625,
+   "recall_forecast": 0.2916666666666667,
+   "recall_level": 0.375,
+   "upper95_p_only_forecast": 0.18289246975564633,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.29247695794853273
+  },
+  "+2s": {
+   "n": 26,
+   "only_forecast": 0,
+   "only_level": 3,
+   "both": 7,
+   "neither": 16,
+   "mcnemar_p": 0.25,
+   "recall_forecast": 0.2692307692307692,
+   "recall_level": 0.38461538461538464,
+   "upper95_p_only_forecast": 0.1088303557607848,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.06461081889226673
+  }
+ },
+ "shift_0_reproduces_committed": true
+}

@@ -1,0 +1,108 @@
+{
+ "commit": "66585c8d56441e0bd16ff38d5820599a620bcd65",
+ "dirty": true,
+ "started": "2026-11-06T06:54:29-0700",
+ "python": "3.13.18",
+ "machine": "x86_64",
+ "packages": {
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "pyarrow": "26.0.1"
+ },
+ "authoring_packages": {
+  "numpy": "2.5.3",
+  "pandas": "3.0.5",
+  "scipy": "1.18.1",
+  "scikit-learn": "1.9.1",
+  "pyarrow": "26.0.1"
+ },
+ "reproduction_level": "bytes",
+ "quick": false,
+ "finished": "2026-11-06T07:36:28-0700",
+ "summary": {
+  "passed": 4,
+  "failed": 0,
+  "unavailable": 0,
+  "not run": 0
+ },
+ "checks": [
+  {
+   "name": "ghcp-conversion-from-archives",
+   "layer": "scientific reproduction",
+   "command": "/usr/local/bin/python -m experiments.reverify.ghcp_conversion",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 435.3,
+   "tail": [
+    "2026-06-01: 1748037 calls, same table",
+    "2026-06-02: 1827928 calls, same table",
+    "2026-06-03: 1815851 calls, same table",
+    "2026-06-04: 1656229 calls, same table",
+    "2026-06-05: 1531103 calls, same table",
+    "2026-06-06: 354297 calls, same table",
+    "2026-06-07: 376810 calls, same table",
+    "conversion record matches results/production/ghcp/convert_all.json"
+   ],
+   "log": "docs/logs/verify/ghcp-conversion-from-archives.log"
+  },
+  {
+   "name": "production-sensitivity-from-raw-data",
+   "layer": "scientific reproduction",
+   "command": "production_variants()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 1359.1,
+   "tail": [
+    "experiments.production.run burstgpt --test --slo-q 0.95 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/burstgpt/test-q0.95: exit 0",
+    "experiments.production.run burstgpt --test --width 60 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/burstgpt/test-w60: exit 0",
+    "experiments.production.run ghcp --test --slo-q 0.8 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-q0.8: exit 0",
+    "experiments.production.run ghcp --test --slo-q 0.95 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-q0.95: exit 0",
+    "experiments.production.run ghcp --test --width 60: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-w60: exit 0",
+    "experiments.production.run ghcp --test --ghcp-timestamp start: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-tsstart: exit 0"
+   ],
+   "log": "docs/logs/verify/production-sensitivity-from-raw-data.log"
+  },
+  {
+   "name": "production-secondary-analyses",
+   "layer": "scientific reproduction",
+   "command": "production_secondary()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 724.7,
+   "tail": [
+    "fi_counts: exit 0",
+    "fi_dev: exit 0",
+    "bg_dev: exit 0",
+    "bg_q2_check: exit 0",
+    "ghcp_dev: exit 0",
+    "ghcp_days: exit 0",
+    "guarantee: exit 0",
+    "episode_lengths: exit 0",
+    "spread_raw: exit 0",
+    "spread_vs_static: exit 0",
+    "gentd26: exit 0"
+   ],
+   "log": "docs/logs/verify/production-secondary-analyses.log"
+  },
+  {
+   "name": "git-clean",
+   "layer": "repository",
+   "command": "git_clean()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 0.0,
+   "tail": [
+    "working tree clean apart from docs/logs and paper/build"
+   ],
+   "log": "docs/logs/verify/git-clean.log"
+  }
+ ]
+}

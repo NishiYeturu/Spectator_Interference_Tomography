@@ -1,0 +1,9 @@
+# scripts/verify_all.py at 66585c8 (uncommitted changes)
+# 2026-11-06T06:54:29-0700 to 2026-11-06T07:36:28-0700; Python 3.13.18 on x86_64; reproduction level bytes
+# packages: numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, scikit-learn 1.9.1, pyarrow 26.0.1
+# summary: {'passed': 4, 'failed': 0, 'unavailable': 0, 'not run': 0}
+
+passed       ghcp-conversion-from-archives          scientific reproduction  435.3 s
+passed       production-sensitivity-from-raw-data   scientific reproduction  1359.1 s
+passed       production-secondary-analyses          scientific reproduction  724.7 s
+passed       git-clean                              repository               0.0 s

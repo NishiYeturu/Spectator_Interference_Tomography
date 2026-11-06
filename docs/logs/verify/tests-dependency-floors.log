@@ -1,0 +1,93 @@
+Python 3.10.20: numpy 1.26.0, scipy 1.11.0, pandas 2.1.0, scikit-learn 1.4.0, matplotlib 3.8.0, pyyaml 6.0, pyarrow 14.0.0, httpx 0.27.0, pytest 8.0.0, pytest-cov 5.0.0, hypothesis 6.100.0
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+......................                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_make_tables.py: 12 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/scipy/stats/_morestats.py:4102: UserWarning: Sample size too small for normal approximation.
+    warnings.warn("Sample size too small for normal approximation.")
+
+tests/test_make_tables.py: 31 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_fontconfig_pattern.py:88: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    parse = parser.parseString(pattern)
+
+tests/test_make_tables.py: 31 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_fontconfig_pattern.py:92: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    parser.resetCache()
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:45: PyparsingDeprecationWarning: 'enablePackrat' deprecated - use 'enable_packrat'
+    ParserElement.enablePackrat()
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2010: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    p.space          = oneOf(self._space_widths)("space")
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2012: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    p.style_literal  = oneOf(
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2020: PyparsingDeprecationWarning: 'leaveWhitespace' deprecated - use 'leave_whitespace'
+    )("sym").leaveWhitespace()
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2024: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    p.start_group    = Optional(r"\math" + oneOf(self._fontnames)("font")) + "{"
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2027: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    p.delim          = oneOf(self._delims)
+
+tests/test_make_tables.py: 45 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:1984: PyparsingDeprecationWarning: 'setName' deprecated - use 'set_name'
+    val.setName(key)
+
+tests/test_make_tables.py: 44 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:1987: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'
+    val.setParseAction(getattr(self, key))
+
+tests/test_make_tables.py: 16 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:1748: PyparsingDeprecationWarning: 'setParseAction' deprecated - use 'set_parse_action'
+    return Empty().setParseAction(raise_error)
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2080: PyparsingDeprecationWarning: 'endQuoteChar' argument is deprecated, use 'end_quote_char'
+    p.text = cmd(r"\text", QuotedString('{', '\\', endQuoteChar="}"))
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2089: PyparsingDeprecationWarning: 'oneOf' deprecated - use 'one_of'
+    + OneOrMore(oneOf(["_", "^"]) - p.placeable)("subsuper")
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2138: PyparsingDeprecationWarning: 'unquoteResults' argument is deprecated, use 'unquote_results'
+    p.math_string   = QuotedString('$', '\\', unquoteResults=False)
+
+tests/test_make_tables.py::test_figures_render_from_results
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2139: PyparsingDeprecationWarning: 'leaveWhitespace' deprecated - use 'leave_whitespace'
+    p.non_math      = Regex(r"(?:(?:\\[$])|[^$])*").leaveWhitespace()
+
+tests/test_make_tables.py: 20 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2162: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    result = self._expression.parseString(s)
+
+tests/test_make_tables.py: 20 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2189: PyparsingDeprecationWarning: 'parseString' deprecated - use 'parse_string'
+    return self._math_expression.parseString(toks[0][1:-1], parseAll=True)
+
+tests/test_make_tables.py: 20 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/pyparsing/util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'
+    return fn(self, *args, **kwargs)
+
+tests/test_make_tables.py: 20 warnings
+  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/matplotlib/_mathtext.py:2170: PyparsingDeprecationWarning: 'resetCache' deprecated - use 'reset_cache'
+    ParserElement.resetCache()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+454 passed, 55 deselected, 269 warnings in 228.74s (0:03:48)
+
+Python 3.10.20: numpy 1.26.0, scipy 1.11.0, pandas 2.1.0, scikit-learn 1.4.0, matplotlib 3.8.0, pyyaml 6.0, pyarrow 14.0.0, httpx 0.27.0, pytest 8.0.0, pytest-cov 5.0.0, hypothesis 6.100.0

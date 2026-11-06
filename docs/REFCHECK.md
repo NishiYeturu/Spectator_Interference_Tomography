@@ -196,3 +196,42 @@
 | bortolussi2019neural | doi | ok | 1.00 | 10.1007/978-3-030-32079-9_8 |
 | kaur2022codit | arxiv | ok | 1.00 | 2207.11769 |
 | scheffer2009early | doi | ok | 1.00 | 10.1038/nature08227 |
+
+## Entries added after this table (checked 2026-11-06)
+
+The table above covers the 192 entries of 2026-11-04. Twenty-two were added later: twelve while the
+v0.2 manuscript was drafted and ten during the remediation. The verification matrix's check
+`citations-resolve` runs the same script over the whole file, but in the remediation's environment
+the shell has no network access, so that check is recorded as unavailable
+(`docs/logs/verify_all.txt`). The 22 entries were instead checked by an AI system through a
+web-fetch tool against the same registries (Crossref for DOIs, arXiv abstract pages) or, where an
+entry has neither, the publisher's or authors' page: the record's title, first author, year and
+venue agree with the entry, and for the nine entries whose row lists every author the full author
+list was compared too and agrees. Re-run
+`python -m scripts.verify_references paper/references.bib` with network access to repeat the
+registry check for every entry.
+
+| key | via | identifier | registry record | status |
+|---|---|---|---|---|
+| mcnemar1947note | Crossref | 10.1007/BF02295996 | Psychometrika, 1947, McNemar | ok |
+| wilson1927probable | Crossref | 10.1080/01621459.1927.10502953 | Journal of the American Statistical Association, 1927, Wilson | ok |
+| kingman1961heavy | Crossref | 10.1017/S0305004100036094 | Mathematical Proceedings of the Cambridge Philosophical Society, 1961, Kingman | ok |
+| allal2025smollm2 | arXiv | 2502.02737 | submitted 2025-02-04; first author Loubna Ben Allal | ok |
+| qwen2025qwen25 | arXiv | 2412.15115 | submitted 2024-12-19; Qwen team (the entry's year is 2024) | ok |
+| xiang2025servegen | arXiv | 2505.09999 | submitted 2025-05-15; first author Yuxing Xiang | ok |
+| adnan2026cascade | arXiv | 2608.06557 | Adnan, Mahapatra, Nair, Berger, Zardoshti, Fonseca, Choukse | ok |
+| nixon2026year | arXiv | 2608.13573 | Nixon, Durbin, Standhartinger, Gunawi, Yang | ok |
+| liu2026copilot | arXiv | 2608.00101 | Liu, Qiu, Goiri, Fonseca, Bianchini, Choukse | ok |
+| nixon2026requests | Zenodo | 10.5281/zenodo.23903440 | 2026-11-03; Nixon, Tian, Zheng, Gunawi, Yang | ok |
+| liu2026quartz | ACL Anthology | https://aclanthology.org/2026.findings-acl.1888/ | Findings of ACL 2026; Liu, Zheng, Kong, Zhao | ok |
+| lin2025diffusion | authors' copy | https://henryhxu.github.io/share/yanying-socc25.pdf | SoCC '25; the same eleven authors in order | ok (no DOI in the entry) |
+| dakos2012methods | Crossref | 10.1371/journal.pone.0041010 | PLoS ONE, 2012, Dakos | ok |
+| boettiger2012quantifying | Crossref | 10.1098/rsif.2012.0125 | Journal of the Royal Society Interface, 2012, Boettiger | ok |
+| shin2022edetectors | arXiv | 2203.03532 | submitted 2022-03-07; Shin, Ramdas, Rinaldo | ok |
+| liu2015opprentice | Crossref | 10.1145/2815675.2815679 | Proceedings of the 2015 Internet Measurement Conference, Liu | ok |
+| xu2018donut | Crossref | 10.1145/3178876.3185996 | Proceedings of the 2018 World Wide Web Conference, Xu | ok |
+| ren2019srcnn | Crossref | 10.1145/3292500.3330680 | Proceedings of the 25th ACM SIGKDD Conference, 2019, Ren | ok |
+| zhao2020incident | Crossref | 10.1145/3368089.3409672 | Proceedings of ESEC/FSE 2020, Zhao | ok |
+| bao2025cap | JMLR | https://www.jmlr.org/papers/v26/24-0452.html | JMLR volume 26, 2025; Bao, Huo, Ren, Zou | ok |
+| chowdhury2015cusumlepage | Crossref | 10.1002/qre.1677 | Quality and Reliability Engineering International, Chowdhury; online 2014, issue 2015 (the entry gives the issue year) | ok-noted |
+| zhu2026tracelab | arXiv | 2606.30560 | submitted 2026-06-29; Zhu, Jacob, Ma, Pan, Wang, Krishnamurthy, Kasikci | ok |

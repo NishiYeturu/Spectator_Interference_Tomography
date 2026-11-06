@@ -1,0 +1,11 @@
+make: Entering directory '/home/claude/sit-2/paper'
+touch v2/preprint.flag
+cd v2 && latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error -jobname=main-preprint main.tex; status=$?; rm -f preprint.flag; exit $status
+Rc files read:
+  /etc/LatexMk
+Latexmk: This is Latexmk, John Collins, 31 Jan. 2024. Version 4.83.
+Latexmk: Nothing to do for 'main.tex'.
+Latexmk: All targets (main-preprint.pdf) are up-to-date
+
+cp v2/main-preprint.pdf build/sit-v2-preprint.pdf
+make: Leaving directory '/home/claude/sit-2/paper'

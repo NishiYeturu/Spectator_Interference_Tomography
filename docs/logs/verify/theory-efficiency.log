@@ -1,0 +1,11 @@
+                               model  spread  corr_level_spread  gain_scale  gain_location  gain_location_mc_n50
+       Normal (scale about the mean) p90-p75             0.4394      0.0124         0.2392                0.2952
+       Normal (scale about the mean) p90-p50             0.5078      0.2523         0.3475                0.4413
+Shifted exponential (queueing delay) p90-p75             0.5620      0.0005         0.4615                0.6036
+Shifted exponential (queueing delay) p90-p50             0.6489      0.0554         0.7273                1.0184
+                      Gamma, shape 2 p90-p75             0.5353      0.0151         0.4016                0.5148
+                      Gamma, shape 2 p90-p50             0.6242      0.0068         0.6383                0.8703
+             Log-normal, sigma = 0.5 p90-p75             0.5565      0.0372         0.4486                0.5747
+             Log-normal, sigma = 0.5 p90-p50             0.6350      0.0004         0.6757                0.9093
+             Log-normal, sigma = 1.0 p90-p75             0.6221      0.0052         0.6312                0.7854
+             Log-normal, sigma = 1.0 p90-p50             0.6741      0.1280         0.8329                1.0650
