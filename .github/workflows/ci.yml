@@ -48,6 +48,26 @@ jobs:
         if: matrix.python-version == '3.10' || matrix.python-version == '3.13'
         run: make test-e2e
 
+  dependency-floors:
+    # The oldest library versions pyproject.toml declares (requirements-floors.txt, kept in step
+    # by tests/test_package.py) on the oldest supported Python; the matrix above tests the newest.
+    # It found that scikit-learn 1.4.0 pickles a GBT's loss through a Cython-generated function
+    # the checkpoint allowlist refused.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - name: Install the declared floors
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --only-binary=:all: -r requirements-floors.txt
+          python -m pip install --no-deps -e .
+      - name: Fast tests at the floors
+        run: python -m pytest -p no:cacheprovider -rs -m "not slow and not e2e"
+
   reproduce-authoring:
     # Regeneration on GitHub's machines with the library versions that produced the committed
     # results: every value equal, every float within a relative 1e-9 (a different CPU's BLAS

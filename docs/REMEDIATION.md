@@ -41,7 +41,7 @@ section 6).
 | F15 | Documentation had stale statuses | Docs not versioned with the results | `README.md`, `docs/*` | 47e2645 | verification-matrix check `stale-status` | `python scripts/verify_all.py --only stale-status` | pass | resolved |
 | F16 | Governance: TMLR's AI-use and anonymity rules, authorship statements | Not checked against the venue's rules | `docs/AUTHOR_CHECKLIST.md`, `scripts/release/anonymity_scan.py`, `paper/v2/sections/ai_use.tex` | 1394cff, 616a660, this pass | Anonymity scan of the PDF and supplement; verification-matrix checks | `python scripts/verify_all.py --only anonymity-scan` | no identifying string | **partial: the authors' decisions are pending** (TMLR's human-sourced claims expectation, authorship, data terms) |
 
-## 2. Findings of the remediation itself (N1-N44)
+## 2. Findings of the remediation itself (N1-N47)
 
 The remediation numbered the defects and qualifications it found itself as it went; each is
 described in the commit that fixed it. Main groups:
@@ -55,6 +55,9 @@ described in the commit that fixed it. Main groups:
 | N40 | 619ddcc | A missing episode in a paired table became a detection through `astype(bool)` (latent) |
 | N42 | c62214f, 5ac1c62, 1394cff | pandas 3.0 and 3.1 parse some testbed epoch times one unit in the last place apart; reproduction levels (bytes, close, decisions) |
 | N44 | cf9a8ea | GPU runs whose sends missed the plan were not detected; treatment fidelity recorded, such runs excluded and re-run |
+| N45 | 4bcf8f9, a71f614, 3d721fb | CI on GitHub's runners after the review fixes: the clock-state test read the host's `chronyc` instead of its stubs; the coding-agent adapter used `datetime.UTC`, which needs Python 3.11; a checkpoint test assumed a thread would write 20 checkpoints in 20,000 windows (7 on Python 3.13). Fixed without weakening an assertion |
+| N46 | 3d721fb | The verification matrix regenerated `results/sketch_validation/summary.json` and found two wall-clock fields that differ on every run; they moved to `timing.json`, which the matrix restores like the other timing files; every other field is unchanged |
+| N47 | this pass | The declared dependency floors had never been tested. With scikit-learn 1.4.0, the oldest declared, every GBT checkpoint was refused: its loss object pickles through Cython's generated `__pyx_unpickle_CyHalfSquaredError`, a function. The allowlist now resolves Cython's unpickler of a compiled class only when that class is allowed (it can build nothing else); tests `test_cythons_unpickler_of_an_allowed_compiled_class_loads` and `test_a_function_named_like_cythons_unpickler_needs_its_class_allowed` fail on the unfixed code. The floors are pinned in `requirements-floors.txt` (kept in step with `pyproject.toml` by `test_the_floors_file_pins_exactly_the_declared_floors`) and tested by CI job `dependency-floors` (Python 3.10) and check `tests-dependency-floors` |
 
 ## 3. Review passes A-E (internal AI reviews; not independent human review)
 
@@ -142,7 +145,7 @@ verification matrix of the final commit) and the reports above.
 | Gate | Requirement | Evidence | Verdict |
 |---|---|---|---|
 | G1 | Every audit finding fixed with a regression test or an independent check, or its claim corrected | Section 1 | Met for 14 of 16; F12 and F16 partial (hardware; the authors' decisions) |
-| G2 | Fast, slow, end-to-end and old-library test suites pass, with no skipped or suppressed failure except a missing external dependency | `verify_all` checks `tests-fast`, `tests-slow`, `tests-e2e`, `tests-old-libraries` | See the final run in `docs/logs/verify_all.txt` |
+| G2 | Fast, slow, end-to-end and dependency-floor test suites pass, with no skipped or suppressed failure except a missing external dependency | `verify_all` checks `tests-fast`, `tests-slow`, `tests-e2e`, `tests-dependency-floors`; CI `test` (Python 3.10-3.13), `dependency-floors` | See the final run in `docs/logs/verify_all.txt` |
 | G3 | Lint, formatting and type checks clean; line coverage of the library at least 90% | `lint`, `format`, `mypy`, `tests-fast` (coverage gate) | See the final run in `docs/logs/verify_all.txt` |
 | G4 | Primary results reproduced, with the verification levels kept apart | `tests-slow` (level), `independent-campaign-b`, `independent-production`, `reruns`; CI `reproduce-authoring` | See the final run in `docs/logs/verify_all.txt` |
 | G5 | Statistical claims checked: arithmetic, dependence, coverage, assay sensitivity | `docs/STATS_VERIFICATION.md`; `dependence`, `remediation-checks` | Met as AI checks; human statistician pending |

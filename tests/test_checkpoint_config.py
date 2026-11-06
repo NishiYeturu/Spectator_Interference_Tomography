@@ -369,6 +369,51 @@ def test_a_bare_alias_never_widens_the_allowlist(monkeypatch):
         _unpickle(pickle.dumps(pickle.Pickler, protocol=5), allow=("sklearn",))
 
 
+def test_cythons_unpickler_of_an_allowed_compiled_class_loads():
+    # scikit-learn 1.4.0, the oldest version pyproject.toml declares, pickles a GBT's loss object
+    # as sklearn._loss._loss.__pyx_unpickle_CyHalfSquaredError(cls, checksum, state), a function,
+    # so the allowlist refused every GBT checkpoint (found by the dependency-floor tests, which
+    # run the round trip above with scikit-learn 1.4.0). NumPy pickles SeedlessSeedSequence the
+    # same way in every supported version, so it is the stand-in here.
+    from numpy.random.bit_generator import SeedlessSeedSequence
+
+    payload = pickle.dumps(SeedlessSeedSequence(), protocol=5)
+    assert b"__pyx_unpickle_SeedlessSeedSequence" in payload  # the path under test
+    restored = _unpickle(payload, allow=("numpy.random.bit_generator",))
+    assert type(restored) is SeedlessSeedSequence
+    with pytest.raises(CheckpointError):
+        _unpickle(payload)  # its package is not allowed by default
+
+
+def test_a_function_named_like_cythons_unpickler_needs_its_class_allowed(monkeypatch):
+    import io
+    import sys
+    import types
+
+    from sit.checkpoint import _Unpickler
+
+    def find(cls_attr, fn):
+        mod = types.ModuleType("sit._pyxprobe")
+        if cls_attr is not None:
+            mod.Thing = cls_attr
+        mod.__pyx_unpickle_Thing = fn
+        monkeypatch.setitem(sys.modules, "sit._pyxprobe", mod)
+        return _Unpickler(io.BytesIO(b""), ()).find_class("sit._pyxprobe", "__pyx_unpickle_Thing")
+
+    thing = type("Thing", (), {"__module__": "sit._pyxprobe"})
+    compiled = len  # callable and not a Python function, as Cython's functions are
+    assert find(thing, compiled) is compiled
+    for cls_attr, fn in [
+        (thing, lambda *a: None),  # a pure-Python function of that name is not Cython's
+        (None, compiled),  # no class of that name in the module
+        (3, compiled),  # not a class
+        (pickle.Pickler, compiled),  # a class defined outside the allowed packages
+        (thing, 7),  # not callable
+    ]:
+        with pytest.raises(CheckpointError):
+            find(cls_attr, fn)
+
+
 @pytest.mark.parametrize("field", ["width_s", "slo_s", "alpha", "eta_frac", "margin"])
 @pytest.mark.parametrize("value", [True, False])
 def test_booleans_are_not_numbers_in_a_configuration(field: str, value: bool) -> None:

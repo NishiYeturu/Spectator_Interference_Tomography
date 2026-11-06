@@ -221,7 +221,10 @@ agrees to a relative 1e-9. With the newest libraries (`requirements-lock.txt`), 
 count and reported number is the same, but pandas 3.1 parses some of the testbed's epoch times
 one unit in the last place differently from pandas 3.0, so some per-window floats of Campaign B
 differ (`tests/test_reproduce_analyses.py`, `docs/REMEDIATION.md` finding N42). CI checks all
-three where it can.
+three where it can. The oldest versions `pyproject.toml` declares are pinned in
+`requirements-floors.txt`; CI runs the fast tests with them on Python 3.10 (job
+`dependency-floors`), and `scripts/verify_all.py` does too when `SIT_FLOORS_PYTHON` names such an
+interpreter.
 
 To collect new testbed data on your own machine, see `scripts/cpu_testbed/README.md` (about 10
 hours on a 2-vCPU VM for v0.1's 28 runs). `scripts/gpu_experiment/` is the GPU study's harness;

@@ -33,9 +33,11 @@ Threat model. **Integrity is not authenticity.**
   builtins, containers and NumPy reconstructors, and classes defined in ``sit`` (``allow`` adds
   classes of other packages, e.g. scikit-learn inside a GBT baseline). It refuses dotted names,
   modules and functions, which closes the routes found by the remediation's audit to functions
-  such as ``os.system`` (through ``getattr`` or a module's attributes). A crafted file can still
-  call an allowed class with arguments of its choosing, so this is **not** a sandbox. Load only
-  checkpoints this deployment wrote: from storage nobody else can write, or with a key.
+  such as ``os.system`` (through ``getattr`` or a module's attributes). The one kind of function
+  it resolves is the unpickler Cython generates for a compiled class (``__pyx_unpickle_C``), and
+  only when the class ``C`` itself is allowed: it can build nothing but a ``C``. A crafted file
+  can still call an allowed class with arguments of its choosing, so this is **not** a sandbox.
+  Load only checkpoints this deployment wrote: from storage nobody else can write, or with a key.
 
 Version 1 files (integrity hash only) are still read without a key.
 """
@@ -45,6 +47,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import hmac
+import inspect
 import io
 import json
 import os
@@ -79,6 +82,7 @@ _SAFE = {
     *(("numpy.random._pickle", n) for n in ("__bit_generator_ctor", "__generator_ctor",
                                             "__randomstate_ctor")),
 }  # fmt: skip
+_PYX_UNPICKLE = "__pyx_unpickle_"
 
 
 class CheckpointError(ValueError):
@@ -109,14 +113,29 @@ class _Unpickler(pickle.Unpickler):
                 real = alias
         if not any(real == r or real.startswith(r + ".") for r in roots):
             raise refused
+
+        def allowed_class(obj: Any) -> bool:
+            owner = getattr(obj, "__module__", "") or ""
+            if owner == module:
+                owner = real
+            return isinstance(obj, type) and any(
+                owner == r or owner.startswith(r + ".") for r in roots
+            )
+
         obj = super().find_class(module, name)
+        if name.startswith(_PYX_UNPICKLE):
+            # Cython's generated unpickler of a compiled class C, __pyx_unpickle_C(type, checksum,
+            # state): it checks the checksum and builds C.__new__(type), so it can only make an
+            # instance of C (or of a subclass, which the stream must name and this method must
+            # allow). It is allowed exactly when C, from the same module, is. scikit-learn 1.4,
+            # the oldest version pyproject.toml declares, pickles a GBT's loss object this way.
+            # A pure-Python function of that name is not Cython's and stays refused.
+            cls = getattr(sys.modules.get(module), name[len(_PYX_UNPICKLE) :], None)
+            if callable(obj) and not inspect.isfunction(obj) and allowed_class(cls):
+                return obj
+            raise refused
         # Classes defined in the allowed package only: no modules, no functions.
-        owner = getattr(obj, "__module__", "") or ""
-        if owner == module:
-            owner = real
-        if not (
-            isinstance(obj, type) and any(owner == r or owner.startswith(r + ".") for r in roots)
-        ):
+        if not allowed_class(obj):
             raise refused
         return obj
 

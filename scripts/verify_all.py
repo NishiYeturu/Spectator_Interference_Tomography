@@ -243,6 +243,28 @@ def compare_regenerated(paths: tuple[str, ...], level: str) -> tuple[bool, str]:
     return ok, "regenerated files compared with the committed ones:\n" + "\n".join(out)
 
 
+def dependency_floors() -> tuple[bool, str]:
+    """The fast tests under SIT_FLOORS_PYTHON, which must have exactly the versions
+    requirements-floors.txt pins (the oldest pyproject.toml declares); the versions it ran with
+    are the log's first and last lines."""
+    py = os.environ["SIT_FLOORS_PYTHON"]
+    lines = (REPO / "requirements-floors.txt").read_text().splitlines()
+    pins = dict(s.split("==") for s in lines if s.strip() and not s.startswith("#"))
+    probe = ("import importlib.metadata as m, json, platform, sys; print(json.dumps({'python': "
+             "platform.python_version(), **{d: m.version(d) for d in sys.argv[1:]}}))")  # fmt: skip
+    got = json.loads(subprocess.run([py, "-c", probe, *pins], capture_output=True, text=True,
+                                    check=True).stdout)  # fmt: skip
+    head = f"Python {got['python']}: " + ", ".join(f"{d} {got[d]}" for d in pins)
+    wrong = [f"{d} {got[d]} (pinned {v})" for d, v in pins.items() if got[d] != v]
+    if wrong:
+        return False, f"{head}\nnot the declared floors: {', '.join(wrong)}"
+    r = subprocess.run([py, "-m", "pytest", "-p", "no:cacheprovider", "-rs", "-m",
+                        "not slow and not e2e"], cwd=REPO, capture_output=True, text=True,
+                       timeout=3600)  # fmt: skip
+    out = r.stdout + ("\n" + r.stderr if r.stderr else "")
+    return r.returncode == 0, f"{head}\n{out}\n{head}"
+
+
 def git_clean() -> tuple[bool, str]:
     restore_timing()
     status = [s for s in _git("status", "--porcelain").splitlines()
@@ -274,10 +296,11 @@ def need_tool(tool: str) -> Callable[[], str | None]:
     return lambda: None if shutil.which(tool) else f"{tool} not installed"
 
 
-def need_old_libs() -> str | None:
-    p = os.environ.get("SIT_OLD_LIBS_PYTHON")
+def need_floors_python() -> str | None:
+    p = os.environ.get("SIT_FLOORS_PYTHON")
     if not p:
-        return "set SIT_OLD_LIBS_PYTHON to a Python with the oldest supported libraries"
+        return ("set SIT_FLOORS_PYTHON to a Python with exactly requirements-floors.txt and the "
+                "package (pip install --no-deps -e .) installed; CI's job dependency-floors builds one")  # fmt: skip
     return None if Path(p).exists() else f"{p} does not exist"
 
 
@@ -336,22 +359,10 @@ def checks(level: str) -> list[Check]:
         ),
         Check("tests-e2e", "gpu workflow", [*pytest, "-m", "e2e"], timeout=3600, long=True),
         Check(
-            "tests-old-libraries",
+            "tests-dependency-floors",
             "python quality",
-            [
-                os.environ.get("SIT_OLD_LIBS_PYTHON", "python"),
-                "-m",
-                "pytest",
-                "-p",
-                "no:cacheprovider",
-                "-q",
-                "-m",
-                "not slow and not e2e",
-                "-o",
-                "addopts=",
-            ],
-            requires=need_old_libs,
-            timeout=3600,
+            func=dependency_floors,
+            requires=need_floors_python,
         ),
         Check(
             "v0.1-manifest",
