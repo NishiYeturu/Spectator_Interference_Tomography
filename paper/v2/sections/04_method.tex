@@ -77,6 +77,13 @@ the threshold across runs in time order.
 The library (\repourl) implements \cref{alg:sit} exactly, and \cref{sec:theory} is proved for this
 order of operations (decide, then apply the label of window $t-H$). Per stream it keeps a quantile
 sketch for the open window \citep[DDSketch with 1\% relative accuracy,][]{masson2019ddsketch}, a
-few lagged features and the $H$ pending labels, so its memory is constant; a detector can be
-checkpointed and restored bit for bit, and every dataset enters through one request-record format
-with integrity checks (\cref{app:repro}). All reported results use exact per-window quantiles.
+few lagged features and the $H$ pending labels, so its memory is constant. It refuses windows
+that arrive out of order or after a gap, so a label can never be applied to the wrong window. A
+detector can be checkpointed and restored bit for bit; a checkpoint carries a SHA-256 digest
+against accidental damage and, given a key, an HMAC that is verified before anything is
+unpickled, so a checkpoint without a key must come from storage nobody else can write. Every
+dataset enters through one request-record format with integrity checks (\cref{app:repro}). All
+reported results use exact per-window quantiles; a sketch estimates an order statistic instead of
+the interpolated quantile, which changes alarm decisions and, on Campaign B, early warnings
+(\cref{sec:results-testbed}), so a deployment should label, train and calibrate with the quantile
+it monitors.

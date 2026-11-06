@@ -36,7 +36,16 @@ supported), slow ramps included (\res{TBBSlowSpreadFirst} against \res{TBBSlowPF
 \res{TBBSlowInjections}). Chained tracking kept every detector within \res{TBBChainMaxErr} points
 of every target on \res{TBBChainNormal} normal windows (HB1 holds). Replaying TEST with sketch
 quantiles changed \res{TBBSketchDiff}\% of \res{TBBSketchWindows} alarm decisions, above the
-registered 1\% limit (HB5 fails). Unlike on the production traces, SIT-forecast detected more
+registered 1\% limit (HB5 fails). Measured against exact SLO truth (post hoc,
+\cref{tab:sketch}), the sketch-backed detector raised false alarms on \res{SKSketchFA}\% of
+exact normal windows (\res{SKExactFA}\% with exact quantiles) and warned early for
+\res{SKSketchRecall}\% of the eligible episodes against \res{SKExactRecall}\%, losing
+\res{SKSketchLost} early warnings and gaining none ($p = \res{SKSketchP}$); calibrated on sketch
+windows as well, it lost \res{SKCalLost} ($p = \res{SKCalP}$). The quantile definition, not the
+sketch's error, accounts for this: a sketch estimates an order statistic, here a median
+\res{SKPdevMedian}\% below the interpolated p95, and that order statistic computed exactly loses
+\res{SKLowerLost} and \res{SKLowerCalLost} early warnings in the same two settings. A deployment
+that uses sketches should label, train and calibrate with the quantile it will monitor. Unlike on the production traces, SIT-forecast detected more
 than the static p95 threshold here (\res{TBBRecallForecast}\% against \res{TBBStaticRecall}\%;
 \res{TBBStaticOnlyF} against \res{TBBStaticOnlyOther}, Holm $p = \res{TBBStaticHolmP}$ over the eight registered
 comparisons, \res{TBBStaticHolmNineP} over nine, deviation C3) and far
@@ -107,6 +116,43 @@ of the \res{GHOnlyForecast} forecast-only episodes fell on one model's Friday, a
 model and day gives \res{GHBootRunDay} points by bootstrap and \res{GHDeffRunDay} after the design
 effect (post hoc), over only \res{GHClustersRunDay} clusters. As on FreeInference, the exclusion
 of a 10-point gain therefore assumes that days do not cluster the episodes.
+
+The registered reading of the timestamp as the call's end is an inference (\cref{sec:evidence}).
+Read as call starts instead (post hoc), \res{GHTSShareMoved}\% of calls fall in a different 15 s
+window (up to \res{GHTSShiftPninetyfive} windows at the 95th percentile) and early recall roughly
+halves, to \res{GHTSRecallForecast}\% and \res{GHTSRecallLevel}\% (\res{GHTSOnlyForecast} to
+\res{GHTSOnlyLevel} of \res{GHTSEligible} eligible episodes), while the bound on the gain stays
+below the margin (\res{GHTSUpper} points). The trace's recall levels therefore depend on what its
+timestamp means; the absence of a detectable gain does not.
+
+\paragraph{What dependence does to these conclusions.} \Cref{tab:dependence} reports every
+bound of \cref{sec:evidence} for every source and cluster unit, marked where the coverage
+simulation saw it wrongly exclude a 10-point gain too often. Two conclusions follow. First, the
+registered exclusions survive only at the hour level: FreeInference's bound keeps its coverage
+when episodes cluster by UTC hour, and so does the coding agent's Kish-adjusted bound at
+60-second windows (\res{DepGHSKishHour} points); at 15 seconds the Kish-adjusted bound fails
+narrowly under the strongest within-hour correlation simulated (wrong exclusions in
+\res{DepGHKishFalseMaxHour}\% of replications). Second, at the level of days or runs no bound
+that keeps coverage excludes a 10-point gain in any source: with clustering by day, the
+registered bound wrongly excluded a true 10-point gain in up to \res{DepFICPFalseMaxDay}\% of
+replications on FreeInference, and the only bound that kept coverage, Hoeffding's on cluster
+means, is \res{DepFIHoeffDay} points there and \res{DepGHHoeffDay} on the coding agent, whose
+TEST holds only \res{DepGHClustersDay} days. A gain of 10 points is therefore excluded for an
+episode drawn from these trace periods if hours are independent, and is not excluded for a new
+day or deployment.
+
+\begin{table}[t]
+\centering
+\caption{The bound on P(only SIT-forecast detects), in points, under every analysis of
+\cref{sec:evidence} and every cluster unit (post hoc; the registered bound is ``CP indep.'').
+$^\dagger$: in the coverage simulation with this source's cluster sizes, the bound wrongly
+excluded a true 10-point gain in more than \res{DepCoverageTol}\% of replications in at least one
+setting. ``Episode'' rows treat episodes as independent. Hoeffding's bound is for the mean of
+cluster proportions. Source: \texttt{experiments/dependence.py}.}
+\label{tab:dependence}
+\small
+\restabvtwo{v2_dependence}
+\end{table}
 
 The two models disagree at the registered setting (\cref{tab:gh-days}, a post-hoc description).
 Model B's Friday resembled its development days: its window p95 was above the SLO in
@@ -201,6 +247,7 @@ say whether telemetry adds warning beyond latency (\cref{app:results}). One dete
 median of \res{BenchUpdatePfifty}~\textmu s on a 2-vCPU host (p99
 \res{BenchUpdatePninetynine}~\textmu s), each of \res{BenchStreams} streams added
 \res{BenchStreamKiB}~KiB of memory, and DDSketch windows changed up to \res{BenchSketchDiffMax}\%
-of alarm decisions, so a sketch-based deployment does not reproduce exact-quantile decisions.
+of alarm decisions, so a sketch-based deployment does not reproduce exact-quantile decisions and,
+on Campaign B, warned early less often (\cref{tab:sketch}).
 Fault injection is in \cref{app:results}; requests that arrive after their window closes are
 dropped, so a deployment needs a grace period matched to its clock and transport delays.

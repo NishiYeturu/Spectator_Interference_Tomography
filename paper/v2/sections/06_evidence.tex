@@ -2,8 +2,15 @@
 \label{sec:evidence}
 
 Each source answers a different part of the question (\cref{tab:evidence}). Every confirmatory
-analysis was fixed in a protocol committed before its held-out data were read
-(\cref{tab:registration}); \cref{app:protocols} gives the protocols and their deviation logs.
+analysis was fixed in a protocol committed and pushed before its primary held-out outcomes were
+analysed (\cref{tab:registration}); \cref{app:protocols} gives the protocols and their deviation
+logs. Two data-quality steps read held-out latency columns before registration, without computing
+any window quantile, SLO, breach or episode: FreeInference's TTFT of the TEST weeks, to count
+invalid values and place requests in time for occupancy counts (deviation P1), and BurstGPT's
+elapsed times over all 110 days, for the column statistics in its protocol (deviation Q2, found
+during this revision). No registered choice uses those statistics; the record, reconstructed
+step by step in the repository, shows what the scripts read, not the absence of an unrecorded
+look.
 The protocols share their hypotheses, named HP for the production traces and HB for Campaign B:
 HP1/HB1, chained tracking keeps every detector's false-alarm rate on normal TEST windows within
 3 points of each target from 1\% to 20\%, in every stratum; HP2/HB2, SIT-forecast detects early
@@ -48,9 +55,12 @@ truncated to the second. Two API-log strata pass the same traffic rule. Splits a
 \paragraph{Production end-to-end call latency (coding agent).} A uniformly sampled week of GitHub
 Copilot agent sessions, 2026-06-01 to 06-07: \res{GHCalls} LLM calls in \res{GHSessions}
 sessions, with end-to-end durations, anonymized model labels and token counts
-\citep{liu2026copilot}. A probe of one development day, recorded in the protocol, showed that a
-call's timestamp marks its end (99.95\% of consecutive call pairs agree), so a call becomes
-observable at its timestamp. On development days the two busiest models fill
+\citep{liu2026copilot}. The publisher's schema does not say whether a call's timestamp marks
+its start or its end. A probe of one development day, recorded in the protocol, found 99.95\% of
+consecutive call pairs in a turn consistent with ends and 71\% with starts, so the registered
+analysis reads the timestamp as the call's end, the moment its latency becomes observable; this
+is an inference, not a documented fact, and \cref{sec:results-prod} reports the post-hoc
+analysis with timestamps read as starts. On development days the two busiest models fill
 \res{GHDevFillMin}--\res{GHDevFillMax}\% of 15 s windows with at least 20 calls, so this trace
 can test SIT at its original window width; a registered secondary analysis uses 60 s windows on
 nine models. Splits are by UTC day: TRAIN Monday--Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
@@ -84,16 +94,36 @@ forecast-only episode occurs and optimistic with few clusters. These checks are 
 first two production traces; for the coding-agent trace the design effect by hour is part of the
 registered decision rule. False-alarm rates carry run-cluster bootstrap intervals.
 
+\paragraph{Inference under dependence (post hoc).} Neither the design effect nor the bootstrap is
+exact under clustering, so we report, for every source and cluster unit (run, UTC day, UTC hour),
+six bounds on $p = P(\text{only SIT-forecast detects})$, each with what it assumes: the
+registered Clopper--Pearson bound (independent episodes); the Kish-adjusted bound above; the
+cluster bootstrap; a ratio estimator plus a $t_{k-1}$ multiple of its cluster-robust (CR1)
+standard error; the upper end of a profile-likelihood interval under a beta-binomial model of
+cluster rates; and the mean of cluster proportions plus $\sqrt{\log(20)/2k}$ over $k$ clusters,
+which is valid under any dependence within clusters provided clusters are independent, for the
+cluster-averaged estimand (Hoeffding). We then simulated, with each source's own cluster sizes
+and \res{DepSims} replications per setting, how often each bound falls below a true $p$ of
+10 points under three kinds of clustering: a beta-binomial intra-cluster correlation of 0 to
+0.4, persistence from one episode to the next within a cluster, and two strata of different
+rates. A bound ``keeps coverage'' if it wrongly excludes a 10-point gain in at most
+\res{DepCoverageTol}\% of replications in every setting (5\% plus two Monte Carlo standard
+errors). These analyses describe the strength of the registered conclusions; they do not replace
+them.
+
 \begin{table}[t]
 \centering
-\caption{When each analysis was fixed and when its held-out data were first read. Times are MST
-commit times on 2026-11-04; each protocol was pushed to the project's repository host within
-seconds of its commit (the host's receive times are in \texttt{docs/CHANGES\_V2.md}).}
+\caption{When each analysis was fixed and when its held-out outcomes were first analysed. Times
+are MST commit times on 2026-11-04; each protocol was pushed to the project's repository host
+within seconds of its commit (the host's receive times are in \texttt{docs/CHANGES\_V2.md}).
+Before registration, FreeInference's TEST TTFT column was read for invalid-value and occupancy
+counts (P1) and BurstGPT's elapsed times were summarized over all days (Q2); neither computed an
+outcome statistic. \texttt{docs/DATA\_ACCESS.md} lists every access by kind.}
 \label{tab:registration}
 \small
 \begin{tabular}{llll}
 \toprule
-Study & Protocol committed & Held-out data first read & Held-out set \\
+Study & Protocol committed & Held-out outcomes first analysed & Held-out set \\
 \midrule
 Campaign A & 00:13 (\texttt{bda2f26}) & after its last run & 8 TEST runs \\
 Campaign B & 14:46 (\texttt{548f77d}) & after its last run & 14 TEST runs (first run 16:00) \\

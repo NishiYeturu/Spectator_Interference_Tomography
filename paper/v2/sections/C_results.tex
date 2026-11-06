@@ -226,6 +226,22 @@ SIT-level's row is HB2, uncorrected (deviation C3).}
 
 \begin{table}[h]
 \centering
+\caption{Campaign B, HB5 measured against exact SLO truth (post hoc): SIT-forecast under per-run
+tracking at $\alpha = 0.05$ on the \res{SKWindows} TEST windows, with window p95s from exact
+quantiles (registered), the order statistic of zero-based rank $\lfloor 0.95(n-1) \rfloor$ that a
+sketch estimates, or DDSketch at four relative accuracies; the model is trained and the threshold
+calibrated on exact or on the same kind of windows. False alarms are over exact normal windows,
+early recall over the exact eligible episodes; ``lost / gained'' counts early warnings the
+variant loses or gains against exact quantiles, with an exact McNemar $p$; ``breach windows
+missed'' counts exact breach windows the variant does not label as breaches (it labels none that
+are not). Source: \texttt{experiments/sketch\_validation.py}.}
+\label{tab:sketch}
+\small
+\restabvtwo{v2_sketch}
+\end{table}
+
+\begin{table}[h]
+\centering
 \caption{Campaign B, HB4: after each injected disturbance with four clean windows before it, which
 statistic first exceeds its own normal 95th percentile; all disturbances and by ramp duration.
 Sign test over the disturbances where one was first.}

@@ -2,7 +2,10 @@
 \label{sec:intro}
 
 Interactive LLM services promise a tail-latency objective, typically on the 95th percentile of
-time to first token (TTFT) over short windows. An alert on that percentile fires when the
+time to first token (TTFT) over short windows.\footnote{Use of AI tools: an AI system wrote most of
+the software, ran the experiments and analyses, and drafted the protocols, proofs and text under
+the authors' direction; its reviews of the work are internal checks, not independent review. The
+section ``Use of AI Tools'' after the conclusion gives the details.} An alert on that percentile fires when the
 objective is already broken. Operators would rather be warned a few minutes earlier, while load
 can still be shed, rerouted or scaled. A natural intuition says such a warning should be
 visible in the shape of the latency distribution: contention first stretches the body of the
@@ -40,7 +43,9 @@ guarantee from the implementation and extend it.
     registered rule, which allows for clustering by hour, excludes a 10-point gain (bound
     \res{GHUpper} points), as do the registered 60-second analysis over nine models and both SLO
     sensitivity analyses; clustering by model and day, outside the rule, widens the bound to
-    \res{GHBootRunDay} points. On the model whose test day was mostly in breach, the forecaster
+    \res{GHBootRunDay} points. In a coverage simulation the exclusion holds if UTC hours are
+    independent and no bound that kept coverage excludes the gain if days are (post hoc). On the
+    model whose test day was mostly in breach, the forecaster
     with the spread caught \res{GHAOnlyForecast} episodes early that the level-only one missed,
     and never the reverse (Holm $p = \res{GHAHolmP}$; \res{GHAChainOnlyForecast} to
     \res{GHAChainOnlyLevel} under chained tracking), but no SLO or window sensitivity analysis
@@ -77,23 +82,31 @@ CPU host with synthetic interference. No GPU experiment was run; the GPU study i
 and dry-run only (\cref{app:gpu}). The guarantee is long-run only, says nothing about recall, and
 is vacuous below 58 normal windows. Each limit appears again where it matters.
 
-\paragraph{Contributions.}
+\paragraph{Contributions,} in descending order of the strength of their evidence.
 \begin{enumerate}
+  \item \textbf{Calibration under production shift, measured.} On the densest production streams,
+    delayed-feedback tracking held ten detectors near every false-alarm target from 1\% to 20\%,
+    where thresholds fixed on the preceding days missed in both directions; on sparse streams it
+    did not, as its guarantee predicts (\cref{sec:results-calibration}).
   \item \textbf{A pre-registered, multi-source test} of whether latency-distribution shape warns
     of p95 breaches earlier than the p95 level: two campaigns on a contention testbed, where the
     cause of every disturbance is known, and three production traces (\cref{tab:evidence}), each
-    registered before its held-out period was read, with the dependence between episodes stated.
-  \item \textbf{A calibration layer with checked guarantees} (\cref{sec:theory}). The tracker's
-    long-run false-alarm rate is within $(B/\eta + (H+1)\max(\alpha,1-\alpha))/K$ of its target
-    for every sequence of scores and labels, also with variable and out-of-order delays and over
-    every block of updates, and the threshold's speed and runs of false alarms are bounded.
-    Property-based adversarial tests check every statement, and the production streams show when
-    the guarantee is useful in operation.
-  \item \textbf{A condition for when a spread can lead at all} (\cref{sec:spread-theory}), from
-    exact quantiles of latency mixtures and simulations at realistic window sizes.
+    registered before its held-out outcomes were analysed. No source detected a gain; whether a
+    10-point gain is excluded depends on the unit of dependence, which we state for every bound
+    and check by simulation (\cref{tab:dependence}).
+  \item \textbf{The calibration layer's guarantees, re-derived from the code}
+    (\cref{sec:theory}): the long-run false-alarm rate is within
+    $(B/\eta + (H+1)\max(\alpha,1-\alpha))/K$ of its target for every sequence of scores and
+    labels, also with variable and out-of-order delays and over every block of updates, and the
+    threshold's speed and runs of false alarms are bounded. The arguments adapt known ones; each
+    statement is checked by adversarial and exhaustive tests.
+  \item \textbf{When a spread can and cannot lead} (\cref{sec:spread-theory}): along one
+    degradation path that moves the exact p95 it adds nothing; with a slow subpopulation or
+    several latent factors it can, and simulated mixtures show how window size limits it.
   \item \textbf{An open artifact}: a streaming library with checkpointing and fault injection,
-    adapters for four public production traces, the protocols with their timestamps, and an
-    executable GPU study (\repourl).
+    adapters for four public production traces, the protocols with their timestamps, independent
+    re-verification scripts, and a GPU study that is implemented and tested on a simulated
+    engine but has not been run on GPUs (\repourl).
 \end{enumerate}
 
 \begin{table}[t]

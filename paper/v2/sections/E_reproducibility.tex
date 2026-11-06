@@ -1,19 +1,29 @@
 \section{Reproducibility and provenance}
 \label{app:repro}
 
-\paragraph{Data.} Testbed campaigns are committed raw: requests, interference logs, schedules and
-system monitor. Production traces are downloaded at pinned revisions by
-\texttt{scripts/data/download\_production.py}, checked against the publishers' SHA-256 digests,
-and recorded in \texttt{data/production/*/files.sha256}.
+\paragraph{Data and what their checksums show.} Testbed campaigns are committed raw: requests,
+interference logs, schedules and system monitor. Production traces are downloaded by
+\texttt{scripts/data/download\_production.py}, and a SHA-256 digest of every file as stored here
+is committed in \texttt{data/production/*/files.sha256}. Such a local digest shows that our copy
+has not changed since it was downloaded; it cannot show that our copy equals what the publisher
+released. Only a checksum published by the source, or an immutable revision pin, can, and what
+each source offers differs:
 \begin{itemize}
-  \item FreeInference: Hugging Face revision \texttt{bb26cf7}, fifteen request columns fetched by
-    HTTP range reads.
-  \item BurstGPT: GitHub release v2.0.
-  \item GenTD26: the cluster-data repository at commit \texttt{3858992}.
-  \item Coding-agent trace: Azure Public Dataset release \texttt{ghcp-coding-agent-2026}, seven
-    archives with SHA-256 digests recorded before the TEST archives were opened.
+  \item FreeInference: Hugging Face revision \texttt{bb26cf7}, an immutable pin. Files downloaded
+    whole (manifests, sessions, table descriptions) match the host's per-file SHA-256. The fifteen
+    request columns were read by HTTP range requests from that revision and rewritten here, so
+    their whole-file digest could not be compared: they are not checksum-verified against the
+    publisher.
+  \item BurstGPT: GitHub release v2.0. A maintainer can replace release assets and no publisher
+    checksum is used, so equality with the original release is not shown.
+  \item GenTD26: the cluster-data repository at commit \texttt{3858992}; git object hashes pin
+    the content of the analysed files.
+  \item Coding-agent trace: release \texttt{ghcp-coding-agent-2026}, seven archives with no
+    published checksums; our digests were pushed 83 seconds before the TEST archives were first
+    opened, which pins what was analysed but not its equality with the release.
 \end{itemize}
-Raw production files are not redistributed (git-ignored); derived results are committed.
+No file was downloaded twice and compared. Raw production files are not redistributed
+(git-ignored); derived results are committed.
 
 \paragraph{Automated checks.} Every adapter produces one request-record format, and checks run on
 every load:
@@ -53,6 +63,20 @@ Two repeated FreeInference TEST runs reproduced every output file byte for byte 
 wall-clock timing, and the exploratory replay reproduced the committed TEST decisions of all
 \res{GUReplayStrata} production strata \res{GUReplayExact}. Wall-clock timings are
 machine-specific and excluded from the manifests.
+
+\paragraph{Re-verification during the revision.} The primary results were checked at four levels,
+kept apart because they differ in strength. (1) Arithmetic: every reported test statistic and
+bound recomputed from its counts. (2) Regeneration from committed derived results: the analyses of
+the three production traces regenerate byte for byte from the committed per-stratum outputs, in
+continuous integration on a different machine (\texttt{tests/test\_reproduce\_analyses.py}).
+(3) Reproduction from raw data: Campaign B was recomputed from its committed request logs by an
+independent implementation that shares no windowing, labelling or metric code with the library
+(\texttt{experiments/reverify/campaign\_b.py}): its SLO, all \res{SKWindows} TEST windows, the
+episodes, the paired counts, McNemar's $p$ and the bound match exactly; and the registered
+pipeline re-run from raw data reproduced every committed output file of Campaign B and of the
+three production traces (\texttt{experiments/reverify/rerun.py}; a field the analysis code had
+gained after the first two production analyses, written for every trace, is now written only
+where it was registered). (4) A new independent experiment: none; the GPU study has not run.
 
 \paragraph{Checklist.}
 \begin{itemize}

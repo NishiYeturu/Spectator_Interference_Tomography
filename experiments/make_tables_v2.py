@@ -952,6 +952,118 @@ def counts() -> None:
         m("BGZeroShare", pct(b["zero_elapsed_share_of_successes"], 0))
 
 
+DEP_LABEL = {"campaign_b": ("Campaign B", "TBB"), "freeinference": ("FreeInference", "FI"),
+             "burstgpt": ("BurstGPT", "BG"), "coding_agent_15s": ("Coding agent, 15 s", "GH"),
+             "coding_agent_60s": ("Coding agent, 60 s", "GHS")}  # fmt: skip
+DEP_METHODS = ("cp_independent", "cp_kish", "bootstrap", "cr_t", "bb_profile", "hoeffding_clusters")
+
+
+def dependence() -> None:
+    """Post-hoc inference under dependence (audit F06, F07; experiments/dependence.py): every
+    bound labelled with what it assumes, marked where the coverage simulation saw it fail."""
+    b = RES / "dependence" / "bounds.csv"
+    summ = load_json(RES / "dependence" / "summary.json")
+    cov = RES / "dependence" / "coverage.csv"
+    if not (b.exists() and summ and cov.exists()):
+        return
+    bounds, coverage = pd.read_csv(b), pd.read_csv(cov)
+    rows = []
+    for _, r in bounds.iterrows():
+        name, _ = DEP_LABEL[r["analysis"]]
+        keeps = summ["analyses"][r["analysis"]]["keeps_coverage_in_every_setting"]
+        cells = []
+        for meth in DEP_METHODS:
+            ok = keeps.get(meth, {}).get(r["cluster"])
+            mark = "" if ok is None or ok else "$^\\dagger$"
+            cells.append(pct(r[meth]) + mark)
+        rows.append({"Source": name, "Unit": r["cluster"], "Clusters": integer(r["clusters"]),
+                     "Only F": integer(r["only_forecast"]),
+                     "CP indep.": cells[0], "CP Kish": cells[1], "Bootstrap": cells[2],
+                     "CR1-$t$": cells[3], "Beta-bin.": cells[4], "Hoeffding": cells[5]})  # fmt: skip
+    table("v2_dependence", pd.DataFrame(rows), "llrrrrrrrr")
+    for an, (_, pre) in DEP_LABEL.items():
+        g = bounds[bounds["analysis"] == an].set_index("cluster")
+        for unit in ("run", "day", "hour"):
+            if unit in g.index:
+                u = unit.capitalize()
+                m(f"Dep{pre}Hoeff{u}", pct(g.loc[unit, "hoeffding_clusters"]))
+                m(f"Dep{pre}Kish{u}", pct(g.loc[unit, "cp_kish"]))
+                m(f"Dep{pre}Boot{u}", pct(g.loc[unit, "bootstrap"]))
+                m(f"Dep{pre}Clusters{u}", integer(g.loc[unit, "clusters"]))
+        c = coverage[coverage["analysis"] == an]
+        for unit in ("run", "day", "hour"):
+            cu = c[c["cluster"] == unit]
+            if len(cu):
+                u = unit.capitalize()
+                m(f"Dep{pre}CPFalseMax{u}", pct(cu["exclusion_rate_cp_independent"].max()))
+                m(f"Dep{pre}KishFalseMax{u}", pct(cu["exclusion_rate_cp_kish"].max()))
+    m("DepSims", integer(coverage["sims"].iloc[0]))
+    m("DepCoverageTol", pct(0.05 + 2 * math.sqrt(0.05 * 0.95 / float(coverage["sims"].iloc[0]))))
+
+
+def sketch_validation() -> None:
+    """Exact-versus-sketch operational validation on Campaign B (audit F08; post hoc)."""
+    s = load_json(RES / "sketch_validation" / "summary.json")
+    if not s:
+        return
+    v = s["variants"]
+    ex, sk, skc, lo, loc = (v["exact / exact CAL-B"], v["sketch-0.01 / exact CAL-B"],
+                            v["sketch-0.01 / variant CAL-B"], v["lower / exact CAL-B"],
+                            v["lower / variant CAL-B"])  # fmt: skip
+    m("SKWindows", integer(ex["windows"]))
+    m("SKExactRecall", pct(ex["early_recall_vs_exact_truth"]))
+    m("SKExactFA", pct(ex["fa_rate_vs_exact_truth"]))
+    m("SKSketchDiff", integer(sk["alarm_diff"]))
+    m("SKSketchRecall", pct(sk["early_recall_vs_exact_truth"]))
+    m("SKSketchFA", pct(sk["fa_rate_vs_exact_truth"]))
+    m("SKSketchLost", integer(sk["early_only_exact"]))
+    m("SKSketchGained", integer(sk["early_only_variant"]))
+    m("SKSketchP", pval(sk["early_mcnemar_p"]))
+    m("SKCalRecall", pct(skc["early_recall_vs_exact_truth"]))
+    m("SKCalFA", pct(skc["fa_rate_vs_exact_truth"]))
+    m("SKCalLost", integer(skc["early_only_exact"]))
+    m("SKCalP", pval(skc["early_mcnemar_p"]))
+    m("SKLowerLost", integer(lo["early_only_exact"]))
+    m("SKLowerCalLost", integer(loc["early_only_exact"]))
+    m("SKPdevMedian", pct(-sk["p95_rel_diff_median"]))
+    m("SKBreachBoth", integer(sk["breach_both"] + sk["breach_exact_only"]))
+    m("SKBreachMissed", integer(sk["breach_exact_only"]))
+    m("SKBreachSpurious", integer(sk["breach_variant_only"]))
+    rows = []
+    names = {"exact": "Exact (registered)", "lower": "Order statistic", "sketch-0.005": "DDSketch 0.5\\%",
+             "sketch-0.01": "DDSketch 1\\% (HB5)", "sketch-0.02": "DDSketch 2\\%",
+             "sketch-0.05": "DDSketch 5\\%"}  # fmt: skip
+    setups = {"exact CAL-B": "exact, exact", "variant CAL-B": "exact, variant",
+              "variant TRAIN and CAL-B": "variant, variant"}  # fmt: skip
+    for r in v.values():
+        rows.append({"Window quantile": names[r["variant"]], "TRAIN, CAL-B": setups[r["setup"]],
+                     "Decisions changed": integer(r["alarm_diff"]),
+                     "False alarms (\\%)": pct(r["fa_rate_vs_exact_truth"]),
+                     "Early recall (\\%)": pct(r["early_recall_vs_exact_truth"]),
+                     "Lost / gained": f"{r['early_only_exact']} / {r['early_only_variant']}",
+                     "McNemar $p$": pval(r["early_mcnemar_p"]),
+                     "Breach windows missed": integer(r["breach_exact_only"])})  # fmt: skip
+    table("v2_sketch", pd.DataFrame(rows), "llrrrrrr")
+
+
+def timestamp_sensitivity() -> None:
+    """The coding-agent trace with timestamps read as call starts (audit F11; post hoc)."""
+    root = PROD / "ghcp" / "test-tsstart"
+    eq, sh = load_json(root / "equivalence.json"), load_json(root / "window_shift.json")
+    if not (eq and sh):
+        return
+    p = eq["pooled"]
+    m("GHTSEligible", integer(p["n"]))
+    m("GHTSOnlyForecast", integer(p["only_forecast"]))
+    m("GHTSOnlyLevel", integer(p["only_level"]))
+    m("GHTSRecallForecast", pct(p["recall_forecast"]))
+    m("GHTSRecallLevel", pct(p["recall_level"]))
+    m("GHTSUpper", pct(p["upper95_p_only_forecast"]))
+    m("GHTSMcNemarP", pval(p["mcnemar_p"]))
+    m("GHTSShareMoved", pct(sh["share_changing_15s_window"], 0))
+    m("GHTSShiftPninetyfive", integer(sh["p95_shift_windows"]))
+
+
 def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     counts()
@@ -982,6 +1094,9 @@ def main() -> None:
     bench_table()
     rules_table()
     reliability_table()
+    dependence()
+    sketch_validation()
+    timestamp_sensitivity()
     lines = ["% Generated by experiments/make_tables_v2.py from results/. Do not edit."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(macros.items())]
     (GEN / "numbers_v2.tex").write_text("\n".join(lines) + "\n")

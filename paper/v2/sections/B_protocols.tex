@@ -64,10 +64,17 @@ version had omitted, and the post-hoc dependence checks of \cref{sec:results-pro
 \paragraph{Production end-to-end latency (P2).} Registered at 15:49:28 with the same design rules.
 The day boundaries of the splits were fixed in code before the development summary was first
 computed, in the same working session, and were not committed separately. The registration says
-so. Deviation Q1 applies P2's analysis changes here.
+so. Deviation Q1 applies P2's analysis changes here. Deviation Q2, found during this revision,
+corrects the registration's statement that the TEST days were not read for latency: the column
+statistics in its section 2 (the share of 0~s elapsed times, the median response lengths and
+output tokens per second) were computed before registration over all 110 days, TEST days
+included. No window quantile, SLO, breach or episode was computed, no registered choice uses
+those statistics, and a script now recomputes them over all days and over the development days
+alone (\texttt{experiments/production/bg\_q2\_check.py}).
 
 \paragraph{Coding-agent call latency (P3).} Registered at 17:35:29, after a probe of one
-development day established that a call's timestamp marks its end, and after a development
+development day found that a call's timestamp behaves like its end (an inference from call order;
+the publisher's schema does not say), and after a development
 analysis of the four development days from which every call observed in the TEST period had
 been removed. The TEST archives were opened afterwards, by the registered conversion. Choices
 made on development data:
@@ -93,6 +100,16 @@ analyses met; none of them is a test. The registered secondary and sensitivity a
 after these were written. The paired comparisons of the spread-only detector with the p95
 threshold on every production trace (\cref{tab:spread-static,tab:spread-raw}) were added after
 them, the second after an internal review, and are exploratory.
+
+\paragraph{Added after an external audit (all post hoc).} After every registered analysis had
+run, an external audit of the repository led to four analyses that qualify, and do not replace,
+registered results: the dependence-aware bounds and their coverage simulation
+(\cref{tab:dependence}); the exact-versus-sketch validation of HB5 against exact SLO truth
+(\cref{tab:sketch}); the coding-agent analysis with timestamps read as call starts; and the
+reconstruction of every pre-registration data access (\texttt{docs/DATA\_ACCESS.md}), which found
+deviation Q2. The audit also found an error in the first statement of the run bounds of
+\cref{prop:speed} (one window too many when the ratio is an integer), corrected in
+\cref{app:proofs}.
 
 \paragraph{Hyperparameters.} Every study uses the same detectors and grids
 (\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC

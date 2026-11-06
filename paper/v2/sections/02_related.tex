@@ -62,6 +62,9 @@ has a long history \citep{weinberger2002delayed,joulani2013delayed}. Conformal t
 detect changes in exchangeability \citep{volkhonskiy2017icm,vovk2021testing,prinster2025watch}.
 CUSUM, Page--Hinkley and EWMA charts remain the standard change detectors
 \citep{page1954cusum,hinkley1971inference,roberts1959ewma,basseville1993detection}. Our
-calibration rule is online quantile tracking. What is new is narrow: the windows that update
-the threshold are selected by the detector's own delayed breach labels. \Cref{app:proofs-new}
-separates the established parts of the analysis from the new ones.
+calibration rule is online quantile tracking with delayed feedback, an adaptation of the methods
+above, not a new one. Its analysis adapts their arguments to a setting they do not state, a single
+threshold whose updates are selected by the detector's own delayed breach labels;
+\cref{app:proofs-new} separates what is established from what is adapted. The paper's original
+contribution is empirical: the registered tests of the shape signal and of calibration under
+production shift.

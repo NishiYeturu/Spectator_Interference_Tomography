@@ -86,3 +86,10 @@ TEST episodes are pooled, the result is reported as underpowered.
   column's resolution and quality. No registered choice depends on them: the window widths,
   splits, strata and SLO rule are those of `PROTOCOL_P.md` and the development-day traffic rule.
   The header now carries a pointer to this entry; section 2 is left as registered.
+- **Q3 (2026-11-05, found by the independent recomputation of the remediation, after the TEST
+  run).** Section 3's table gives 2,793 determined TEST windows for GPT-4/API, counted by
+  `bg_dev.py` on 300 s windows anchored at timestamp 0. The registered analysis anchors each
+  day's windows at the first record, 110 s later, and on that grid the count is 2,800
+  (ChatGPT/API's 2,747 is the same on both grids). The figure served only the traffic rule's
+  threshold of 200 determined TEST windows, so no stratum or registered choice changes; the table
+  is left as registered (`experiments/reverify/production.py`, `results/reverify/production.json`).

@@ -50,8 +50,14 @@ the bound holds for labels chosen adversarially after seeing every alarm. In the
 window is normal only if its whole horizon lies inside its run. So every normal window's update
 is applied before the run ends, and $K$ equals the number of normal windows. \qed
 
-\subsection{Results new in v0.2}
+\subsection{Results adapted or added in v0.2}
 \label{app:proofs-new}
+
+The arguments below adapt the boundedness-and-telescoping argument of adaptive conformal
+inference \citep{gibbs2021aci} and of its delayed-feedback versions
+\citep{szabadvary2024multistep,elhalabi2026delayedaci}; the latter split a fixed-delay recursion
+into interleaved sequences and do not treat feedback selected by labels, variable delays or lost
+labels. We claim no new technique, and a specialist may find some statements folklore.
 
 \paragraph{\Cref{prop:delay} (delays).} The range argument uses only one fact: a positive increment
 applied at or after step $s$ comes from a window decided at or before $s$ and applied within $D$

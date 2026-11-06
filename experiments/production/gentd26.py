@@ -2,8 +2,10 @@
 
     python -m experiments.production.gentd26
 
-Source: ``cluster-trace-v2026-GenAI`` of the public cluster-data repository (commit pinned in
-``data/production/gentd26/files.sha256``), described in Lin et al., SoCC 2025. The trace is a
+Source: ``cluster-trace-v2026-GenAI`` of the public cluster-data repository at commit
+``3858992ca41bf92082e6d6522ddf0bebd14e838b`` (``docs/DATASETS.md``; git object hashes pin the
+files, and only the derived window tables are committed here), described in Lin et al., SoCC
+2025. The trace is a
 diffusion image-generation service, not LLM token generation; nothing here is TTFT evidence.
 
 **What can be aligned** (verified on the files, not assumed):

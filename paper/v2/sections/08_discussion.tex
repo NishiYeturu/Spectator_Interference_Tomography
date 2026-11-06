@@ -14,14 +14,20 @@
     under chained tracking. On a coding agent's calls at the original window width, with an
     hour-level dependence condition registered, the registered rule excludes a 10-point gain, at
     15 and at 60 seconds and at both alternative SLOs; clustering by model and day widens that
-    bound past the margin too, and no analysis excludes a gain smaller than 10 points.
+    bound past the margin too, and no analysis excludes a gain smaller than 10 points. The
+    coverage simulation (\cref{tab:dependence}) makes the condition precise: the exclusions hold
+    if UTC hours are independent units and fail if days or runs are, where the only bounds that
+    kept coverage are far above the margin.
   \item \textbf{Where the mechanism should be easiest to see, it did not appear.} The testbed
     injects contention with known start times and ramps of up to a minute. After
     \res{TBBInjections} such disturbances the p95 crossed its normal range first more often than
     the spread (\res{TBBPFirst} against \res{TBBSpreadFirst}, sign test $p = \res{TBBSignP}$; the rest
     mostly in the same window),
     slow ramps included. This is the registered test of the intuition itself, and it does not
-    support it.
+    support it. One reading is that CPU and memory-bandwidth contention slow every request of
+    this small server roughly in proportion, a change of scale along which the spread and the p95
+    move together (\cref{sec:spread-theory}); the evidence fits that reading but does not
+    establish it.
   \item \textbf{Long stretches in breach are the open case, and the evidence for it is weak.} The
     one production stratum where the spread-aware forecaster did significantly better, the coding
     agent's Model A, is also the one whose test day was mostly in breach, with breaches lasting
@@ -71,10 +77,11 @@ test, not yet to deploy for.
 \label{sec:threats}
 
 \paragraph{Internal.} Labels depend only on measured latencies, splits are by time, and every
-choice uses development data. Each held-out set was first read by a script committed with its
-protocol (\cref{tab:registration}). The production design choices were made after looking at
-development latency; \cref{app:protocols} lists them with the numbers that informed them, and
-the one pre-registration statement that was broader than the facts (deviation P1). The
+choice uses development data. Each held-out set's outcomes were first analysed by a script
+committed with its protocol (\cref{tab:registration}); two data-quality reads of held-out latency
+columns came earlier (deviations P1 and Q2). The production design choices were made after
+looking at development latency; \cref{app:protocols} lists them with the numbers that informed
+them, and the two pre-registration statements that were broader than the facts. The
 dependence checks and the chained-tracking comparison of the first two production studies were
 added after their results were seen. Configuration selection was close to vacuous in sparse
 strata (0--3 eligible CAL-A episodes); the registered fallback treats every detector alike, so
@@ -88,18 +95,27 @@ depends on where the objective sits. On the coding agent's Model A the TRAIN-der
 was below most of the test day's window p95, so breaches there were the norm. Five-minute
 windows set a 20-minute horizon, useful for capacity actions but not the one-minute horizon of
 the testbed and the coding agent. End-to-end time conflates speed with response length, and
-BurstGPT records it in whole seconds.
+BurstGPT records it in whole seconds. The coding agent's timestamps are read as call ends, an
+inference from call order that the publisher has not confirmed; read as starts, early recall
+halves while the comparison's conclusion stands.
 
 \paragraph{External.} The production traces come from one academic gateway, one service's logs
 and one week of one commercial coding agent, filtered or sampled by their publishers, with
 anonymized providers and models. Most eligible TTFT episodes come from one model on one
 provider, and the coding agent's TEST period is in effect one Friday. The testbed is a
-360M-parameter model on a CPU, and no GPU run exists. A one-year serverless TTFT trace has been
-announced \citep{nixon2026year}; it is the natural next independent test.
+360M-parameter model on a CPU, and no GPU run exists: the GPU study is implemented and tested end
+to end on a simulated engine, with a draft protocol for a 12-run pilot study (\cref{app:gpu}),
+and has measured nothing. A one-year serverless TTFT trace has been announced
+\citep{nixon2026year}; it is the natural next independent test.
 
 \paragraph{Statistical.} Episodes within a day or run are dependent. First-episode analyses have
-far fewer episodes and are uninformative; the design effect and the cluster bootstrap are the
-stronger checks, and on FreeInference they move the bound above the margin. On the coding agent
+far fewer episodes and are uninformative; the design effect and the cluster bootstrap are
+approximations, and on FreeInference they move the bound above the margin. The coverage
+simulation shows how much each bound can be trusted under clustering like the observed one: with
+episodes clustered by run or day, every bound except Hoeffding's on cluster means wrongly
+excluded a true 10-point gain more often than 5\% in some setting wherever it could exclude one
+at all (BurstGPT's 24 episodes are too few for that), and Hoeffding's bounds are too wide to
+exclude anything. The simulation covers three kinds of dependence, not every kind. On the coding agent
 the registered hour clusters gave an estimated intra-cluster correlation of zero (the estimate is
 truncated at zero), but clustering by model and day, over only \res{GHClustersRunDay} clusters,
 moves the bound above the margin too, and a bootstrap over so few clusters is itself unreliable.
