@@ -520,6 +520,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--quick", action="store_true", help="skip the long reproductions")
     ap.add_argument("--only", default="", help="comma-separated check names")
+    ap.add_argument(
+        "--skip", default="", help="comma-separated check names to leave out (recorded)"
+    )
+    ap.add_argument("--log-name", default="verify_all",
+                    help="name of the JSON and text logs in docs/logs/ (a partial run can log apart)")  # fmt: skip
     ap.add_argument("--level", choices=["bytes", "close", "decisions"], default=None)
     a = ap.parse_args()
     inst, auth = installed_versions(), authoring_versions()
@@ -532,6 +537,10 @@ def main() -> None:
         if unknown:
             ap.error(f"unknown checks: {sorted(unknown)}")
         todo = [c for c in todo if c.name in names]
+    skipped = set(filter(None, a.skip.split(",")))
+    unknown = skipped - {c.name for c in todo}
+    if unknown:
+        ap.error(f"unknown checks to skip: {sorted(unknown)}")
     logdir = LOGS / "verify"
     logdir.mkdir(parents=True, exist_ok=True)
     head = {"commit": _git("rev-parse", "HEAD").strip(), "dirty": bool(_git("status", "--porcelain").strip()),
@@ -540,6 +549,10 @@ def main() -> None:
             "reproduction_level": level, "quick": a.quick}  # fmt: skip
     results = []
     for c in todo:
+        if c.name in skipped:
+            results.append({"name": c.name, "layer": c.layer, "status": "not run",
+                            "reason": "--skip (logged apart)"})  # fmt: skip
+            continue
         if a.quick and c.long:
             results.append({"name": c.name, "layer": c.layer, "status": "not run",
                             "reason": "--quick"})  # fmt: skip
@@ -555,7 +568,7 @@ def main() -> None:
         for s in ("passed", "failed", "unavailable", "not run")
     }
     report = {**head, "summary": counts, "checks": results}
-    (LOGS / "verify_all.json").write_text(json.dumps(report, indent=1) + "\n")
+    (LOGS / f"{a.log_name}.json").write_text(json.dumps(report, indent=1) + "\n")
     lines = [f"# scripts/verify_all.py at {head['commit'][:7]}{' (uncommitted changes)' if head['dirty'] else ''}",
              f"# {head['started']} to {head['finished']}; Python {head['python']} on {head['machine']}; "
              f"reproduction level {level}",
@@ -566,7 +579,7 @@ def main() -> None:
         lines.append(f"{r['status']:12s} {r['name']:38s} {r['layer']:24s} {extra}")
         if r["status"] == "failed":
             lines += [f"    | {t}" for t in r.get("tail", [])]
-    (LOGS / "verify_all.txt").write_text("\n".join(lines) + "\n")
+    (LOGS / f"{a.log_name}.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     if counts["failed"]:
         sys.exit(1)

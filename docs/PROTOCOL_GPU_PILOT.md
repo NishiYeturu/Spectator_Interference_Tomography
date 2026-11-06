@@ -111,6 +111,26 @@ offered load outside tolerance in more than 5% of windows). Every exclusion and 
 the results. Anything that departs from this file after it is frozen goes in a deviation log at
 the end of this file, dated, with the reason, before the TEST runs are analysed.
 
+### 6a. Amendment, 2026-11-06 (draft, before any run): conditions the harness now marks as failed
+
+The remediation's systems review hardened the harness (`docs/GPU_HARNESS_VERIFICATION.md`). No
+sentence above becomes false, but the following now make a run's manifest say `failed` (or the
+loader exclude it), so section 6's rule excludes them and they are re-run with the same seed
+(`run_cell.py --rerun`, which keeps every earlier attempt):
+
+- a two-host run whose clock error bound (chrony: |system time| + root dispersion + root delay/2)
+  exceeds 1 s, whose leap status is not Normal, or whose bound is unknown, unless
+  `--allow-unverified-clock` is given, which the manifest records; this enforces section 2's row
+  "Clocks | chrony on both hosts" at merge;
+- a two-host run whose wall clock stepped by more than 0.5 s during the run (on one host the step
+  is recorded as a warning);
+- a load generator that refused to start because its open-file limit could not cover the plan's
+  requests in flight, or that ran out of file descriptors during the run;
+- a run folder with no `requests.csv`, or whose manifest cannot be read.
+
+The campaign index now counts an `ok` row with no first token as an error, as the loader always
+did (section 3.1). The authors should keep or revise this amendment when they freeze the protocol.
+
 ## 7. Cost and resources
 
 GPU-hours = runs x (20 min run + 5 min assumed lifecycle + 2 min drain) + pilot:

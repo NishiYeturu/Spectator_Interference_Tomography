@@ -98,7 +98,9 @@ none; the GPU study has not run. The remediation that led to these checks is rec
 \paragraph{The GPU study (not executed).} No GPU measurement exists in this paper. A GPU study (two
 engines, two models, 164 runs, about 74 GPU-hours) is implemented in the repository and exercised
 end to end in continuous integration on a CPU with a stand-in engine whose latencies measure
-nothing; every run records whether its planned load was delivered and is excluded and re-run if not.
+nothing; every run records whether its planned load was delivered, and a run that was not, or a
+two-host run whose clocks cannot be shown to agree within 1~s or whose wall clock stepped, is
+excluded and re-run.
 A pilot of 12 runs on one engine, one model and one 24 GB-class GPU (about 7.5 GPU-hours) is
 drafted as a protocol for the authors to freeze before any run; with about ten expected eligible
 episodes it would be descriptive, not a test. Commands, hardware requirements and a cost estimate

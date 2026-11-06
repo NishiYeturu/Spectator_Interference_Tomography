@@ -1,17 +1,24 @@
 # Internal review of v0.2 (reviews A-F and H, and an outside review G)
 
-These are internal checks by AI systems, not peer review. Each finding was verified against the
+These are internal checks by AI systems, not peer review. "Separate" means a different AI
+instance briefed with the files, not an independent human reviewer.
+
+The remediation of 2026-11-05/06 ran five further internal review passes, lettered A-E in
+`docs/REMEDIATION.md` (mathematics, statistics, systems, experimental design, a skeptical TMLR
+referee); they are distinct from reviews A-H below, and their findings and resolutions are recorded
+there, in `docs/MATH_VERIFICATION.md`, `docs/STATS_VERIFICATION.md` and
+`docs/GPU_HARNESS_VERIFICATION.md`. Each finding was verified against the
 repository before it was acted on; where a reviewer was wrong or overstated, the disposition says
 so. Items marked **[human]** need a human expert and are repeated in the release checklist.
 
 | Review | Scope | Reviewer | Status |
 |---|---|---|---|
-| A | Theory: Lemma 1, Theorem 1/1', Propositions 2-6, their tests | Independent AI subagent, briefed with the files only | Done (this file) |
+| A | Theory: Lemma 1, Theorem 1/1', Propositions 2-6, their tests | Separate AI instance, briefed with the files only | Done (this file) |
 | B | Spread theory: Propositions 7-8, mixture computations | Same | Done |
 | C | Statistics of the production studies | Same | Done |
 | D | Spot checks of every number in `docs/RESULTS_V2.md` against the result files | Same | Done |
 | E | Provenance: registration times against data reads | Author's own audit (`docs/CHANGES_V2.md`) | Done |
-| F | The whole manuscript after the coding-agent study: numbers against result files, claims, registration labels, consistency, statistics, length (2026-11-04, about 21:30) | Independent AI subagent, briefed with the files only, no heavy commands while Campaign B ran | Done (section F below) |
+| F | The whole manuscript after the coding-agent study: numbers against result files, claims, registration labels, consistency, statistics, length (2026-11-04, about 21:30) | Separate AI instance, briefed with the files only, no heavy commands while Campaign B ran | Done (section F below) |
 
 The reviewer read code, protocols, results and the manuscript sources and ran no heavy command.
 It reproduced from the result files: 24/20 detections, 5/1 discordant episodes, McNemar
@@ -105,7 +112,7 @@ concerned what the numbers were said to mean.
 
 ### H. Final check of the Campaign B integration (2026-11-05, about 01:10)
 
-An independent AI subagent recomputed every Campaign B number from the result files, including
+An separate AI instance recomputed every Campaign B number from the result files, including
 the sensitivity runs and the HB4 counts; all 41 uses in the main text matched, and the anonymous
 PDF held no names, emails or repository link.
 

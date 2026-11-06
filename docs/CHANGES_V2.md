@@ -83,7 +83,7 @@ to within the push latency (for example, commit 15:07:25 local, received 15:07:2
 | BurstGPT analysis and sensitivity runs | 15:51-15:57 | -- | `prod_jobs2.log` |
 | GenTD26 exploratory study | 16:00:26 | 16:01:32 | harness log; commit `a4a5b5b` |
 | Campaign B runs b-01 onward | from 16:00:37 | -- | `campaign-b.log` |
-| Independent review received; deviations P1, P2, Q1 logged | 16:40-16:55 | 17:03:31 | `REVIEW_V2.md` |
+| Review by a separate AI instance received (an internal check, not independent human review); deviations P1, P2, Q1 logged | 16:40-16:55 | 17:03:31 | `REVIEW_V2.md` |
 | Container restart during Campaign B run b-04; b-04 excluded, to be repeated at the end | about 17:04 | -- | `campaign-b.log` (PROTOCOL_B section 7) |
 | FreeInference TEST evaluation repeated a third time (determinism check: identical outputs) | 17:06:32 | -- | `gapb1.out` |
 | Coding-agent trace: probe of one development day, download of all seven archives, development conversion and analysis (four development days, TEST-period calls removed) | 17:05-17:29 | 17:31:51 (code, `0fe031b`) | harness log; `ghcp_convert_dev.out` |
