@@ -1402,6 +1402,30 @@ def review() -> None:
         m("MembwStepPts", num(mt["membw_duty_step_points"], 0))
         m("MembwDelivered", pct(mt["membw_commanded_0604_delivers"], 0))
         m("CPUIterMs", num(mt["cpu_iteration_ms_median"], 2))
+    pc = load_json(REM / "positive_control.json")
+    if pc:  # review E, W1: can the pipeline detect a planted spread lead?
+        m("PCReproduced", "yes" if pc["delta_zero_reproduces_registered_split"] else "no")
+        names = {0.25: "Quarter", 0.5: "Half", 1.0: "Full"}
+        rows = []
+        for r in pc["rows"]:
+            if r["delta"] == 0.0:
+                m("PCRecallLevel", pct(r["recall_level"]))
+                continue
+            tag = ("PCWiden" if r["mode"] == "widen" else "PCStretch") + names[r["delta"]]
+            m(tag + "OnlyF", integer(r["only_forecast"]))
+            m(tag + "OnlyL", integer(r["only_level"]))
+            m(tag + "P", pval(r["mcnemar_p"]))
+            m(tag + "RecallF", pct(r["recall_forecast"]))
+            m(tag + "FAF", pct(r["fa_forecast"]))
+            m(tag + "SpreadPct", num(100 * (r["pre_breach_spread_ratio_median"] - 1), 0))
+            rows.append({"Plant": {"widen": "Widen (p90 toward p95)", "stretch": "Stretch (p50--p90 up)"}[r["mode"]],
+                         "Strength": num(r["delta"], 2),
+                         "Pre-breach spread (median change, \\%)": num(100 * (r["pre_breach_spread_ratio_median"] - 1), 0),
+                         "Both / only F / only L": f"{r['both']} / {r['only_forecast']} / {r['only_level']}",
+                         "McNemar $p$": pval(r["mcnemar_p"]),
+                         "Early recall F / L (\\%)": f"{pct(r['recall_forecast'])} / {pct(r['recall_level'])}",
+                         "False alarms F / L (\\%)": f"{pct(r['fa_forecast'])} / {pct(r['fa_level'])}"})  # fmt: skip
+        table("v2_positive_control", pd.DataFrame(rows), "lrrrrrr")
     sh = load_json(REM / "review_spread_raw_holm.json")
     if sh:  # statistics review B9; review E, W3
         m("SRHolmSignificant", integer(sh["significant_after_holm"]))
