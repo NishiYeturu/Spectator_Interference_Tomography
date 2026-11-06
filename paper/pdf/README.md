@@ -2,13 +2,14 @@
 
 ## v0.2
 
-Built from `v2/audit` after Campaign B's registered analysis, with
+Built from `v2/audit` after the remediation's review passes (2026-11-06), with
 `make -C paper v2 v2-preprint v2-arxiv` (every number from `paper/generated/numbers_v2.tex`);
-checksums in `SHA256SUMS`. Fresh builds have the same text as these files (checked 2026-11-05).
+checksums in `SHA256SUMS`. Fresh builds have the same text as these files (the verification
+matrix's check `committed-pdfs`).
 
 | File | What it is |
 |---|---|
-| `sit-v2-preprint.pdf` | Named preprint (Ayaan Khan, Arizona State University; Sreenishanth Yeturu, The Grainger College of Engineering, University of Illinois Urbana-Champaign), 32 pages; main text 15 pages, then references and appendices A-E. Share this one. Rebuilt on 2026-11-05 with v0.2's own acknowledgments (every dataset used); no other text changed. |
+| `sit-v2-preprint.pdf` | Named preprint (Ayaan Khan, Arizona State University; Sreenishanth Yeturu, The Grainger College of Engineering, University of Illinois Urbana-Champaign), 39 pages; main text 14 pages (abstract 248 words), then references and appendices A-E. Revised on 2026-11-06 for the remediation's five internal review passes (`docs/REMEDIATION.md`). |
 | `sit-v2-tmlr.pdf` | Anonymous TMLR submission build of the same text: no names, emails or repository link (checked). Its "Under review" header comes from the template's anonymous mode; the paper has not been submitted. |
 | `sit-v2-arxiv.tar.gz` | Flattened arXiv source bundle of the named preprint; compiles on its own to the same text. Post it only after the repository is public, because the preprint links to it. |
 
