@@ -1,9 +1,10 @@
-"""Evaluate SIT on production latency traces (PROTOCOL_P.md, PROTOCOL_P2.md, PROTOCOL_P3.md).
+"""Evaluate SIT on production latency traces (PROTOCOL_P.md, PROTOCOL_P2.md, PROTOCOL_P3.md, PROTOCOL_P4.md).
 
     python -m experiments.production.run freeinference --rehearsal   # dev weeks only
     python -m experiments.production.run freeinference --test        # the registered run, once
     python -m experiments.production.run burstgpt --rehearsal|--test
     python -m experiments.production.run ghcp --rehearsal|--test [--width 60]
+    python -m experiments.production.run chutes --rehearsal|--test [--width 60]   # PROTOCOL_P4
 
 Each analysed stratum is evaluated on its own, exactly like a testbed campaign: models fit on
 TRAIN, configurations selected on CAL-A, thresholds calibrated on CAL-B, detectors run on TEST,
@@ -25,6 +26,7 @@ from typing import Any
 from experiments.data import HORIZON, N_MIN, REPO, Run
 from experiments.evaluate import Splits, evaluate, slo_rule
 from experiments.production import burstgpt as bg
+from experiments.production import chutes as cu
 from experiments.production import freeinference as fi
 from experiments.production import ghcp
 from experiments.registry import ALPHAS, METHODS, RULES
@@ -45,7 +47,12 @@ GHCP_STRATA = {
     15.0: ("Model A", "Model B"),
     60.0: tuple(f"Model {c}" for c in "ABCDEFGHI"),
 }
-PRIMARY_WIDTH = {"freeinference": fi.WIDTH_S, "burstgpt": bg.WIDTH_S, "ghcp": 15.0}
+PRIMARY_WIDTH = {
+    "freeinference": fi.WIDTH_S,
+    "burstgpt": bg.WIDTH_S,
+    "ghcp": 15.0,
+    "chutes": cu.WIDTH_S,
+}
 KEEP_WINDOWS = ("sit-forecast", "sit-level", "sit-spread", "static")
 NAMES = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "test"}
 REHEARSAL = {"train": "train", "cal_a": "cal_a", "cal_b": "cal_b", "test": "cal_b"}
@@ -152,6 +159,21 @@ def burstgpt(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -
     run_strata("burstgpt", strata, mode, width, alphas, slo_q, meta)
 
 
+def chutes(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> None:
+    """PROTOCOL_P4: the rehearsal reads the development days only; the TEST run reads all days."""
+    days = range(cu.DEV_DAYS[0], (cu.DEV_DAYS if mode == "rehearsal" else cu.TEST_DAYS)[1])
+    strata: dict[str, Callable[[], list[Run]]] = {}
+    meta: dict[str, Any] = {}
+    for tag, chute_id, name, endpoint in cu.STRATA:
+        strata[tag] = lambda t=tag: cu.stratum_runs(t, days, width=width)
+        meta[tag] = {
+            "revision": cu.REVISION,
+            "stratum": {"chute_id": chute_id, "model": name, "endpoint": endpoint},
+            "latency": "time to first token as recorded by the platform; normalized trace days",
+        }
+    run_strata("chutes", strata, mode, width, alphas, slo_q, meta)
+
+
 def coding_agent(
     mode: str, width: float, alphas: tuple[float, ...], slo_q: float, timestamp: str = "end"
 ) -> None:
@@ -187,7 +209,7 @@ def coding_agent(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("dataset", choices=["freeinference", "burstgpt", "ghcp"])
+    ap.add_argument("dataset", choices=["freeinference", "burstgpt", "ghcp", "chutes"])
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--rehearsal", action="store_true")
     g.add_argument("--test", action="store_true")
@@ -209,7 +231,7 @@ def main() -> None:
         return
     if a.ghcp_timestamp != "end":
         ap.error("--ghcp-timestamp applies to the coding-agent trace only")
-    fn = {"freeinference": freeinference, "burstgpt": burstgpt}[a.dataset]
+    fn = {"freeinference": freeinference, "burstgpt": burstgpt, "chutes": chutes}[a.dataset]
     fn(mode, width, alphas, a.slo_q)
 
 

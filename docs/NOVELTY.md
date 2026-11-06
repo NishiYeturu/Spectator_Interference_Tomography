@@ -90,13 +90,14 @@ what is established.
   [doi:10.1145/3711896.3737413](https://doi.org/10.1145/3711896.3737413)).
 - GenTD26: diffusion serving (Lin et al., SoCC 2025).
 
-Two further traces were checked and not used:
+Two further traces were checked; the first is not used:
 - ServeGen characterizes 3.54 billion production requests but releases workload shape, not
   latency (Xiang et al. 2025, [arXiv:2505.09999](https://arxiv.org/abs/2505.09999)).
-- A one-year serverless trace with request-level TTFT, 6.12 billion requests, is announced
-  ("we will release the full one-year trace with the paper") but not yet released (Nixon et al.
-  2026, [arXiv:2608.13573](https://arxiv.org/abs/2608.13573)). It is the natural next
-  independent test.
+- A one-year serverless trace with request-level TTFT, 6.12 billion requests (Nixon et al.
+  2026, [arXiv:2608.13573](https://arxiv.org/abs/2608.13573)) was described here on 2026-11-04 as
+  announced but not released. That was wrong by 2026-11-06: the trace is public
+  ([dataset](https://huggingface.co/datasets/harvardMadsys/chutes_metadata)), and it is now used
+  in the registered study `PROTOCOL_P4.md`.
 
 **Contribution statement for v0.2.** It replaces the v0.1 sentence above.
 

@@ -18,6 +18,7 @@ Every result in v0.2 names its dataset and that dataset's **evidence class**:
 | FreeInference Agentic Trace | **Production-measured** | TTFT | Inference gateway | `PROTOCOL_P.md` (registered) | Evaluated |
 | BurstGPT v2.0 (file 3) | **Production-measured** | End-to-end, whole seconds; *not* TTFT | Service logs | `PROTOCOL_P2.md` (registered) | Evaluated |
 | GitHub Copilot coding-agent trace | **Production-measured** | End-to-end LLM call duration; *not* TTFT | Agent service (timestamp read as the call's end; see below) | `PROTOCOL_P3.md` (registered) | Evaluated |
+| One-year serving trace (Nixon et al. 2026) | **Production-measured**, 6.12 billion requests over a year | TTFT of streaming requests | Not documented (the platform's API layer is likely) | `PROTOCOL_P4.md` (registered) | Registered 2026-11-06; TEST evaluation follows registration |
 | GenTD26 (diffusion serving) | **Production-measured**, anonymized; image generation, not LLM | End-to-end, inference, queue, loading (separate) | Containers, gateway, user side | `experiments/production/gentd26.py` (exploratory) | Evaluated (exploratory) |
 | Synthetic scenarios | Synthetic | -- | -- | Theory checks, property tests | Done (v0.1), extended |
 
@@ -100,6 +101,30 @@ Azure 2023 is the arrival trace of both CPU campaigns; v0.2 does not count it as
 - **Use.** `PROTOCOL_P3.md`: TRAIN Monday-Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
   Friday-Sunday; 15 s primary on two models, 60 s secondary on nine.
 
+## One-year serving trace (2026)
+
+- **Source.** "A Year in LLM Serving — Chutes Production Trace"
+  ([dataset](https://huggingface.co/datasets/harvardMadsys/chutes_metadata), revision
+  `85722e694bf7bb8a5a5ccdf70424fa5998372467`, CC BY 4.0), accompanying Nixon, Durbin,
+  Standhartinger, Gunawi and Yang, "A Year in LLM Serving: Workload Evolution, Caching and
+  Load-Balancing" ([arXiv:2608.13573](https://arxiv.org/abs/2608.13573)). One year of a
+  serverless serving platform: 6,122,413,756 API invocations of 9,174 models in 45 Parquet shards
+  (94.3 GB), ordered by start time. v0.2 (2026-11-04) called this trace announced but not
+  released; it was public when checked on 2026-11-06, and that statement is corrected.
+- **What is used.** Four columns (`function_name`, `chute_id`, `started_at`, `ttft`) of the row
+  groups that cover trace days 282-366, read by HTTP range requests
+  (`experiments/production/chutes.py`) into `data/external/chutes/` (git-ignored). Six
+  (model, `chat_stream`) strata chosen by a traffic rule (`PROTOCOL_P4.md` section 4).
+- **What the card does not say.** Timestamps are normalized (a "day" is a 24-hour block from the
+  first timestamp; day of week unknown); where TTFT is measured; whether failed requests are
+  included. TTFT exists only for the streaming endpoints; 8% of `chat_stream` requests on the
+  development days have none (3-18% in the six strata).
+- **Development data** (days 282-323, `results/production/chutes/dev.json`): 290 to 2,971
+  requests per 300 s window (medians by stratum), so the windows are far larger than in any
+  earlier study; SLOs of 2.5 s to 62 s.
+- **Use.** `PROTOCOL_P4.md`: TRAIN days 282-309, CAL-A 310-316, CAL-B 317-323, TEST 324-366
+  (43 days), with the earlier studies' detectors and rules plus a day-level analysis.
+
 ## Provenance and integrity (what each check can and cannot show; audit F13)
 
 A digest computed here detects any later change to our copy but cannot show that our copy equals
@@ -114,6 +139,7 @@ pin, can. No dataset was downloaded twice and compared.
 | BurstGPT | Release tag `v2.0` (a maintainer can replace release assets) | None used | `data/production/burstgpt/files.sha256` | Our copy is unchanged; equality with the original release is not shown |
 | GenTD26 | Repository commit `3858992` (git hashes pin content) | Git object hashes | Derived tables only | The analysed files are those of that commit |
 | Coding agent | Release `ghcp-coding-agent-2026` | None published | `data/production/ghcp/files.sha256`, pushed 83 s before the TEST archives were first opened | The analysed TEST archives are the ones present before they were read; equality with the release is not shown |
+| One-year serving trace | Hugging Face revision `85722e6` (immutable) | Hugging Face LFS SHA-256 per shard: **not** checked, because only four columns of selected row groups were read by HTTP range requests | `data/production/chutes/files.sha256` (the extracted subsets, written at extraction) | The analysed rows come from that immutable revision; they were not checksum-verified against the publisher's digests |
 
 ## Candidate datasets checked and not used
 
@@ -127,4 +153,3 @@ window, and enough time for TRAIN, CAL-A, CAL-B and TEST.
 | Azure Functions traces 2019 and 2021 | Per-function execution-time distributions (2019) and per-invocation durations (2021) | Serverless function execution, not LLM serving; no SLO-relevant request latency |
 | Alibaba `cluster-trace-v2026-maas` ([repository](https://github.com/alibaba/clusterdata)) | Six months of instance metrics; one week of hourly application metrics including mean TTFT and TPOT | Hourly means only: no distribution within a window, no tail quantiles |
 | Alibaba `cluster-trace-microservices-v2021` | Twelve hours of microservice call graphs with per-call response times | Twelve hours cannot hold four chronological splits; microservices, not LLM serving; v0.1's RCAEval already covers microservice latency |
-| One-year serverless TTFT trace announced by Nixon et al. ([arXiv:2608.13573](https://arxiv.org/abs/2608.13573)) | Request-level TTFT, 6.12 billion requests | Announced, not released as of 2026-11-04; the natural next independent test |

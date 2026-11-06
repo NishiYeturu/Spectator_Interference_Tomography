@@ -18,7 +18,7 @@ verification pass and should be checked by eye before the paper is submitted.
 | Item | Caveat |
 |---|---|
 | `liu2026copilot` (arXiv:2608.00101) | Title, authors and date read from the arXiv abstract page; the dataset's license is the Azure Public Dataset repository's (CC BY), not stated on the arXiv page. |
-| `nixon2026year` (arXiv:2608.13573) | Cited only as announcing a one-year trace; check that the trace is still unreleased before submission. |
+| `nixon2026year` (arXiv:2608.13573) | The trace is public (Hugging Face `harvardMadsys/chutes_metadata`, CC BY 4.0) and used in `PROTOCOL_P4.md`. Title and authors were read from the dataset card's citation block; check them against the arXiv page, which this environment could not open. |
 | Coding-agent timing semantics | Inferred from ordering checks on one development day (timestamp marks the call's end); the publisher documents `duration_ms` as end-to-end but not the timestamp. Ask the publishers if possible. |
 | Proofs (`docs/PROOFS_V2.md` sections 2-6, 9) | Checked by AI review and property-based tests only; a person should verify each derivation, and judge whether the selective-feedback range lemma is folklore. |
 | Post-hoc dependence analysis | Whether a post-hoc cluster-robust bound may qualify a registered conclusion, and the wording, is a judgement for the authors (and reviewers). |
