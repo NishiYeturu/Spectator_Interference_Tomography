@@ -1,0 +1,299 @@
+{
+ "post_hoc": true,
+ "target": 0.05,
+ "Campaign B": {
+  "registered": {
+   "n": 45,
+   "only_forecast": 4,
+   "only_level": 1,
+   "mcnemar_p": 0.375,
+   "recall_forecast": 0.5555555555555556,
+   "recall_level": 0.4888888888888889,
+   "upper95_p_only_forecast": 0.19197631701164247,
+   "realized_fa_forecast_by_stratum": [
+    0.029850746268656716
+   ],
+   "realized_fa_level_by_stratum": [
+    0.031982942430703626
+   ]
+  },
+  "matched_mean": {
+   "n": 45,
+   "only_forecast": 4,
+   "only_level": 1,
+   "mcnemar_p": 0.375,
+   "recall_forecast": 0.5555555555555556,
+   "recall_level": 0.4888888888888889,
+   "upper95_p_only_forecast": 0.19197631701164247,
+   "realized_fa_forecast_by_stratum": [
+    0.029850746268656716
+   ],
+   "realized_fa_level_by_stratum": [
+    0.029850746268656716
+   ]
+  },
+  "matched_nominal": {
+   "n": 45,
+   "only_forecast": 2,
+   "only_level": 3,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.6,
+   "recall_level": 0.6222222222222222,
+   "upper95_p_only_forecast": 0.13337564609192865,
+   "realized_fa_forecast_by_stratum": [
+    0.04904051172707889
+   ],
+   "realized_fa_level_by_stratum": [
+    0.04904051172707889
+   ]
+  }
+ },
+ "FreeInference": {
+  "registered": {
+   "n": 107,
+   "only_forecast": 5,
+   "only_level": 1,
+   "mcnemar_p": 0.21875,
+   "recall_forecast": 0.22429906542056074,
+   "recall_level": 0.18691588785046728,
+   "upper95_p_only_forecast": 0.09573863058152823,
+   "realized_fa_forecast_by_stratum": [
+    0.03199769385990199,
+    0.14285714285714285,
+    0.008333333333333333,
+    0.0
+   ],
+   "realized_fa_level_by_stratum": [
+    0.029979821274142403,
+    0.21428571428571427,
+    0.016666666666666666,
+    0.0
+   ]
+  },
+  "matched_mean": {
+   "n": 107,
+   "only_forecast": 3,
+   "only_level": 1,
+   "mcnemar_p": 0.625,
+   "recall_forecast": 0.22429906542056074,
+   "recall_level": 0.205607476635514,
+   "upper95_p_only_forecast": 0.0708684103129556,
+   "realized_fa_forecast_by_stratum": [
+    0.03084462381089651,
+    0.14285714285714285,
+    0.008333333333333333,
+    0.0
+   ],
+   "realized_fa_level_by_stratum": [
+    0.03084462381089651,
+    0.14285714285714285,
+    0.008333333333333333,
+    0.0
+   ]
+  },
+  "matched_nominal": {
+   "n": 107,
+   "only_forecast": 6,
+   "only_level": 0,
+   "mcnemar_p": 0.03125,
+   "recall_forecast": 0.2897196261682243,
+   "recall_level": 0.2336448598130841,
+   "upper95_p_only_forecast": 0.10767195607675922,
+   "realized_fa_forecast_by_stratum": [
+    0.04987027961948688,
+    0.0,
+    0.041666666666666664,
+    0.0
+   ],
+   "realized_fa_level_by_stratum": [
+    0.04987027961948688,
+    0.0,
+    0.041666666666666664,
+    0.0
+   ]
+  }
+ },
+ "BurstGPT": {
+  "registered": {
+   "n": 24,
+   "only_forecast": 0,
+   "only_level": 3,
+   "mcnemar_p": 0.25,
+   "recall_forecast": 0.20833333333333334,
+   "recall_level": 0.3333333333333333,
+   "upper95_p_only_forecast": 0.11734615615494873,
+   "realized_fa_forecast_by_stratum": [
+    0.01692047377326565,
+    0.06696428571428571
+   ],
+   "realized_fa_level_by_stratum": [
+    0.01988155668358714,
+    0.08091517857142858
+   ]
+  },
+  "matched_mean": {
+   "n": 24,
+   "only_forecast": 1,
+   "only_level": 2,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.2916666666666667,
+   "recall_level": 0.3333333333333333,
+   "upper95_p_only_forecast": 0.18289246975564633,
+   "realized_fa_forecast_by_stratum": [
+    0.018189509306260575,
+    0.07366071428571429
+   ],
+   "realized_fa_level_by_stratum": [
+    0.018189509306260575,
+    0.07366071428571429
+   ]
+  },
+  "matched_nominal": {
+   "n": 24,
+   "only_forecast": 0,
+   "only_level": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.20833333333333334,
+   "recall_level": 0.20833333333333334,
+   "upper95_p_only_forecast": 0.11734615615494873,
+   "realized_fa_forecast_by_stratum": [
+    0.04991539763113367,
+    0.04966517857142857
+   ],
+   "realized_fa_level_by_stratum": [
+    0.04991539763113367,
+    0.04966517857142857
+   ]
+  }
+ },
+ "Coding agent": {
+  "registered": {
+   "n": 294,
+   "only_forecast": 12,
+   "only_level": 6,
+   "mcnemar_p": 0.237884521484375,
+   "recall_forecast": 0.18027210884353742,
+   "recall_level": 0.1598639455782313,
+   "upper95_p_only_forecast": 0.0652933437040703,
+   "realized_fa_forecast_by_stratum": [
+    0.2653061224489796,
+    0.04707190511489993
+   ],
+   "realized_fa_level_by_stratum": [
+    0.32653061224489793,
+    0.04670126019273536
+   ]
+  },
+  "matched_mean": {
+   "n": 294,
+   "only_forecast": 15,
+   "only_level": 6,
+   "mcnemar_p": 0.0783538818359375,
+   "recall_forecast": 0.1836734693877551,
+   "recall_level": 0.15306122448979592,
+   "upper95_p_only_forecast": 0.07747691631959455,
+   "realized_fa_forecast_by_stratum": [
+    0.2857142857142857,
+    0.04670126019273536
+   ],
+   "realized_fa_level_by_stratum": [
+    0.2857142857142857,
+    0.04670126019273536
+   ]
+  },
+  "matched_nominal": {
+   "n": 294,
+   "only_forecast": 4,
+   "only_level": 6,
+   "mcnemar_p": 0.75390625,
+   "recall_forecast": 0.07482993197278912,
+   "recall_level": 0.08163265306122448,
+   "upper95_p_only_forecast": 0.03086232380175858,
+   "realized_fa_forecast_by_stratum": [
+    0.04081632653061224,
+    0.04966641957005189
+   ],
+   "realized_fa_level_by_stratum": [
+    0.04081632653061224,
+    0.04966641957005189
+   ]
+  }
+ },
+ "One-year trace": {
+  "registered": {
+   "n": 982,
+   "only_forecast": 26,
+   "only_level": 28,
+   "mcnemar_p": 0.8919231511047488,
+   "recall_forecast": 0.22912423625254583,
+   "recall_level": 0.23116089613034624,
+   "upper95_p_only_forecast": 0.036548870705437025,
+   "realized_fa_forecast_by_stratum": [
+    0.06349856616140925,
+    0.020862889092881583,
+    0.02055710984065199,
+    0.028213689482470786,
+    0.07847878654649373,
+    0.146455223880597
+   ],
+   "realized_fa_level_by_stratum": [
+    0.06267922982384269,
+    0.01961111574730869,
+    0.024327940639824838,
+    0.027796327212020033,
+    0.07408221587162013,
+    0.1623134328358209
+   ]
+  },
+  "matched_mean": {
+   "n": 982,
+   "only_forecast": 23,
+   "only_level": 24,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.22810590631364563,
+   "recall_level": 0.22912423625254583,
+   "upper95_p_only_forecast": 0.03302036155699288,
+   "realized_fa_forecast_by_stratum": [
+    0.06288406390823433,
+    0.02019527664190937,
+    0.022381705388638852,
+    0.027963272120200333,
+    0.07606067267531326,
+    0.15391791044776118
+   ],
+   "realized_fa_level_by_stratum": [
+    0.06288406390823433,
+    0.02019527664190937,
+    0.022381705388638852,
+    0.027963272120200333,
+    0.07606067267531326,
+    0.15391791044776118
+   ]
+  },
+  "matched_nominal": {
+   "n": 982,
+   "only_forecast": 18,
+   "only_level": 22,
+   "mcnemar_p": 0.6358280026288412,
+   "recall_forecast": 0.1670061099796334,
+   "recall_level": 0.1710794297352342,
+   "upper95_p_only_forecast": 0.02706058131450377,
+   "realized_fa_forecast_by_stratum": [
+    0.04997951659156084,
+    0.04998748226654427,
+    0.049993918014840044,
+    0.04991652754590985,
+    0.049901077159815344,
+    0.049440298507462684
+   ],
+   "realized_fa_level_by_stratum": [
+    0.04997951659156084,
+    0.04998748226654427,
+    0.049993918014840044,
+    0.04991652754590985,
+    0.049901077159815344,
+    0.049440298507462684
+   ]
+  }
+ }
+}

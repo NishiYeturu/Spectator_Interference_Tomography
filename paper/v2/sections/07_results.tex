@@ -10,20 +10,30 @@ trace and the library's cost and fault behaviour.
 
 \begin{table}[t]
 \centering
-\caption{The primary comparison on every source (HP2/HB2, per-run tracking at $\alpha = 0.05$):
-eligible TEST episodes; episodes detected early by both forecasters, by SIT-forecast (F) only and
-by SIT-level (L) only; early recall; the realized false-alarm rates; exact McNemar $p$
-(Holm-corrected across the two models in brackets); the one-sided 95\% Clopper--Pearson bound on
-P(only SIT-forecast detects), which bounds the gain in early recall if episodes are independent;
-the same bound with episodes clustered by run (a stratum and day on the production traces), after
-the Kish design effect and by cluster bootstrap (post hoc); and the discordant split under chained
-tracking. $^\ast$: post hoc (registered only for the coding agent). $^\S$: the coding agent's runs
-are model-days, whose design effect mostly measures the fixed difference between its two models
-(\cref{sec:results-prod}); shown is a day bootstrap stratified by model.}
+\caption{The primary comparison on every source (HP2/HB2/HP4-2, per-run tracking at
+$\alpha = 0.05$): eligible TEST episodes; episodes detected early only by SIT-forecast (F) and only
+by SIT-level (L); early recall; exact McNemar $p$ (Holm-corrected across the coding agent's two
+models in brackets); the one-sided 95\% Clopper--Pearson bound on P(only SIT-forecast detects),
+which bounds the gain in early recall if episodes are independent; and the same bound with episodes
+clustered by run (a stratum and day on the production traces), after the Kish design effect and by
+cluster bootstrap (post hoc). $^\S$: the coding agent's runs are model-days, whose design effect
+mostly measures the fixed difference between its two models (\cref{sec:results-prod}); shown is a
+day bootstrap stratified by model. False-alarm rates and chained tracking: \cref{tab:hp2-detail};
+the one-year trace's day-level analysis: \cref{tab:year-day}.}
 \label{tab:hp2}
 \small
 \restabvtwo{v2_hp2}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\resfigvtwo{fig_v2_gain}
+\caption{The same comparison as a picture. For each source, the difference in early recall between
+SIT-forecast and SIT-level with its 95\% cluster-bootstrap interval (days or runs as clusters), the
+one-sided 95\% bound on the gain if episodes are independent, and, for the one-year trace, the
+registered day-level bound. The shaded region is a gain of 10 points or more.}
+\label{fig:gain}
+\end{figure}
 
 \subsection{Controlled testbed}
 \label{sec:results-testbed}
@@ -155,12 +165,13 @@ time reach less). Post hoc. Source: \texttt{experiments/review\_checks.py}.}
 \paragraph{What dependence does to these conclusions (post hoc).} \Cref{tab:dependence} reports
 every bound of \cref{sec:evidence} for every source and cluster unit, marked where the coverage
 simulation saw it wrongly exclude a true 10-point gain too often. At the level of days or runs, no
-bound that keeps coverage excludes a 10-point gain in any source: with clustering by day the
+bound that keeps coverage excludes a 10-point gain in any of the three smaller traces: with clustering by day the
 registered bound wrongly excluded it in up to \res{DepFICPFalseMaxDay}\% of replications on
 FreeInference, and the only bound that kept coverage, Hoeffding's on cluster means, is
 \res{DepFIHoeffDay} points there and \res{DepGHHoeffDay} on the coding agent, whose TEST holds only
-\res{DepGHClustersDay} days. A gain of 10 points is therefore not excluded for a new day or
-deployment.
+\res{DepGHClustersDay} days. A gain of 10 points is therefore not excluded for a new day on those
+traces. The one-year trace's registered day-level bound is valid under any dependence within a day
+and excludes it, narrowly (\cref{sec:results-year}).
 
 \paragraph{A plain p95 threshold was hard to beat; the spread alone is unresolved.} Pooled, the
 static p95 threshold reached \res{FIStaticRecall}\% early recall on FreeInference and
@@ -179,6 +190,92 @@ adjusted $p$ \res{SRHolmMin}; \cref{tab:spread-raw}); the registered, smoothed s
 lost on FreeInference, where the tie-broken selection gave it the heaviest smoothing of its grid
 (\cref{tab:spread-static}). Whether the current window's spread adds to its p95 is unresolved.
 
+\subsection{Production TTFT at scale: the one-year trace}
+\label{sec:results-year}
+
+Study P4 was registered at 17:03:19 UTC on 2026-11-06, and the TEST days' latencies were first
+read at \res{CUTestReadTimeUTC}. Its six streams held \res{CUTestRequests} million TEST requests in
+\res{CUTestWindows} determined 300~s windows, with medians of \res{CUWindowMedMin} to
+\res{CUWindowMedMax} requests per window and SLOs from \res{CUSLOMin} to \res{CUSLOMax}~s.
+
+\paragraph{No gain; a 10-point gain excluded per episode and, narrowly, per day.} Of
+\res{CUEligible} eligible episodes, SIT-forecast detected \res{CURecallForecast}\% early and
+SIT-level \res{CURecallLevel}\%: \res{CUOnlyForecast} only by SIT-forecast and \res{CUOnlyLevel}
+only by SIT-level (McNemar $\resp{CUMcNemarP}$; HP4-2 not supported). The co-primary bound on
+P(only SIT-forecast detects) is \res{CUUpper} points, so a 10-point gain is excluded if episodes are
+independent; episodes of the same stratum and day were nearly uncorrelated (intra-cluster
+correlation \res{CUIccRunDay}), and the clustered bounds are \res{CUDeffRunDay} (Kish) and
+\res{CUBootRunDay} points (bootstrap). With days as the units (HP4-3, \cref{tab:year-day}), the
+mean daily share of episodes detected only by SIT-forecast was \res{CUDayThetaHat}\% and its
+registered bound \res{CUDayUpper} points, just inside the margin, so the registered conclusion of
+no practically meaningful gain on a new day holds. Both more conservative bounds registered as
+secondary miss it (\res{CUDayPluginUpper} and \res{CUDayAnyUpper} points), and the design
+simulation gave the registered bound a probability of only 0.88 of concluding even at a true share
+of 2 points, so the margin was reached with little to spare. SIT-forecast was ahead on
+\res{CUDayForecastWins} days and SIT-level on \res{CUDayLevelWins} (sign test
+$\resp{CUDaySignP}$). Chained tracking gives the same picture (\res{CUChainOnlyForecast} to
+\res{CUChainOnlyLevel}; day-level bound \res{CUDayChainUpper}).
+
+\paragraph{Secondary analyses.} On each stratum-day's first eligible episode the split was
+\res{CUFirstOnlyForecast} to \res{CUFirstOnlyLevel}. No stratum differed after Holm correction;
+the largest difference favoured SIT-level (\res{CUTopStratum}: \res{CUTopOnlyForecast} to
+\res{CUTopOnlyLevel}, $\resp{CUTopP}$, Holm \res{CUTopHolmP}). Against the other detectors (HP3,
+Holm), SIT-forecast detected fewer episodes early than the static threshold on the window p95
+(\res{CUStaticRecall}\% against \res{CURecallForecast}\%, $\resp{CUStaticP}$), than gradient-boosted
+trees (\res{CUGbtRecallOther}\%, $\resp{CUGbtHolmP}$) and than the smoothed spread-only detector
+(\res{CUSpreadRecallOther}\%, $\resp{CUSpreadHolmP}$), and more than Page--Hinkley
+(\res{CUPHRecallOther}\%). Pre-breach windows were told from normal ones about equally well with
+and without the spread (AUROC \res{CUAurocMin}--\res{CUAurocMax}, never differing by more than
+\res{CUAurocDiffMax} within a stream).
+
+\begin{table}[t]
+\centering
+\caption{The one-year trace with days as the units (HP4-3): 43 TEST days, each with at least one
+eligible episode. $\theta$ is the expected daily share of eligible episodes detected early only by
+SIT-forecast; its registered 95\% bound is the betting bound with a fixed bet of 0.95, chosen on
+development data (\cref{app:protocols}). ``Days F / L ahead'': days on which more episodes were
+detected only by SIT-forecast than only by SIT-level, and the reverse, with an exact sign test.}
+\label{tab:year-day}
+\small
+\restabvtwo{v2_chutes_day}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\resfigvtwo{fig_v2_episode}
+\caption{One breach episode of the one-year trace, chosen by a fixed rule: the first eligible TEST
+episode of the busiest stream (DeepSeek-V3-0324, about 2{,}300 requests per 300~s window). Top:
+the window p95 and the SLO; middle: the p90--p75 spread; bottom: alarms of the two forecasters
+under the registered setting. Shaded: the 20-minute warning horizon. The p95 and the spread jump in
+the same window, and neither forecaster alarms before onset. One episode illustrates; it does not
+summarize (\cref{tab:hp2}).}
+\label{fig:episode}
+\end{figure}
+
+\paragraph{What the trace shows about the mechanism (exploratory).} Looking back up to an hour from
+each eligible episode's onset, the spread left its normal range (its 95th percentile over normal
+TRAIN windows, Campaign B's HB4 definition) first before \res{CUCrossSpreadFirst} episodes, the p95
+first before \res{CUCrossPFirst}, and both in the same window before \res{CUCrossSame}
+(\texttt{chutes\_crossing.py}; sign test $\resp{CUCrossSignP}$): breaches mostly arrived
+abruptly, as in \cref{fig:episode}. The finite-window analysis (\cref{sec:spread-theory})
+attributes the spread's failure to lead in small windows to its sampling noise. In the busiest
+stream, whose windows held about 3{,}000 requests, more than the 1{,}000 at which the spread led in
+most simulated ramps, the crossings were \res{CUCrossBusySpreadFirst}, \res{CUCrossBusyPFirst} and
+\res{CUCrossBusySame}, and the forecasters' split was \res{CUBusyOnlyForecast} to
+\res{CUBusyOnlyLevel} of \res{CUBusyEligible} episodes ($\resp{CUBusyP}$; bound \res{CUBusyUpper}
+points).
+
+\paragraph{Post-hoc checks.} Per-run tracking realized between \res{CUTrackFAMin}\% and
+\res{CUTrackFAMax}\% false alarms across streams at a 5\% target; on the stream with the fewest
+normal windows a day's tracking did not settle. Shifting each forecaster's threshold so that both
+have the same realized rate in each stream (an oracle that uses TEST labels) gives
+\res{CUMatchedMeanOnlyForecast} to \res{CUMatchedMeanOnlyLevel} at the mean of their rates and
+\res{CUMatchedNominalOnlyForecast} to \res{CUMatchedNominalOnlyLevel} at exactly 5\%
+(\cref{tab:matched-fa}). While the registered TEST run was still going, a script written for the
+other sources read the three strata already finished (deviation D1, \cref{app:protocols}); every
+registered choice had been fixed at registration, and the registered analyses ran once on the
+complete output.
+
 \subsection{Calibration under production shift}
 \label{sec:results-calibration}
 
@@ -190,7 +287,9 @@ FreeInference's densest stream, \res{BGDenseMaxErr} on BurstGPT's, \res{GHDenseM
 agent's) confirm the implementation rather than test a claim. In the other
 \res{HPOneHeldNotImplied} strata that held, from \res{HPOneHeldNormalMin} normal windows up, it held
 where the bound allowed more. It failed in every stratum with \res{HPOneFailNormalMax} or fewer
-normal windows, where the bound is vacuous or nearly so.
+normal windows, where the bound is vacuous or nearly so. On the one-year trace (HP4-1) it held in all
+\res{CUHPOneStrata} strata, every stratum with more than a thousand normal TEST windows, within
+\res{CUChainMaxErr} points of every target.
 
 Thresholds fixed on the days just before TEST (\cref{tab:rules}) failed in opposite directions on
 different streams. On FreeInference's busiest stream, where traffic per day doubled and the window

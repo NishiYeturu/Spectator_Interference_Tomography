@@ -123,6 +123,31 @@ after these were written. The paired comparisons of the spread-only detector wit
 threshold on every production trace (\cref{tab:spread-static,tab:spread-raw}) were added after
 them, the second after an internal review, and are exploratory.
 
+\paragraph{One-year serving trace (P4).} Registered at 17:03:19 UTC on 2026-11-06, two days after
+the other studies had been evaluated and after an external review asked for an independent
+deployment and for days as units. Before registration the protocol records four reads, each with
+its time: the dataset card and the Parquet footers; request counts per model, endpoint and day of
+the development days (282--323) and their TTFT; and request counts of the TEST days from start
+times alone, without the latency column. Choices made on development data:
+\begin{itemize}
+  \item \emph{Strata}: (model, streaming endpoint) pairs with at least 5{,}760 requests with a TTFT
+    (20 per window on average) on every development day and at least 5{,}760 requests on 39 of the
+    43 TEST days; the six with the most development requests are registered.
+  \item \emph{Windows and SLO}: 300 s (60 s as a registered sensitivity analysis), the original SLO
+    rule per stratum, and the 0.8 and 0.95 quantile rules as sensitivity analyses.
+  \item \emph{The day-level bound} (HP4-3): six valid bounds were compared by simulation on 43 days
+    whose episode counts were drawn from the development days, with day-to-day variation of the
+    share (intra-day correlation 0.1), by a rule fixed in the script before it ran: the highest
+    mean probability of a bound below 10 points when $\theta \le 0.02$. The fixed bet of 0.95 won
+    (probability 1.00, 0.99 and 0.88 at $\theta = 0$, 0.01 and 0.02; 0.03 at 0.05; 0 at 0.10).
+\end{itemize}
+The rehearsal with CAL-B standing in for TEST ran after the bound was chosen. A guard in the code
+refused to read TEST days until the protocol was committed. The TEST days were first read at
+\res{CUTestReadTimeUTC}, 11 s after registration, and the registered run and analyses ran once.
+Deviation D1: while that run was going, a post-hoc script written for the other sources read the
+three strata already finished and printed their discordant counts (13 and 18 of 595 eligible
+episodes); no registered choice could change, and none did.
+
 \paragraph{Added after an external audit (all post hoc).} After every registered analysis had
 run, an external audit of the repository, and the remediation that followed it, led to analyses
 that qualify, and do not replace, registered results: the dependence-aware bounds and their

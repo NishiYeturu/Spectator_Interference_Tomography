@@ -166,6 +166,77 @@ an internal review (post hoc). Source: \texttt{experiments/production/spread\_ra
 \restabvtwo{v2_spread_raw}
 \end{table}
 
+\subsection{One-year serving trace}
+
+\begin{table}[h]
+\centering
+\caption{The one-year trace's TEST days (324--366) per registered stratum (model / endpoint): days
+with a determined window, determined 300 s windows, requests, SLO from TRAIN, normal windows, the
+largest error of chained tracking over all ten detectors and all five targets (percentage points),
+and eligible episodes.}
+\label{tab:cu-strata}
+\small
+\restabvtwo{v2_chutes_strata}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The one-year trace: the primary comparison and its registered sensitivity analyses (60 s
+windows; SLO rules with the 0.8 and 0.95 quantiles). F: SIT-forecast; L: SIT-level. Bound: as in
+\cref{tab:fi-sens}. The day-level bound of each sensitivity analysis is in the text.}
+\label{tab:cu-sens}
+\small
+\restabvtwo{v2_chutes_sensitivity}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The one-year trace, pooled eligible TEST episodes: SIT-forecast against every other
+detector under per-run tracking at $\alpha = 0.05$ (HP3 of the earlier studies, registered for P4
+as a secondary analysis). CI: bootstrap over stratum-days; McNemar $p$ exact and Holm-corrected
+over the nine comparisons.}
+\label{tab:cu-hp3}
+\small
+\restabvtwo{v2_chutes_hp3}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The primary comparison of \cref{tab:hp2}, continued: episodes detected early by both
+forecasters and by each alone, the realized false-alarm rates of SIT-forecast and SIT-level under
+per-run tracking at a 5\% target (pooled over strata), and the discordant split under chained
+tracking ($^\ast$: post hoc where unregistered).}
+\label{tab:hp2-detail}
+\small
+\restabvtwo{v2_hp2_detail}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The primary comparison at matched realized false-alarm rates (post hoc). Each
+forecaster's tracked threshold is shifted by the constant that gives both the same realized rate
+on each stratum's normal TEST windows, the mean of their registered rates or exactly 5\%, and every
+eligible episode is rescored (\texttt{experiments/matched\_fa.py}); this is an oracle that uses
+TEST labels. Cells: only F / only L (McNemar $p$; Clopper--Pearson bound in points). One of the
+ten matched comparisons is nominally significant (FreeInference at 5\%), none after correction for
+the ten.}
+\label{tab:matched-fa}
+\small
+\restabvtwo{v2_matched_fa}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{How informative each source's primary comparison could be, under its own assumption of
+independent episodes (post hoc, \texttt{experiments/power\_sources.py}): the largest number of
+episodes detected only by SIT-forecast for which the bound still excludes 10 points; the
+probability that it does when the spread adds nothing (both discordant shares equal to the
+observed only-L share); and the smallest gain the exact McNemar test detects with 80\% power.}
+\label{tab:power}
+\small
+\restabvtwo{v2_power}
+\end{table}
+
 \subsection{Bounds under dependence (post hoc)}
 
 \begin{table}[h]

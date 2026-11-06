@@ -151,8 +151,9 @@ majority of ramps (\res{THSpreadFirstThousand}\%) only at 1{,}000 requests per w
 that belongs to these simulated parameters and is not a general minimum.
 
 These are findings about simulated stresses, neither necessary nor sufficient conditions for other
-latency processes. Most determined production windows of this paper held from 20 to a few hundred
-requests. The exception, BurstGPT's ChatGPT stream (median \res{BGChatNMedian} requests per
+latency processes. In the three smaller production traces most determined windows held from 20 to a few hundred
+requests. One exception, BurstGPT's ChatGPT stream (median \res{BGChatNMedian} requests per
 window, 90th percentile \res{BGChatNNinety}, \res{BGChatNThousandShare}\% of windows with at least
-1{,}000), had \res{BreachBGCShare}\% of its TEST windows in breach and a single TEST episode, so no
-stream with windows that large supplied a test.
+1{,}000), had \res{BreachBGCShare}\% of its TEST windows in breach and a single TEST episode. The
+one-year trace (\cref{sec:results-year}) is the first source with such windows and many episodes:
+medians of \res{CUWindowMedMin} to \res{CUWindowMedMax} requests per window.

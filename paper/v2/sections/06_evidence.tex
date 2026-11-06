@@ -15,7 +15,8 @@ more eligible episodes than SIT-level (exact McNemar), with the equivalence boun
 co-primary; HP3/HB3, SIT-forecast against the other detectors, Holm-corrected (nine comparisons in
 production, the eight besides SIT-level in Campaign B). Campaign B adds HB4, whether after an
 injected disturbance the spread exceeds its normal 95th percentile before the p95 does, and HB5,
-whether sketch quantiles change at most 1\% of alarm decisions.
+whether sketch quantiles change at most 1\% of alarm decisions. Study P4 repeats HP1--HP3 as HP4-1 and
+HP4-2 and adds HP4-3, the same question with days as the units.
 
 \paragraph{Controlled testbed (Campaigns A and B).} A llama.cpp server runs SmolLM2-360M-Instruct
 (Q8\_0, 8 slots, 2 threads) on a 2-vCPU VM, driven open-loop at 2.5 requests per second with the
@@ -76,6 +77,19 @@ so TEST is in effect one Friday (\res{GHWeekendEligible} of \res{GHEligible} eli
 on the weekend). These latencies grow with response length (in the development analysis, Spearman
 0.69--0.89 against output tokens), so a window's p95 mixes service speed with response mix.
 
+\paragraph{Production TTFT at scale (one-year trace, Study P4).} A public year of a serverless
+serving platform: 6.1 billion API invocations of 9{,}174 models, with request-level TTFT for
+streaming requests \citep{nixon2026year}. It was registered after the other studies had been
+evaluated, to test the question on a deployment independent of them, across many independent days,
+and in large windows. Timestamps are normalized, so a day is a 24-hour block counted from the
+first timestamp, and where TTFT is measured is not documented; requests without a TTFT (3--18\% by
+stream on development days) are treated as errors. Six (model, streaming endpoint) strata pass a
+traffic rule on the development days and on TEST-period request counts, read without latencies.
+Splits are by day: TRAIN 282--309, CAL-A 310--316, CAL-B 317--323 and TEST 324--366, the last 43
+days of the trace; windows are 300~s, as on FreeInference, with $H = 4$ and $n_{\min} = 20$.
+Before registration only the development days' latencies and the TEST days' request counts were
+read; the protocol records each read with its time (\cref{app:protocols}).
+
 \paragraph{Statistics.} Exact two-sided McNemar tests compare paired early detections, and
 Holm's method corrects within each registered family; significance claims outside a registered
 family are labelled exploratory. Every pooled test is repeated on each run's first eligible
@@ -89,6 +103,14 @@ size is not tested. For the coding-agent trace the registered decision rule also
 bound after the Kish design effect $1 + (\bar m_w - 1)\hat\rho$ with UTC-hour clusters, where
 $\hat\rho$ is the one-way ANOVA estimate of the intra-cluster correlation of the forecast-only
 indicator, truncated at zero, and $\bar m_w$ the size-weighted mean cluster size.
+For the one-year trace, HP4-3 bounds $\theta$, the expected share of a day's eligible episodes
+detected early only by SIT-forecast, with days as independent units and any dependence within a
+day. Its one-sided 95\% bound is a betting confidence sequence \citep{waudbysmith2024estimating}
+on the daily shares, $K_t(m) = \prod_{d \le t}(1 - \lambda_m (x_d - m))$ with the fixed bet
+$\lambda_m = 0.95/(1 - m)$ and $m$ excluded once $K_t(m) \ge 20$; by Ville's inequality it is valid
+for independent $[0,1]$-valued daily shares with no further assumption. The bet was chosen on
+development data by a simulation fixed before it ran; with 43 days no valid bound can fall below
+6.7 points.
 
 \paragraph{Inference under dependence (post hoc).} For every source and cluster unit (run, UTC
 day, UTC hour) we also report five bounds that allow for clustering in different ways (Kish,
@@ -100,7 +122,7 @@ conclusions; they do not replace them.
 \begin{table}[t]
 \centering
 \caption{When each analysis was fixed and when its held-out outcomes were first analysed, in UTC
-(2026-11-04, or 11-05 where marked). Each protocol was pushed to the project's repository host
+(2026-11-04, or the date marked). Each protocol was pushed to the project's repository host
 within seconds of its commit; the host's receive times and the commits are listed in the
 repository (\cref{app:repro}). Before registration, FreeInference's TEST TTFT column was read for
 invalid-value and occupancy counts (P1) and BurstGPT's elapsed times were summarized over all days
@@ -116,6 +138,7 @@ Campaign B & 21:46\ifpreprint{} (\texttt{548f77d})\fi & after its last run & 14 
 FreeInference (P) & 22:07:25\ifpreprint{} (\texttt{5241b58})\fi & 22:07:32 & weeks 13--16 \\
 BurstGPT (P2) & 22:49:28\ifpreprint{} (\texttt{29902ec})\fi & 22:49:45 & days 77--109 \\
 Coding agent (P3) & 11-05 00:35:29\ifpreprint{} (\texttt{df494d9})\fi & 11-05 \res{GHTestReadTimeUTC} & 2026-06-05 to 06-07 \\
+One-year trace (P4) & 11-06 17:03:19\ifpreprint{} (\texttt{e4c28b0})\fi & 11-06 \res{CUTestReadTimeUTC} & days 324--366 \\
 \bottomrule
 \end{tabular}
 \end{table}

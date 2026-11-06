@@ -1,0 +1,39 @@
+{
+ "post_hoc": true,
+ "margin": 0.1,
+ "Campaign B": {
+  "n": 45,
+  "q_only_level": 0.022222222222222223,
+  "k_max": 0,
+  "p_conclude_no_gain": 0.3637536182951899,
+  "mde80": 0.22
+ },
+ "FreeInference": {
+  "n": 107,
+  "q_only_level": 0.009345794392523364,
+  "k_max": 5,
+  "p_conclude_no_gain": 0.9994616649662835,
+  "mde80": 0.09
+ },
+ "BurstGPT": {
+  "n": 24,
+  "q_only_level": 0.125,
+  "k_max": -1,
+  "p_conclude_no_gain": 0.0,
+  "mde80": 0.5
+ },
+ "Coding agent": {
+  "n": 294,
+  "q_only_level": 0.02040816326530612,
+  "k_max": 20,
+  "p_conclude_no_gain": 0.9999990044488982,
+  "mde80": 0.06
+ },
+ "One-year trace": {
+  "n": 982,
+  "q_only_level": 0.028513238289205704,
+  "k_max": 82,
+  "p_conclude_no_gain": 1.0,
+  "mde80": 0.03
+ }
+}

@@ -166,7 +166,9 @@ def production(name: str, prefix: str) -> None:
         st = eq["per_stratum"].get(d.name, {})
         cd = cs.set_index("dataset").loc[d.name] if d.name in set(cs["dataset"]) else None
         rows.append({
-            "Stratum": " / ".join(str(v) for v in meta.get("stratum", {"name": d.name}).values()),
+            "Stratum": " / ".join(str(v).split("/")[-1] if k == "model" else str(v)
+                                  for k, v in meta.get("stratum", {"name": d.name}).items()
+                                  if k != "chute_id").replace("_", "\\_"),
             "Days": c["days"], "Determined": integer(c["determined"]), "Requests": integer(c["requests"]),
             "SLO (s)": num(meta["slo_s"], 1),
             "Normal": integer(cd["n_normal"]) if cd is not None else "--",
@@ -657,6 +659,7 @@ def hp2_table() -> None:
     """The primary comparison on every source, one row each, and per model on the coding agent:
     the main text's summary of HP2 (the per-source tables are in the appendix)."""
     rows: list[dict[str, str]] = []
+    detail: list[dict[str, str]] = []
 
     gs = load_json(REM / "review_gh_stratified.json")
 
@@ -692,18 +695,23 @@ def hp2_table() -> None:
             chained += "$^\\ast$"
         rows.append({
             "Source": label, "Eligible": integer(eq["n"]),
-            "Both / only F / only L": f"{eq['both']} / {eq['only_forecast']} / {eq['only_level']}",
+            "Only F / only L": f"{eq['only_forecast']} / {eq['only_level']}",
             "Early recall F / L (\\%)": f"{pct(eq['recall_forecast'])} / {pct(eq['recall_level'])}",
-            "False alarms F / L (\\%)": fa_text,
             "McNemar $p$": p, "Bound (pts)": pct(eq["upper95_p_only_forecast"]),
-            "Run clusters (pts)": clusters,
+            "Clusters (pts)": clusters,
+        })  # fmt: skip
+        detail.append({
+            "Source": label, "Eligible": integer(eq["n"]),
+            "Both / only F / only L": f"{eq['both']} / {eq['only_forecast']} / {eq['only_level']}",
+            "False alarms F / L (\\%)": fa_text,
             "Chained F / L": chained,
         })  # fmt: skip
 
     for label, root in (("Testbed, Campaign B (TTFT, 15 s)", RES / "testbed-b"),
                         ("FreeInference (TTFT, 300 s)", PROD / "freeinference" / "test"),
                         ("BurstGPT (end to end, 300 s)", PROD / "burstgpt" / "test"),
-                        ("Coding agent (end to end, 15 s)", PROD / "ghcp" / "test")):  # fmt: skip
+                        ("Coding agent (end to end, 15 s)", PROD / "ghcp" / "test"),
+                        ("One-year trace (TTFT, 300 s)", PROD / "chutes" / "test")):  # fmt: skip
         eq, rob = load_json(root / "equivalence.json"), load_json(root / "robustness.json")
         if not eq:
             continue
@@ -723,7 +731,176 @@ def hp2_table() -> None:
                 row("\\quad " + ds.split("-", 1)[1].replace("-", " "), v, None, per_ch.get(ds),
                     fa(cal, ds), v.get("mcnemar_p_holm_strata"))  # fmt: skip
     if rows:
-        table("v2_hp2", pd.DataFrame(rows), "lrrrrrrrr")
+        table("v2_hp2", pd.DataFrame(rows), "lrrrrrr")
+        table("v2_hp2_detail", pd.DataFrame(detail), "lrrrr")
+
+
+def chutes_p4() -> None:
+    """Study P4, the one-year serving trace: traffic, SLOs, the registration record and the
+    registered day-level analysis (HP4-3)."""
+    base = PROD / "chutes"
+    dev = load_json(base / "dev.json")
+    if dev:
+        st = dev["strata"].values()
+        med = [s["w300"]["requests_per_window_median"] for s in st]
+        slo = [s["w300"]["slo_s"] for s in st]
+        m("CUWindowMedMin", integer(min(med)))
+        m("CUWindowMedMax", integer(max(med)))
+        m("CUSLOMin", num(min(slo), 1))
+        m("CUSLOMax", num(max(slo), 0))
+        m("CUStrata", integer(len(med)))
+    rec = base / "TEST_READ.txt"
+    if rec.exists():
+        t = pd.Timestamp(rec.read_text().split("TEST read: ")[1].split(" at ")[0])
+        m("CUTestReadTimeUTC", t.tz_convert("UTC").strftime("%H:%M:%S"))
+    root = base / "test"
+    calp = root / "calibration.csv"
+    if calp.exists():
+        m("CUChainMaxErr", num(100 * calib_summary(pd.read_csv(calp))["max_err"].max(), 1))
+    summ = load_json(root / "summary.json")
+    if summ:
+        c = [v["counts"]["test"] for v in summ["strata"].values() if "counts" in v]
+        m("CUTestRequests", num(sum(x["requests"] for x in c) / 1e6, 1))
+        m("CUTestWindows", integer(sum(x["determined"] for x in c)))
+    eq = load_json(root / "equivalence.json")
+    if eq:
+        f = eq["first_episode_per_day"]
+        m("CUFirstOnlyForecast", integer(f["only_forecast"]))
+        m("CUFirstOnlyLevel", integer(f["only_level"]))
+        per = eq["per_stratum"]
+        # the stratum with the largest discordance in either direction (secondary, Holm)
+        top = max(per, key=lambda k: abs(per[k]["only_forecast"] - per[k]["only_level"]))
+        m(
+            "CUTopStratum",
+            top.replace("cu-", "").replace("-tee", "").replace("qwen3-235b-2507", "Qwen3-235B"),
+        )
+        m("CUTopOnlyForecast", integer(per[top]["only_forecast"]))
+        m("CUTopOnlyLevel", integer(per[top]["only_level"]))
+        m("CUTopP", pval(per[top]["mcnemar_p"]))
+        m("CUTopHolmP", pval(per[top]["mcnemar_p_holm_strata"]))
+        busy = per["cu-deepseek-v3-0324-tee"]  # the most requests per window (dev.json)
+        m("CUBusyEligible", integer(busy["n"]))
+        m("CUBusyOnlyForecast", integer(busy["only_forecast"]))
+        m("CUBusyOnlyLevel", integer(busy["only_level"]))
+        m("CUBusyP", pval(busy["mcnemar_p"]))
+        m("CUBusyUpper", pct(busy["upper95_p_only_forecast"]))
+    pr = root / "paired.csv"
+    if pr.exists():
+        pp = pd.read_csv(pr)
+        pp = pp[pp["scope"] == "pooled"].set_index("other")
+        for o, mac in (("sit-spread", "Spread"), ("page-hinkley", "PH"), ("gbt", "Gbt")):
+            m(f"CU{mac}RecallOther", pct(pp.loc[o, "recall_other"]))
+            m(f"CU{mac}HolmP", pval(pp.loc[o, "mcnemar_p_holm"]))
+    au = root / "auroc.csv"
+    if au.exists():
+        a = pd.read_csv(au).pivot(index="dataset", columns="method", values="auroc")
+        m("CUAurocMin", num(a[["sit-forecast", "sit-level"]].min().min(), 2))
+        m("CUAurocMax", num(a[["sit-forecast", "sit-level"]].max().max(), 2))
+        m("CUAurocDiffMax", num((a["sit-forecast"] - a["sit-level"]).abs().max(), 3))
+    if calp.exists():
+        c = pd.read_csv(calp)
+        c = c[(c["rule"] == "track") & np.isclose(c["alpha"], 0.05) & (c["seed"] == 0)]
+        c = c[c["method"].isin(["sit-forecast", "sit-level"])]
+        m("CUTrackFAMin", pct(c["fa_rate"].min(), 1))
+        m("CUTrackFAMax", pct(c["fa_rate"].max(), 1))
+    mf = load_json(REM / "matched_fa.json")
+    if mf and "One-year trace" in mf:
+        for kind, mac in (("matched_mean", "Mean"), ("matched_nominal", "Nominal")):
+            k = mf["One-year trace"][kind]
+            m(f"CUMatched{mac}OnlyForecast", integer(k["only_forecast"]))
+            m(f"CUMatched{mac}OnlyLevel", integer(k["only_level"]))
+    for sub, tag in (
+        ("test-w60", "WSixty"),
+        ("test-q0.8", "QEight"),
+        ("test-q0.95", "QNinetyFive"),
+    ):
+        d2 = load_json(base / sub / "day_level.json")
+        if d2:
+            m(f"CUDaySens{tag}Upper", pct(d2["primary"]["theta_upper95"]))
+            m(
+                f"CUDaySens{tag}Shown",
+                "concluded"
+                if d2["primary"]["no_meaningful_gain_on_a_new_day"]
+                else "not concluded",
+            )
+    cr = load_json(root / "crossing.json")
+    if cr:
+        tot = cr["total"]
+        m("CUCrossSpreadFirst", integer(tot["spread_first"]))
+        m("CUCrossPFirst", integer(tot["p95_first"]))
+        m("CUCrossSame", integer(tot["same_window"]))
+        m("CUCrossSignP", pval(tot["sign_p"]))
+        b = cr["cu-deepseek-v3-0324-tee"]
+        m("CUCrossBusySpreadFirst", integer(b["spread_first"]))
+        m("CUCrossBusyPFirst", integer(b["p95_first"]))
+        m("CUCrossBusySame", integer(b["same_window"]))
+    dl = load_json(root / "day_level.json")
+    if not dl:
+        return
+    rows = []
+    for key, pre, label in (("primary", "CUDay", "Per run (registered)"),
+                            ("chained_tracking", "CUDayChain", "Chained")):  # fmt: skip
+        d = dl[key]
+        m(pre + "Days", integer(d["days"]))
+        m(pre + "Episodes", integer(d["episodes"]))
+        m(pre + "OnlyForecastDays", integer(d["days_with_only_forecast"]))
+        m(pre + "ThetaHat", pct(d["theta_hat"]))
+        m(pre + "DeltaHat", pct(d["delta_hat"]))
+        m(pre + "Upper", pct(d["theta_upper95"]))
+        m(pre + "Shown", "concluded" if d["no_meaningful_gain_on_a_new_day"] else "not concluded")
+        m(pre + "AnyUpper", pct(d["upper95_day_any_only_forecast"]))
+        m(pre + "PluginUpper", pct(d["theta_upper95_plugin"]))
+        m(pre + "ForecastWins", integer(d["days_forecast_wins"]))
+        m(pre + "LevelWins", integer(d["days_level_wins"]))
+        m(pre + "SignP", pval(d["sign_test_p"]))
+        rows.append({
+            "Tracking": label, "Days": integer(d["days"]), "Episodes": integer(d["episodes"]),
+            "Daily share F / L (\\%)":
+                f"{pct(d['theta_hat'])} / {pct(d['theta_hat'] - d['delta_hat'])}",
+            "Bound on $\\theta$": pct(d["theta_upper95"]),
+            "Days with only F": integer(d["days_with_only_forecast"]),
+            "Days F / L ahead ($p$)":
+                f"{d['days_forecast_wins']} / {d['days_level_wins']} ({pval(d['sign_test_p'])})",
+        })  # fmt: skip
+    table("v2_chutes_day", pd.DataFrame(rows), "lrrrrrr")
+
+
+def matched_fa_power_tables() -> None:
+    """Post-hoc design checks: the primary comparison at matched realized false-alarm rates
+    (``experiments/matched_fa.py``) and how informative each source's comparison could be
+    (``experiments/power_sources.py``)."""
+    mf = load_json(REM / "matched_fa.json")
+    if mf:
+        rows = []
+        for name, r in mf.items():
+            if not isinstance(r, dict):
+                continue
+
+            def cell(k: dict[str, Any]) -> str:
+                return (f"{k['only_forecast']} / {k['only_level']} ({pval(k['mcnemar_p'])}; "
+                        f"{pct(k['upper95_p_only_forecast'])})")  # fmt: skip
+
+            reg = r["registered"]
+            fa = reg["realized_fa_forecast_by_stratum"] + reg["realized_fa_level_by_stratum"]
+            rows.append({"Source": name, "Eligible": integer(reg["n"]),
+                         "Registered realized rates (\\%)": f"{pct(min(fa))}--{pct(max(fa))}",
+                         "Registered": cell(reg), "Matched, mean rate": cell(r["matched_mean"]),
+                         "Matched, 5\\%": cell(r["matched_nominal"])})  # fmt: skip
+        table("v2_matched_fa", pd.DataFrame(rows), "lrrrrr")
+    pw = load_json(REM / "power_sources.json")
+    if pw:
+        rows = []
+        for name, r in pw.items():
+            if not isinstance(r, dict):
+                continue
+            rows.append({"Source": name, "Eligible": integer(r["n"]),
+                         "Only-L share (\\%)": pct(r["q_only_level"]),
+                         "Most only-F episodes that still exclude 10 pts":
+                             str(r["k_max"]) if r["k_max"] >= 0 else "none",
+                         "P(exclude $|$ no gain)": num(r["p_conclude_no_gain"], 2),
+                         "Gain detectable with 80\\% power (pts)":
+                             pct(r["mde80"], 0) if r["mde80"] is not None else "$>$50"})  # fmt: skip
+        table("v2_power", pd.DataFrame(rows), "lrrrrr")
 
 
 def ghcp_models() -> None:
@@ -1441,11 +1618,20 @@ def main() -> None:
     production("freeinference", "FI")
     production("burstgpt", "BG")
     production("ghcp", "GH")
+    production("chutes", "CU")
     robustness("freeinference", "FI")
     robustness("burstgpt", "BG")
     robustness("ghcp", "GH")
-    for name, prefix in (("freeinference", "FI"), ("burstgpt", "BG"), ("ghcp", "GH")):
+    robustness("chutes", "CU")
+    for name, prefix in (
+        ("freeinference", "FI"),
+        ("burstgpt", "BG"),
+        ("ghcp", "GH"),
+        ("chutes", "CU"),
+    ):
         gbt_seed_range(name, prefix)
+    chutes_p4()
+    matched_fa_power_tables()
     ghcp_models()
     ghcp_secondary()
     hp1_overall()
