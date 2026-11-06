@@ -1,0 +1,155 @@
+{
+ "post_hoc": true,
+ "slo_s": 3.5019346415996537,
+ "onset_profile_median": {
+  "-2": {
+   "q50": 1.1930718133581757,
+   "q75": 1.3119744972382934,
+   "q90": 1.307816453019701,
+   "q95": 1.3095369199503413,
+   "waited_share": 0.0
+  },
+  "-1": {
+   "q50": 2.7810913899129392,
+   "q75": 3.6119808091066017,
+   "q90": 3.1593213258823774,
+   "q95": 3.2052801030776714,
+   "waited_share": 0.0
+  },
+  "0": {
+   "q50": 17.044178683939286,
+   "q75": 14.533486691376227,
+   "q90": 11.882647185019414,
+   "q95": 10.65209201475105,
+   "waited_share": 0.6206896551724138
+  },
+  "1": {
+   "q50": 38.636104107345645,
+   "q75": 26.324553891089028,
+   "q90": 20.620503293873007,
+   "q95": 17.790494769995526,
+   "waited_share": 1.0
+  }
+ },
+ "episodes_profiled": 45,
+ "shape_median": {
+  "breach": {
+   "p95_over_p50": 1.3376820649465668,
+   "spread_over_p95": 0.08432912488447483
+  },
+  "injection_free": {
+   "p95_over_p50": 2.5153190458462484,
+   "spread_over_p95": 0.2219174276757253
+  }
+ },
+ "breach_windows": 277,
+ "breach_windows_within_an_injection_or_120s_after": 277,
+ "git_commits_during_runs": 43,
+ "git_commits_inside_analysed_windows": 29,
+ "test_runs_with_commits_inside_analysed_windows": [
+  "b-10",
+  "b-11",
+  "b-15",
+  "b-16",
+  "b-21"
+ ],
+ "commits_inside_analysed_test_windows": [
+  {
+   "commit": "8dc9b0c",
+   "run": "b-21",
+   "s_into_run": 391,
+   "bytes_written": 92209
+  },
+  {
+   "commit": "4361818",
+   "run": "b-16",
+   "s_into_run": 912,
+   "bytes_written": 14276
+  },
+  {
+   "commit": "df9f69d",
+   "run": "b-16",
+   "s_into_run": 906,
+   "bytes_written": 196482
+  },
+  {
+   "commit": "2acffbb",
+   "run": "b-16",
+   "s_into_run": 441,
+   "bytes_written": 51046
+  },
+  {
+   "commit": "995402d",
+   "run": "b-15",
+   "s_into_run": 438,
+   "bytes_written": 9678
+  },
+  {
+   "commit": "2fa093b",
+   "run": "b-15",
+   "s_into_run": 267,
+   "bytes_written": 113154
+  },
+  {
+   "commit": "267ec05",
+   "run": "b-11",
+   "s_into_run": 929,
+   "bytes_written": 24851
+  },
+  {
+   "commit": "7704de4",
+   "run": "b-11",
+   "s_into_run": 844,
+   "bytes_written": 75034
+  },
+  {
+   "commit": "93ca3c6",
+   "run": "b-11",
+   "s_into_run": 747,
+   "bytes_written": 86298
+  },
+  {
+   "commit": "7557172",
+   "run": "b-11",
+   "s_into_run": 622,
+   "bytes_written": 3812
+  },
+  {
+   "commit": "30bed9c",
+   "run": "b-11",
+   "s_into_run": 566,
+   "bytes_written": 24686
+  },
+  {
+   "commit": "5919011",
+   "run": "b-11",
+   "s_into_run": 518,
+   "bytes_written": 91758
+  },
+  {
+   "commit": "a5af8e2",
+   "run": "b-11",
+   "s_into_run": 363,
+   "bytes_written": 40473
+  },
+  {
+   "commit": "bf0e6ae",
+   "run": "b-10",
+   "s_into_run": 310,
+   "bytes_written": 25528
+  },
+  {
+   "commit": "5ebe930",
+   "run": "b-10",
+   "s_into_run": 310,
+   "bytes_written": 156029
+  },
+  {
+   "commit": "b9e9002",
+   "run": "b-10",
+   "s_into_run": 294,
+   "bytes_written": 30965388
+  }
+ ],
+ "note": "The harness activity log records Python invocations only; git commits and shell commands are not in it. Counts are from the repository's own commit times."
+}

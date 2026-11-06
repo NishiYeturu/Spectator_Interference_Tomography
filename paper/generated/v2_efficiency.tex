@@ -1,0 +1,16 @@
+\begin{tabular}{llrrrr}
+\toprule
+Latency model & Spread & Correlation with p95 & Scale change (\%) & Location change (\%) & Location, $n = 50$ (\%) \\
+\midrule
+Normal (scale about the mean) & p90$-$p75 & 0.44 & 1.2 & 23.9 & 29.5 \\
+Normal (scale about the mean) & p90$-$p50 & 0.51 & 25.2 & 34.7 & 44.1 \\
+Shifted exponential (queueing delay) & p90$-$p75 & 0.56 & 0.0 & 46.2 & 60.4 \\
+Shifted exponential (queueing delay) & p90$-$p50 & 0.65 & 5.5 & 72.7 & 101.8 \\
+Gamma, shape 2 & p90$-$p75 & 0.54 & 1.5 & 40.2 & 51.5 \\
+Gamma, shape 2 & p90$-$p50 & 0.62 & 0.7 & 63.8 & 87.0 \\
+Log-normal, sigma = 0.5 & p90$-$p75 & 0.56 & 3.7 & 44.9 & 57.5 \\
+Log-normal, sigma = 0.5 & p90$-$p50 & 0.63 & 0.0 & 67.6 & 90.9 \\
+Log-normal, sigma = 1.0 & p90$-$p75 & 0.62 & 0.5 & 63.1 & 78.5 \\
+Log-normal, sigma = 1.0 & p90$-$p50 & 0.67 & 12.8 & 83.3 & 106.5 \\
+\bottomrule
+\end{tabular}

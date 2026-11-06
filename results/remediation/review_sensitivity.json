@@ -1,0 +1,232 @@
+{
+ "post_hoc": true,
+ "rule": "track",
+ "alpha": 0.05,
+ "strata": {
+  "testbed-b": {
+   "source": "campaign_b",
+   "sit-forecast": {
+    "pre_breach_windows": 198,
+    "normal_windows": 469,
+    "alarm_rate_pre_breach": 0.1919191919191919,
+    "alarm_rate_normal": 0.029850746268656716,
+    "lift": 6.429292929292929,
+    "chance_early_recall": 0.11416218482336526,
+    "early_recall": 0.5555555555555556,
+    "eligible": 45,
+    "auroc": 0.6855333721005363
+   },
+   "sit-level": {
+    "pre_breach_windows": 198,
+    "normal_windows": 469,
+    "alarm_rate_pre_breach": 0.18181818181818182,
+    "alarm_rate_normal": 0.031982942430703626,
+    "lift": 5.684848484848485,
+    "chance_early_recall": 0.12192413424994064,
+    "early_recall": 0.4888888888888889,
+    "eligible": 45,
+    "auroc": 0.6800951950205681
+   }
+  },
+  "fi-deepseek-v4-flash-A": {
+   "source": "freeinference",
+   "sit-forecast": {
+    "pre_breach_windows": 708,
+    "normal_windows": 3469,
+    "alarm_rate_pre_breach": 0.10310734463276836,
+    "alarm_rate_normal": 0.03199769385990199,
+    "lift": 3.2223367435231838,
+    "chance_early_recall": 0.12197765635592639,
+    "early_recall": 0.21568627450980393,
+    "eligible": 102,
+    "auroc": 0.7296274671708906
+   },
+   "sit-level": {
+    "pre_breach_windows": 708,
+    "normal_windows": 3469,
+    "alarm_rate_pre_breach": 0.096045197740113,
+    "alarm_rate_normal": 0.029979821274142403,
+    "lift": 3.2036614515428075,
+    "chance_early_recall": 0.11463352138821026,
+    "early_recall": 0.18627450980392157,
+    "eligible": 102,
+    "auroc": 0.7292329315503092
+   }
+  },
+  "fi-glm-5.1-B": {
+   "source": "freeinference",
+   "sit-forecast": {
+    "pre_breach_windows": 19,
+    "normal_windows": 14,
+    "alarm_rate_pre_breach": 0.47368421052631576,
+    "alarm_rate_normal": 0.14285714285714285,
+    "lift": 3.3157894736842106,
+    "chance_early_recall": 0.4602249062890461,
+    "early_recall": 1.0,
+    "eligible": 2,
+    "auroc": 0.7142857142857143
+   },
+   "sit-level": {
+    "pre_breach_windows": 19,
+    "normal_windows": 14,
+    "alarm_rate_pre_breach": 0.5263157894736842,
+    "alarm_rate_normal": 0.21428571428571427,
+    "lift": 2.456140350877193,
+    "chance_early_recall": 0.6188827571845065,
+    "early_recall": 0.5,
+    "eligible": 2,
+    "auroc": 0.6616541353383458
+   }
+  },
+  "fi-glm-5.2-B": {
+   "source": "freeinference",
+   "sit-forecast": {
+    "pre_breach_windows": 51,
+    "normal_windows": 120,
+    "alarm_rate_pre_breach": 0.058823529411764705,
+    "alarm_rate_normal": 0.008333333333333333,
+    "lift": 7.0588235294117645,
+    "chance_early_recall": 0.032918976658950494,
+    "early_recall": 0.0,
+    "eligible": 2,
+    "auroc": 0.7150326797385621
+   },
+   "sit-level": {
+    "pre_breach_windows": 51,
+    "normal_windows": 120,
+    "alarm_rate_pre_breach": 0.09803921568627451,
+    "alarm_rate_normal": 0.016666666666666666,
+    "lift": 5.882352941176471,
+    "chance_early_recall": 0.06501844135802493,
+    "early_recall": 0.0,
+    "eligible": 2,
+    "auroc": 0.7179738562091503
+   }
+  },
+  "fi-minimax-m3-C": {
+   "source": "freeinference",
+   "sit-forecast": {
+    "pre_breach_windows": 28,
+    "normal_windows": 14,
+    "alarm_rate_pre_breach": 0.0,
+    "alarm_rate_normal": 0.0,
+    "lift": NaN,
+    "chance_early_recall": 0.0,
+    "early_recall": 0.0,
+    "eligible": 1,
+    "auroc": 0.5
+   },
+   "sit-level": {
+    "pre_breach_windows": 28,
+    "normal_windows": 14,
+    "alarm_rate_pre_breach": 0.0,
+    "alarm_rate_normal": 0.0,
+    "lift": NaN,
+    "chance_early_recall": 0.0,
+    "early_recall": 0.0,
+    "eligible": 1,
+    "auroc": 0.4897959183673469
+   }
+  },
+  "bg-ChatGPT-API": {
+   "source": "burstgpt",
+   "sit-forecast": {
+    "pre_breach_windows": 7,
+    "normal_windows": 2364,
+    "alarm_rate_pre_breach": 0.2857142857142857,
+    "alarm_rate_normal": 0.01692047377326565,
+    "lift": 16.885714285714286,
+    "chance_early_recall": 0.06598337601892479,
+    "early_recall": 1.0,
+    "eligible": 1,
+    "auroc": 0.8941261783901377
+   },
+   "sit-level": {
+    "pre_breach_windows": 7,
+    "normal_windows": 2364,
+    "alarm_rate_pre_breach": 0.42857142857142855,
+    "alarm_rate_normal": 0.01988155668358714,
+    "lift": 21.556231003039514,
+    "chance_early_recall": 0.07718584754637348,
+    "early_recall": 1.0,
+    "eligible": 1,
+    "auroc": 0.910261058738216
+   }
+  },
+  "bg-GPT-4-API": {
+   "source": "burstgpt",
+   "sit-forecast": {
+    "pre_breach_windows": 159,
+    "normal_windows": 1792,
+    "alarm_rate_pre_breach": 0.2389937106918239,
+    "alarm_rate_normal": 0.06696428571428571,
+    "lift": 3.568972746331237,
+    "chance_early_recall": 0.2421328704687815,
+    "early_recall": 0.17391304347826086,
+    "eligible": 23,
+    "auroc": 0.8338738207547169
+   },
+   "sit-level": {
+    "pre_breach_windows": 159,
+    "normal_windows": 1792,
+    "alarm_rate_pre_breach": 0.29559748427672955,
+    "alarm_rate_normal": 0.08091517857142858,
+    "lift": 3.6531771849924093,
+    "chance_early_recall": 0.2864533436826172,
+    "early_recall": 0.30434782608695654,
+    "eligible": 23,
+    "auroc": 0.8314310983827493
+   }
+  },
+  "ghcp-Model-A": {
+   "source": "ghcp",
+   "sit-forecast": {
+    "pre_breach_windows": 2077,
+    "normal_windows": 49,
+    "alarm_rate_pre_breach": 0.33750601829561866,
+    "alarm_rate_normal": 0.2653061224489796,
+    "lift": 1.2721380689604087,
+    "chance_early_recall": 0.7086428482093312,
+    "early_recall": 0.44594594594594594,
+    "eligible": 74,
+    "auroc": 0.5930944356558223
+   },
+   "sit-level": {
+    "pre_breach_windows": 2077,
+    "normal_windows": 49,
+    "alarm_rate_pre_breach": 0.22773230621088109,
+    "alarm_rate_normal": 0.32653061224489793,
+    "lift": 0.6974301877708233,
+    "chance_early_recall": 0.7942824045444066,
+    "early_recall": 0.33783783783783783,
+    "eligible": 74,
+    "auroc": 0.5749265522289801
+   }
+  },
+  "ghcp-Model-B": {
+   "source": "ghcp",
+   "sit-forecast": {
+    "pre_breach_windows": 1166,
+    "normal_windows": 2698,
+    "alarm_rate_pre_breach": 0.06260720411663807,
+    "alarm_rate_normal": 0.04707190511489993,
+    "lift": 1.330033359895193,
+    "chance_early_recall": 0.17540532631985384,
+    "early_recall": 0.09090909090909091,
+    "eligible": 220,
+    "auroc": 0.6106041321504907
+   },
+   "sit-level": {
+    "pre_breach_windows": 1166,
+    "normal_windows": 2698,
+    "alarm_rate_pre_breach": 0.06689536878216124,
+    "alarm_rate_normal": 0.04670126019273536,
+    "lift": 1.4324103569386588,
+    "chance_early_recall": 0.1741216609877917,
+    "early_recall": 0.1,
+    "eligible": 220,
+    "auroc": 0.6110339022489183
+   }
+  }
+ }
+}

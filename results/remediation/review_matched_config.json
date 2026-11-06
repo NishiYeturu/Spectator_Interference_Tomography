@@ -1,0 +1,66 @@
+{
+ "post_hoc": true,
+ "registered_configurations": {
+  "sit-forecast": {
+   "ridge": 1.0,
+   "ewma": 0.6
+  },
+  "sit-level": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  }
+ },
+ "alpha": 0.05,
+ "track": {
+  "registered": {
+   "n": 45,
+   "both": 21,
+   "only_forecast": 4,
+   "only_level": 1,
+   "recall_forecast": 0.5555555555555556,
+   "recall_level": 0.4888888888888889
+  },
+  "both_with_sit_level_configuration": {
+   "n": 45,
+   "both": 19,
+   "only_forecast": 3,
+   "only_level": 3,
+   "recall_forecast": 0.4888888888888889,
+   "recall_level": 0.4888888888888889
+  },
+  "both_with_sit_forecast_configuration": {
+   "n": 45,
+   "both": 21,
+   "only_forecast": 4,
+   "only_level": 1,
+   "recall_forecast": 0.5555555555555556,
+   "recall_level": 0.4888888888888889
+  }
+ },
+ "track-chain": {
+  "registered": {
+   "n": 45,
+   "both": 24,
+   "only_forecast": 5,
+   "only_level": 1,
+   "recall_forecast": 0.6444444444444445,
+   "recall_level": 0.5555555555555556
+  },
+  "both_with_sit_level_configuration": {
+   "n": 45,
+   "both": 21,
+   "only_forecast": 7,
+   "only_level": 4,
+   "recall_forecast": 0.6222222222222222,
+   "recall_level": 0.5555555555555556
+  },
+  "both_with_sit_forecast_configuration": {
+   "n": 45,
+   "both": 24,
+   "only_forecast": 5,
+   "only_level": 1,
+   "recall_forecast": 0.6444444444444445,
+   "recall_level": 0.5555555555555556
+  }
+ }
+}

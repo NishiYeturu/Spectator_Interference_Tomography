@@ -23,6 +23,11 @@ RES = REPO / "results"
 GEN = REPO / "paper" / "generated"
 PROD = RES / "production"
 macros: dict[str, str] = {}
+#: how detectors are named in running text
+METHOD_NAMES = {"page-hinkley": "Page--Hinkley", "cusum": "CUSUM", "ewma": "EWMA",
+                "holt": "Holt", "static": "the static threshold", "zscore": "the z-score",
+                "gbt": "GBT", "sit-forecast": "SIT-forecast", "sit-level": "SIT-level",
+                "sit-spread": "the spread-only detector"}  # fmt: skip
 #: the registered z-score is degenerate (finding N16; results/remediation/zscore.json)
 ZS_LABEL = "zscore (registered)$^{\\ddagger}$"
 
@@ -130,6 +135,21 @@ def production(name: str, prefix: str) -> None:
     sp = fx[(fx["rule"] == "split") & (fx["dataset"] == dense["dataset"])]
     m(prefix + "DenseSplitFAMin", pct(sp["fa_rate"].min(), 1))
     m(prefix + "DenseSplitFAMax", pct(sp["fa_rate"].max(), 1))
+    dp = fx[(fx["rule"] == "pac") & (fx["dataset"] == dense["dataset"])]
+    m(prefix + "DensePACFAMin", pct(dp["fa_rate"].min(), 1))
+    m(prefix + "DensePACFAMax", pct(dp["fa_rate"].max(), 1))
+    # Which detector the largest rate belongs to, and what the others did in that stratum
+    # (statistics review, finding 1: the maximum is one detector's).
+    st = fx[fx["dataset"] == top["dataset"]]
+    m(prefix + "FixedTopMethod", METHOD_NAMES.get(top["method"], top["method"]))
+    others = st[st["method"] != top["method"]]
+    m(prefix + "FixedTopOthersMin", pct(others["fa_rate"].min(), 1))
+    m(prefix + "FixedTopOthersMax", pct(others["fa_rate"].max(), 1))
+    ss = st[st["rule"] == "split"]
+    over = ss[ss["fa_rate"] > 2 * 0.05]
+    m(prefix + "FixedTopSplitOverN", integer(len(over)))
+    m(prefix + "FixedTopSplitOverMin", pct(over["fa_rate"].min(), 0) if len(over) else "--")
+    m(prefix + "FixedTopPACMax", pct(st[st["rule"] == "pac"]["fa_rate"].max(), 1))
     # Per-run tracking, the registered primary rule, realizes its own rate in the densest stratum.
     tr = cal[
         (cal["rule"] == "track") & (cal["alpha"] == 0.05) & (cal["dataset"] == dense["dataset"])
@@ -190,6 +210,12 @@ def production(name: str, prefix: str) -> None:
                "McNemar $p$": pval(p["mcnemar_p"]),
                "Recall F / L (\\%)": f"{pct(p['recall_forecast'])} / {pct(p['recall_level'])}",
                "Bound (pts)": pct(p["upper95_p_only_forecast"]) + (" (shown)" if shown else "")}  # fmt: skip
+        tag = {"test": "Primary", "test-w900": "WNineHundred", "test-w60": "WSixty",
+               "test-q0.8": "QEight", "test-q0.95": "QNinetyFive"}[sub]  # fmt: skip
+        m(f"{prefix}Sens{tag}Upper", pct(p["upper95_p_only_forecast"]))
+        m(f"{prefix}Sens{tag}OnlyForecast", integer(p["only_forecast"]))
+        m(f"{prefix}Sens{tag}OnlyLevel", integer(p["only_level"]))
+        m(f"{prefix}Sens{tag}Shown", "shown" if shown else "not shown")
         if name == "ghcp":
             hb = p.get("upper95_design_effect_utc_hour")
             row["Hour clusters (pts)"] = pct(hb) if hb is not None else "--"
@@ -1161,6 +1187,121 @@ def remediation() -> None:
             m(f"BU{tag}Hi", pct(v[2]))
 
 
+SEN_TAGS = {"testbed-b": ("TBB", "Campaign B"), "fi-deepseek-v4-flash-A": ("FIA", "FreeInference, dense"),
+            "bg-GPT-4-API": ("BGG", "BurstGPT, GPT-4/API"), "ghcp-Model-A": ("GHA", "Coding agent, Model A"),
+            "ghcp-Model-B": ("GHB", "Coding agent, Model B")}  # fmt: skip
+
+
+def review() -> None:
+    """Post-hoc checks prompted by the remediation's internal AI reviews (experiments/review_checks.py,
+    experiments/theory_v2.py)."""
+    sen = load_json(REM / "review_sensitivity.json")
+    if sen:
+        rows = []
+        for st, (tag, label) in SEN_TAGS.items():
+            v = sen["strata"].get(st)
+            if not v:
+                continue
+            f, lv = v["sit-forecast"], v["sit-level"]
+            for who, x in (("F", f), ("L", lv)):
+                m(f"SEN{tag}Lift{who}", num(x["lift"], 1))
+                m(f"SEN{tag}Auroc{who}", num(x["auroc"], 2))
+                m(f"SEN{tag}PreRate{who}", pct(x["alarm_rate_pre_breach"]))
+                m(f"SEN{tag}NormRate{who}", pct(x["alarm_rate_normal"]))
+            rows.append({"Stratum": label, "Pre-breach windows": integer(f["pre_breach_windows"]),
+                         "Normal windows": integer(f["normal_windows"]),
+                         "Alarms, pre-breach / normal (\\%), F": f"{pct(f['alarm_rate_pre_breach'])} / {pct(f['alarm_rate_normal'])}",
+                         "Ratio F / L": f"{num(f['lift'], 1)} / {num(lv['lift'], 1)}",
+                         "AUROC F / L": f"{num(f['auroc'], 2)} / {num(lv['auroc'], 2)}",
+                         "Early recall F / L (\\%)": f"{pct(f['early_recall'])} / {pct(lv['early_recall'])}"})  # fmt: skip
+        table("v2_assay", pd.DataFrame(rows), "lrrrrrr")
+    pr = load_json(REM / "review_production.json")
+    if pr:
+        st = pr["strata"]
+        bc = st["bg-ChatGPT-API"]
+        m("BGChatNMedian", integer(bc["requests_per_window_median"]))
+        m("BGChatNNinety", integer(bc["requests_per_window_p90"]))
+        m("BGChatNMax", integer(bc["requests_per_window_max"]))
+        m("BGChatNThousandShare", pct(bc["share_windows_1000_or_more"]))
+        others = [v for k, v in st.items() if k != "bg-ChatGPT-API"]
+        m("ProdOtherNMax", integer(max(v["requests_per_window_max"] for v in others)))
+        for k, tag in (("fi-deepseek-v4-flash-A", "FIA"), ("bg-ChatGPT-API", "BGC"), ("bg-GPT-4-API", "BGG"),
+                       ("ghcp-Model-A", "GHA"), ("ghcp-Model-B", "GHB")):  # fmt: skip
+            m(f"Breach{tag}Share", pct(st[k]["test_breach_share"]))
+        vac = [k for k, v in st.items() if k.startswith(("fi-", "bg-"))
+               and all(x["tied_at_the_top"] == x["configurations"]
+                       for mm, x in v["selection"].items() if mm != "sit-spread")]  # fmt: skip
+        m("SelTiedStrata", integer(len(vac)))
+        m("SelFIBGStrata", integer(sum(k.startswith(("fi-", "bg-")) for k in st)))
+        m(
+            "SelDenseCalAEligible",
+            integer(st["fi-deepseek-v4-flash-A"]["selection"]["sit-forecast"]["cal_a_eligible"]),
+        )
+        m(
+            "SelSameConfigAll",
+            "yes" if all(v["forecasters_same_configuration"] for v in st.values()) else "no",
+        )
+    mc = load_json(REM / "review_matched_config.json")
+    if mc:
+        for rule, rt in (("track", ""), ("track-chain", "Chain")):
+            x = mc[rule]["both_with_sit_level_configuration"]
+            m(f"TBBMatched{rt}Both", integer(x["both"]))
+            m(f"TBBMatched{rt}OnlyF", integer(x["only_forecast"]))
+            m(f"TBBMatched{rt}OnlyL", integer(x["only_level"]))
+    tb = load_json(REM / "review_testbed.json")
+    if tb:
+        pre, at = tb["onset_profile_median"]["-1"], tb["onset_profile_median"]["0"]
+        m("TBBPreOnsetRatioMin", num(min(pre[k] for k in ("q50", "q75", "q90", "q95")), 1))
+        m("TBBPreOnsetRatioMax", num(max(pre[k] for k in ("q50", "q75", "q90", "q95")), 1))
+        m("TBBOnsetWaited", pct(at["waited_share"], 0))
+        m("TBBAfterWaited", pct(tb["onset_profile_median"]["1"]["waited_share"], 0))
+        m("TBBBreachPRatio", num(tb["shape_median"]["breach"]["p95_over_p50"], 2))
+        m("TBBQuietPRatio", num(tb["shape_median"]["injection_free"]["p95_over_p50"], 2))
+        m("TBBBreachWindows", integer(tb["breach_windows"]))
+        m("TBBBreachExplained", integer(tb["breach_windows_within_an_injection_or_120s_after"]))
+        m("TBBCommitsDuring", integer(tb["git_commits_during_runs"]))
+        m("TBBCommitsTest", integer(len(tb["commits_inside_analysed_test_windows"])))
+        m("TBBCommitsTestRuns", integer(len(tb["test_runs_with_commits_inside_analysed_windows"])))
+        big = max(tb["commits_inside_analysed_test_windows"], key=lambda x: x["bytes_written"])
+        m("TBBCommitMaxMB", num(big["bytes_written"] / 1e6, 0))
+        rest = sorted(
+            (x["bytes_written"] for x in tb["commits_inside_analysed_test_windows"]), reverse=True
+        )
+        m("TBBCommitNextKB", integer(rest[1] / 1e3 if len(rest) > 1 else 0))
+    ld = load_json(REM / "review_lead.json")
+    if ld:
+        m("TBBLeadTied", integer(ld["tied_pairs"]))
+        m("TBBLeadNonTied", integer(len(ld["non_tied_differences_s"])))
+        m("TBBLeadExactP", pval(ld["wilcoxon_exact_p_on_non_tied"]))
+    dc = load_json(REM / "review_day_concentration.json")
+    if dc:
+        m("FIDayConcP", pval(dc["p_value_within_strata"]))
+    bb = load_json(REM / "review_bb_episode.json")
+    if bb:
+        m("BBEpisodeMax", pct(max(bb["n"].values())))
+    ef = RES / "theory" / "efficiency_v2.csv"
+    if ef.exists():
+        e = pd.read_csv(ef)
+        a, b = e[e["spread"] == "p90-p75"], e[e["spread"] == "p90-p50"]
+        m("EffVTwoScaleMin", pct(a["gain_scale"].min()))
+        m("EffVTwoScaleMax", pct(a["gain_scale"].max()))
+        m("EffVTwoScalePFiftyMax", pct(b["gain_scale"].max(), 0))
+        m("EffVTwoLocMin", pct(a["gain_location"].min(), 0))
+        m("EffVTwoLocMax", pct(a["gain_location"].max(), 0))
+        m("EffVTwoLocMCMin", pct(a["gain_location_mc_n50"].min(), 0))
+        m("EffVTwoLocMCMax", pct(a["gain_location_mc_n50"].max(), 0))
+        m("EffVTwoCorrMin", num(a["corr_level_spread"].min(), 2))
+        m("EffVTwoCorrMax", num(a["corr_level_spread"].max(), 2))
+        m("EffVTwoModels", integer(a["model"].nunique()))
+        rows = [{"Latency model": r["model"], "Spread": r["spread"].replace("-", "$-$"),
+                 "Correlation with p95": num(r["corr_level_spread"], 2),
+                 "Scale change (\\%)": pct(r["gain_scale"]),
+                 "Location change (\\%)": pct(r["gain_location"]),
+                 "Location, $n = 50$ (\\%)": pct(r["gain_location_mc_n50"])}
+                for _, r in e.iterrows()]  # fmt: skip
+        table("v2_efficiency", pd.DataFrame(rows), "llrrrr")
+
+
 def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     counts()
@@ -1195,6 +1336,7 @@ def main() -> None:
     sketch_validation()
     timestamp_sensitivity()
     remediation()
+    review()
     lines = ["% Generated by experiments/make_tables_v2.py from results/. Do not edit."]
     lines += [f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in sorted(macros.items())]
     (GEN / "numbers_v2.tex").write_text("\n".join(lines) + "\n")
