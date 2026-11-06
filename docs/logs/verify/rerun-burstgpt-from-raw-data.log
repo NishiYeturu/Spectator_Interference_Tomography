@@ -1,5 +1,5 @@
-bg-ChatGPT-API: slo 44.00s, 54s
-bg-GPT-4-API: slo 33.00s, 44s
+bg-ChatGPT-API: slo 44.00s, 52s
+bg-GPT-4-API: slo 33.00s, 43s
 {
  "n": 24,
  "only_forecast": 0,
@@ -52,5 +52,5 @@ bg-GPT-4-API   cusum         0.011  0.041  0.064  0.114  0.213
                sit-spread    0.004  0.025  0.048  0.098  0.199
                static        0.007  0.028  0.054  0.104  0.204
                zscore        0.004  0.026  0.051  0.100  0.200
-1183 macros
-{"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 126.0}
+1489 macros
+{"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 122.1}

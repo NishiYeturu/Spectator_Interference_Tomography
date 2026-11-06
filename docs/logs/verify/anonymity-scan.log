@@ -1,4 +1,8 @@
+IDENTIFYING sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:11: '164173557' in '| Authenticated account | `[anonymized]` (id 164173557) | `gh api user`. `gh auth status` calls the environment\'s token "invalid" because a proxy injects the credentials; every API call nevertheless r'
+IDENTIFYING sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:15: '164173557' in '| Commit identity | All 118 commits: author and committer "Anonymous Author" with the account\'s GitHub-provided address `164173557+[anonymized]@users.noreply.github.com`; GitHub links every one of the'
+IDENTIFYING sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:12: 'sit-2' in '| Repository | `[anonymized repository]` (renamed from `sit-2`; the old URL redirects), **private**, **not a fork** | `gh api repos/[anonymized repository]` |'
 review: 4 match(es) of "host(name)?"\s*:\s*"[^"]+"
 review: 115 match(es) of /home/[a-z_][a-z0-9_-]*
-review: 24 match(es) of github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+
-{"identifying": 0, "review": 143, "clean": true}
+review: 1 match(es) of \bUIUC\b
+review: 26 match(es) of github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+
+{"identifying": 3, "review": 146, "clean": false}

@@ -22,7 +22,9 @@ git archive --format=tar HEAD | tar -x -C "$TMP"
 # summarizes them, and scripts/verify_all.py regenerates them.
 for p in CITATION.cff .zenodo.json CODE_OF_CONDUCT.md docs/CAREER.md docs/PORTFOLIO.md \
          docs/ENDORSER_NOTE.md docs/FINAL_REPORT.md docs/RELEASE_CHECKLIST.md docs/DECISIONS.md \
-         docs/VENUE.md docs/templates docs/logs paper/pdf paper/tmlr paper/workshop \
+         docs/VENUE.md docs/GITHUB_CONTRIBUTIONS.md docs/CONTRIBUTION_RECORD.md docs/SIGNOFF.md \
+         docs/TMLR_READINESS.md docs/FINAL_PASS.md \
+         docs/templates docs/logs paper/pdf paper/tmlr paper/workshop \
          paper/sections/acknowledgments.tex paper/v2/sections/acknowledgments.tex scripts/release; do
   rm -rf "${TMP:?}/$p"
 done

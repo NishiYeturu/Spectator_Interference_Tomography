@@ -1,5 +1,5 @@
-ghcp-Model-A: slo 41.15s, 87s
-ghcp-Model-B: slo 33.78s, 87s
+ghcp-Model-A: slo 41.15s, 83s
+ghcp-Model-B: slo 33.78s, 84s
 {
  "n": 294,
  "only_forecast": 12,
@@ -54,5 +54,5 @@ ghcp-Model-B cusum         0.010  0.026  0.050  0.102  0.200
              sit-spread    0.010  0.024  0.049  0.100  0.200
              static        0.010  0.024  0.049  0.099  0.198
              zscore        0.011  0.026  0.050  0.100  0.200
-1183 macros
-{"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 201.6}
+1489 macros
+{"summary": {"identical": 17}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 194.0}

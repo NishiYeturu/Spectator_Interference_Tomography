@@ -21,19 +21,19 @@ Shifted exponential (queueing delay)      0.687       0.374  1.837         3.375
 rule                  
 split   0.0505     NaN
 track   0.0529  0.1511
-[done] synthetic in 5s
+[done] synthetic in 6s
 [run ] testbed: python -m experiments.run_eval testbed
 {"slo_conv_s": 13.491557133197807, "elapsed_s": 17}
-[done] testbed in 18s
+[done] testbed in 19s
 [run ] slo80: python -m experiments.run_eval testbed --slo-q 0.8 --primary-alpha-only
 {"slo_conv_s": 2.422097978591921, "elapsed_s": 8}
 [done] slo80 in 9s
 [run ] slo95: python -m experiments.run_eval testbed --slo-q 0.95 --primary-alpha-only
 {"slo_conv_s": 32.38362079143523, "elapsed_s": 7}
-[done] slo95 in 8s
+[done] slo95 in 9s
 [run ] rcaeval: python -m experiments.run_eval rcaeval
 {"ob": 2.06195744, "tt": 1.8541914849999992}
-[done] rcaeval in 56s
+[done] rcaeval in 183s
 [run ] harness: python -m experiments.harness_sensitivity
  run_id  windows  determined  marked  marked_in_injected  max_p95_marked_s  max_p95_unmarked_s  slo_all_s  slo_unmarked_s  slo_unmarked_outside_s  margin_s
 conv-01       70          69      31                  17            32.976              33.433     13.492           5.697                  12.681      60.0
@@ -172,7 +172,7 @@ testbed-conv            0.131              0.786       275
 [done] weights in 5s
 [run ] tables: python -m experiments.make_tables
 wrote 4796 numbers and the tables to /home/claude/sit-2/paper/generated
-[done] tables in 148s
+[done] tables in 145s
 [run ] figures: python -m experiments.make_figures
 figures: fig_timeline, fig_event_study, fig_tradeoff, fig_tradeoff_chain, fig_calibration, fig_calibration_shift, fig_calibration_ob, fig_calibration_tt, fig_rolling_fa, fig_efficiency, fig_synthetic_drift
 [done] figures in 5s

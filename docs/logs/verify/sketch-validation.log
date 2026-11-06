@@ -19,25 +19,25 @@ sketch-0.005 variant TRAIN and CAL-B                 5                   0      
  "sketch-0.005": {
   "buckets_mean": 33.005076142131976,
   "buckets_max": 73,
-  "add_us_per_request": 0.430352467866219,
-  "p95_query_us": 4.226113703553352
+  "add_us_per_request": 0.40781666974509356,
+  "p95_query_us": 3.8168984828729577
  },
  "sketch-0.01": {
   "buckets_mean": 29.865989847715735,
   "buckets_max": 65,
-  "add_us_per_request": 0.41758556740970154,
-  "p95_query_us": 3.7537168222124957
+  "add_us_per_request": 0.41297186471732844,
+  "p95_query_us": 3.6156883384668395
  },
  "sketch-0.02": {
   "buckets_mean": 25.269035532994923,
   "buckets_max": 56,
-  "add_us_per_request": 0.4175895787620918,
-  "p95_query_us": 3.1756314340870127
+  "add_us_per_request": 0.40858643859456467,
+  "p95_query_us": 3.1470466804185997
  },
  "sketch-0.05": {
   "buckets_mean": 17.460913705583756,
   "buckets_max": 37,
-  "add_us_per_request": 0.41174445019221717,
-  "p95_query_us": 2.457534845299111
+  "add_us_per_request": 0.4028019665335833,
+  "p95_query_us": 2.354215214878136
  }
 }

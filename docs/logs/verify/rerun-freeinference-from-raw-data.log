@@ -1,7 +1,7 @@
-fi-deepseek-v4-flash-A: slo 47.89s, 44s
-fi-glm-5.1-B: slo 23.86s, 29s
-fi-glm-5.2-B: slo 30.43s, 42s
-fi-minimax-m3-C: slo 12.47s, 40s
+fi-deepseek-v4-flash-A: slo 47.89s, 42s
+fi-glm-5.1-B: slo 23.86s, 26s
+fi-glm-5.2-B: slo 30.43s, 39s
+fi-minimax-m3-C: slo 12.47s, 37s
 {
  "n": 107,
  "only_forecast": 5,
@@ -74,5 +74,5 @@ fi-minimax-m3-C        cusum         0.357  0.357  0.357  0.357  0.357
                        sit-spread    0.357  0.357  0.357  0.357  0.357
                        static        0.071  0.071  0.071  0.143  0.214
                        zscore        0.000  0.000  0.000  0.000  0.000
-1183 macros
-{"summary": {"identical": 27}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 192.5}
+1489 macros
+{"summary": {"identical": 27}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 180.1}

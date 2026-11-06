@@ -1,7 +1,7 @@
 {
- "commit": "66585c8d56441e0bd16ff38d5820599a620bcd65",
+ "commit": "6a553ef7bfc59968b327612a9f46511012318e14",
  "dirty": false,
- "started": "2026-11-06T06:06:00-0700",
+ "started": "2026-11-06T12:20:44-0700",
  "python": "3.13.18",
  "machine": "x86_64",
  "packages": {
@@ -20,12 +20,12 @@
  },
  "reproduction_level": "bytes",
  "quick": false,
- "finished": "2026-11-06T06:54:29-0700",
+ "finished": "2026-11-06T14:10:44-0700",
  "summary": {
-  "passed": 42,
-  "failed": 0,
+  "passed": 45,
+  "failed": 1,
   "unavailable": 1,
-  "not run": 3
+  "not run": 0
  },
  "checks": [
   {
@@ -34,7 +34,7 @@
    "command": "/usr/local/bin/python -m ruff check src tests experiments scripts",
    "status": "passed",
    "returncode": 0,
-   "seconds": 0.1,
+   "seconds": 0.0,
    "tail": [
     "All checks passed!"
    ],
@@ -48,7 +48,7 @@
    "returncode": 0,
    "seconds": 0.0,
    "tail": [
-    "151 files already formatted"
+    "165 files already formatted"
    ],
    "log": "docs/logs/verify/format.log"
   },
@@ -70,7 +70,7 @@
    "command": "/usr/local/bin/python -m pytest -p no:cacheprovider -rs -rw -m not slow and not e2e --cov=sit --cov-report=term --cov-fail-under=90",
    "status": "passed",
    "returncode": 0,
-   "seconds": 247.3,
+   "seconds": 258.6,
    "tail": [
     "src/sit/io.py                      111      0     34      1    99%   82->112",
     "src/sit/metrics.py                 108      0     16      1    99%   123->131",
@@ -83,7 +83,7 @@
     "",
     "4 files skipped due to complete coverage.",
     "Required test coverage of 90% reached. Total coverage: 97.04%",
-    "454 passed, 55 deselected in 246.69s (0:04:06)"
+    "475 passed, 55 deselected in 258.02s (0:04:18)"
    ],
    "log": "docs/logs/verify/tests-fast.log"
   },
@@ -93,10 +93,10 @@
    "command": "/usr/local/bin/python -m pytest -p no:cacheprovider -rs -rw -m slow",
    "status": "passed",
    "returncode": 0,
-   "seconds": 171.4,
+   "seconds": 174.7,
    "tail": [
     ".....................................................                    [100%]",
-    "53 passed, 456 deselected in 171.06s (0:02:51)"
+    "53 passed, 477 deselected in 174.33s (0:02:54)"
    ],
    "log": "docs/logs/verify/tests-slow.log",
    "env": {
@@ -109,10 +109,10 @@
    "command": "/usr/local/bin/python -m pytest -p no:cacheprovider -rs -rw -m e2e",
    "status": "passed",
    "returncode": 0,
-   "seconds": 267.3,
+   "seconds": 267.6,
    "tail": [
     "..                                                                       [100%]",
-    "2 passed, 507 deselected in 266.91s (0:04:26)"
+    "2 passed, 528 deselected in 267.22s (0:04:27)"
    ],
    "log": "docs/logs/verify/tests-e2e.log"
   },
@@ -122,7 +122,7 @@
    "command": "dependency_floors()",
    "status": "passed",
    "returncode": 0,
-   "seconds": 229.5,
+   "seconds": 260.7,
    "tail": [
     "tests/test_make_tables.py: 20 warnings",
     "  /tmp/claude-0/-home-claude/bd37352d-57bd-5d28-9945-3b1af25c3717/scratchpad/venv-floors/lib/python3.10/site-packages/pyparsing/util.py:466: PyparsingDeprecationWarning: 'parseAll' argument is deprecated, use 'parse_all'",
@@ -133,7 +133,7 @@
     "    ParserElement.resetCache()",
     "",
     "-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html",
-    "454 passed, 55 deselected, 269 warnings in 228.74s (0:03:48)",
+    "475 passed, 55 deselected, 269 warnings in 256.72s (0:04:16)",
     "",
     "Python 3.10.20: numpy 1.26.0, scipy 1.11.0, pandas 2.1.0, scikit-learn 1.4.0, matplotlib 3.8.0, pyyaml 6.0, pyarrow 14.0.0, httpx 0.27.0, pytest 8.0.0, pytest-cov 5.0.0, hypothesis 6.100.0"
    ],
@@ -145,7 +145,7 @@
    "command": "/usr/local/bin/python -m experiments.reproduce_all --check",
    "status": "passed",
    "returncode": 0,
-   "seconds": 268.7,
+   "seconds": 398.7,
    "tail": [
     "dataset                                                   ",
     "rcaeval-ob              0.467              0.926      2693",
@@ -154,7 +154,7 @@
     "[done] weights in 5s",
     "[run ] tables: python -m experiments.make_tables",
     "wrote 4796 numbers and the tables to /home/claude/sit-2/paper/generated",
-    "[done] tables in 148s",
+    "[done] tables in 145s",
     "[run ] figures: python -m experiments.make_figures",
     "figures: fig_timeline, fig_event_study, fig_tradeoff, fig_tradeoff_chain, fig_calibration, fig_calibration_shift, fig_calibration_ob, fig_calibration_tt, fig_rolling_fa, fig_efficiency, fig_synthetic_drift",
     "[done] figures in 5s",
@@ -168,9 +168,9 @@
    "command": "/usr/local/bin/python -m experiments.make_tables_v2",
    "status": "passed",
    "returncode": 0,
-   "seconds": 1.5,
+   "seconds": 1.7,
    "tail": [
-    "1183 macros"
+    "1489 macros"
    ],
    "log": "docs/logs/verify/v0.2-macros-and-tables.log"
   },
@@ -180,9 +180,9 @@
    "command": "/usr/local/bin/python -m experiments.make_figures_v2",
    "status": "passed",
    "returncode": 0,
-   "seconds": 2.2,
+   "seconds": 2.7,
    "tail": [
-    "figures: fig_v2_guarantee"
+    "figures: fig_v2_guarantee, fig_v2_gain, fig_v2_episode"
    ],
    "log": "docs/logs/verify/v0.2-figures.log"
   },
@@ -192,18 +192,18 @@
    "command": "/usr/local/bin/python -m experiments.sketch_validation",
    "status": "passed",
    "returncode": 0,
-   "seconds": 4.8,
+   "seconds": 4.7,
    "tail": [
     "  \"buckets_mean\": 25.269035532994923,",
     "  \"buckets_max\": 56,",
-    "  \"add_us_per_request\": 0.4175895787620918,",
-    "  \"p95_query_us\": 3.1756314340870127",
+    "  \"add_us_per_request\": 0.40858643859456467,",
+    "  \"p95_query_us\": 3.1470466804185997",
     " },",
     " \"sketch-0.05\": {",
     "  \"buckets_mean\": 17.460913705583756,",
     "  \"buckets_max\": 37,",
-    "  \"add_us_per_request\": 0.41174445019221717,",
-    "  \"p95_query_us\": 2.457534845299111",
+    "  \"add_us_per_request\": 0.4028019665335833,",
+    "  \"p95_query_us\": 2.354215214878136",
     " }",
     "}"
    ],
@@ -215,7 +215,7 @@
    "command": "/usr/local/bin/python -m experiments.dependence",
    "status": "passed",
    "returncode": 0,
-   "seconds": 800.5,
+   "seconds": 779.1,
    "tail": [
     "   freeinference    hour        98              5       107 0.0000          0.0957   0.0957     0.0826 0.0806      0.0876              0.1695",
     "        burstgpt episode        24              0        24 0.0000          0.1173   0.1173     0.0000 0.0000      0.0546              0.2498",
@@ -238,7 +238,7 @@
    "command": "/usr/local/bin/python -m experiments.remediation_checks zscore",
    "status": "passed",
    "returncode": 0,
-   "seconds": 66.1,
+   "seconds": 65.0,
    "tail": [
     "     \"zscore-corrected\": {",
     "      \"window\": 4",
@@ -261,7 +261,7 @@
    "command": "/usr/local/bin/python -m experiments.remediation_checks bg-shift",
    "status": "passed",
    "returncode": 0,
-   "seconds": 63.8,
+   "seconds": 61.4,
    "tail": [
     "   \"neither\": 16,",
     "   \"mcnemar_p\": 0.25,",
@@ -284,7 +284,7 @@
    "command": "/usr/local/bin/python -m experiments.remediation_checks intervals",
    "status": "passed",
    "returncode": 0,
-   "seconds": 45.9,
+   "seconds": 45.3,
    "tail": [
     "   \"matches_committed_point\": true",
     "  },",
@@ -330,7 +330,7 @@
    "command": "/usr/local/bin/python -m experiments.remediation_checks boot-units",
    "status": "passed",
    "returncode": 0,
-   "seconds": 5.6,
+   "seconds": 5.7,
    "tail": [
     "  0.03738317757009346,",
     "  -0.016956458211572187,",
@@ -353,7 +353,7 @@
    "command": "/usr/local/bin/python -m experiments.campaign_b --stage all",
    "status": "passed",
    "returncode": 0,
-   "seconds": 30.0,
+   "seconds": 29.6,
    "tail": [
     "  \"only_level\": 1,",
     "  \"both\": 4,",
@@ -376,7 +376,7 @@
    "command": "review_analyses()",
    "status": "passed",
    "returncode": 0,
-   "seconds": 48.4,
+   "seconds": 52.1,
    "tail": [
     "bb-episode: exit 0",
     "cluster-tests: exit 0",
@@ -399,7 +399,7 @@
    "command": "/usr/local/bin/python -m experiments.positive_control",
    "status": "passed",
    "returncode": 0,
-   "seconds": 5.7,
+   "seconds": 5.9,
    "tail": [
     "{\"mode\": \"widen\", \"delta\": 0.0, \"eligible\": 45, \"both\": 21, \"only_forecast\": 4, \"only_level\": 1, \"neither\": 19, \"mcnemar_p\": 0.375, \"recall_forecast\": 0.5555555555555556, \"recall_level\": 0.4888888888888889, \"fa_forecast\": 0.029850746268656716, \"fa_level\": 0.031982942430703626, \"max_abs_p95_change\": 0.0, \"max_abs_count_change\": 0, \"pre_breach_spread_ratio_median\": 1.0, \"lift_sit-forecast\": 6.429292929292929, \"lift_sit-level\": 5.684848484848485}",
     "{\"mode\": \"widen\", \"delta\": 0.25, \"eligible\": 45, \"both\": 20, \"only_forecast\": 7, \"only_level\": 2, \"neither\": 16, \"mcnemar_p\": 0.1796875, \"recall_forecast\": 0.6, \"recall_level\": 0.4888888888888889, \"fa_forecast\": 0.031982942430703626, \"fa_level\": 0.031982942430703626, \"max_abs_p95_change\": 0.0, \"max_abs_count_change\": 0, \"pre_breach_spread_ratio_median\": 1.0368531571953663, \"lift_sit-forecast\": 6.632323232323232, \"lift_sit-level\": 5.684848484848485}",
@@ -418,7 +418,7 @@
    "command": "/usr/local/bin/python -m experiments.theory_v2",
    "status": "passed",
    "returncode": 0,
-   "seconds": 4.8,
+   "seconds": 4.9,
    "tail": [
     "                               model  spread  corr_level_spread  gain_scale  gain_location  gain_location_mc_n50",
     "       Normal (scale about the mean) p90-p75             0.4394      0.0124         0.2392                0.2952",
@@ -440,7 +440,7 @@
    "command": "/usr/local/bin/python -m experiments.mixture",
    "status": "passed",
    "returncode": 0,
-   "seconds": 9.1,
+   "seconds": 9.0,
    "tail": [
     "          body_only              0.085           0.085             4.000          4.000",
     "        tail_growth              0.310           0.305             3.611          3.344",
@@ -463,7 +463,7 @@
    "command": "/usr/local/bin/python -m experiments.reliability",
    "status": "passed",
    "returncode": 0,
-   "seconds": 2.9,
+   "seconds": 3.0,
    "tail": [
     "                    fa_rate  early_recall  n_normal  n_eligible  windows_lost  requests_dropped_late  censored_share  longest_alarm_run  prop6_bound  fa_rate_after  tau_drop  prop5_max_drop",
     "scenario                                                                                                                                                                                     ",
@@ -486,7 +486,7 @@
    "command": "campaign_b_planning()",
    "status": "passed",
    "returncode": 0,
-   "seconds": 25.0,
+   "seconds": 25.2,
    "tail": [
     "experiments.pilot_b: exit 0",
     "experiments.power_b: exit 0"
@@ -499,7 +499,7 @@
    "command": "/usr/local/bin/python -m experiments.reverify.campaign_b --check",
    "status": "passed",
    "returncode": 0,
-   "seconds": 1.2,
+   "seconds": 1.3,
    "tail": [
     "  \"cp_upper_4_of_45\": 0.19197631701164247,",
     "  \"recall_25_of_45\": 0.5555555555555556,",
@@ -522,7 +522,7 @@
    "command": "production_check()",
    "status": "passed",
    "returncode": 0,
-   "seconds": 22.6,
+   "seconds": 35.7,
    "tail": [
     "1428 comparisons, 0 mismatched"
    ],
@@ -534,7 +534,7 @@
    "command": "/usr/local/bin/python -m experiments.reverify.rerun campaign-b",
    "status": "passed",
    "returncode": 0,
-   "seconds": 19.0,
+   "seconds": 18.7,
    "tail": [
     "  \"neither\": 8,",
     "  \"mcnemar_p\": 1.0,",
@@ -546,8 +546,8 @@
     "  \"equivalence_p\": 0.58462914051567",
     " }",
     "}",
-    "1183 macros",
-    "{\"summary\": {\"identical\": 13}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 18.0}"
+    "1489 macros",
+    "{\"summary\": {\"identical\": 13}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 17.8}"
    ],
    "log": "docs/logs/verify/rerun-campaign-b-from-raw-data.log"
   },
@@ -557,7 +557,7 @@
    "command": "/usr/local/bin/python -m experiments.reverify.rerun freeinference",
    "status": "passed",
    "returncode": 0,
-   "seconds": 193.4,
+   "seconds": 181.2,
    "tail": [
     "fi-minimax-m3-C        cusum         0.357  0.357  0.357  0.357  0.357",
     "                       ewma          0.000  0.000  0.000  0.000  0.000",
@@ -569,8 +569,8 @@
     "                       sit-spread    0.357  0.357  0.357  0.357  0.357",
     "                       static        0.071  0.071  0.071  0.143  0.214",
     "                       zscore        0.000  0.000  0.000  0.000  0.000",
-    "1183 macros",
-    "{\"summary\": {\"identical\": 27}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 192.5}"
+    "1489 macros",
+    "{\"summary\": {\"identical\": 27}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 180.1}"
    ],
    "log": "docs/logs/verify/rerun-freeinference-from-raw-data.log"
   },
@@ -580,7 +580,7 @@
    "command": "/usr/local/bin/python -m experiments.reverify.rerun burstgpt",
    "status": "passed",
    "returncode": 0,
-   "seconds": 126.9,
+   "seconds": 123.1,
    "tail": [
     "bg-GPT-4-API   cusum         0.011  0.041  0.064  0.114  0.213",
     "               ewma          0.008  0.029  0.052  0.104  0.204",
@@ -592,8 +592,8 @@
     "               sit-spread    0.004  0.025  0.048  0.098  0.199",
     "               static        0.007  0.028  0.054  0.104  0.204",
     "               zscore        0.004  0.026  0.051  0.100  0.200",
-    "1183 macros",
-    "{\"summary\": {\"identical\": 17}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 126.0}"
+    "1489 macros",
+    "{\"summary\": {\"identical\": 17}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 122.1}"
    ],
    "log": "docs/logs/verify/rerun-burstgpt-from-raw-data.log"
   },
@@ -603,7 +603,7 @@
    "command": "/usr/local/bin/python -m experiments.reverify.rerun ghcp",
    "status": "passed",
    "returncode": 0,
-   "seconds": 202.6,
+   "seconds": 195.0,
    "tail": [
     "ghcp-Model-B cusum         0.010  0.026  0.050  0.102  0.200",
     "             ewma          0.010  0.024  0.049  0.099  0.199",
@@ -615,28 +615,97 @@
     "             sit-spread    0.010  0.024  0.049  0.100  0.200",
     "             static        0.010  0.024  0.049  0.099  0.198",
     "             zscore        0.011  0.026  0.050  0.100  0.200",
-    "1183 macros",
-    "{\"summary\": {\"identical\": 17}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 201.6}"
+    "1489 macros",
+    "{\"summary\": {\"identical\": 17}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 194.0}"
    ],
    "log": "docs/logs/verify/rerun-ghcp-from-raw-data.log"
   },
   {
+   "name": "rerun-chutes-from-raw-data",
+   "layer": "scientific reproduction",
+   "command": "/usr/local/bin/python -m experiments.reverify.rerun chutes",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 586.0,
+   "tail": [
+    "  \"bet\": 0.95,",
+    "  \"margin\": 0.1,",
+    "  \"no_meaningful_gain_on_a_new_day\": true,",
+    "  \"upper95_day_any_only_forecast\": 0.5779893441792887,",
+    "  \"theta_upper95_plugin\": 0.1495,",
+    "  \"days_forecast_wins\": 15,",
+    "  \"days_level_wins\": 10,",
+    "  \"sign_test_p\": 0.42435622215270996",
+    " }",
+    "}",
+    "1489 macros",
+    "{\"summary\": {\"identical\": 38}, \"all_reproduced\": true, \"byte_identical\": true, \"decisions_reproduced\": true, \"reported_numbers_reproduced\": true, \"elapsed_s\": 585.0}"
+   ],
+   "log": "docs/logs/verify/rerun-chutes-from-raw-data.log"
+  },
+  {
    "name": "ghcp-conversion-from-archives",
    "layer": "scientific reproduction",
-   "status": "not run",
-   "reason": "--skip (logged apart)"
+   "command": "/usr/local/bin/python -m experiments.reverify.ghcp_conversion",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 508.1,
+   "tail": [
+    "2026-06-01: 1748037 calls, same table",
+    "2026-06-02: 1827928 calls, same table",
+    "2026-06-03: 1815851 calls, same table",
+    "2026-06-04: 1656229 calls, same table",
+    "2026-06-05: 1531103 calls, same table",
+    "2026-06-06: 354297 calls, same table",
+    "2026-06-07: 376810 calls, same table",
+    "conversion record matches results/production/ghcp/convert_all.json"
+   ],
+   "log": "docs/logs/verify/ghcp-conversion-from-archives.log"
   },
   {
    "name": "production-sensitivity-from-raw-data",
    "layer": "scientific reproduction",
-   "status": "not run",
-   "reason": "--skip (logged apart)"
+   "command": "production_variants()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 1319.4,
+   "tail": [
+    "experiments.production.run burstgpt --test --slo-q 0.95 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/burstgpt/test-q0.95: exit 0",
+    "experiments.production.run burstgpt --test --width 60 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/burstgpt/test-w60: exit 0",
+    "experiments.production.run ghcp --test --slo-q 0.8 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-q0.8: exit 0",
+    "experiments.production.run ghcp --test --slo-q 0.95 --primary-alpha-only: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-q0.95: exit 0",
+    "experiments.production.run ghcp --test --width 60: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-w60: exit 0",
+    "experiments.production.run ghcp --test --ghcp-timestamp start: exit 0",
+    "experiments.production.analyze results/production/ghcp/test-tsstart: exit 0"
+   ],
+   "log": "docs/logs/verify/production-sensitivity-from-raw-data.log"
   },
   {
    "name": "production-secondary-analyses",
    "layer": "scientific reproduction",
-   "status": "not run",
-   "reason": "--skip (logged apart)"
+   "command": "production_secondary()",
+   "status": "passed",
+   "returncode": 0,
+   "seconds": 1112.3,
+   "tail": [
+    "fi_counts: exit 0",
+    "fi_dev: exit 0",
+    "bg_dev: exit 0",
+    "bg_q2_check: exit 0",
+    "ghcp_dev: exit 0",
+    "ghcp_days: exit 0",
+    "guarantee: exit 0",
+    "episode_lengths: exit 0",
+    "spread_raw: exit 0",
+    "spread_vs_static: exit 0",
+    "gentd26: exit 0"
+   ],
+   "log": "docs/logs/verify/production-secondary-analyses.log"
   },
   {
    "name": "paper-v2",
@@ -688,7 +757,7 @@
    "command": "make -C paper v2-arxiv",
    "status": "passed",
    "returncode": 0,
-   "seconds": 4.6,
+   "seconds": 4.8,
    "tail": [
     "Latexmk: Found input bbl file 'main.bbl'",
     "Latexmk: Log file says output to 'main.pdf'",
@@ -728,8 +797,8 @@
     "TMLR submission  not built (tmlr/main.aux)",
     "preprint         not built (tmlr/main-preprint.aux)",
     "workshop         not built (workshop/main.aux)",
-    "TMLR v0.2        main text ends on page 15 (no limit)",
-    "v0.2 preprint    main text ends on page 15 (no limit)"
+    "TMLR v0.2        main text ends on page 19 (no limit)",
+    "v0.2 preprint    main text ends on page 19 (no limit)"
    ],
    "log": "docs/logs/verify/main-text-length.log"
   },
@@ -751,9 +820,9 @@
    "command": "stale_status()",
    "status": "passed",
    "returncode": 0,
-   "seconds": 0.0,
+   "seconds": 0.1,
    "tail": [
-    "no known stale status phrase in 56 files"
+    "no known stale status phrase in 65 files"
    ],
    "log": "docs/logs/verify/stale-status.log"
   },
@@ -763,7 +832,7 @@
    "command": "committed_pdfs()",
    "status": "passed",
    "returncode": 0,
-   "seconds": 0.7,
+   "seconds": 0.8,
    "tail": [
     "ok   sit-tmlr.pdf",
     "ok   sit-preprint.pdf",
@@ -783,9 +852,9 @@
    "command": "bash scripts/release/anonymous_supplement.sh /home/claude/sit-2/paper/build/sit-v2-supplement.zip",
    "status": "passed",
    "returncode": 0,
-   "seconds": 7.8,
+   "seconds": 18.2,
    "tail": [
-    "wrote /home/claude/sit-2/paper/build/sit-v2-supplement.zip (74M); check it by hand before uploading"
+    "wrote /home/claude/sit-2/paper/build/sit-v2-supplement.zip (88M); check it by hand before uploading"
    ],
    "log": "docs/logs/verify/anonymous-supplement.log"
   },
@@ -797,7 +866,7 @@
    "returncode": 0,
    "seconds": 0.0,
    "tail": [
-    "sit-v2-supplement.zip: 73.5 MiB, 1677 entries (TMLR limit 100 MB)"
+    "sit-v2-supplement.zip: 87.9 MiB, 1917 entries (TMLR limit 100 MB)"
    ],
    "log": "docs/logs/verify/supplement-size.log"
   },
@@ -805,14 +874,18 @@
    "name": "anonymity-scan",
    "layer": "publication",
    "command": "/usr/local/bin/python scripts/release/anonymity_scan.py --pdf paper/v2/main.pdf --zip /home/claude/sit-2/paper/build/sit-v2-supplement.zip --json docs/logs/anonymity_scan.json",
-   "status": "passed",
-   "returncode": 0,
-   "seconds": 27.1,
+   "status": "failed",
+   "returncode": 1,
+   "seconds": 36.9,
    "tail": [
+    "IDENTIFYING sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:11: '164173557' in '| Authenticated account | `[anonymized]` (id 164173557) | `gh api user`. `gh auth status` calls the environment\\'s token \"invalid\" because a proxy injects the credentials; every API call nevertheless r'",
+    "IDENTIFYING sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:15: '164173557' in '| Commit identity | All 118 commits: author and committer \"Anonymous Author\" with the account\\'s GitHub-provided address `164173557+[anonymized]@users.noreply.github.com`; GitHub links every one of the'",
+    "IDENTIFYING sit-v2-supplement.zip/docs/GITHUB_CONTRIBUTIONS.md:12: 'sit-2' in '| Repository | `[anonymized repository]` (renamed from `sit-2`; the old URL redirects), **private**, **not a fork** | `gh api repos/[anonymized repository]` |'",
     "review: 4 match(es) of \"host(name)?\"\\s*:\\s*\"[^\"]+\"",
     "review: 115 match(es) of /home/[a-z_][a-z0-9_-]*",
-    "review: 24 match(es) of github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
-    "{\"identifying\": 0, \"review\": 143, \"clean\": true}"
+    "review: 1 match(es) of \\bUIUC\\b",
+    "review: 26 match(es) of github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+    "{\"identifying\": 3, \"review\": 146, \"clean\": false}"
    ],
    "log": "docs/logs/verify/anonymity-scan.log"
   },

@@ -30,5 +30,5 @@
   "equivalence_p": 0.58462914051567
  }
 }
-1183 macros
-{"summary": {"identical": 13}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 18.0}
+1489 macros
+{"summary": {"identical": 13}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 17.8}

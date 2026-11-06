@@ -1,32 +1,3 @@
-(/usr/share/texlive/texmf-dist/tex/latex/base/fontenc.sty)
-(/usr/share/texmf/tex/latex/lm/lmodern.sty)) (./math_commands.tex
-(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsmath.sty
-For additional information on amsmath, use the `?' option.
-(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amstext.sty
-(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsgen.sty))
-(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsbsy.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/amsmath/amsopn.sty))
-(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/amsfonts.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/tools/bm.sty)) (./preamble.tex
-(/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
-(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/kvsetkeys/kvsetkeys.sty)
-(/usr/share/texlive/texmf-dist/tex/generic/kvdefinekeys/kvdefinekeys.sty)
-(/usr/share/texlive/texmf-dist/tex/generic/pdfescape/pdfescape.sty
-(/usr/share/texlive/texmf-dist/tex/generic/ltxcmds/ltxcmds.sty)
-(/usr/share/texlive/texmf-dist/tex/generic/pdftexcmds/pdftexcmds.sty
-(/usr/share/texlive/texmf-dist/tex/generic/infwarerr/infwarerr.sty)))
-(/usr/share/texlive/texmf-dist/tex/latex/hycolor/hycolor.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/auxhook/auxhook.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/hyperref/nameref.sty
-(/usr/share/texlive/texmf-dist/tex/latex/refcount/refcount.sty)
-(/usr/share/texlive/texmf-dist/tex/generic/gettitlestring/gettitlestring.sty
-(/usr/share/texlive/texmf-dist/tex/latex/kvoptions/kvoptions.sty)))
-(/usr/share/texlive/texmf-dist/tex/latex/etoolbox/etoolbox.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/hyperref/pd1enc.def)
-(/usr/share/texlive/texmf-dist/tex/generic/intcalc/intcalc.sty)
-(/usr/share/texlive/texmf-dist/tex/latex/hyperref/puenc.def)
-(/usr/share/texlive/texmf-dist/tex/latex/url/url.sty)
 (/usr/share/texlive/texmf-dist/tex/generic/bitset/bitset.sty
 (/usr/share/texlive/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty))
 (/usr/share/texlive/texmf-dist/tex/latex/base/atbegshi-ltx.sty))
@@ -173,79 +144,87 @@ Document Style - pseudocode environments for use with the `algorithmicx' style
 ) (/usr/share/texlive/texmf-dist/tex/latex/epstopdf-pkg/epstopdf-base.sty
 (/usr/share/texlive/texmf-dist/tex/latex/latexconfig/epstopdf-sys.cfg))
 (./main.out) (./main.out) (/usr/share/texmf/tex/latex/lm/t1lmss.fd)
-(./sections/00_abstract.tex (/usr/share/texmf/tex/latex/lm/ot1lmr.fd)
+(./sections/00_abstract.tex) (./sections/01_intro.tex
+(/usr/share/texmf/tex/latex/lm/ot1lmr.fd)
 (/usr/share/texmf/tex/latex/lm/omllmm.fd)
 (/usr/share/texmf/tex/latex/lm/omslmsy.fd)
 (/usr/share/texmf/tex/latex/lm/omxlmex.fd)
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd)
-(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd))
-(./sections/01_intro.tex [1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}{
-/usr/share/texmf/fonts/enc/dvips/lm/lm-ec.enc}{/usr/share/texmf/fonts/enc/dvips
-/lm/lm-mathit.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-rm.enc}]
-(/usr/share/texmf/tex/latex/lm/ts1lmr.fd)
-(/usr/share/texmf/tex/latex/lm/t1lmtt.fd) [2{/usr/share/texmf/fonts/enc/dvips/l
-m/lm-ts1.enc}]
-Underfull \hbox (badness 10000) in paragraph at lines 95--95
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd) [1{/var/lib/texmf/fo
+nts/map/pdftex/updmap/pdftex.map}{/usr/share/texmf/fonts/enc/dvips/lm/lm-ec.enc
+}] (/usr/share/texmf/tex/latex/lm/t1lmtt.fd)
+(/usr/share/texmf/tex/latex/lm/ts1lmr.fd) [2{/usr/share/texmf/fonts/enc/dvips/l
+m/lm-ts1.enc}{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathit.enc}{/usr/share/tex
+mf/fonts/enc/dvips/lm/lm-rm.enc}]
+Underfull \hbox (badness 10000) in paragraph at lines 112--112
 []\T1/lmr/m/n/9 CPU testbed,
 
-Underfull \hbox (badness 3078) in paragraph at lines 95--95
+Underfull \hbox (badness 3078) in paragraph at lines 112--112
 []\T1/lmr/m/n/9 Controlled testbed,
 
-Underfull \hbox (badness 5403) in paragraph at lines 95--95
+Underfull \hbox (badness 5403) in paragraph at lines 112--112
 \T1/lmr/m/n/9 pro-duc-tion ar-rivals
 
-Underfull \hbox (badness 10000) in paragraph at lines 95--96
+Underfull \hbox (badness 10000) in paragraph at lines 112--113
 []\T1/lmr/m/n/9 First study, pre-
 
-Underfull \hbox (badness 10000) in paragraph at lines 96--96
+Underfull \hbox (badness 10000) in paragraph at lines 113--113
 []\T1/lmr/m/n/9 CPU testbed,
 
-Underfull \hbox (badness 4193) in paragraph at lines 96--97
+Underfull \hbox (badness 4193) in paragraph at lines 113--114
 []\T1/lmr/m/n/9 Pre-registered, sized
 
-Underfull \hbox (badness 6445) in paragraph at lines 96--97
+Underfull \hbox (badness 6445) in paragraph at lines 113--114
 \T1/lmr/m/n/9 for the equiv-a-lence
 
-Underfull \hbox (badness 10000) in paragraph at lines 97--97
+Underfull \hbox (badness 10000) in paragraph at lines 114--114
 []\T1/lmr/m/n/9 Production-
 
-Underfull \hbox (badness 10000) in paragraph at lines 98--98
+Underfull \hbox (badness 10000) in paragraph at lines 115--115
 []\T1/lmr/m/n/9 Production-
 
-Underfull \hbox (badness 10000) in paragraph at lines 99--99
+Underfull \hbox (badness 10000) in paragraph at lines 116--116
 []\T1/lmr/m/n/9 Production-
 
-Underfull \hbox (badness 10000) in paragraph at lines 100--100
+Underfull \hbox (badness 10000) in paragraph at lines 117--117
 []\T1/lmr/m/n/9 Production-
 
-Underfull \hbox (badness 10000) in paragraph at lines 100--101
+Underfull \hbox (badness 10000) in paragraph at lines 117--117
+[]\T1/lmr/m/n/9 Platform (not
+
+Underfull \hbox (badness 10000) in paragraph at lines 118--118
+[]\T1/lmr/m/n/9 Production-
+
+Underfull \hbox (badness 10000) in paragraph at lines 118--119
 []\T1/lmr/m/n/9 Exploratory (Ap-
-) (./sections/02_related.tex [3]) (./sections/03_problem.tex [4{/usr/share/texm
-f/fonts/enc/dvips/lm/lm-mathsy.enc}]) (./sections/04_method.tex [5{/usr/share/t
-exmf/fonts/enc/dvips/lm/lm-mathex.enc}]) (./sections/05_theory.tex [6] [7])
-(./sections/06_evidence.tex [8] [9]
-Overfull \hbox (12.24606pt too wide) in paragraph at lines 110--121
+) (./sections/02_related.tex [3]) (./sections/03_problem.tex [4])
+(./sections/04_method.tex [5{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathsy.enc}
+{/usr/share/texmf/fonts/enc/dvips/lm/lm-mathex.enc}]) (./sections/05_theory.tex
+
+Underfull \vbox (badness 10000) has occurred while \output is active [6]
+[7] [8]) (./sections/06_evidence.tex [9] [10]
+Overfull \hbox (17.94685pt too wide) in paragraph at lines 133--145
  [][] 
-) (./sections/07_results.tex (./generated/v2_hp2.tex) [10] [11]
-(./generated/v2_assay.tex) [12]) (./sections/08_discussion.tex [13])
-(./sections/09_conclusion.tex) [14] (./sections/impact.tex)
-(./sections/ai_use.tex) (./sections/acknowledgments.tex) (./main.bbl [15]
-[16] [17] [18] [19] [20]) (./sections/A_proofs.tex [21] [22]
-(./generated/v2_efficiency.tex) [23] (./generated/v2_mixture.tex))
-(./sections/B_protocols.tex
+) (./sections/07_results.tex (./generated/v2_hp2.tex) [11] [12 <./figures/fig_v
+2_gain.pdf>] (./generated/v2_assay.tex) [13] [14]
+(./generated/v2_chutes_day.tex) [15] [16 <./figures/fig_v2_episode.pdf>])
+(./sections/08_discussion.tex [17]) (./sections/09_conclusion.tex [18])
+(./sections/impact.tex) (./sections/ai_use.tex) (./sections/acknowledgments.tex
+) (./main.bbl [19] [20] [21] [22] [23] [24] [25]) (./sections/A_proofs.tex
+[26] (./generated/v2_efficiency.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+
+Underfull \vbox (badness 1019) has occurred while \output is active [27]
+(./generated/v2_mixture.tex)) (./sections/B_protocols.tex
 Underfull \hbox (badness 10000) in paragraph at lines 4--9
 \T1/lmr/m/n/10 The com-plete pro-to-cols are in the repos-i-tory (\T1/lmtt/m/n/
 10 docs/PROTOCOL.md\T1/lmr/m/n/10 , \T1/lmtt/m/n/10 docs/PROTOCOL_B.md\T1/lmr/m
 /n/10 ,
-[24] [25] (./generated/tab_grids.tex
-
-LaTeX Warning: `h' float specifier changed to `ht'.
-
-)) (./sections/C_results.tex [26] (./generated/v2_freeinference_strata.tex)
+[28] [29] [30] (./generated/tab_grids.tex)) (./sections/C_results.tex [31]
+(./generated/v2_freeinference_strata.tex)
 (./generated/v2_freeinference_sensitivity.tex)
-
-LaTeX Warning: `h' float specifier changed to `ht'.
-
 (./generated/v2_freeinference_hp3.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
@@ -262,6 +241,8 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
+
+Underfull \vbox (badness 3471) has occurred while \output is active [32]
 (./generated/v2_ghcp_strata.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
@@ -278,8 +259,6 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
-
-Underfull \vbox (badness 2744) has occurred while \output is active [27]
 (./generated/v2_spread_static.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
@@ -288,11 +267,35 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
+(./generated/v2_chutes_strata.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./generated/v2_chutes_sensitivity.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./generated/v2_chutes_hp3.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./generated/v2_hp2_detail.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./generated/v2_matched_fa.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
+(./generated/v2_power.tex)
+
+LaTeX Warning: `h' float specifier changed to `ht'.
+
 (./generated/v2_dependence.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
-(./generated/v2_rules.tex)
+(./generated/v2_rules.tex) [33]
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
@@ -300,10 +303,7 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
-
-LaTeX Warning: `h' float specifier changed to `ht'.
-
-[28] (./generated/v2_positive_control.tex)
+[34 <./figures/fig_v2_guarantee.pdf>] (./generated/v2_positive_control.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
@@ -323,7 +323,7 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
-(./generated/v2_tbb_hb4.tex)
+[35] (./generated/v2_tbb_hb4.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
@@ -331,7 +331,7 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
-[29] (./generated/v2_reliability.tex)
+[36] (./generated/v2_reliability.tex)
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
@@ -339,8 +339,7 @@ LaTeX Warning: `h' float specifier changed to `ht'.
 
 LaTeX Warning: `h' float specifier changed to `ht'.
 
-) (./sections/E_reproducibility.tex [30] [31] [32] [33] [34 <./figures/fig_v2_g
-uarantee.pdf>] [35] [36]
+) (./sections/E_reproducibility.tex [37] [38] [39] [40] [41] [42]
 Underfull \hbox (badness 6927) in paragraph at lines 8--15
  []\T1/lmr/bx/n/10 Data and what their check-sums show.[] \T1/lmr/m/n/10 Testbe
 d cam-paigns are com-mit-ted raw: re-
@@ -357,12 +356,12 @@ duction.ghcp_days\T1/lmr/m/n/10 , \T1/lmtt/m/n/10 episode_lengths \T1/lmr/m/n/1
 Underfull \hbox (badness 10000) in paragraph at lines 59--61
 []\T1/lmtt/m/n/10 python -m experiments.dependence\T1/lmr/m/n/10 , \T1/lmtt/m/n
 /10 experiments.review_checks \T1/lmr/m/n/10 and
-[37]
+[43]
 Underfull \hbox (badness 10000) in paragraph at lines 61--63
 []\T1/lmtt/m/n/10 python -m experiments.mixture\T1/lmr/m/n/10 , \T1/lmtt/m/n/10
  experiments.bench\T1/lmr/m/n/10 , \T1/lmtt/m/n/10 experiments.reliability \T1/
 lmr/m/n/10 and
-[38]) [39] (./main.aux) )
+[44]) [45] (./main.aux) )
 (see the transcript file for additional information)</usr/share/texmf/fonts/typ
 e1/public/lm/lmbx10.pfb></usr/share/texmf/fonts/type1/public/lm/lmbx9.pfb></usr
 /share/texmf/fonts/type1/public/lm/lmcsc10.pfb></usr/share/texmf/fonts/type1/pu
@@ -381,11 +380,12 @@ b></usr/share/texmf/fonts/type1/public/lm/lmsy7.pfb></usr/share/texmf/fonts/typ
 e1/public/lm/lmsy9.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb></usr
 /share/texmf/fonts/type1/public/lm/lmtt8.pfb></usr/share/texmf/fonts/type1/publ
 ic/lm/lmtt9.pfb>
-Output written on main.pdf (39 pages, 689972 bytes).
+Output written on main.pdf (45 pages, 754572 bytes).
 Transcript written on main.log.
 Latexmk: Getting log file 'main.log'
 Latexmk: Examining 'main.fls'
 Latexmk: Examining 'main.log'
+Latexmk: Found input bbl file 'main.bbl'
 Latexmk: Found input bbl file 'main.bbl'
 Latexmk: Log file says output to 'main.pdf'
 Latexmk: Found bibliography file(s):

@@ -1,0 +1,134 @@
+cu-deepseek-v3-0324-tee: slo 10.73s, 100s
+cu-deepseek-v3.2-tee: slo 37.43s, 93s
+cu-qwen3-235b-2507-tee: slo 3.67s, 77s
+cu-gpt-oss-120b-tee: slo 2.51s, 76s
+cu-glm-4.7-tee: slo 62.46s, 70s
+cu-glm-4.6-tee: slo 15.64s, 69s
+{
+ "n": 982,
+ "only_forecast": 26,
+ "only_level": 28,
+ "both": 199,
+ "neither": 729,
+ "mcnemar_p": 0.8919231511047488,
+ "recall_forecast": 0.22912423625254583,
+ "recall_level": 0.23116089613034624,
+ "upper95_p_only_forecast": 0.036548870705437025,
+ "margin": 0.1,
+ "equivalence_shown": true,
+ "equivalence_p": 2.631269917124727e-19,
+ "discordant": 54,
+ "binom_p": 0.8919231511047488
+}
+{
+ "n": 173,
+ "only_forecast": 6,
+ "only_level": 7,
+ "both": 53,
+ "neither": 107,
+ "mcnemar_p": 1.0,
+ "recall_forecast": 0.34104046242774566,
+ "recall_level": 0.3468208092485549,
+ "upper95_p_only_forecast": 0.06730134128027297,
+ "margin": 0.1,
+ "equivalence_shown": true,
+ "equivalence_p": 0.0011122613339853574
+}
+alpha                                 0.010  0.025  0.050  0.100  0.200
+dataset                 method                                         
+cu-deepseek-v3-0324-tee cusum         0.011  0.026  0.051  0.101  0.201
+                        ewma          0.010  0.025  0.050  0.100  0.201
+                        gbt           0.010  0.025  0.050  0.101  0.201
+                        holt          0.011  0.025  0.051  0.101  0.201
+                        page-hinkley  0.014  0.029  0.054  0.104  0.203
+                        sit-forecast  0.011  0.026  0.050  0.100  0.201
+                        sit-level     0.011  0.025  0.050  0.100  0.201
+                        sit-spread    0.011  0.026  0.051  0.100  0.200
+                        static        0.010  0.025  0.050  0.100  0.200
+                        zscore        0.011  0.025  0.050  0.100  0.200
+cu-deepseek-v3.2-tee    cusum         0.009  0.025  0.050  0.100  0.200
+                        ewma          0.009  0.024  0.049  0.099  0.199
+                        gbt           0.009  0.024  0.049  0.099  0.199
+                        holt          0.009  0.024  0.049  0.099  0.199
+                        page-hinkley  0.010  0.025  0.049  0.100  0.200
+                        sit-forecast  0.009  0.024  0.049  0.099  0.199
+                        sit-level     0.009  0.024  0.049  0.099  0.199
+                        sit-spread    0.009  0.024  0.050  0.099  0.199
+                        static        0.009  0.024  0.049  0.099  0.199
+                        zscore        0.010  0.025  0.050  0.100  0.200
+cu-glm-4.6-tee          cusum         0.008  0.023  0.049  0.099  0.200
+                        ewma          0.009  0.024  0.049  0.099  0.199
+                        gbt           0.010  0.024  0.049  0.099  0.199
+                        holt          0.009  0.024  0.049  0.099  0.199
+                        page-hinkley  0.009  0.023  0.049  0.099  0.199
+                        sit-forecast  0.009  0.024  0.049  0.099  0.199
+                        sit-level     0.009  0.024  0.049  0.099  0.199
+                        sit-spread    0.009  0.024  0.049  0.099  0.199
+                        static        0.010  0.024  0.049  0.099  0.199
+                        zscore        0.010  0.025  0.050  0.100  0.200
+cu-glm-4.7-tee          cusum         0.009  0.024  0.049  0.100  0.200
+                        ewma          0.010  0.025  0.050  0.100  0.200
+                        gbt           0.010  0.025  0.050  0.100  0.200
+                        holt          0.010  0.025  0.050  0.100  0.200
+                        page-hinkley  0.011  0.026  0.051  0.101  0.202
+                        sit-forecast  0.010  0.025  0.050  0.100  0.200
+                        sit-level     0.010  0.025  0.050  0.100  0.200
+                        sit-spread    0.010  0.025  0.050  0.100  0.200
+                        static        0.010  0.025  0.050  0.100  0.200
+                        zscore        0.010  0.025  0.050  0.100  0.200
+cu-gpt-oss-120b-tee     cusum         0.014  0.031  0.056  0.107  0.206
+                        ewma          0.011  0.026  0.051  0.100  0.200
+                        gbt           0.011  0.026  0.051  0.100  0.200
+                        holt          0.011  0.026  0.051  0.100  0.200
+                        page-hinkley  0.008  0.023  0.049  0.099  0.199
+                        sit-forecast  0.011  0.026  0.051  0.100  0.201
+                        sit-level     0.011  0.026  0.051  0.100  0.200
+                        sit-spread    0.010  0.024  0.050  0.099  0.199
+                        static        0.010  0.025  0.051  0.100  0.200
+                        zscore        0.010  0.025  0.051  0.101  0.200
+cu-qwen3-235b-2507-tee  cusum         0.021  0.036  0.062  0.114  0.215
+                        ewma          0.011  0.027  0.054  0.104  0.205
+                        gbt           0.011  0.027  0.053  0.104  0.204
+                        holt          0.008  0.024  0.050  0.102  0.203
+                        page-hinkley  0.009  0.021  0.047  0.098  0.200
+                        sit-forecast  0.010  0.027  0.053  0.104  0.204
+                        sit-level     0.011  0.028  0.054  0.104  0.205
+                        sit-spread    0.007  0.022  0.048  0.099  0.201
+                        static        0.010  0.026  0.052  0.103  0.203
+                        zscore        0.009  0.024  0.049  0.099  0.199
+{
+ "primary": {
+  "days": 43,
+  "episodes": 982,
+  "days_with_only_forecast": 21,
+  "theta_hat": 0.02686694840181002,
+  "delta_hat": -0.0007719348898223979,
+  "theta_upper95": 0.096,
+  "bet": 0.95,
+  "margin": 0.1,
+  "no_meaningful_gain_on_a_new_day": true,
+  "upper95_day_any_only_forecast": 0.6227745394468567,
+  "theta_upper95_plugin": 0.1495,
+  "days_forecast_wins": 13,
+  "days_level_wins": 10,
+  "sign_test_p": 0.6776394844055176
+ },
+ "chained_tracking": {
+  "days": 43,
+  "episodes": 982,
+  "days_with_only_forecast": 19,
+  "theta_hat": 0.02651632042428306,
+  "delta_hat": 0.0014857913378464186,
+  "theta_upper95": 0.0955,
+  "bet": 0.95,
+  "margin": 0.1,
+  "no_meaningful_gain_on_a_new_day": true,
+  "upper95_day_any_only_forecast": 0.5779893441792887,
+  "theta_upper95_plugin": 0.1495,
+  "days_forecast_wins": 15,
+  "days_level_wins": 10,
+  "sign_test_p": 0.42435622215270996
+ }
+}
+1489 macros
+{"summary": {"identical": 38}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 585.0}
