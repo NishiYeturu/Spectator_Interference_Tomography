@@ -20,7 +20,7 @@ promises acceptance.
 | No expanded conference papers; no reuse of the authors' own prior text, figures or results; preprints allowed | To confirm | v0.1 (`paper/tmlr/`) is this project's earlier manuscript. If it or the first author's earlier SIT project was published anywhere archival, check the reuse rule; an arXiv preprint is allowed |
 | Broader Impact Statement (optional unless there is potential for harm) | Present | `paper/sections/impact.tex` |
 | Supplementary material: "a video presentation or code" | Prepared | Anonymized supplement script (`scripts/release/anonymous_supplement.sh`); rebuild it after today's changes |
-| Length | No limit stated on the policy page | 44 pages in all; the main text runs to the end of the conclusion (`check_pages.py`) |
+| Length | No limit stated on the policy page | 45 pages in all; the main text runs to page 19 (`paper/check_pages.py`), up from 14 before Study P4; the authors may want to move exploratory paragraphs to the appendix |
 
 ## 2. What changed today that matters for the editors
 
