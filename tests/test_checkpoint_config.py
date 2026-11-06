@@ -122,3 +122,98 @@ def test_config_json_is_strict():
         MonitorConfig.from_json(json.dumps({"width_s": 1, "slo_s": 1, "alpha_typo": 0.1}))
     with pytest.raises(ConfigError):
         MonitorConfig.from_json(json.dumps({"width_s": 1}))
+
+
+# --- threat model: integrity versus authenticity (audit F14) ---------------------------------
+
+KEY = b"0123456789abcdef-test-key"
+
+
+def _saved(fitted, tmp_path, key=None):  # type: ignore[no-untyped-def]
+    model, tr, slo = fitted
+    det = Detector(model, tr, slo=slo, n_min=10, horizon=4)
+    for w in list(_series(6).summaries())[:30]:
+        det.update(w)
+    p = tmp_path / "s.ckpt"
+    save(det, p, key=key)
+    return det, p
+
+
+def test_truncated_checkpoints_are_refused(fitted, tmp_path):
+    _, p = _saved(fitted, tmp_path)
+    raw = p.read_bytes()
+    for cut in (5, raw.index(b"\n"), raw.index(b"\n") + 1, len(raw) - 1):
+        q = tmp_path / f"cut{cut}.ckpt"
+        q.write_bytes(raw[:cut])
+        with pytest.raises(CheckpointError):
+            load(q)
+
+
+def test_unsupported_versions_are_refused(fitted, tmp_path):
+    _, p = _saved(fitted, tmp_path)
+    head, _, payload = p.read_bytes().partition(b"\n")
+    h = json.loads(head)
+    for v in (0, 3, "2"):
+        h["version"] = v
+        p.write_bytes(json.dumps(h).encode() + b"\n" + payload)
+        with pytest.raises(CheckpointError, match="unsupported"):
+            load(p)
+
+
+def test_a_rewritten_checkpoint_passes_the_hash_but_not_the_mac(fitted, tmp_path):
+    det, p = _saved(fitted, tmp_path, key=KEY)
+    assert load(p, key=KEY).stats.as_dict() == det.stats.as_dict()
+    # An attacker who can write the store replaces the payload and recomputes the SHA-256.
+    head = p.read_bytes().partition(b"\n")[0]
+    h = json.loads(head)
+    other = pickle.dumps(
+        Detector(det.model, det.calibrator, slo=1e9, n_min=10, horizon=4), protocol=5
+    )
+    h["sha256"] = hashlib.sha256(other).hexdigest()
+    p.write_bytes(json.dumps(h).encode() + b"\n" + other)
+    assert load(p).slo == 1e9  # integrity alone accepts it: this is why keys exist
+    with pytest.raises(CheckpointError, match="MAC"):
+        load(p, key=KEY)
+
+
+def test_keys_are_checked_before_anything_is_unpickled(fitted, tmp_path):
+    _, p = _saved(fitted, tmp_path, key=KEY)
+    with pytest.raises(CheckpointError, match="MAC"):
+        load(p, key=b"another-key-of-16b")
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    _, q = _saved(fitted, plain)
+    with pytest.raises(CheckpointError, match="not authenticated"):
+        load(q, key=KEY)
+    head, _, payload = p.read_bytes().partition(b"\n")
+    h = json.loads(head)
+    h["version"] = 1  # downgrading the header breaks the MAC too
+    p.write_bytes(json.dumps(h).encode() + b"\n" + payload)
+    with pytest.raises(CheckpointError, match="MAC"):
+        load(p, key=KEY)
+    evil = pickle.dumps({"when": datetime.date(2020, 1, 1)})
+    h = {"format": "sit-checkpoint", "version": 2, "sha256": hashlib.sha256(evil).hexdigest(),
+         "auth": "hmac-sha256", "mac": "0" * 64}  # fmt: skip
+    p.write_bytes(json.dumps(h).encode() + b"\n" + evil)
+    with pytest.raises(CheckpointError, match="MAC"):  # refused before the unpickler runs
+        load(p, key=KEY)
+    with pytest.raises(ValueError, match="16 bytes"):
+        load(p, key=b"short")
+
+
+def test_restored_detector_keeps_its_window_index(fitted, tmp_path):
+    _, p = _saved(fitted, tmp_path, key=KEY)
+    back = load(p, key=KEY)
+    windows = list(_series(6).summaries())
+    back.update(windows[30])  # the next window is accepted
+    with pytest.raises(ValueError, match="consecutive"):
+        back.update(windows[32])
+
+
+def test_version_one_files_still_load(fitted, tmp_path):
+    det, p = _saved(fitted, tmp_path)
+    head, _, payload = p.read_bytes().partition(b"\n")
+    h = json.loads(head)
+    h["version"] = 1
+    p.write_bytes(json.dumps(h).encode() + b"\n" + payload)
+    assert load(p).stats.as_dict() == det.stats.as_dict()
