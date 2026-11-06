@@ -23,8 +23,11 @@ the last six windows. Undetermined windows carry the previous value forward.
 log-ratio over the horizon, $y_t = \max_{1 \le h \le H} \ell_{t+h}$, from the standardized level
 and spread features; its score is the prediction. \textbf{SIT-level} is the same model without
 the spread features, with its own hyperparameters selected on calibration data. Comparing the two
-under the same calibration isolates the spread's contribution, which is the primary test of every
-study. \textbf{SIT-spread}, the spread-only detector, is an EWMA of the spread alone, with its
+under the same calibration is the primary test of every study. In every production stratum the
+selection gave both the same configuration, so there the comparison isolates the spread; on
+Campaign B it gave them different ridge and smoothing constants, both by tie-break, so there it
+compares the selected model with the spread against the selected model without it
+(\cref{sec:results-testbed} also reports the split with the configurations matched). \textbf{SIT-spread}, the spread-only detector, is an EWMA of the spread alone, with its
 smoothing factor ($\lambda \in \{0.1, 0.3, 0.6, 1\}$; $\lambda = 1$ is the current window) and
 lower quantile (p75 or p50) selected on calibration data like every other configuration. The
 seven baselines are a static p95
@@ -45,8 +48,9 @@ $k^* = \min\{k : \Pr[\mathrm{Bin}(n, 1-\alpha) \ge k] \le \delta\}$ \citep{tong2
 (width $B$), starts at the split-conformal threshold, and moves the threshold by
 $\eta (A_u - \alpha)$ each time a window $u$ is revealed, $H$ windows later, to have been normal.
 The step is $\eta = 0.02B$. \emph{Per-run} tracking restarts from the calibrated threshold at every
-run (a 20-minute testbed run, or a UTC day of a production trace); \emph{chained} tracking carries
-the threshold across runs in time order.
+run (a 20-minute testbed run, or a day of a production trace: a UTC day, or for BurstGPT a
+24-hour period counted from the file's first timestamp); \emph{chained} tracking carries the
+threshold across runs in time order.
 
 \begin{algorithm}[t]
 \caption{SIT's streaming detector with delayed-feedback tracking (one stream).}
@@ -59,7 +63,7 @@ the threshold across runs in time order.
   \State $s_t \gets f.\textsc{update}(n_t, \hat q_t)$ \Comment{uses windows $1..t$ only}
   \State $c_t \gets \mathit{lo}$ \textbf{if} $s_t$ is NaN \textbf{else} $\min(\max(s_t, \mathit{lo}), \mathit{hi})$
   \State $A_t \gets \mathbf{1}\{c_t > \tau\}$; \textbf{emit} $A_t$ \Comment{decide first}
-  \State $d_t \gets \mathbf{1}\{n_t \ge n_{\min}\}$; $b_t \gets d_t \wedge \mathbf{1}\{\hat q_t(0.95) > T\}$
+  \State $d_t \gets \mathbf{1}\{n_t \ge n_{\min} \wedge \hat q_t(0.95) \text{ finite}\}$; $b_t \gets d_t \wedge \mathbf{1}\{\hat q_t(0.95) > T\}$
   \State append $(A_t, d_t, b_t)$ to $Q$
   \If{$|Q| > H$} \Comment{window $u = t - H$ now has its horizon observed}
     \State $(A_u, d_u, b_u) \gets$ pop oldest of $Q$
@@ -78,12 +82,8 @@ The library (\repourl) implements \cref{alg:sit} exactly, and \cref{sec:theory} 
 order of operations (decide, then apply the label of window $t-H$). Per stream it keeps a quantile
 sketch for the open window \citep[DDSketch with 1\% relative accuracy,][]{masson2019ddsketch}, a
 few lagged features and the $H$ pending labels, so its memory is constant. It refuses windows
-that arrive out of order or after a gap, so a label can never be applied to the wrong window. A
-detector can be checkpointed and restored bit for bit; a checkpoint carries a SHA-256 digest
-against accidental damage and, given a key, an HMAC that is verified before anything is
-unpickled, so a checkpoint without a key must come from storage nobody else can write. Every
-dataset enters through one request-record format with integrity checks (\cref{app:repro}). All
-reported results use exact per-window quantiles; a sketch estimates an order statistic instead of
-the interpolated quantile, which changes alarm decisions and, on Campaign B, early warnings
-(\cref{sec:results-testbed}), so a deployment should label, train and calibrate with the quantile
-it monitors.
+that arrive out of order or after a gap, so a label can never be applied to the wrong window, and
+a detector can be checkpointed and restored bit for bit (\cref{app:repro}). Every dataset enters
+through one request-record format with integrity checks. All reported results use exact
+per-window quantiles; a sketch estimates an order statistic instead of the interpolated quantile,
+which changes alarm decisions and, on Campaign B, early warnings (\cref{app:results}).

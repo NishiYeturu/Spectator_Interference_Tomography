@@ -7,10 +7,10 @@ The complete protocols are in the repository (\texttt{docs/PROTOCOL.md},
 received each push, record when each choice was made (\texttt{docs/CHANGES\_V2.md} tabulates
 both). This appendix summarizes the choices and every deviation.
 
-\paragraph{Campaign A (v0.1).} Registered before the campaign. Seven deviations (D1--D7,
-\texttt{docs/DEVIATIONS.md}) are reported in v0.1. The one that matters here is D7. Heavy commands
-on the host during two TRAIN runs raised the SLO to \res{TBSLOconv}~s, so the test held too few
-episodes.
+\paragraph{Campaign A (first study).} Registered before the campaign. Seven deviations (D1--D7)
+are logged in \texttt{docs/DEVIATIONS.md}. The one that matters here is D7: heavy commands on the
+host during two TRAIN runs raised the SLO to \res{TBSLOconv}~s, so the test held too few episodes,
+and the cause of every disturbance was not known.
 
 \paragraph{Campaign B.} The design was committed as a draft during one excluded pilot run. A
 decision rule for the SLO, committed 38 seconds before the pilot ended and before its windows
@@ -32,15 +32,34 @@ equivalence conclusion. Exact precision and power were computed before any study
 
 The registered hypotheses are HB1 (chained calibration within 3 points), HB2 with its
 equivalence co-primary, HB2-lead, HB3, HB4 (injection-aligned first crossing, stratified by ramp)
-and HB5 (sketch decisions). No CPU-heavy command ran during any run. Six accidental Python
-invocations, five of them empty start-ups of about 20 ms and one a 0.2-second read of two result
-files (during runs \texttt{b-03}, \texttt{b-05}, \texttt{b-10} and \texttt{b-11}), are recorded in
-the activity log, which is committed with the data. Run \texttt{b-04} (TRAIN) was cut
-short by a container restart and repeated with the same seed in the final chunk; because the
-runner follows plan order, the repeat ran before the last four TEST runs rather than after them
-(deviation C2), which cannot affect the analysis, run once after the last run.
+and HB5 (sketch decisions). The protocol forbade CPU-heavy commands on the host during runs. The
+activity log, committed with the data, records six accidental Python invocations, five of them
+empty start-ups of about 20 ms and one a 0.2-second read of two result files (during runs
+\texttt{b-03}, \texttt{b-05}, \texttt{b-10} and \texttt{b-11}), but it records only commands the
+harness wrapped. The agent running the campaign also made \res{TBBCommitsDuring} commits while runs
+were active, \res{TBBCommitsTest} of them inside analysed windows of TEST runs (one wrote
+\res{TBBCommitMaxMB}~MB of result files during an injection of \texttt{b-10}; one during
+\texttt{b-11} carries numbers computed from development episode files), and a data-access check ran
+during the repeat of \texttt{b-04}; the remediation reconstructed these from the repository
+history (\texttt{results/remediation/review\_testbed.json}). At the registered SLO all \res{TBBBreachWindows} breach windows fell within a
+logged injection or the 120~s after it; under the registered SLO sensitivity analysis at three
+times the quiet median, the pipeline attributed 3 of 63 eligible TEST episodes to no logged
+injection. A rehearsal of the analysis on
+development runs only, between TEST chunks 4 and 5, is logged in
+\texttt{data/testbed/campaign-2026-11b/rehearsal/}. Run \texttt{b-04} (TRAIN) was cut short by a
+container restart and repeated with the same seed in the final chunk; because the runner follows
+plan order, the repeat ran after TEST runs \texttt{b-10} to \texttt{b-19} rather than before them
+(deviation C2). The analysis ran once, after the last run, so no TEST outcome informed it, but the
+splits are not in time order, and the repeat moves the SLO from \res{TBBSLOWithoutBFour}~s
+(\texttt{b-01} to \texttt{b-03}) to \res{TBBSLO}~s. The memory-bandwidth interferer checks the clock only between units of work (two copies of
+64~MiB), which took about \res{MembwIterMs}~ms on a host of the same type, so its intensity moves in
+steps of about \res{MembwStepPts} points per 50~ms period and is rounded up (a commanded 0.604
+delivers about \res{MembwDelivered}\%); the CPU kind's unit takes \res{CPUIterMs}~ms, so its ramps
+are smooth (post hoc). Deviation C4, logged during the remediation: the
+protocol states Campaign A's error-share exclusion rule as 1\%, but that rule and the code use
+5\%; every Campaign B run returned all 3{,}000 requests without error, so nothing depends on it.
 
-\paragraph{Production TTFT (P).} Registered at 15:07:25 after schema validation, all-week traffic
+\paragraph{Production TTFT (P).} Registered at 22:07:25 UTC after schema validation, all-week traffic
 counts and development-week latency; the TEST weeks were read seven seconds later by the
 registered script. Design choices made on development data:
 \begin{itemize}
@@ -61,7 +80,7 @@ during the v0.2 checks, reproduced every output file except wall-clock timing. T
 script then gained the registered Holm correction for per-stratum equivalence, which its first
 version had omitted, and the post-hoc dependence checks of \cref{sec:results-prod}.
 
-\paragraph{Production end-to-end latency (P2).} Registered at 15:49:28 with the same design rules.
+\paragraph{Production end-to-end latency (P2).} Registered at 22:49:28 UTC with the same design rules.
 The day boundaries of the splits were fixed in code before the development summary was first
 computed, in the same working session, and were not committed separately. The registration says
 so. Deviation Q1 applies P2's analysis changes here. Deviation Q2, found during this revision,
@@ -72,7 +91,7 @@ included. No window quantile, SLO, breach or episode was computed, no registered
 those statistics, and a script now recomputes them over all days and over the development days
 alone (\texttt{experiments/production/bg\_q2\_check.py}).
 
-\paragraph{Coding-agent call latency (P3).} Registered at 17:35:29, after a probe of one
+\paragraph{Coding-agent call latency (P3).} Registered at 00:35:29 UTC the next day, after a probe of one
 development day found that a call's timestamp behaves like its end (an inference from call order;
 the publisher's schema does not say), and after a development
 analysis of the four development days from which every call observed in the TEST period had
@@ -87,16 +106,19 @@ made on development data:
   \item \emph{TEST traffic} was judged only from the archive sizes: the weekend holds about a
     fifth of a weekday's sessions.
 \end{itemize}
-The archive digests were pushed at 19:14:52 and the TEST archives were first opened at
-\res{GHTestReadTime}, by the registered conversion. Deviation R1, before the TEST read, dropped
+The archive digests were pushed at 02:14:52 and the TEST archives were first opened at
+\res{GHTestReadTimeUTC}, by the registered conversion. Deviation R1, before the TEST read, dropped
 unregistered models' calls before building records, to fit the host's memory; no result can
 change. R2, after it, corrects the registration's statement that the GBT forecaster's ten seeds
 coincide: they do on the other traces, but this trace's 15 s training sets are large enough for
 the library to stop early on a random validation split, so the range over seeds is reported
 beside the registered seed 0. After the TEST read, a descriptive table of each day
-(\cref{tab:gh-days}), the lengths of eligible episodes by outcome, on TEST and on the rehearsal,
-and the design effect for clustering by model and day were added to describe what the registered
-analyses met; none of them is a test. The registered secondary and sensitivity analyses ran
+(\cref{tab:gh-days}) and the lengths of eligible episodes by outcome, on TEST and on the
+rehearsal, were added to describe what the registered analyses met; neither is a test. The
+registered analysis script also computed the design effect and a bootstrap with model-days as
+clusters; earlier versions of this paper called these post hoc. They are registered outputs,
+though not part of the decision rule, and they mostly measure the difference between the two
+models (\cref{sec:results-prod}). The registered secondary and sensitivity analyses ran
 after these were written. The paired comparisons of the spread-only detector with the p95
 threshold on every production trace (\cref{tab:spread-static,tab:spread-raw}) were added after
 them, the second after an internal review, and are exploratory.
@@ -113,10 +135,18 @@ registered HB2-lead and AUROC intervals, which had not been computed (\cref{tab:
 1\% trackers ever reached their calibration scores; and the recall-difference bootstrap over
 other resampling units (\cref{sec:evidence}). The remediation also found an error in the first
 statement of the run bounds of \cref{prop:speed} (one window too many when the ratio is an
-integer), corrected in \cref{app:proofs}, and an independent recomputation of the production
-results from the raw traces found deviation Q3: the registration's count of 2{,}793 determined
+integer), corrected in \cref{app:proofs}, and a recomputation of the production results from the
+raw traces by separate code found deviation Q3: the registration's count of 2{,}793 determined
 GPT-4/API TEST windows was taken on a grid anchored 110~s before the registered one, on which it
-is 2{,}800; the count served only a threshold of 200 windows, so nothing changes.
+is 2{,}800; the count served only a threshold of 200 windows, so nothing changes. Five further
+internal review passes, all by AI instances, led to more post-hoc checks
+(\texttt{experiments/review\_checks.py}): the assay table (\cref{tab:assay}); Campaign B's HB2 with
+matched configurations, its onset profile, the attribution of its breach windows and the host
+activity during its runs; the cluster-level tests of the significant comparisons; the stratified
+day bootstrap of the coding agent; the Holm correction over the raw-spread pairings; FreeInference's
+day concentration and look-ahead; the exact error of the beta-binomial bound with one episode per
+cluster; the efficiency gain by direction of the change (\cref{tab:efficiency}); and the coverage
+simulation re-run at \res{DepSims} replications with a separate random stream per setting.
 
 \paragraph{Hyperparameters.} Every study uses the same detectors and grids
 (\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC
@@ -125,3 +155,24 @@ $\delta = 0.1$) and the same labels ($H = 4$, $n_{\min} = 20$).
 % The v0.1 table is generated at \small and is kept unchanged; here it is set one size smaller
 % so that it fits the TMLR text width.
 \begingroup\renewcommand{\small}{\footnotesize}\restab{tab_grids}\endgroup
+
+\subsection{Inference under dependence}
+\label{app:dependence}
+
+All analyses in this subsection are post hoc. For every source and cluster unit (run, UTC
+day, UTC hour) we report six bounds on $p = P(\text{only SIT-forecast detects})$, each with what it
+assumes: the registered Clopper--Pearson bound (independent episodes); the Kish-adjusted bound; a
+cluster bootstrap (the 95th percentile of the forecast-only share over 10{,}000 resamples of whole
+clusters, degenerate when no forecast-only episode occurs and optimistic with few clusters); a
+ratio estimator plus a $t_{k-1}$ multiple of its cluster-robust (CR1) standard error; the upper end
+of a profile-likelihood interval under a beta-binomial model of cluster rates; and the mean of
+cluster proportions plus $\sqrt{\log(20)/2k}$ over $k$ clusters, which is valid under any
+dependence within clusters provided clusters are independent, for the cluster-averaged estimand
+(Hoeffding). We simulated, with each source's own cluster sizes and \res{DepSims} replications per
+setting, each setting with its own random stream, how often each bound falls below a true $p$ of
+10 points under three kinds of clustering: a beta-binomial intra-cluster correlation of 0 to 0.4,
+persistence from one episode to the next within a cluster, and two strata of different rates. A
+bound ``keeps coverage'' if it wrongly excludes a 10-point gain in at most \res{DepCoverageTol}\%
+of replications in every setting (5\% plus two Monte Carlo standard errors). The simulation never
+generates dependence between clusters. These analyses describe the strength of the registered
+conclusions; they do not replace them.

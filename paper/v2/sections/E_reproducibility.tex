@@ -1,6 +1,10 @@
 \section{Reproducibility and provenance}
 \label{app:repro}
 
+\paragraph{Counts.} FreeInference's \res{FIRequests} requests and \res{FISessions} sessions are
+the dataset card's 12{,}002 top-level sessions with 1{,}186{,}582 requests plus 2{,}034 subagent
+sessions with 35{,}617 requests, which the card counts separately.
+
 \paragraph{Data and what their checksums show.} Testbed campaigns are committed raw: requests,
 interference logs, schedules and system monitor. Production traces are downloaded by
 \texttt{scripts/data/download\_production.py}, and a SHA-256 digest of every file as stored here
@@ -39,8 +43,8 @@ Windows place each request at the time its latency became observable. The detect
 label only after its horizon has been observed, which property tests confirm.
 
 \paragraph{Regenerating every number.} \texttt{python -m experiments.reproduce\_all --check}
-regenerates the v0.1 results and compares them byte for byte with \texttt{results/MANIFEST.sha256}.
-The v0.2 studies use these commands:
+regenerates the first study's results (Campaign A) and compares them byte for byte with
+\texttt{results/MANIFEST.sha256}. The other studies use these commands:
 \begin{itemize}
   \item \texttt{python -m experiments.campaign\_b} for Campaign B;
   \item \texttt{python -m experiments.production.run freeinference --test},
@@ -52,6 +56,8 @@ The v0.2 studies use these commands:
     guarantee is worth in operation; \texttt{experiments.production.ghcp\_days},
     \texttt{episode\_lengths} and \texttt{spread\_vs\_static} for the descriptive and post-hoc
     analyses;
+  \item \texttt{python -m experiments.dependence}, \texttt{experiments.review\_checks} and
+    \texttt{experiments.theory\_v2} for the post-hoc checks of the revision;
   \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
     \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
 \end{itemize}
@@ -63,6 +69,12 @@ Two repeated FreeInference TEST runs reproduced every output file byte for byte 
 wall-clock timing, and the exploratory replay reproduced the committed TEST decisions of all
 \res{GUReplayStrata} production strata \res{GUReplayExact}. Wall-clock timings are
 machine-specific and excluded from the manifests.
+
+\paragraph{Implementation details.} The library refuses windows that arrive out of order or after a
+gap, and refuses a window it cannot apply before changing any state. A detector can be checkpointed
+and restored bit for bit, also while another thread updates it; a checkpoint carries a SHA-256
+digest against accidental damage and, given a key, an HMAC that is verified before anything is
+unpickled, so a checkpoint without a key must come from storage nobody else can write.
 
 \paragraph{Re-verification during the revision.} The primary results were checked at four levels,
 kept apart because they differ in strength. (1) Arithmetic: every reported test statistic and
@@ -76,7 +88,21 @@ episodes, the paired counts, McNemar's $p$ and the bound match exactly; and the 
 pipeline re-run from raw data reproduced every committed output file of Campaign B and of the
 three production traces (\texttt{experiments/reverify/rerun.py}; a field the analysis code had
 gained after the first two production analyses, written for every trace, is now written only
-where it was registered). (4) A new independent experiment: none; the GPU study has not run.
+where it was registered). Regenerated with the library versions of the authoring environment, every
+committed file is identical byte for byte, on the authoring machine and in continuous integration;
+with the newest library versions, every decision and reported number is identical and some
+floating-point values differ in the last bits (\texttt{results/reverify/}). (4) A new experiment:
+none; the GPU study has not run. The remediation that led to these checks is recorded in
+\texttt{docs/REMEDIATION.md}.
+
+\paragraph{The GPU study (not executed).} No GPU measurement exists in this paper. A GPU study (two
+engines, two models, 164 runs, about 74 GPU-hours) is implemented in the repository and exercised
+end to end in continuous integration on a CPU with a stand-in engine whose latencies measure
+nothing; every run records whether its planned load was delivered and is excluded and re-run if not.
+A pilot of 12 runs on one engine, one model and one 24 GB-class GPU (about 7.5 GPU-hours) is
+drafted as a protocol for the authors to freeze before any run; with about ten expected eligible
+episodes it would be descriptive, not a test. Commands, hardware requirements and a cost estimate
+are in \texttt{docs/GPU\_EXPERIMENT.md}.
 
 \paragraph{Checklist.}
 \begin{itemize}
@@ -86,6 +112,6 @@ where it was registered). (4) A new independent experiment: none; the GPU study 
     seed (GBT over 10 seeds, which differ on the coding agent's 15 s data, deviation R2).
   \item Statistical tests and their unit of independence: \cref{sec:evidence}.
   \item Negative and null results: all reported, with the analyses that could not reject.
-  \item What was not run: the GPU study (\cref{app:gpu}); BurstGPT replay through a server
-    (implemented, \texttt{scripts/gpu\_experiment/replay\_plan.py}).
+  \item What was not run: the GPU study (below); BurstGPT replay through a server (implemented,
+    \texttt{scripts/gpu\_experiment/replay\_plan.py}).
 \end{itemize}

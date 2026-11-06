@@ -8,11 +8,15 @@ observable during window~$t$, at the measurement point of the dataset. For TTFT 
 moment the first token arrived; for end-to-end latency, the moment the response completed; a
 testbed request that never produced a token counts at the client timeout with the timeout as its
 latency. Let $\hat q_t(p)$ be the empirical $p$-quantile of $L_t$ (linear interpolation between
-order statistics) and $n_t = |L_t|$. A window is \emph{determined} if $n_t \ge n_{\min}$. The
+order statistics) and $n_t = |L_t|$. A window is \emph{determined} if $n_t \ge n_{\min}$ and
+its quantiles are finite. The
 objective is ``p95 latency at most $T$'', and a determined window is \emph{in breach} when
-$\beta_t = \mathbf{1}\{\hat q_t(0.95) > T\}$. Because a window's quantiles use only latencies
-observed before it closed, everything a detector sees at the end of window $t$ is available at
-that moment (\cref{app:repro} lists the automated checks).
+$\beta_t = \mathbf{1}\{\hat q_t(0.95) > T\}$. A window's quantiles use only latencies observed
+before it closed, so on the testbed and in a live deployment everything a detector sees at the
+end of window $t$ is available at that moment (\cref{app:repro} lists the automated checks).
+The traces approximate this: FreeInference releases only requests that completed, so a window
+holds a request only if it later completed (\res{FILookaheadShare}\% of the busiest stream's TEST
+requests completed after the window that counts their TTFT), and failed requests are absent.
 
 \paragraph{Early warning.}
 At the end of window $t$ a detector computes a score $s_t$ from windows $1, \dots, t$ only and

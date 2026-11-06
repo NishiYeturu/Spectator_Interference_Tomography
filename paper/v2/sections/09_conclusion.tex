@@ -1,28 +1,19 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Does the latency distribution widen before it breaks, in a way an alarm can use? On a contention
-testbed where the cause of every disturbance is known, we found no sign of it: after injected contention the
-p95 crossed its normal range first at least as often as the spread, and the spread-aware
-forecaster's small lead (\res{TBBOnlyForecast} episodes to \res{TBBOnlyLevel}) was too uncertain
-to confirm a gain or to exclude one of 10 points. On production-measured TTFT from agentic LLM
-traffic, we found no detectable gain either: the registered
-bound of \res{FIUpper} points excludes a 10-point gain only if breach episodes are independent,
-and allowing for their clustering by day it is \res{FIDeffDay} points. On a coding agent's calls,
-at the original 15-second windows and with clustering by hour written into the decision rule
-before the data were opened, the pooled bound is \res{GHUpper} points, and the registered
-60-second and SLO sensitivity analyses agree; clustering by model and day, which the rule did not
-use, widens it to \res{GHBootRunDay}. On one model's test day, mostly in breach, the forecaster
-with the spread caught \res{GHAOnlyForecast} episodes early that the other missed and never the
-reverse, but no sensitivity analysis reproduced this: a hypothesis for the next registered test,
-not a finding. On the production traces a tracked threshold on the p95 did as well as learned forecasters, and better on
-brief breaches, and the spread-only detector was never significantly better than it. The theory
-of \cref{sec:spread-theory} suggests why: when degradation moves along one path that the p95
-registers, the exact spread adds nothing; it can add information when the p95 misses the
-degradation or when several latent factors move, and in our simulated mixtures it helped only in
-windows far larger than ours. What does carry over to production is the
-calibration layer. Delayed-feedback tracking kept every detector near its target on dense
-streams, under drift that broke fixed thresholds badly in both directions. Its guarantee is
-vacuous or nearly so on sparse streams, which the theorem and the data both show. The protocols,
-adapters and streaming library are released (\repourl), with a GPU study that is implemented and
-tested end to end on a simulated engine but has not been run on GPUs.
+Does the latency distribution widen before it breaks, in a way an alarm can use? In registered
+tests on a contention testbed and three production traces, a forecaster that sees the p90--p75
+spread caught no more breaches early than the same forecaster without it, by any margin we could
+detect. On the testbed the p95 moved first at least as often as the spread, but the injected
+contention slowed requests in proportion and then overloaded the queue, a case in which no lead is
+expected. On production TTFT and on a coding agent's calls, the registered analyses exclude a
+10-point gain only under independence assumptions that post-hoc checks question, and on the coding
+agent the detectors barely anticipated breaches at all. A tracked threshold on the window p95 was
+hard to beat in production, though not shown to be better. What we can recommend is the
+calibration layer: delayed-feedback tracking kept every detector near its false-alarm target on
+dense streams, where fixed thresholds failed in both directions, and its guarantee says when it
+will not, on sparse streams. A planted spread lead on the testbed was detected, so the null is not for
+want of a pipeline that can use the spread, though a modest widening would have been missed.
+Whether the spread helps under a slow subpopulation, under changes of location, in large windows
+or in long stretches of breach remains open. The protocols, adapters and
+streaming library are released (\repourl).

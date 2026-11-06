@@ -1,30 +1,23 @@
 \begin{abstract}
-An alert on the 95th-percentile latency of an LLM service fires only once its service-level
-objective (SLO) is broken. A common intuition holds that degradation first widens the latency
+An alert on the 95th-percentile latency of an LLM service fires once its service-level objective
+(SLO) is broken. A common intuition holds that degradation first widens the latency
 distribution, so the gap between upper-middle quantiles (the p90--p75 \emph{spread}) should warn
-earlier. We test this under an operator's constraints: a false-alarm rate fixed in advance,
-labels that arrive late, and shifting traffic. Thresholds use delayed-feedback quantile tracking,
-whose false-alarm guarantee we re-derive from the code and sharpen. Each study's analysis was
-registered before its held-out outcomes were analysed; two earlier data-quality reads of
-held-out latency columns are disclosed. On a contention testbed where the cause of every disturbance
-is known, the spread moved first after \res{TBBSpreadFirst} of \res{TBBInjections} disturbances
-and the p95 after \res{TBBPFirst}, and a forecaster that sees the spread caught
-\res{TBBOnlyForecast} breach episodes early that a level-only forecaster missed, against
-\res{TBBOnlyLevel} (of \res{TBBEligible}; McNemar $\resp{TBBMcNemarP}$), which leaves a 10-point gain
-neither detected nor excluded. On \res{FIEligible} production time-to-first-token episodes, early recall was
-\res{FIRecallForecast}\% with the spread and \res{FIRecallLevel}\% without
-($\resp{FIMcNemarP}$); a 10-point gain is excluded only if episodes are independent. On
-\res{GHEligible} episodes of a coding agent's calls at 15-second windows, the registered rule
-excluded a 10-point gain, also at 60 seconds over nine models, but clustering by model and day
-widens the bound past the margin, and one model's split in the spread's favour
-(\res{GHAOnlyForecast} episodes to none) did not survive the sensitivity analyses. On the
-production traces a threshold on the window p95 did as well as both forecasters, and a
-spread-only threshold was never significantly better. Chained tracking held every detector
-within \res{FIDenseMaxErr} points of every target on the busiest stream, where thresholds fixed
-on the preceding days missed a 5\% target in both directions (\res{FIDenseSplitFAMin}\% to
-\res{GHFixedFAMax}\% false alarms); with few breach-free windows the bound is vacuous or weak.
-Theory suggests why the spread rarely helps: along a single degradation path that moves the
-exact p95, the exact spread is a function of the p95 and adds nothing; it can add information
-when the p95 misses the degradation or several latent factors move. We release the adapters,
-protocols and a streaming library.
+earlier. We test this under an operator's constraints (a false-alarm rate fixed in advance, late
+labels, shifting traffic), thresholding by delayed-feedback quantile tracking, whose guarantee we
+re-derive for the implementation. Each study was registered before its held-out outcomes were
+analysed (two earlier data-quality reads are disclosed). On a contention testbed, the spread moved
+first after \res{TBBSpreadFirst} of \res{TBBInjections} injected disturbances and the p95 after
+\res{TBBPFirst}; a forecaster that sees the spread caught \res{TBBOnlyForecast} of
+\res{TBBEligible} breach episodes early that a level-only forecaster missed, against
+\res{TBBOnlyLevel} ($\resp{TBBMcNemarP}$). In three production traces the split was
+\res{FIOnlyForecast} to \res{FIOnlyLevel} of \res{FIEligible} time-to-first-token episodes,
+\res{BGOnlyForecast} to \res{BGOnlyLevel} of \res{BGEligible} end-to-end episodes, and
+\res{GHOnlyForecast} to \res{GHOnlyLevel} of \res{GHEligible} episodes of a coding agent's calls,
+none significant. Two registered analyses exclude a 10-point gain in early recall, only under
+independence assumptions that post-hoc checks question, and on the coding agent both forecasters'
+alarms barely tracked breaches. In production, a threshold on the window p95 was not significantly
+worse than either forecaster (a 10-point deficit is not excluded). On the busiest stream,
+thresholds fixed on earlier days under-alarmed while tracking held every detector within
+\res{FIDenseMaxErr} points of target, as its bound guarantees; on another, fixed thresholds
+over-alarmed. We find no detectable gain, and wide uncertainty.
 \end{abstract}

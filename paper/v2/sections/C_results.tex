@@ -17,8 +17,9 @@ eligible episodes.}
 One provider's stream holds most of the traffic and almost all eligible episodes
 (\cref{tab:fi-strata}). The others are sparse enough that few windows have four determined
 predecessors. On episodes both forecasters detected, leads did not differ (\res{FILeadBoth}
-episodes, Wilcoxon $\resp{FILeadP}$). The first-episode-per-day analysis has \res{FIFirstN}
-episodes and an uninformative bound of \res{FIFirstUpper} points. Under chained tracking, which
+episodes, Wilcoxon $\resp{FILeadP}$). The first-episode analysis takes each stratum-day's first eligible
+episode (\res{FIFirstN} episodes, so first episodes of different strata on the same calendar day
+are treated as independent) and gives an uninformative bound of \res{FIFirstUpper} points. Under chained tracking, which
 holds every detector between 4.4\% and 5.0\% false alarms in the dense stratum, the static
 threshold detected the most episodes; the spread alone, CUSUM, Page--Hinkley and Holt were
 clearly worse than SIT-forecast (\cref{tab:fi-hp3}).
@@ -71,6 +72,13 @@ $^{\ddagger}$). Underpowered (fewer than 29 eligible episodes).}
 \restabvtwo{v2_burstgpt_sensitivity}
 \end{table}
 
+\paragraph{Whole-second times (post hoc).} BurstGPT records submission and elapsed times in whole
+seconds, so their sum, the registered completion time, can be up to 2~s early. With every request
+placed 1~s and 2~s later, the split was \res{BGShiftOneOnlyF} to \res{BGShiftOneOnlyL} of
+\res{BGShiftOneN} eligible episodes and \res{BGShiftTwoOnlyF} to \res{BGShiftTwoOnlyL} of
+\res{BGShiftTwoN}, with bounds of \res{BGShiftOneUpper} and \res{BGShiftTwoUpper} points: still
+underpowered, and equivalence is not shown.
+
 \subsection{Coding-agent calls}
 
 \begin{table}[h]
@@ -117,6 +125,22 @@ split and eligible episodes.}
 \restabvtwo{v2_ghcp_sensitivity}
 \end{table}
 
+\paragraph{Timestamps read as call starts (post hoc).} The registered reading of the timestamp as
+the call's end is an inference (\cref{sec:evidence}). Read as call starts instead,
+\res{GHTSShareMoved}\% of calls fall in a different 15 s window (up to \res{GHTSShiftPninetyfive}
+windows at the 95th percentile) and early recall roughly halves, to \res{GHTSRecallForecast}\% and
+\res{GHTSRecallLevel}\% (\res{GHTSOnlyForecast} to \res{GHTSOnlyLevel} of \res{GHTSEligible}
+eligible episodes), while the bound on the gain stays below the margin (\res{GHTSUpper} points).
+The trace's recall levels therefore depend on what its timestamp means; the absence of a
+detectable gain does not.
+
+\paragraph{Other detectors.} CUSUM's higher pooled recall on this trace comes from Model A, where
+it alarmed on \res{GHAFACusum}\% of normal windows. The GBT forecaster's ten seeds differ here,
+because the 15 s training sets are large enough for the library to stop early on a random
+validation split (deviation R2): its early recall ranged from \res{GHGbtRecallMin}\% to
+\res{GHGbtRecallMax}\%, the registered seed tied with SIT-forecast, and \res{GHGbtSeedsBeat} of the
+ten seeds beat it at $p < 0.05$ uncorrected.
+
 \begin{table}[h]
 \centering
 \caption{The spread-only detector against the p95 threshold (post hoc): SIT-spread as selected on
@@ -141,6 +165,23 @@ an internal review (post hoc). Source: \texttt{experiments/production/spread\_ra
 \small
 \restabvtwo{v2_spread_raw}
 \end{table}
+
+\subsection{Bounds under dependence (post hoc)}
+
+\begin{table}[h]
+\centering
+\caption{The bound on P(only SIT-forecast detects), in points, under every analysis of
+\cref{sec:evidence} and every cluster unit (post hoc; the registered bound is ``CP indep.'').
+$^\dagger$: the bound wrongly excludes a true 10-point gain too often: in the coverage simulation
+with this source's cluster sizes, in more than \res{DepCoverageTol}\% of replications in at least
+one setting, or, for the beta-binomial bound with one episode per cluster (``episode'' rows), in up
+to \res{BBEpisodeMax}\% of cases by exact calculation. Hoeffding's bound is for the mean of cluster
+proportions. Source: \texttt{experiments/dependence.py}.}
+\label{tab:dependence}
+\small
+\restabvtwo{v2_dependence}
+\end{table}
+
 
 \subsection{False-alarm rates by calibration rule}
 
@@ -209,6 +250,30 @@ Varying one thing at a time on the dense FreeInference stratum (\cref{tab:guaran
 
 \begin{table}[h]
 \centering
+\caption{Positive control on Campaign B (post hoc, semi-synthetic): the registered evaluation of
+SIT-forecast (F) and SIT-level (L) under per-run tracking at $\alpha = 0.05$ after a plant in the
+$H = 4$ windows before every breach onset of every run, with a strength rising toward the onset.
+\emph{Widen}: requests strictly between the order statistics of the interpolated p75 and p95 move
+toward the lower p95 order statistic by the given fraction of the gap, so the p75 and p95 are exact
+and the spread rises. \emph{Stretch}: requests between the p50 and p90 grow by the given factor,
+capped at that order statistic, so the body rises and the spread narrows near the cap. Every
+window's count and p95, and so every label, episode and SIT-level input, are exactly as registered;
+without a plant the evaluation reproduces the registered split (\res{PCReproduced}). Source:
+\texttt{experiments/positive\_control.py}.}
+\label{tab:positive-control}
+\small
+\restabvtwo{v2_positive_control}
+\end{table}
+
+\paragraph{Tracking at the 1\% target (post hoc).} HB1 held vacuously at the 1\% target for
+\res{TRTBBNever} of the \res{TRTBBDetectors} detectors: CAL-B held fewer normal windows than the
+split-conformal rank needs, so their trackers started at the top of their range and never came down
+to the calibration scores during TEST. The same happened to \res{TRFISparseNeverMin} to
+\res{TRFISparseNeverMax} of the 10 trackers in each of \res{TRFISparseStrata} sparse FreeInference
+strata, so their rates there say nothing about tracking.
+
+\begin{table}[h]
+\centering
 \caption{Campaign B: the primary comparison and its registered SLO sensitivity analyses (80th and
 95th percentiles of TRAIN-window p95, and three times the median p95 of TRAIN windows away from
 any disturbance), as in \cref{tab:fi-sens}. Reported, never primary.}
@@ -253,6 +318,17 @@ are not). Source: \texttt{experiments/sketch\_validation.py}.}
 \small
 \restabvtwo{v2_sketch}
 \end{table}
+
+\paragraph{Sketch quantiles against exact truth (post hoc).} Measured against exact SLO truth, the
+sketch-backed detector raised false alarms on \res{SKSketchFA}\% of exact normal windows
+(\res{SKExactFA}\% with exact quantiles) and warned early for \res{SKSketchRecall}\% of the eligible
+episodes against \res{SKExactRecall}\%, losing \res{SKSketchLost} early warnings and gaining none
+($\resp{SKSketchP}$); calibrated on sketch windows as well, it lost \res{SKCalLost}
+($\resp{SKCalP}$). A sketch estimates an order statistic, here a median \res{SKPdevMedian}\% below
+the interpolated p95, and that order statistic computed exactly loses \res{SKLowerLost} and
+\res{SKLowerCalLost} early warnings in the same two settings. The losses are consistent with the
+quantile definition rather than the sketch's error, but the counts match without showing that the
+same episodes are lost, and training and calibrating on the variant did not remove the loss.
 
 \begin{table}[h]
 \centering
