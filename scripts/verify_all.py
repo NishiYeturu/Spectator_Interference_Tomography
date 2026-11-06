@@ -45,6 +45,9 @@ RAW = {
     "burstgpt": REPO / "data" / "external" / "burstgpt",
     "ghcp": REPO / "data" / "external" / "ghcp",
 }
+#: The one-year trace's extract (Study P4): needed only by its own re-run, so it is kept out of
+#: ``need_all_raw``.
+RAW_EXTRA = {"chutes": REPO / "data" / "external" / "chutes" / "extract"}
 KEY_PACKAGES = ("numpy", "pandas", "scipy", "scikit-learn", "pyarrow")
 LEVEL_IN_USE = ["bytes"]  # set by main()
 #: Strings that must not appear in the manuscript's sources or text.
@@ -364,7 +367,7 @@ def git_clean() -> tuple[bool, str]:
 
 def need_raw(name: str) -> Callable[[], str | None]:
     def f() -> str | None:
-        p = RAW[name]
+        p = {**RAW, **RAW_EXTRA}[name]
         return None if p.exists() and any(p.iterdir()) else (
             f"raw {name} trace not present at {p.relative_to(REPO)} (not redistributed; "
             "python -m scripts.data.download_all)")  # fmt: skip
@@ -552,7 +555,7 @@ def checks(level: str) -> list[Check]:
                 timeout=7200,
                 unchanged=(f"results/reverify/rerun_{ds}.json",),
             )
-            for ds in ("campaign-b", "freeinference", "burstgpt", "ghcp")
+            for ds in ("campaign-b", "freeinference", "burstgpt", "ghcp", "chutes")
         ],
         Check(
             "ghcp-conversion-from-archives",

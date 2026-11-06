@@ -5,6 +5,7 @@ with the committed one (remediation, directive section 4: reproduction from raw 
     python -m experiments.reverify.rerun freeinference    # raw data: python -m scripts.data...
     python -m experiments.reverify.rerun burstgpt
     python -m experiments.reverify.rerun ghcp
+    python -m experiments.reverify.rerun chutes           # needs the local extract (chutes.py extract)
 
 This uses the repository's own pipeline (unlike ``experiments/reverify/campaign_b.py`` and
 ``production.py``, which recompute independently): it checks that the committed results are what
@@ -53,6 +54,10 @@ from experiments.data import REPO
 RESULTS = REPO / "results"
 GENERATED = REPO / "paper" / "generated"
 SKIP = {"timing.json"}
+#: Post-hoc outputs written into the one-year trace's TEST folder by other scripts (not by the
+#: registered run and analyses), which a re-run of the registered pipeline does not reproduce.
+POST_HOC_FILES = {"crossing.json", "crossing_w60.json", "day_level_checks.json", "posthoc.json", "analyze.log",
+                  "figure_episode.csv"}  # fmt: skip
 RTOL = 1e-9  #: "close": every float within this relative tolerance, everything else equal
 ATOL = 1e-12
 REPRODUCED = ("identical", "equal", "close")
@@ -162,7 +167,7 @@ def _compare_file(a: Path, b: Path) -> dict[str, Any]:
 def compare_tree(committed: Path, fresh: Path) -> dict[str, Any]:
     out = {}
     for f in sorted(committed.rglob("*")):
-        if f.is_file() and f.name not in SKIP:
+        if f.is_file() and f.name not in SKIP and f.name not in POST_HOC_FILES:
             rel = f.relative_to(committed)
             out[str(rel)] = _compare_file(f, fresh / rel)
     extra = sorted(
@@ -287,12 +292,23 @@ def rerun_production(dataset: str, tmp: Path) -> tuple[Path, Path]:
     pr.main()
     sys.argv = ["analyze", str(tmp / dataset / "test")]
     analyze.main()
-    return RESULTS / "production" / dataset / "test", tmp / dataset / "test"
+    committed = RESULTS / "production" / dataset / "test"
+    if dataset == "chutes":  # its registered analyses include the day-level analysis (HP4-3)
+        from experiments.production import day_level
+
+        sys.argv = ["day_level", str(tmp / dataset / "test")]
+        day_level.main()
+        # Post-hoc outputs kept in the same folder feed other macros; they are not part of the
+        # registered pipeline, so the committed ones are carried over (and not compared).
+        for name in POST_HOC_FILES:
+            if (committed / name).exists() and not (tmp / dataset / "test" / name).exists():
+                shutil.copy2(committed / name, tmp / dataset / "test" / name)
+    return committed, tmp / dataset / "test"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("name", choices=["campaign-b", "freeinference", "burstgpt", "ghcp"])
+    ap.add_argument("name", choices=["campaign-b", "freeinference", "burstgpt", "ghcp", "chutes"])
     ap.add_argument("--keep", type=Path, default=None, help="keep the re-run outputs here")
     ap.add_argument("--report", type=Path, default=None,
                     help="write the comparison here instead of results/reverify/")  # fmt: skip

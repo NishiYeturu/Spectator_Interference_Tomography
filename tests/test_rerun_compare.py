@@ -130,7 +130,7 @@ def test_every_committed_rerun_record_covers_the_current_manuscript() -> None:
     macros = sum(1 for s in lines if s.startswith("\\newcommand{\\"))
     tables = len(list(gen.glob("v2_*.tex")))
     records = sorted((repo / "results" / "reverify").rglob("rerun_*.json"))
-    assert len(records) == 8  # four sources, authoring and newest libraries
+    assert len(records) == 10  # five sources (P4 added), authoring and newest libraries
     for r in records:
         rep = json.loads(r.read_text())["reported"]
         where = r.relative_to(repo)

@@ -52,7 +52,10 @@ use is the spread alone in the one-year trace's busiest stream. A test that coul
 use a detector that beats chance, large windows, and contain a slow subpopulation holding the tail,
 changes of location rather than scale and long stretches in breach, and should show with a
 planted signal, as \cref{tab:positive-control} does for the testbed, that its pipeline detects a
-lead when one exists.
+lead when one exists. We compared no multi-window burn-rate alert and no load signal (arrival rate, slot
+occupancy, error or timeout share), although the testbed's breaches were queue overload and the
+one-year trace lost the most latency records on its worst days; an operator would watch those
+signals too, and a test of early warning should include them as baselines.
 
 \subsection{Threats to validity}
 \label{sec:threats}

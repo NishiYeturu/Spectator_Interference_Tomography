@@ -6,14 +6,17 @@ The same re-runs as `results/reverify/rerun_*.json` and the independent Campaign
 versions GitHub's runners installed on 2026-11-06), instead of the authoring environment
 (`requirements-authoring.txt`: numpy 2.5.3, pandas 3.0.5). The re-runs were repeated on
 2026-11-06 after the review passes had added macros and tables to the manuscript, so that every
-record compares all of them (finding N48, `docs/REMEDIATION.md`); every per-file result is as before.
+record compares all of them (finding N48, `docs/REMEDIATION.md`); every per-file result is as before. They were
+repeated again in the final pass (2026-11-06), after Study P4 added macros and tables, and P4's
+registered pipeline was added as a fifth re-run (from the local extract of the one-year trace).
 
-| Re-run | Files | Every decision and count | Every reported number (1,183 macros, 28 tables) |
+| Re-run | Files | Every decision and count | Every reported number (1,489 macros, 35 tables) |
 |---|---|---|---|
 | Campaign B from raw logs | 9 identical, 1 close, 3 floats differ | same | same |
 | FreeInference from raw data | 22 identical, 4 equal, 1 close | same | same |
 | BurstGPT from raw data | 14 identical, 2 equal, 1 close | same | same |
 | Coding agent from raw data | 14 identical, 2 equal, 1 close | same | same |
+| One-year trace (P4) from the extract | 31 identical, 6 equal, 1 close | same | same |
 
 "equal" is the same content in different bytes (parquet metadata), "close" every float within a
 relative 1e-9. Campaign B's float differences come from CSV parsing: pandas 3.0.5's default

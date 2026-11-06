@@ -143,3 +143,37 @@ PDF held no names, emails or repository link.
 7. The corrected spread proposition (`PROOFS_V2.md` section 9, paper section 5.2): whether the
    monotonicity of the spread in the p95 holds along the body-stretch path of the overlapping
    mixture, so that a single p95 threshold replicates a spread alarm there too.
+
+## Final pass (2026-11-06): three AI review passes of Study P4 and the revised manuscript
+
+Three AI instances, briefed only with the files and the questions (not with the author's
+conclusions), reviewed the work of the final pass from six perspectives: (H) statistics and
+experimental design; (I) mathematics, code and systems; (J) a TMLR referee and a practitioner who
+runs latency monitoring. **These are AI reviews, not independent human peer review.** They found
+that the first write-up of Study P4 overstated it; every finding below was checked against the
+data before it was acted on, and each is fixed in commits `4467962` and later unless marked.
+
+| ID | Finding (verified) | Disposition |
+|---|---|---|
+| H1, J2 | 47% and 57% of the two DeepSeek streams' TEST requests carry no TTFT (21% in two more), against 3-18% on development days; unreported; correlated with the busiest stream's breach share (Spearman 0.62) | Disclosed in the paper, protocol (D3) and data docs; the comparison on stream-days with at most 10% missing: 7 to 4 of 290 |
+| H2, J3 | The window sizes quoted for TEST were development figures; TEST medians are 33 to 1,584 | Macros now computed from TEST windows; claims about "the regime" restricted to the busiest stream |
+| J1 | Both forecasters were at or below chance level on the three streams with 873 of 982 episodes | Assay table extended to P4; the abstract, introduction, discussion and conclusion now say the registered null is about these detectors |
+| H4 | The spread-only detector beat SIT-forecast (HP3, Holm p 0.03, fragile) and, in the busiest stream, caught 42.8% vs SIT-level's 18.8% | Reported as exploratory; headline claims limited to "adding the spread to a level forecaster"; spread pairings extended to P4 |
+| H5, I1 | The crossing-order analysis counted the onset window and looked into earlier episodes, so "p95 first" was an artefact | Rewritten with six categories; corrected: 87 vs 111 (p 0.10); 60 s version added with its caveat |
+| H3, I2, I5 | The day-level bound needs identically distributed days; the final-time form covers only the observed days; the module's docstring overstated validity | Deviation D2 widened; counterexample added to `day_level_checks.py` (running bound fails, final-time form holds); docstrings corrected, computation unchanged; MATH_REPORT corrected |
+| H9, I6 | The chained-tracking day bound has no guarantee | Shown as descriptive, without a bound |
+| J4 | "In every production stratum the selection gave both the same configuration" was false on P4 | Corrected; matched-configuration check added (Qwen3: 4 to 14 becomes 6 to 13) |
+| J7 | HP4-1 is implied by Theorem 1 in five of six strata | Stated |
+| H7, J6 | Sensitivity text was written before the 60 s run finished; some macros were missing | Rewritten from the results (episode bound 2.3-4.8 in all; day bound 9.3, 10.6, 8.8) |
+| H8, I8, I9, I11 | D2 absent from the paper; D1's printed counts not stated; the development read held TEST-day TTFTs of a straddling row group in memory; the guard checked only the commit; no lookback before day 282 | Disclosed as D3 and in the paper's protocol appendix |
+| H10 | The push time was not evidenced | The local reflog records the push at 10:03:22, 8 s before the TEST read; stated as such |
+| H11 | The strata rule could not be audited | Probe scripts and count tables archived; `chutes_strata_rule.py` reproduces the six strata |
+| H12, H13 | The HP4-3 sign test is co-primary, not secondary; paired lead times unreported | Corrected; reported |
+| H14 | "Independent deployment" asserted; the trace's publishers overlap FreeInference's | Qualified in the paper |
+| I3, I4 | The benchmark would have crashed and measured its own instrumentation | Fixed before it ran: separate timing and memory passes |
+| I7 | MATH_REPORT result B needs the SLO below the slow class's support | Condition and counterexample added |
+| I10 | The matched-rate margin ignores the tracker's clipping | Stated as a limit |
+| I12 | Digests hash Parquet bytes, which depend on library versions | Noted; not changed |
+| J8, J9, J10 | P4 not propagated to several sections; revision-history phrases; table header, legends, empty appendix headings | Fixed |
+| J11-J13 | The "static" detector is a tracked threshold; operator units missing; no burn-rate or load baselines | Explained; operator units reported; missing baselines stated as a limitation |
+| J5 | AI provenance against TMLR's expectation that ideas, claims and results are human-sourced | Not fixable by the AI; `docs/TMLR_READINESS.md`, `docs/SIGNOFF.md` |

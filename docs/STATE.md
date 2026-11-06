@@ -11,5 +11,11 @@ Re-read at the start of every session.
   review of the proofs and statistics, TMLR's human-sourced-claims expectation, the GPU study
   (needs authorization and hardware), and publication decisions (`docs/AUTHOR_CHECKLIST.md`).
   The full verification is `python scripts/verify_all.py` (logs in `docs/logs/`).
+- **Final pass (2026-11-06, `docs/FINAL_PASS.md`):** a fourth production study (P4, the public
+  one-year serving trace) registered (`e4c28b0`) and evaluated once; three AI review passes found
+  its first write-up overstated, and it was corrected (`docs/REVIEW_V2.md`, final section);
+  statistical, mathematical, engineering, TMLR-readiness, GitHub-contribution and
+  contribution-record reports; an author sign-off record (`docs/SIGNOFF.md`). Still external: the
+  same list as above, plus the authorship criteria for both authors.
 
 The rest of this file is the state at the end of v0.1, kept as it was.

@@ -1,0 +1,155 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "close",
+   "columns": {
+    "thm1_bound": {
+     "cells": 200,
+     "beyond_tolerance": 0,
+     "max_abs": 4.85722573273506e-17,
+     "max_rel": 1.7007702064879127e-15
+    }
+   }
+  },
+  "cu-deepseek-v3-0324-tee/episodes.csv": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3-0324-tee/meta.json": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3-0324-tee/runs.csv": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3-0324-tee/selection.csv": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3-0324-tee/windows.parquet": {
+   "status": "equal"
+  },
+  "cu-deepseek-v3.2-tee/episodes.csv": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3.2-tee/meta.json": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3.2-tee/runs.csv": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3.2-tee/selection.csv": {
+   "status": "identical"
+  },
+  "cu-deepseek-v3.2-tee/windows.parquet": {
+   "status": "equal"
+  },
+  "cu-glm-4.6-tee/episodes.csv": {
+   "status": "identical"
+  },
+  "cu-glm-4.6-tee/meta.json": {
+   "status": "identical"
+  },
+  "cu-glm-4.6-tee/runs.csv": {
+   "status": "identical"
+  },
+  "cu-glm-4.6-tee/selection.csv": {
+   "status": "identical"
+  },
+  "cu-glm-4.6-tee/windows.parquet": {
+   "status": "equal"
+  },
+  "cu-glm-4.7-tee/episodes.csv": {
+   "status": "identical"
+  },
+  "cu-glm-4.7-tee/meta.json": {
+   "status": "identical"
+  },
+  "cu-glm-4.7-tee/runs.csv": {
+   "status": "identical"
+  },
+  "cu-glm-4.7-tee/selection.csv": {
+   "status": "identical"
+  },
+  "cu-glm-4.7-tee/windows.parquet": {
+   "status": "equal"
+  },
+  "cu-gpt-oss-120b-tee/episodes.csv": {
+   "status": "identical"
+  },
+  "cu-gpt-oss-120b-tee/meta.json": {
+   "status": "identical"
+  },
+  "cu-gpt-oss-120b-tee/runs.csv": {
+   "status": "identical"
+  },
+  "cu-gpt-oss-120b-tee/selection.csv": {
+   "status": "identical"
+  },
+  "cu-gpt-oss-120b-tee/windows.parquet": {
+   "status": "equal"
+  },
+  "cu-qwen3-235b-2507-tee/episodes.csv": {
+   "status": "identical"
+  },
+  "cu-qwen3-235b-2507-tee/meta.json": {
+   "status": "identical"
+  },
+  "cu-qwen3-235b-2507-tee/runs.csv": {
+   "status": "identical"
+  },
+  "cu-qwen3-235b-2507-tee/selection.csv": {
+   "status": "identical"
+  },
+  "cu-qwen3-235b-2507-tee/windows.parquet": {
+   "status": "equal"
+  },
+  "day_level.json": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "gbt_seeds.csv": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "summary.json": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "close": 1,
+  "equal": 6,
+  "identical": 31
+ },
+ "all_reproduced": true,
+ "byte_identical": false,
+ "decisions_reproduced": true,
+ "reported": {
+  "macros_compared": 1489,
+  "tables_compared": 35,
+  "macros_differing": {},
+  "tables_differing": [],
+  "reported_numbers_reproduced": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.4",
+   "pandas": "3.1.1",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "pyarrow": "26.0.1"
+  },
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "machine": "x86_64",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ }
+}

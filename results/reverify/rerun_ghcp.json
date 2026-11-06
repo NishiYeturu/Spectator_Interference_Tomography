@@ -60,8 +60,8 @@
  "byte_identical": true,
  "decisions_reproduced": true,
  "reported": {
-  "macros_compared": 1183,
-  "tables_compared": 28,
+  "macros_compared": 1489,
+  "tables_compared": 35,
   "macros_differing": {},
   "tables_differing": [],
   "reported_numbers_reproduced": true

@@ -4,6 +4,8 @@
 \newif\ifpreprint
 \IfFileExists{preprint.flag}{\preprinttrue}{\preprintfalse}
 \ifpreprint\usepackage[preprint]{tmlr}\else\usepackage{tmlr}\fi
+% The anonymous build carries no creation date (its time-zone offset could narrow down the authors).
+\ifpreprint\else\pdfinfoomitdate=1\pdftrailerid{}\fi
 \input{math_commands.tex}
 \input{../preamble.tex}
 \IfFileExists{../generated/numbers_v2.tex}{\input{../generated/numbers_v2.tex}}{}
