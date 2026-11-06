@@ -212,6 +212,85 @@ def campaign_b_planning() -> tuple[bool, str]:
     return ok, "\n".join(out)
 
 
+#: The production traces' registered sensitivity and secondary analyses, and the coding agent's
+#: post-hoc timestamp analysis: (dataset, output folder, options of experiments.production.run).
+PRODUCTION_VARIANTS = (
+    ("freeinference", "test-q0.8", ("--slo-q", "0.8", "--primary-alpha-only")),
+    ("freeinference", "test-q0.95", ("--slo-q", "0.95", "--primary-alpha-only")),
+    ("freeinference", "test-w900", ("--width", "900", "--primary-alpha-only")),
+    ("burstgpt", "test-q0.8", ("--slo-q", "0.8", "--primary-alpha-only")),
+    ("burstgpt", "test-q0.95", ("--slo-q", "0.95", "--primary-alpha-only")),
+    ("burstgpt", "test-w60", ("--width", "60", "--primary-alpha-only")),
+    ("ghcp", "test-q0.8", ("--slo-q", "0.8", "--primary-alpha-only")),
+    ("ghcp", "test-q0.95", ("--slo-q", "0.95", "--primary-alpha-only")),
+    ("ghcp", "test-w60", ("--width", "60")),
+    ("ghcp", "test-tsstart", ("--ghcp-timestamp", "start")),
+)
+
+
+def production_variants() -> tuple[bool, str]:
+    """Re-run every production sensitivity analysis from raw data, in place, and analyse it."""
+    ok, out = True, []
+    for ds, sub, opts in PRODUCTION_VARIANTS:
+        for cmd in ([PY, "-m", "experiments.production.run", ds, "--test", *opts],
+                    [PY, "-m", "experiments.production.analyze", f"results/production/{ds}/{sub}"]):  # fmt: skip
+            r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=3600)
+            ok &= r.returncode == 0
+            out.append(f"{' '.join(cmd[2:])}: exit {r.returncode}")
+            if r.returncode:
+                out.append(r.stdout[-2000:] + r.stderr[-2000:])
+    return ok, "\n".join(out)
+
+
+#: The production traces' development-period explorations, integrity counts and post-hoc
+#: analyses (experiments/production/). The pre-TEST rehearsal runs are left out: their outputs are
+#: records of the registration and are not results (FreeInference's predates two metadata fields).
+PRODUCTION_SECONDARY = ("fi_counts", "fi_dev", "bg_dev", "bg_q2_check", "ghcp_dev", "ghcp_days",
+                        "guarantee", "episode_lengths", "spread_raw", "spread_vs_static", "gentd26")  # fmt: skip
+
+
+def production_secondary() -> tuple[bool, str]:
+    """Regenerate the production traces' development, integrity and post-hoc analyses."""
+    ok, out = True, []
+    for name in PRODUCTION_SECONDARY:
+        r = subprocess.run([PY, "-m", f"experiments.production.{name}"], cwd=REPO,
+                           capture_output=True, text=True, timeout=3600)  # fmt: skip
+        ok &= r.returncode == 0
+        out.append(f"{name}: exit {r.returncode}")
+        if r.returncode:
+            out.append(r.stdout[-2000:] + r.stderr[-2000:])
+    return ok, "\n".join(out)
+
+
+def ghcp_conversion() -> tuple[bool, str]:
+    """Convert the coding-agent archives again, after checking each against its committed SHA-256,
+    into a scratch folder, and compare the call tables with the ones the registered analysis read
+    (``data/external/ghcp/calls_all``) and the record with ``results/production/ghcp/convert_all.json``.
+    With ``rerun-ghcp-from-raw-data`` this covers the whole chain from the published archives."""
+    import pandas as pd
+
+    sys.path.insert(0, str(REPO))
+    from experiments.production import ghcp
+
+    sub, out, ok, rec = "calls_all_verify", [], True, {}
+    try:
+        for d in ghcp.DATES:  # one at a time: an archive's calls take a few GB in memory
+            rec[d] = ghcp.convert(d, None, sub)
+            same = pd.read_parquet(ghcp.RAW / sub / f"date={d}.parquet").equals(
+                pd.read_parquet(ghcp.RAW / "calls_all" / f"date={d}.parquet")
+            )
+            ok &= same
+            out.append(f"{d}: {rec[d]['calls']} calls, {'same table' if same else 'TABLE DIFFERS'}")
+    finally:
+        shutil.rmtree(ghcp.RAW / sub, ignore_errors=True)
+    committed = json.loads((REPO / "results/production/ghcp/convert_all.json").read_text())
+    ok &= rec == committed
+    out.append(
+        f"conversion record {'matches' if rec == committed else 'DIFFERS FROM'} the committed one"
+    )
+    return ok, "\n".join(out)
+
+
 def supplement_size() -> tuple[bool, str]:
     if not SUPPLEMENT.exists():
         return False, "supplement not built"
@@ -504,6 +583,29 @@ def checks(level: str) -> list[Check]:
             )
             for ds in ("campaign-b", "freeinference", "burstgpt", "ghcp")
         ],
+        Check(
+            "ghcp-conversion-from-archives",
+            "scientific reproduction",
+            func=ghcp_conversion,
+            requires=need_raw("ghcp"),
+            long=True,
+        ),
+        Check(
+            "production-sensitivity-from-raw-data",
+            "scientific reproduction",
+            func=production_variants,
+            requires=need_all_raw,
+            long=True,
+            unchanged=tuple(f"results/production/{ds}/{sub}" for ds, sub, _ in PRODUCTION_VARIANTS),
+        ),
+        Check(
+            "production-secondary-analyses",
+            "scientific reproduction",
+            func=production_secondary,
+            requires=need_all_raw,
+            long=True,
+            unchanged=("results/production",),
+        ),
         Check(
             "paper-v2", "publication", ["make", "-C", "paper", "v2"], requires=need_tool("latexmk")
         ),

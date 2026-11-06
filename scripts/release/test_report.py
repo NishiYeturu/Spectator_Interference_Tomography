@@ -17,10 +17,12 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 LOGS = REPO / "docs" / "logs"
+SKIPPED = re.compile(r"^SKIPPED \[(\d+)\] (\S+?): (.+)$", re.M)
 
 
 def collected(marker: str | None) -> int:
-    cmd = [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"]
+    # pyproject.toml's addopts already pass -q; one more would print per-file counts only
+    cmd = [sys.executable, "-m", "pytest", "--collect-only", "-p", "no:cacheprovider"]
     if marker:
         cmd += ["-m", marker]
     out = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True).stdout
@@ -58,13 +60,24 @@ def main() -> None:
                   f"Passed {s['passed']}, failed {s['failed']}, unavailable {s['unavailable']}, "
                   f"not run {s['not run']}.", "",
                   "| Check | Layer | Status | Detail |", "|---|---|---|---|"]  # fmt: skip
+        skips = []
         for c in rep["checks"]:
             detail = c.get("reason") or (f"{c['seconds']} s" if "seconds" in c else "")
+            log = REPO / c["log"] if c.get("log") else None
+            text = log.read_text() if log is not None and log.exists() else ""
+            counts = re.findall(r"^=*\s*(\d+ passed.*?) in [\d.]+s", text, re.M)
+            if counts:
+                detail += f"; {counts[-1]}"
             lines.append(f"| `{c['name']}` | {c['layer']} | {c['status']} | {detail} |")
+            skips += [(c["name"], *m) for m in SKIPPED.findall(text)]
+        lines += ["", "Skipped tests (pytest's `-rs` summary in the check's log):", ""]
+        lines += [f"- `{n}`: {k} at `{where}`: {why}" for n, k, where, why in skips] or ["- none"]
     ci = REPO / ".github" / "workflows"
     jobs = []
     for wf in sorted(ci.glob("*.yml")):
-        for m in re.finditer(r"(?m)^  ([a-z0-9_-]+):\s*$", wf.read_text()):
+        text = wf.read_text()
+        body = text[text.index("\njobs:") :] if "\njobs:" in text else ""
+        for m in re.finditer(r"(?m)^  ([a-z0-9_-]+):\s*$", body):
             jobs.append(f"`{wf.name}`: `{m.group(1)}`")
     lines += ["", "## Continuous integration", "",
               "The workflows run on every pull request; their results are on the pull request's checks page.", "",

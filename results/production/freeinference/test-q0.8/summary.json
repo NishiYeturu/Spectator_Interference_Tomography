@@ -92,7 +92,7 @@
   },
   "fi-minimax-m3-C": {
    "slo_s": 8.95092,
-   "not_evaluable": "not evaluable: need at least one calibration score (SLO 8.95s, rule q0.8)"
+   "not_evaluable": "not evaluable: need at least one finite calibration score (SLO 8.95s, rule q0.8)"
   }
  }
 }
