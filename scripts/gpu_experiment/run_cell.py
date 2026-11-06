@@ -66,7 +66,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "cpu_testbed"))
 
 from arrivals import build_plan, profile_from_cell, save_plan  # noqa: E402
-from campaign_index import write_index  # noqa: E402
+from campaign_index import write_index, write_text_atomic  # noqa: E402
 from engines import (  # noqa: E402
     LIFECYCLE,
     MODELS,
@@ -777,7 +777,7 @@ def merge(
         problems.append(f"NTP offset above {MAX_CLOCK_OFFSET_S} s on {bad}")
     if problems:
         m["failed"] = "; ".join(filter(None, [m.get("failed"), *problems]))
-    (out / "manifest.json").write_text(json.dumps(m, indent=1, default=str))
+    write_text_atomic(out / "manifest.json", json.dumps(m, indent=1, default=str))
 
 
 @contextlib.contextmanager
@@ -791,7 +791,7 @@ def fallback_manifest(path: Path, cell: dict[str, Any], **extra: Any) -> Any:
             key = "interrupted" if isinstance(exc, (Interrupted, KeyboardInterrupt)) else "failed"
             rec = {"run_id": cell.get("run_id"), "cell": cell, "time_scale": scaled(cell),
                    key: f"runner error: {type(exc).__name__}: {exc}", **extra}  # fmt: skip
-            path.write_text(json.dumps(rec, indent=1, default=str))
+            write_text_atomic(path, json.dumps(rec, indent=1, default=str))
         raise
 
 
@@ -863,7 +863,7 @@ def main() -> None:
         out.mkdir(parents=True, exist_ok=False)
         with fallback_manifest(out / "manifest.json", cell):
             man = run_both(cell, out, a.capacity_rps, port, a.logprobs)
-            (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
+            write_text_atomic(out / "manifest.json", json.dumps(man, indent=1, default=str))
         status = {k: man[k] for k in ("interrupted", "failed") if man.get(k)}
     elif role == "server":
         if a.t0 is None:
@@ -873,7 +873,7 @@ def main() -> None:
         with fallback_manifest(out / "manifest_server.json", cell, t0=a.t0):
             rec = run_server(cell, out, port, a.t0)
             rec["t0"] = a.t0
-            (out / "manifest_server.json").write_text(json.dumps(rec, indent=1, default=str))
+            write_text_atomic(out / "manifest_server.json", json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
     else:
         if not a.url or a.t0 is None:
@@ -885,7 +885,7 @@ def main() -> None:
             rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout,
                              a.logprobs)  # fmt: skip
             rec["t0"] = a.t0
-            (out / "manifest_client.json").write_text(json.dumps(rec, indent=1, default=str))
+            write_text_atomic(out / "manifest_client.json", json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
     if a.plan is not None and not a.no_index and (a.merge or role == "both"):
         write_index(a.plan, a.out_dir)

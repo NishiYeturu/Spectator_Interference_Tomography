@@ -18,6 +18,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from scripts.gpu_experiment.exclusion import MAX_ERROR_SHARE as MAX_ERROR_SHARE  # protocol 3.1
+from scripts.gpu_experiment.exclusion import (
+    error_exclusion,
+    is_error,
+    manifest_exclusion,
+)
 from sit.windows import WindowSeries, windows_from_requests
 
 REPO = Path(__file__).resolve().parents[1]
@@ -54,20 +60,23 @@ class Run:
 
 
 def read_testbed_requests(run_dir: Path) -> tuple[pd.DataFrame, dict[str, object]]:
-    """Per-request TTFT observations of one testbed run (errors excluded, timeouts capped)."""
+    """Per-request TTFT observations of one testbed run (errors excluded, timeouts capped).
+
+    Which requests are errors is decided by ``scripts/gpu_experiment/exclusion.is_error``, the one
+    definition the GPU campaign index uses too (review C, finding 14); every other request is an
+    observation: its first token, or its send time plus the timeout if it never produced one."""
     manifest = json.loads((run_dir / "manifest.json").read_text())
     df = pd.read_csv(run_dir / "requests.csv")
-    ok = df["status"].eq("ok") & np.isfinite(df["t_first"])
-    timeout = df["status"].eq("timeout") & ~np.isfinite(df["t_first"])
-    late_first = df["status"].eq("timeout") & np.isfinite(df["t_first"])
+    has_first = np.isfinite(df["t_first"])
+    errors = np.fromiter(map(is_error, df["status"], df["t_first"]), dtype=bool, count=len(df))
     obs = pd.DataFrame(
         {
-            "t_obs": np.where(ok | late_first, df["t_first"], df["t_send"] + TIMEOUT_S),
-            "ttft": np.where(ok | late_first, df["t_first"] - df["t_send"], TIMEOUT_S),
+            "t_obs": np.where(has_first, df["t_first"], df["t_send"] + TIMEOUT_S),
+            "ttft": np.where(has_first, df["t_first"] - df["t_send"], TIMEOUT_S),
         }
-    )[ok | timeout | late_first]
-    manifest["n_errors"] = int((~(ok | timeout | late_first)).sum())
-    manifest["n_timeouts"] = int((timeout | late_first).sum())
+    )[~errors]
+    manifest["n_errors"] = int(errors.sum())
+    manifest["n_timeouts"] = int(df["status"].eq("timeout").sum())
     manifest["n_requests"] = len(df)
     return obs, manifest
 
@@ -102,24 +111,15 @@ def load_testbed_run(run_dir: Path, split: str) -> Run:
     return Run(str(man["run_id"]), split, str(man["trace"]), series, eps, extra=man)
 
 
-MAX_ERROR_SHARE = 0.05  # protocol section 3.1: exclude runs with more non-timeout errors
-
-
 def exclusion_reason(run: Run) -> str | None:
-    """Why the protocol's exclusion rule removes this run (None if it is kept)."""
-    if run.extra.get("interrupted"):  # GPU harness: stopped by a signal or a load-generator fault
-        return f"run interrupted ({run.extra.get('interrupted')})"
-    if run.extra.get("failed"):
-        return f"run failed ({run.extra.get('failed')})"
-    if run.extra.get("server_exited_early"):
-        return f"server exited during the run (code {run.extra.get('server_returncode')})"
-    if run.extra.get("treatment_not_realized"):  # GPU harness: the sends missed the plan
-        return f"planned treatment not realized ({run.extra.get('treatment_not_realized')})"
+    """Why the protocol's exclusion rule removes this run (None if it is kept): the manifest's own
+    verdict first (interrupted, failed, server exited, treatment not realized), then the share of
+    non-timeout errors (``scripts/gpu_experiment/exclusion.py``)."""
+    hit = manifest_exclusion(run.extra)
+    if hit is not None:
+        return hit[1]
     n = int(run.extra.get("n_requests", 0) or 0)  # type: ignore[call-overload]
-    share = int(run.extra.get("n_errors", 0) or 0) / max(n, 1)  # type: ignore[call-overload]
-    if share > MAX_ERROR_SHARE:
-        return f"{share:.1%} of requests ended in non-timeout errors"
-    return None
+    return error_exclusion(int(run.extra.get("n_errors", 0) or 0), n)  # type: ignore[call-overload]
 
 
 def load_campaign(
@@ -149,9 +149,25 @@ def load_campaign(
             if d.exists():  # started but never finished: the protocol re-runs it
                 excluded.append(f"{r['run_id']}: run folder without a manifest (incomplete)")
             continue
-        scale = float(json.loads((d / "manifest.json").read_text()).get("time_scale", 1.0))
+        try:
+            man = json.loads((d / "manifest.json").read_text())
+        except (OSError, ValueError) as exc:  # a write cut short (review C, finding 15)
+            excluded.append(
+                f"{r['run_id']}: unreadable manifest ({type(exc).__name__}; incomplete)"
+            )
+            continue
+        scale = float(man.get("time_scale", 1.0))
         if not math.isclose(scale, TIME_SCALE):
             raise ValueError(f"{r['run_id']} was recorded at time scale {scale}, not {TIME_SCALE}")
+        # The manifest's own verdict comes first: a run that failed or was interrupted before its
+        # load started has no requests.csv to read (review C, finding 1).
+        hit = manifest_exclusion(man)
+        reason = hit[1] if hit is not None else None
+        if reason is None and not (d / "requests.csv").exists():
+            reason = "no requests.csv"
+        if reason is not None:
+            excluded.append(f"{r['run_id']}: {reason}")
+            continue
         run = load_testbed_run(d, r["split"])
         reason = exclusion_reason(run)
         if reason is None:

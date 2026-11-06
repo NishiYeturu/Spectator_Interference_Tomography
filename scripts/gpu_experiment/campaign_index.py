@@ -10,24 +10,36 @@
   registered analysis (``SIT_TESTBED_DIR=<campaign>/blocks/<block>``). Engines and models are never
   pooled under one SLO, so the analysis runs once per block.
 
-Exclusion decisions use only the manifest and the request statuses (the protocol's operational
-rule: an early server exit, an interrupted run, or more than 5% non-timeout errors), never a
-latency, so the index can be refreshed during a campaign without reading held-out outcomes.
-``run_cell.py`` refreshes it after every run.
+Exclusion decisions use only the manifest and the request statuses, never a latency, so the index
+can be refreshed during a campaign without reading held-out outcomes. The rule is the loader's
+(``exclusion.py``, shared with ``experiments/data.py``): an interrupted or failed run, an early
+server exit, an unrealized treatment, a missing ``requests.csv``, or more than 5% non-timeout
+errors. Earlier attempts of a re-run (``run_cell.py --rerun``, kept under ``<campaign>/attempts/``)
+are listed with each run. ``run_cell.py`` refreshes the index after every run. Manifests and the
+index are written atomically (a temporary file, fsync, rename), and an unreadable manifest makes
+its run "incomplete" instead of stopping every later refresh (review C, finding 15).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import hashlib
 import json
+import os
+import re
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
-MAX_ERROR_SHARE = 0.05  # the CPU testbed's rule (experiments/data.py, protocol section 3.1)
-OK_STATUSES = {"ok", "timeout"}
+try:  # imported as part of the scripts.gpu_experiment package
+    from .exclusion import MAX_ERROR_SHARE as MAX_ERROR_SHARE
+    from .exclusion import error_exclusion, is_error, manifest_exclusion
+except ImportError:  # run as a script, or imported from this folder (run_cell.py, dry_run.py)
+    from exclusion import MAX_ERROR_SHARE as MAX_ERROR_SHARE  # type: ignore[no-redef]
+    from exclusion import error_exclusion, is_error, manifest_exclusion  # type: ignore[no-redef]
 TREATMENT_KEYS = (
     "source", "profile", "utilization", "amplitude", "period_s", "steps_s", "prompt_scale",
     "output_scale", "max_in", "max_out", "max_num_seqs", "mem_fraction_scale", "interference",
@@ -39,6 +51,40 @@ def block_name(run: dict[str, Any]) -> str:
     return f"{run['engine']}-{run['model']}"
 
 
+def write_text_atomic(path: Path, text: str) -> None:
+    """Replace ``path`` with ``text`` so that a reader sees the old file or the new one, never a
+    file cut short by a crash or a full disk: a temporary file beside it, fsync, rename, then
+    fsync of the folder."""
+    fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+    with contextlib.suppress(OSError):  # not every platform can fsync a folder
+        dfd = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
+
+
+def read_manifest(path: Path) -> tuple[dict[str, Any] | None, str | None]:
+    """(manifest, None), or (None, why it cannot be read)."""
+    try:
+        man = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        return None, f"{type(exc).__name__}: {exc}"
+    if not isinstance(man, dict):
+        return None, "not a JSON object"
+    return man, None
+
+
 def run_status(run_dir: Path) -> tuple[str, str | None, dict[str, Any] | None]:
     """(status, exclusion reason, manifest) from the run's manifest and request statuses only."""
     mpath = run_dir / "manifest.json"
@@ -46,30 +92,35 @@ def run_status(run_dir: Path) -> tuple[str, str | None, dict[str, Any] | None]:
         if run_dir.exists():  # started, then stopped before it could write a manifest
             return ("incomplete", "run folder without a manifest", None)
         return ("planned", None, None)
-    man = json.loads(mpath.read_text())
-    if man.get("interrupted"):
-        return ("interrupted", f"run interrupted ({man.get('interrupted')})", man)
-    if man.get("failed"):
-        return ("failed", f"run failed ({man.get('failed')})", man)
-    if man.get("treatment_not_realized"):
-        return ("not realized", f"planned treatment not realized ({man['treatment_not_realized']})",
-                man)  # fmt: skip
-    if man.get("server_exited_early"):
-        return (
-            "complete",
-            f"server exited during the run (code {man.get('server_returncode')})",
-            man,
-        )
+    man, why = read_manifest(mpath)
+    if man is None:  # a write cut short: the run is re-run like any other incomplete run
+        return ("incomplete", f"unreadable manifest ({why})", None)
+    hit = manifest_exclusion(man)
+    if hit is not None:
+        return (hit[0], hit[1], man)
     req = run_dir / "requests.csv"
     if not req.exists():
         return ("failed", "no requests.csv", man)
     with open(req, newline="") as fh:
-        statuses = [r["status"] for r in csv.DictReader(fh)]
-    errors = sum(s not in OK_STATUSES for s in statuses)
-    share = errors / max(len(statuses), 1)
-    if share > MAX_ERROR_SHARE:
-        return ("complete", f"{share:.1%} of requests ended in non-timeout errors", man)
-    return ("complete", None, man)
+        rows = [(r.get("status", ""), r.get("t_first", "")) for r in csv.DictReader(fh)]
+    errors = sum(is_error(status, t_first) for status, t_first in rows)
+    return ("complete", error_exclusion(errors, len(rows)), man)
+
+
+def attempts_of(campaign: Path, run_id: str) -> list[dict[str, Any]]:
+    """Earlier attempts of a run that was re-run (``run_cell.py --rerun``), oldest first."""
+    folder = campaign / "attempts"
+    if not folder.is_dir():
+        return []
+    pat = re.compile(rf"^{re.escape(run_id)}-attempt(\d+)$")
+    found = sorted((int(m.group(1)), p) for p in folder.iterdir()
+                   if p.is_dir() and (m := pat.match(p.name)))  # fmt: skip
+    out = []
+    for n, p in found:
+        status, reason, _ = run_status(p)
+        out.append({"attempt": n, "path": f"attempts/{p.name}", "status": status,
+                    "excluded": reason})  # fmt: skip
+    return out
 
 
 def build_index(plan: dict[str, Any], plan_path: Path, campaign: Path) -> dict[str, Any]:
@@ -95,6 +146,8 @@ def build_index(plan: dict[str, Any], plan_path: Path, campaign: Path) -> dict[s
                 "t_load_start": man.get("t_load_start") if man else None,
                 "executed_on_gpu": man.get("executed_on_gpu") if man else None,
                 "lifecycle": (man or {}).get("lifecycle", {}).get("mode"),
+                "warnings": list((man or {}).get("warnings") or []),
+                "attempts": attempts_of(campaign, r["run_id"]),
             }
         )
     return {
@@ -111,7 +164,7 @@ def write_index(plan_path: Path, campaign: Path) -> dict[str, Any]:
     plan = json.loads(plan_path.read_text())
     index = build_index(plan, plan_path, campaign)
     campaign.mkdir(parents=True, exist_ok=True)
-    (campaign / "campaign.json").write_text(json.dumps(index, indent=1))
+    write_text_atomic(campaign / "campaign.json", json.dumps(index, indent=1))
     for block in sorted({r["block"] for r in index["runs"]}):
         det = [
             {**r, "path": f"../../{r['run_id']}"}
@@ -123,7 +176,7 @@ def write_index(plan_path: Path, campaign: Path) -> dict[str, Any]:
         d = campaign / "blocks" / block
         d.mkdir(parents=True, exist_ok=True)
         sub = {**index, "runs": det, "block": block}
-        (d / "campaign.json").write_text(json.dumps(sub, indent=1))
+        write_text_atomic(d / "campaign.json", json.dumps(sub, indent=1))
     return index
 
 
