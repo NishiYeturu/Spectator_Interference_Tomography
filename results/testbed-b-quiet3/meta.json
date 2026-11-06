@@ -1,6 +1,6 @@
 {
  "campaign_dir": "data/testbed/campaign-2026-11b",
- "slo_quantile": 0.9,
+ "slo_quantile": null,
  "alphas": [
   0.05
  ],
@@ -80,7 +80,7 @@
   "0.8": 1.4456335783004772,
   "0.95": 5.1573337197303815
  },
- "slo_source": "harness_train.csv slo_unmarked_s",
+ "slo_source": "3 x median p95 of TRAIN windows away from any disturbance (PROTOCOL_B section 5 sensitivity)",
  "run_summary": [
   {
    "run_id": "b-pilot",

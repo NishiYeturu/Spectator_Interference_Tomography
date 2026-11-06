@@ -61,7 +61,9 @@ def evaluate(root: Path = ROOT) -> None:
             inside |= (t0 + WIDTH_S > float(e["start"])) & (t0 < float(e["end"]))
         quiet.append(p95[(r.series.n >= 20) & ~inside])
     slo3 = 3.0 * float(np.nanmedian(np.concatenate(quiet)))
-    testbed(alphas=(0.05,), out="testbed-b-quiet3", root=root, slo_s=slo3)
+    testbed(alphas=(0.05,), out="testbed-b-quiet3", root=root, slo_s=slo3,
+            slo_source="3 x median p95 of TRAIN windows away from any disturbance "
+            "(PROTOCOL_B section 5 sensitivity)")  # fmt: skip
 
 
 def _ramps(root: Path, runs) -> dict[tuple[str, int], float]:  # type: ignore[no-untyped-def]

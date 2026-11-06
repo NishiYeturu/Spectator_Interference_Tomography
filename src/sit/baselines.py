@@ -135,30 +135,64 @@ class StaticLevel(_Baseline):
 
 
 class _ZStream(_LevelStream):
-    def __init__(self, slo: float, n_min: int, k: int) -> None:
+    def __init__(
+        self, slo: float, n_min: int, k: int, history: str = "determined", sd_floor: float = 0.01
+    ) -> None:
         super().__init__(slo, n_min)
+        if history not in ("determined", "all"):
+            raise ValueError("history must be 'determined' or 'all'")
         self.hist: deque[float] = deque(maxlen=k)
+        self.history, self.sd_floor = history, float(sd_floor)
+        self.z = 0.0
+
+    def update(self, w: WindowSummary) -> float:
+        p95 = w.quantile(0.95)
+        fresh = w.n >= self.n_min and math.isfinite(p95)
+        x = self.level(w)
+        if not math.isfinite(x):
+            return math.nan
+        if self.history == "determined" and not fresh:
+            return self.z  # a forward-filled level is not a new observation: repeat the last z
+        return self.step(x)
 
     def step(self, x: float) -> float:
         h = self.hist
         if len(h) >= 3:
             arr = np.asarray(h)
-            z = (x - float(arr.mean())) / max(float(arr.std()), 1e-6)
+            z = (x - float(arr.mean())) / max(float(arr.std()), self.sd_floor)
         else:
             z = 0.0
         h.append(x)
+        self.z = z
         return z
 
 
 @dataclass
 class ZScore(_Baseline):
-    """Rolling z-score of the level against its last ``k`` windows."""
+    """Rolling z-score of the level against its last ``window`` observations.
+
+    ``history="determined"`` (the default) keeps only determined windows in the rolling history,
+    and the standard deviation is floored at ``sd_floor`` (log units; 0.01 is a 1% change of the
+    p95). The registered v0.1/v0.2 analyses pin ``history="all", sd_floor=1e-6``
+    (``experiments/registry.py``): there, three or more undetermined windows in a row fill the
+    history with the same forward-filled level, the standard deviation collapses to the floor and
+    the score reaches 1e5 or more, which also stretches a tracker's score range (remediation
+    finding N16, ``docs/REMEDIATION.md``). Kept for reproducing the registered results only.
+    """
 
     window: int = 12
     name: str = "zscore"
+    history: str = "determined"
+    sd_floor: float = 0.01
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        # Detectors pickled before these fields existed ran the registered behaviour.
+        state.setdefault("history", "all")
+        state.setdefault("sd_floor", 1e-6)
+        self.__dict__.update(state)
 
     def stream(self) -> ScoreStream:
-        return _ZStream(self.slo, self.n_min, self.window)
+        return _ZStream(self.slo, self.n_min, self.window, self.history, self.sd_floor)
 
     def native_threshold(self) -> float:
         return 3.0

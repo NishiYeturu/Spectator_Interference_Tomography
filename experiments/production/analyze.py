@@ -33,7 +33,7 @@ import pandas as pd
 from scipy.stats import beta, binom, binomtest, mannwhitneyu
 
 from experiments.data import HORIZON
-from experiments.stats import holm, mcnemar_exact, paired_comparisons
+from experiments.stats import complete_pivot, holm, mcnemar_exact, paired_comparisons
 
 REF, LEVEL = "sit-forecast", "sit-level"
 PRIMARY = {"rule": "track", "alpha": 0.05, "seed": 0}
@@ -54,9 +54,10 @@ def _primary(ep: pd.DataFrame, rule: str = PRIMARY["rule"]) -> pd.DataFrame:
 def _paired(ep: pd.DataFrame) -> pd.DataFrame:
     """Eligible episodes with one boolean column per method (index: run_id, onset)."""
     el = ep[ep["eligible"]]
-    return el.pivot_table(
+    piv = el.pivot_table(
         index=["run_id", "onset"], columns="method", values="early", aggfunc="first"
     )
+    return complete_pivot(piv, list(piv.columns))
 
 
 def calendar_day(run_id: str) -> str:

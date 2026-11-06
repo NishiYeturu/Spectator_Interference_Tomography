@@ -1,0 +1,293 @@
+{
+ "post_hoc": true,
+ "rule": "track",
+ "alpha": 0.05,
+ "sources": {
+  "campaign_b": {
+   "eligible": 45,
+   "chosen": {
+    "testbed-conv": {
+     "sit-forecast": {
+      "ridge": 1.0,
+      "ewma": 0.6
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    }
+   },
+   "recall_forecast": 0.5555555555555556,
+   "zscore": {
+    "recall": 0.26666666666666666,
+    "only_forecast": 20,
+    "only_z": 7,
+    "mcnemar_p": 0.0191572904586792,
+    "fa_rate": 0.12153518123667377,
+    "score_range_median": 616915.1999688008
+   },
+   "zscore-corrected": {
+    "recall": 0.6444444444444445,
+    "only_forecast": 3,
+    "only_z": 7,
+    "mcnemar_p": 0.34375,
+    "fa_rate": 0.042643923240938165,
+    "score_range_median": 27.040321291446922
+   },
+   "registered_zscore_p_check": 0.0191572904586792,
+   "holm_registered": {
+    "cusum": 4.768371582031251e-07,
+    "ewma": 4.768371582031251e-07,
+    "gbt": 1.0,
+    "holt": 0.0010986328125,
+    "page-hinkley": 3.388524055480957e-05,
+    "sit-spread": 0.00030517578125,
+    "static": 0.046875,
+    "zscore": 0.046875
+   },
+   "holm_with_corrected_zscore": {
+    "cusum": 4.768371582031251e-07,
+    "ewma": 4.768371582031251e-07,
+    "gbt": 1.0,
+    "holt": 0.0010986328125,
+    "page-hinkley": 3.388524055480957e-05,
+    "sit-spread": 0.00030517578125,
+    "static": 0.046875,
+    "zscore": 0.6875
+   }
+  },
+  "freeinference": {
+   "eligible": 107,
+   "chosen": {
+    "fi-deepseek-v4-flash-A": {
+     "sit-forecast": {
+      "ridge": 0.1,
+      "ewma": 0.3
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    },
+    "fi-glm-5.1-B": {
+     "sit-forecast": {
+      "ridge": 0.1,
+      "ewma": 0.3
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    },
+    "fi-glm-5.2-B": {
+     "sit-forecast": {
+      "ridge": 0.1,
+      "ewma": 0.3
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    },
+    "fi-minimax-m3-C": {
+     "sit-forecast": {
+      "ridge": 0.1,
+      "ewma": 0.3
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    }
+   },
+   "recall_forecast": 0.22429906542056074,
+   "zscore": {
+    "recall": 0.11214953271028037,
+    "only_forecast": 19,
+    "only_z": 7,
+    "mcnemar_p": 0.028959274291992188,
+    "fa_rate": 0.060823887199336464,
+    "score_range_median": 4893725.389631422
+   },
+   "zscore-corrected": {
+    "recall": 0.205607476635514,
+    "only_forecast": 22,
+    "only_z": 20,
+    "mcnemar_p": 0.8776143287523154,
+    "fa_rate": 0.05252972076306331,
+    "score_range_median": 28.25547023573302
+   },
+   "registered_zscore_p_check": 0.0289592742919921,
+   "holm_registered": {
+    "cusum": 0.0001748800277709961,
+    "ewma": 0.4738769531249996,
+    "gbt": 1.0,
+    "holt": 0.009185791015625,
+    "page-hinkley": 0.0154609680175776,
+    "sit-level": 0.65625,
+    "sit-spread": 0.00390625,
+    "static": 1.0,
+    "zscore": 0.1447963714599605
+   },
+   "holm_with_corrected_zscore": {
+    "cusum": 0.0001748800277709961,
+    "ewma": 0.5923461914062496,
+    "gbt": 1.0,
+    "holt": 0.009185791015625,
+    "page-hinkley": 0.0154609680175776,
+    "sit-level": 0.875,
+    "sit-spread": 0.00390625,
+    "static": 1.0,
+    "zscore": 1.0
+   }
+  },
+  "burstgpt": {
+   "eligible": 24,
+   "chosen": {
+    "bg-ChatGPT-API": {
+     "sit-forecast": {
+      "ridge": 0.1,
+      "ewma": 0.3
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    },
+    "bg-GPT-4-API": {
+     "sit-forecast": {
+      "ridge": 0.1,
+      "ewma": 0.3
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    }
+   },
+   "recall_forecast": 0.20833333333333334,
+   "zscore": {
+    "recall": 0.16666666666666666,
+    "only_forecast": 4,
+    "only_z": 3,
+    "mcnemar_p": 1.0,
+    "fa_rate": 0.03946102021174206,
+    "score_range_median": 6709354.732054523
+   },
+   "zscore-corrected": {
+    "recall": 0.08333333333333333,
+    "only_forecast": 5,
+    "only_z": 2,
+    "mcnemar_p": 0.453125,
+    "fa_rate": 0.028873917228103944,
+    "score_range_median": 631.6975400868968
+   },
+   "registered_zscore_p_check": 1.0,
+   "holm_registered": {
+    "cusum": 0.116455078125,
+    "ewma": 1.0,
+    "gbt": 1.0,
+    "holt": 1.0,
+    "page-hinkley": 1.0,
+    "sit-level": 1.0,
+    "sit-spread": 1.0,
+    "static": 1.0,
+    "zscore": 1.0
+   },
+   "holm_with_corrected_zscore": {
+    "cusum": 0.116455078125,
+    "ewma": 1.0,
+    "gbt": 1.0,
+    "holt": 1.0,
+    "page-hinkley": 1.0,
+    "sit-level": 1.0,
+    "sit-spread": 1.0,
+    "static": 1.0,
+    "zscore": 1.0
+   }
+  },
+  "ghcp": {
+   "eligible": 294,
+   "chosen": {
+    "ghcp-Model-A": {
+     "sit-forecast": {
+      "ridge": 100.0,
+      "ewma": 0.6
+     },
+     "zscore": {
+      "window": 16
+     },
+     "zscore-corrected": {
+      "window": 16
+     }
+    },
+    "ghcp-Model-B": {
+     "sit-forecast": {
+      "ridge": 100.0,
+      "ewma": 0.6
+     },
+     "zscore": {
+      "window": 4
+     },
+     "zscore-corrected": {
+      "window": 4
+     }
+    }
+   },
+   "recall_forecast": 0.18027210884353742,
+   "zscore": {
+    "recall": 0.07482993197278912,
+    "only_forecast": 51,
+    "only_z": 20,
+    "mcnemar_p": 0.000303163413558493,
+    "fa_rate": 0.049872588278121584,
+    "score_range_median": 2971835.180804858
+   },
+   "zscore-corrected": {
+    "recall": 0.12585034013605442,
+    "only_forecast": 50,
+    "only_z": 34,
+    "mcnemar_p": 0.10113634213880449,
+    "fa_rate": 0.04950855478704041,
+    "score_range_median": 56.28324932405218
+   },
+   "registered_zscore_p_check": 0.0003031634135584,
+   "holm_registered": {
+    "cusum": 4.027702364538785e-05,
+    "ewma": 0.0219466009675668,
+    "gbt": 1.0,
+    "holt": 0.0037490955047014005,
+    "page-hinkley": 0.684243894215646,
+    "sit-level": 0.684243894215646,
+    "sit-spread": 0.1596358104160615,
+    "static": 0.684243894215646,
+    "zscore": 0.0024253073084672
+   },
+   "holm_with_corrected_zscore": {
+    "cusum": 4.027702364538785e-05,
+    "ewma": 0.0256043677954946,
+    "gbt": 1.0,
+    "holt": 0.0042846805768016,
+    "page-hinkley": 0.684243894215646,
+    "sit-level": 0.684243894215646,
+    "sit-spread": 0.1915629724992738,
+    "static": 0.684243894215646,
+    "zscore": 0.5056817106940225
+   }
+  }
+ }
+}

@@ -51,6 +51,8 @@ import pandas as pd
 from scipy.special import betaln
 from scipy.stats import beta, t
 
+from experiments.stats import complete_pivot
+
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "results" / "dependence"
 MARGIN = 0.10
@@ -85,6 +87,7 @@ def paired_episodes(pattern: str) -> pd.DataFrame:
     prim = prim[prim["eligible"].astype(bool) & prim["method"].isin([REF, LVL])]
     piv = prim.pivot_table(index=["dataset", "run_id", "onset"], columns="method", values="early",
                            aggfunc="first").reset_index()  # fmt: skip
+    complete_pivot(piv, [REF, LVL])
     f_, l_ = piv[REF].astype(bool), piv[LVL].astype(bool)
     run = piv["run_id"].astype(str)
     day = run.str.rsplit("/", n=1).str[-1]

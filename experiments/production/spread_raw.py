@@ -28,7 +28,7 @@ from experiments.production import freeinference as fi
 from experiments.production import ghcp
 from experiments.production.run import BG_STRATA, FI_STRATA, GHCP_STRATA, NAMES
 from experiments.registry import BY_NAME, Method, _spread, _three_sigma
-from experiments.stats import mcnemar_exact
+from experiments.stats import complete_pivot, mcnemar_exact
 
 OUT = REPO / "results" / "production" / "spread_raw.csv"
 RAW = Method("spread-raw", [{"ewma": 1.0, "p_lo": 0.75}], _spread, _three_sigma)
@@ -58,6 +58,7 @@ def pair(trace: str, analysis: str, strata: Strata, slo_q: float) -> dict[str, o
     det = ep.pivot_table(
         index=["dataset", "run_id", "onset"], columns="method", values="early", aggfunc="first"
     )
+    complete_pivot(det, ["spread-raw", "static"])
     a, b = det["spread-raw"].astype(bool), det["static"].astype(bool)
     t = mcnemar_exact(a, b)
     r = pd.concat(runs, ignore_index=True)
