@@ -267,7 +267,11 @@ def main() -> None:
         pooled["binom_p"] = binomtest(int(pooled["only_forecast"]), d).pvalue if d else 1.0
     # Stratum directories are named by the stratum tag that the episodes carry as "dataset".
     widths = {d.name: float(json.loads((d / "meta.json").read_text())["width_s"]) for d in dirs}
-    rob = robustness(eps, prim, widths)
+    # Hour clusters are registered for the coding-agent trace only (PROTOCOL_P3). For the other
+    # traces their dependence analysis is experiments/dependence.py, labelled post hoc; adding it
+    # here would put a decision field that no protocol registered into their equivalence.json.
+    hour_clusters_registered = all(name.startswith("ghcp-") for name in widths)
+    rob = robustness(eps, prim, widths if hour_clusters_registered else None)
     hour = rob.get("cluster_utc_hour")
     if pooled.get("n") and hour:
         # PROTOCOL_P3's co-primary decision: both bounds below the margin (post hoc elsewhere).

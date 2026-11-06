@@ -1,0 +1,48 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "identical"
+  },
+  "episodes.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "hb4.csv": {
+   "status": "identical"
+  },
+  "hb4.json": {
+   "status": "identical"
+  },
+  "hb5.json": {
+   "status": "identical"
+  },
+  "meta.json": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "runs.csv": {
+   "status": "identical"
+  },
+  "selection.csv": {
+   "status": "identical"
+  },
+  "windows.parquet": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "identical": 13
+ },
+ "all_reproduced": true
+}
