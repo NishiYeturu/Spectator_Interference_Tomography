@@ -76,6 +76,7 @@ from engines import (  # noqa: E402
     EngineConfig,
     base_url,
 )
+from fidelity import not_realized_reason, treatment_fidelity  # noqa: E402
 from interferer import Episode, make_schedule  # noqa: E402
 
 KINDS = {"cpu", "membw", "gpu-train", "gpu-copy", "fake-slow"}
@@ -591,10 +592,12 @@ def load_part(
 
 def manifest(
     cell: dict[str, Any], t0: float, capacity: float, server: dict | None, client: dict | None,
-    roles: dict[str, Any], t_end: float,
+    roles: dict[str, Any], t_end: float, out: Path | None = None,
 ) -> dict[str, Any]:  # fmt: skip
+    """The run's manifest. With ``out`` (the run folder, holding the plan and ``requests.csv``),
+    it also records whether the planned treatment was delivered (``fidelity.py``)."""
     engine = str(cell["engine"])
-    return {
+    m = {
         "run_id": cell["run_id"],
         "cell": cell,
         "seed": cell["seed"],
@@ -624,6 +627,19 @@ def manifest(
             ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
         ).stdout.strip() or "unknown",
     }  # fmt: skip
+    files = ("requests.csv", "offered_load.csv", "plan_record.json")
+    if (out is not None and not m["interrupted"] and not m["failed"] and math.isfinite(t0)
+            and all((out / f).exists() for f in files)):  # fmt: skip
+        try:
+            fid = treatment_fidelity(out, t0)
+        except (OSError, ValueError, KeyError) as exc:
+            m["failed"] = f"treatment fidelity could not be computed: {type(exc).__name__}: {exc}"
+        else:
+            m["treatment_fidelity"] = fid
+            reason = not_realized_reason(fid)
+            if reason:
+                m["treatment_not_realized"] = reason
+    return m
 
 
 def run_both(
@@ -658,7 +674,7 @@ def run_both(
         signalled_during_cleanup(server)
         role = {"host": platform.node(), "inventory": inventory(), "clock": clock_state()}
         return manifest(cell, t0, capacity, server, client, {"server": role, "client": role},
-                        t_end)  # fmt: skip
+                        t_end, out=out)  # fmt: skip
 
 
 def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[str, Any]:
@@ -749,7 +765,8 @@ def merge(
     }
     srv_rec = {k: v for k, v in srv.items() if k not in ("inventory", "clock", "t0")}
     cli_rec = {k: v for k, v in cli.items() if k not in ("inventory", "clock", "t0")}
-    m = manifest(cell, float(cli["t0"]), capacity, srv_rec, cli_rec, roles, float(cli["t_end"]))
+    m = manifest(cell, float(cli["t0"]), capacity, srv_rec, cli_rec, roles, float(cli["t_end"]),
+                 out=out)  # fmt: skip
     problems = []
     if not math.isclose(float(srv["t0"]), float(cli["t0"]), rel_tol=0.0, abs_tol=1e-6):
         problems.append(f"server and client used different T0 ({srv['t0']} and {cli['t0']})")

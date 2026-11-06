@@ -113,6 +113,8 @@ def exclusion_reason(run: Run) -> str | None:
         return f"run failed ({run.extra.get('failed')})"
     if run.extra.get("server_exited_early"):
         return f"server exited during the run (code {run.extra.get('server_returncode')})"
+    if run.extra.get("treatment_not_realized"):  # GPU harness: the sends missed the plan
+        return f"planned treatment not realized ({run.extra.get('treatment_not_realized')})"
     n = int(run.extra.get("n_requests", 0) or 0)  # type: ignore[call-overload]
     share = int(run.extra.get("n_errors", 0) or 0) / max(n, 1)  # type: ignore[call-overload]
     if share > MAX_ERROR_SHARE:

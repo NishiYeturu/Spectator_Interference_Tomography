@@ -638,3 +638,57 @@ def test_a_run_folder_without_a_manifest_is_incomplete_and_the_loader_says_so(tm
     r = subprocess.run([sys.executable, "-c", code, str(tmp_path)], cwd=REPO,
                        capture_output=True, text=True, timeout=60)  # fmt: skip
     assert r.returncode != 0 and "without a manifest" in r.stderr
+
+
+def _fidelity_run(tmp_path: Path, sends: list[float], planned: list[int]) -> Path:
+    run = tmp_path / "run"
+    run.mkdir(parents=True)
+    with open(run / "offered_load.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["t_start_s", "t_end_s", "planned_requests", "target_requests"])
+        for k, n in enumerate(planned):
+            w.writerow([k * 15.0, (k + 1) * 15.0, n, float(n)])
+    with open(run / "requests.csv", "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["rid", "t_send", "status", "sched_delay_ms"])
+        for i, t in enumerate(sends):
+            w.writerow([i, 1000.0 + t, "ok", 1.0])
+    (run / "plan_record.json").write_text(
+        json.dumps(
+            {"profile": {"kind": "steady"}, "capacity_rps": 1.0, "duration_s": 15.0 * len(planned)}
+        )
+    )
+    return run
+
+
+def test_a_run_whose_sends_missed_the_plan_is_not_realized_and_excluded(tmp_path: Path):
+    """CI once saw an overloaded stand-in client fall behind its schedule; such a run must not
+    count as the treatment its cell names (fidelity.py, the loader, the campaign index)."""
+    from experiments.data import Run, exclusion_reason
+    from scripts.gpu_experiment.campaign_index import run_status
+    from scripts.gpu_experiment.fidelity import not_realized_reason, treatment_fidelity
+
+    planned = [10, 10, 10, 10]
+    on_time = [k * 15.0 + 1.0 + i for k in range(4) for i in range(10)]
+    good = treatment_fidelity(_fidelity_run(tmp_path / "a", on_time, planned), 1000.0)
+    assert good["realized"] and good["windows_within_tolerance"] == 1.0
+    assert not_realized_reason(good) is None
+    # a stall: six of window 1's sends slip into window 2
+    late = [t + (16.0 if 15.0 <= t < 21.0 else 0.0) for t in on_time]
+    run = _fidelity_run(tmp_path / "b", late, planned)
+    bad = treatment_fidelity(run, 1000.0)
+    assert not bad["realized"] and bad["windows_within_tolerance"] == 0.5
+    assert [w["window"] for w in bad["windows_out_of_tolerance"]] == [1, 2]
+    reason = not_realized_reason(bad)
+    assert reason and "re-run with the same seed" in reason
+    man = {"run_id": "r", "treatment_not_realized": reason}
+    (run / "manifest.json").write_text(json.dumps(man))
+    assert run_status(run)[0] == "not realized"
+    from sit.windows import windows_from_requests
+
+    series = windows_from_requests(np.array([1.0]), np.array([0.1]), 15.0)
+    excluded = exclusion_reason(Run("r", "test", "conv", series, extra=man))
+    assert excluded and excluded.startswith("planned treatment not realized")
+    # requests that were never sent also mean the treatment was not delivered
+    short = treatment_fidelity(_fidelity_run(tmp_path / "c", on_time[:-3], planned), 1000.0)
+    assert not short["realized"]

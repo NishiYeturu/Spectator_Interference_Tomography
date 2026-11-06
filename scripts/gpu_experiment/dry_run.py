@@ -39,6 +39,7 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 from campaign_index import write_index  # noqa: E402
+from fidelity import treatment_fidelity  # noqa: E402
 from matrix import dry_run_plan  # noqa: E402
 
 PY = sys.executable
@@ -59,50 +60,10 @@ def synthetic_burstgpt(path: Path, seed: int = 0, n: int = 20000) -> None:
 
 
 def treatment_check(run_dir: Path) -> dict[str, Any]:
-    """Sends per window against the plan: the cell must produce the treatment it names."""
+    """Sends per window against the plan: the cell must produce the treatment it names
+    (``fidelity.py``; the run's manifest records the same check)."""
     man = json.loads((run_dir / "manifest.json").read_text())
-    t0 = float(man["t_load_start"])
-    planned = list(csv.DictReader((run_dir / "offered_load.csv").open()))
-    rows = list(csv.DictReader((run_dir / "requests.csv").open()))
-    sent = np.array([float(r["t_send"]) - t0 for r in rows if r["status"] != "not_sent"])
-    edges = [float(p["t_start_s"]) for p in planned] + [float(planned[-1]["t_end_s"])]
-    actual, _ = np.histogram(sent, bins=edges)
-    plan_n = np.array([int(p["planned_requests"]) for p in planned])
-    target = np.array([float(p["target_requests"]) for p in planned])
-    tol = np.maximum(2, 0.05 * plan_n)
-    delay = np.array([float(r["sched_delay_ms"]) for r in rows if r["status"] != "not_sent"])
-    rec = json.loads((run_dir / "plan_record.json").read_text())
-    prof, cap, dur = rec["profile"], float(rec["capacity_rps"]), float(rec["duration_s"])
-    phases: list[dict[str, float]] = []
-    if prof["kind"] == "step":  # the realized rate in every phase against the planned one
-        lo = 0.0
-        for u, length in zip(prof["utilization"], prof["steps_s"], strict=True):
-            n = int(((sent >= lo) & (sent < lo + length)).sum())
-            phases.append({"target_rps": u * cap, "sent_rps": n / length})
-            lo += length
-    elif prof["kind"] == "sinusoid":  # eight phase bins pooled over all periods
-        per, u0, amp = prof["period_s"], prof["utilization"][0], prof["amplitude"]
-        ph = (sent % per) / per
-        for k in range(8):
-            a, b = k / 8, (k + 1) / 8
-            mean_u = u0 + amp * (np.cos(2 * np.pi * a) - np.cos(2 * np.pi * b)) / (2 * np.pi / 8)
-            n = int(((ph >= a) & (ph < b)).sum())
-            phases.append({"target_rps": mean_u * cap, "sent_rps": n / (dur / 8)})
-    worst = max((abs(p["sent_rps"] / p["target_rps"] - 1) for p in phases), default=None)
-    return {
-        "profile": prof["kind"],
-        "phases": phases,
-        "phase_max_rel_error": worst,
-        "planned": int(plan_n.sum()),
-        "sent": len(sent),
-        "windows": len(plan_n),
-        "windows_within_tolerance": float(np.mean(np.abs(actual - plan_n) <= tol)),
-        "planned_vs_target_corr": float(np.corrcoef(plan_n, target)[0, 1])
-        if np.std(target) > 0
-        else None,
-        "sched_delay_p99_ms": float(np.percentile(delay, 99)) if delay.size else None,
-        "statuses": {s: sum(r["status"] == s for r in rows) for s in {r["status"] for r in rows}},
-    }
+    return treatment_fidelity(run_dir, float(man["t_load_start"]))
 
 
 def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
@@ -158,21 +119,35 @@ def main() -> None:
     plan_path.write_text(json.dumps(plan, indent=1))
     campaign = out / "campaign"
     env = dict(os.environ, SIT_BURSTGPT_CSV=str(out / "burstgpt_synthetic.csv"))
-    summary: dict[str, Any] = {"runs": {}, "time_scale": a.time_scale}
+    summary: dict[str, Any] = {"runs": {}, "time_scale": a.time_scale, "reruns": []}
     for cell in plan["runs"]:
-        if cell["split"] == "test" and not a.skip_two_host:
-            info = two_host_run(plan_path, cell, out, a.capacity_rps, a.port + 1)
-            write_index(plan_path, campaign)
-        else:
-            r = subprocess.run(
-                [PY, str(HERE / "run_cell.py"), "--plan", str(plan_path), "--run-id",
-                 cell["run_id"], "--capacity-rps", str(a.capacity_rps), "--port", str(a.port),
-                 "--out-dir", str(campaign)],
-                cwd=REPO, env=env, text=True, capture_output=True,
-            )  # fmt: skip
-            if r.returncode != 0:
-                raise SystemExit(f"{cell['run_id']} failed:\n{r.stdout}\n{r.stderr}")
-            info = {}
+        for attempt in (1, 2):  # a run whose sends missed the plan is re-run once, same seed
+            if cell["split"] == "test" and not a.skip_two_host:
+                info = two_host_run(plan_path, cell, out, a.capacity_rps, a.port + 1)
+                write_index(plan_path, campaign)
+            else:
+                r = subprocess.run(
+                    [PY, str(HERE / "run_cell.py"), "--plan", str(plan_path), "--run-id",
+                     cell["run_id"], "--capacity-rps", str(a.capacity_rps), "--port",
+                     str(a.port), "--out-dir", str(campaign)],
+                    cwd=REPO, env=env, text=True, capture_output=True,
+                )  # fmt: skip
+                if r.returncode != 0:
+                    raise SystemExit(f"{cell['run_id']} failed:\n{r.stdout}\n{r.stderr}")
+                info = {}
+            man = json.loads((campaign / cell["run_id"] / "manifest.json").read_text())
+            if attempt == 2 or not man.get("treatment_not_realized"):
+                break
+            # Keep the first attempt for the record, as a campaign would, and run it again.
+            keep = out / "attempts" / f"{cell['run_id']}-attempt1"
+            keep.parent.mkdir(exist_ok=True)
+            (campaign / cell["run_id"]).rename(keep)
+            for side in ("server-side", "client-side"):
+                d = out / side / cell["run_id"]
+                if d.exists():
+                    d.rename(keep.with_name(f"{keep.name}-{side}"))
+            summary["reruns"].append({"run_id": cell["run_id"],
+                                      "reason": man["treatment_not_realized"]})  # fmt: skip
         summary["runs"][cell["run_id"]] = {
             "cell": cell["cell"],
             "split": cell["split"],

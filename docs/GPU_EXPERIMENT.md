@@ -82,7 +82,15 @@ never on anything measured during a run. Every cell is validated when the plan i
 unknown profile or source, mismatched step lengths, an amplitude that would make the rate
 non-positive, a duration that is not a whole number of periods, or an unknown key raises an error.
 Each run writes `requests_plan.jsonl`, `plan_record.json` (every transformation) and
-`offered_load.csv` (target and planned requests per 15 s window).
+`offered_load.csv` (target and planned requests per 15 s window). After the run, its manifest
+records whether the treatment was delivered (`fidelity.py`): the sends per window against the
+plan, the send delays, and the per-phase rates of step and sinusoid profiles. A run that sent
+fewer requests than planned, or whose sends miss the plan by more than max(2, 5%) in more than 5%
+of its windows, is marked `treatment_not_realized`; the campaign index shows it as "not
+realized" and the loader excludes it, to be re-run with the same seed
+(`docs/PROTOCOL_GPU_PILOT.md` section 6). An open-loop client can fall behind its schedule when
+its host is busy; on a shared CI runner this happened once, at overload on the stand-in engine,
+and the dry run (`dry_run.py`) re-runs such a run once, as a campaign would.
 
 ### Engine lifecycle (`engines.LIFECYCLE = "per-run"`)
 

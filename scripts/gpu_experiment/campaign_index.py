@@ -51,6 +51,9 @@ def run_status(run_dir: Path) -> tuple[str, str | None, dict[str, Any] | None]:
         return ("interrupted", f"run interrupted ({man.get('interrupted')})", man)
     if man.get("failed"):
         return ("failed", f"run failed ({man.get('failed')})", man)
+    if man.get("treatment_not_realized"):
+        return ("not realized", f"planned treatment not realized ({man['treatment_not_realized']})",
+                man)  # fmt: skip
     if man.get("server_exited_early"):
         return (
             "complete",
