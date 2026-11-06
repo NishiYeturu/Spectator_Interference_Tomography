@@ -129,9 +129,17 @@ class _Unpickler(pickle.Unpickler):
             # instance of C (or of a subclass, which the stream must name and this method must
             # allow). It is allowed exactly when C, from the same module, is. scikit-learn 1.4,
             # the oldest version pyproject.toml declares, pickles a GBT's loss object this way.
-            # A pure-Python function of that name is not Cython's and stays refused.
+            # What Cython generates is a compiled function whose own name is the name looked up;
+            # a Python-level function, a class, or another callable bound under that name (an
+            # alias such as ``len``) is not, and stays refused.
             cls = getattr(sys.modules.get(module), name[len(_PYX_UNPICKLE) :], None)
-            if callable(obj) and not inspect.isfunction(obj) and allowed_class(cls):
+            genuine = (
+                callable(obj)
+                and not inspect.isfunction(obj)
+                and not isinstance(obj, type)
+                and getattr(obj, "__name__", None) == name
+            )
+            if genuine and allowed_class(cls):
                 return obj
             raise refused
         # Classes defined in the allowed package only: no modules, no functions.

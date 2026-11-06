@@ -390,25 +390,38 @@ def test_a_function_named_like_cythons_unpickler_needs_its_class_allowed(monkeyp
     import sys
     import types
 
+    from numpy.random import bit_generator
+
     from sit.checkpoint import _Unpickler
 
+    name = "__pyx_unpickle_SeedlessSeedSequence"
+    compiled = getattr(bit_generator, name)  # a real Cython-generated unpickler
+
     def find(cls_attr, fn):
+        # an allowed module (under sit) holding a class and a function of the unpickler's name
         mod = types.ModuleType("sit._pyxprobe")
         if cls_attr is not None:
-            mod.Thing = cls_attr
-        mod.__pyx_unpickle_Thing = fn
+            mod.SeedlessSeedSequence = cls_attr
+        setattr(mod, name, fn)
         monkeypatch.setitem(sys.modules, "sit._pyxprobe", mod)
-        return _Unpickler(io.BytesIO(b""), ()).find_class("sit._pyxprobe", "__pyx_unpickle_Thing")
+        return _Unpickler(io.BytesIO(b""), ()).find_class("sit._pyxprobe", name)
 
-    thing = type("Thing", (), {"__module__": "sit._pyxprobe"})
-    compiled = len  # callable and not a Python function, as Cython's functions are
-    assert find(thing, compiled) is compiled
+    allowed = type("SeedlessSeedSequence", (), {"__module__": "sit._pyxprobe"})
+    assert find(allowed, compiled) is compiled
+
+    def python_function(*args):
+        return None
+
+    python_function.__name__ = python_function.__qualname__ = name
+    impostor_class = type(name, (), {"__module__": "sit._pyxprobe"})
     for cls_attr, fn in [
-        (thing, lambda *a: None),  # a pure-Python function of that name is not Cython's
+        (allowed, python_function),  # a Python-level function is not Cython's
+        (allowed, len),  # a callable bound under another name
+        (allowed, impostor_class),  # a class is not an unpickler
+        (allowed, 7),  # not callable
         (None, compiled),  # no class of that name in the module
         (3, compiled),  # not a class
         (pickle.Pickler, compiled),  # a class defined outside the allowed packages
-        (thing, 7),  # not callable
     ]:
         with pytest.raises(CheckpointError):
             find(cls_attr, fn)
