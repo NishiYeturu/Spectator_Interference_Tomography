@@ -88,10 +88,12 @@ episodes, the paired counts, McNemar's $p$ and the bound match exactly; and the 
 pipeline re-run from raw data reproduced every committed output file of Campaign B and of the
 three production traces (\texttt{experiments/reverify/rerun.py}; a field the analysis code had
 gained after the first two production analyses, written for every trace, is now written only
-where it was registered). Regenerated with the library versions of the authoring environment, every
-committed file is identical byte for byte, on the authoring machine and in continuous integration;
-with the newest library versions, every decision and reported number is identical and some
-floating-point values differ in the last bits (\texttt{results/reverify/}). (4) A new experiment:
+where it was registered). With the library versions of the authoring environment, every
+regenerated file is identical byte for byte: on the authoring machine for all four sources, and in
+continuous integration for Campaign B (the production traces are not redistributed, so continuous
+integration regenerates only their analyses, as in (2)). With the newest library versions, every
+decision and reported number is identical and some floating-point values differ in the last bits
+(\texttt{results/reverify/}). (4) A new experiment:
 none; the GPU study has not run. The remediation that led to these checks is recorded in
 \texttt{docs/REMEDIATION.md}.
 
