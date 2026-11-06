@@ -17,11 +17,13 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git archive --format=tar HEAD | tar -x -C "$TMP"
 
-# Files written for the authors, or that identify them, are not part of the supplement.
+# Files written for the authors, or that identify them, are not part of the supplement. The
+# verification logs (docs/logs) record the authors' machine and its paths; docs/TEST_REPORT.md
+# summarizes them, and scripts/verify_all.py regenerates them.
 for p in CITATION.cff .zenodo.json CODE_OF_CONDUCT.md docs/CAREER.md docs/PORTFOLIO.md \
          docs/ENDORSER_NOTE.md docs/FINAL_REPORT.md docs/RELEASE_CHECKLIST.md docs/DECISIONS.md \
-         docs/VENUE.md docs/templates paper/pdf paper/tmlr paper/workshop paper/sections/acknowledgments.tex \
-         paper/v2/sections/acknowledgments.tex scripts/release; do
+         docs/VENUE.md docs/templates docs/logs paper/pdf paper/tmlr paper/workshop \
+         paper/sections/acknowledgments.tex paper/v2/sections/acknowledgments.tex scripts/release; do
   rm -rf "${TMP:?}/$p"
 done
 
