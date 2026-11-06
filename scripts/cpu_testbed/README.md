@@ -20,7 +20,12 @@ python -m pip install -e ".[testbed]"
 
 The load generator (`loadgen.py`) needs Python 3.11 or later, because it uses `asyncio.timeout`.
 It is kept exactly as it ran for Campaigns A and B (Python 3.13); the rest of the package,
-including the GPU harness, supports Python 3.10.
+including the GPU harness, supports Python 3.10. It takes request times from the wall clock
+(`time.time()`), so a clock step during a run would distort latencies. The committed logs show no
+sign of one: in every run folder of both campaigns there is no negative TTFT or duration, no
+backward step of the send times larger than 10 ms, and no send lag above 0.25 s (remediation
+finding N9). New campaigns should use the GPU harness's load generator, which measures durations
+on the monotonic clock.
 
 ## One run
 
