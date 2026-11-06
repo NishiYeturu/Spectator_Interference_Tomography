@@ -11,6 +11,9 @@ independent human review, and none of these checks was registered).
     python -m experiments.review_checks gh-stratified   # the coding agent's model-day design effect (B6)
     python -m experiments.review_checks cluster-tests   # significance claims at cluster level (B3)
     python -m experiments.review_checks spread-raw-holm # the twelve raw-spread pairings, Holm (B9)
+    python -m experiments.review_checks lookahead       # FreeInference's completed-only release (D11)
+    python -m experiments.review_checks split-order     # Campaign B's TRAIN run recorded after TEST (D8)
+    python -m experiments.review_checks membw-timing    # the memory-bandwidth worker's unit of work (D10)
 
 Each writes ``results/remediation/review_<name>.json``; ``docs/REMEDIATION.md`` maps each to its
 finding. They describe and qualify registered results and replace none of them.
@@ -513,12 +516,111 @@ def spread_raw_holm() -> None:
                                "rows": rows})  # fmt: skip
 
 
+# --- D11: how far does FreeInference's completed-requests-only release look ahead? ---------------
+
+
+def lookahead() -> None:
+    """In the busiest FreeInference stratum's TEST weeks: the share of streaming requests with a
+    first token whose completion falls in a later 300 s window than the one that counts their
+    TTFT (the window holds them only because they later completed), and the median time from
+    first token to completion. Windows are UTC-day aligned, as in the analysis."""
+    from experiments.production import freeinference as fi
+
+    rows = []
+    for week in fi.TEST_WEEKS:
+        raw = fi.read_week(week)
+        raw = raw[(raw["model"] == "deepseek-v4-flash") & (raw["provider"] == "A")]
+        if "stream" in raw:
+            raw = raw[raw["stream"].fillna(False).astype(bool)]
+        start = pd.to_numeric(raw["start_ms"], errors="coerce").to_numpy(float) / 1000.0
+        ttft = pd.to_numeric(raw["ttft_ms"], errors="coerce").to_numpy(float) / 1000.0
+        end = pd.to_numeric(raw["end_ms"], errors="coerce").to_numpy(float) / 1000.0
+        ok = np.isfinite(start) & np.isfinite(ttft) & (ttft >= 0) & np.isfinite(end)
+        rows.append(pd.DataFrame({"t_obs": (start + ttft)[ok], "t_end": end[ok]}))
+    d = pd.concat(rows, ignore_index=True)
+    w_obs = np.floor(d["t_obs"] / fi.WIDTH_S)
+    w_end = np.floor(d["t_end"] / fi.WIDTH_S)
+    _write("lookahead", {"post_hoc": True, "stratum": "fi-deepseek-v4-flash-A", "requests": len(d),
+                         "share_completed_in_a_later_window": float((w_end > w_obs).mean()),
+                         "median_first_token_to_end_s": float((d["t_end"] - d["t_obs"]).median())})  # fmt: skip
+
+
+# --- D8: Campaign B's splits in recording order -----------------------------------------------------
+
+
+def split_order() -> None:
+    """When each Campaign B run was recorded, which TEST runs came before the repeated TRAIN run
+    b-04, and the SLO with and without b-04 (the rule is the registered one: the 90th percentile of
+    TRAIN-window p95)."""
+    runs = load_campaign(CAMPAIGN_B, on_excluded="skip")
+    sp = Splits.from_runs(runs, NAMES)
+    start = {r.run_id: float(r.extra["t_load_start"]) for r in runs}
+    split = {r.run_id: name for name in ("train", "cal_a", "cal_b", "test")
+             for r in getattr(sp, name)}  # fmt: skip
+    b04 = start["b-04"]
+    before = sorted(rid for rid, t in start.items() if split.get(rid) == "test" and t < b04)
+    without = [r for r in sp.train if r.run_id != "b-04"]
+    _write("split_order", {
+        "post_hoc": True,
+        "recording_order": [rid for rid, _ in sorted(start.items(), key=lambda x: x[1])],
+        "test_runs_recorded_before_b04": before,
+        "slo_s_registered": slo_rule(sp.train),
+        "slo_s_without_b04": slo_rule(without),
+    })  # fmt: skip
+
+
+# --- D10: the memory-bandwidth interferer's unit of work ------------------------------------------
+
+
+def membw_timing(reps: int = 200) -> None:
+    """Wall time of one busy iteration of each interferer kind on this host, with the operations
+    of ``scripts/cpu_testbed/interferer.py`` (two copies of 64 MiB for memory bandwidth, a 96x96
+    matrix product for CPU). The worker checks the clock only between iterations, so per 50 ms
+    period it is busy for a whole number of iterations: the duty cycle moves in steps of one
+    iteration and is rounded up. Host-dependent: the record names the CPU and the load."""
+    import os
+    import platform
+    import time
+
+    rng = np.random.default_rng(0)
+    src = np.ones(8 * 1024 * 1024)
+    dst = np.empty_like(src)
+    t_mem = []
+    for _ in range(reps):
+        t = time.perf_counter()
+        np.copyto(dst, src)
+        np.copyto(src, dst)
+        t_mem.append(time.perf_counter() - t)
+    a, b = rng.standard_normal((96, 96)), rng.standard_normal((96, 96))
+    t_cpu = []
+    for _ in range(reps):
+        t = time.perf_counter()
+        a = a @ b
+        a /= float(np.abs(a).max()) + 1e-12
+        t_cpu.append(time.perf_counter() - t)
+    cpu = next((ln.split(":", 1)[1].strip() for ln in Path("/proc/cpuinfo").read_text().splitlines()
+                if ln.startswith("model name")), platform.processor())  # fmt: skip
+    mem_ms = float(np.median(t_mem) * 1000)
+    period_ms = 50.0
+    commanded = 0.604  # the lowest intensity Campaign B commanded
+    delivered = math.ceil(commanded * period_ms / mem_ms) * mem_ms / period_ms
+    _write("membw_timing", {
+        "post_hoc": True, "host_cpu": cpu, "nproc": os.cpu_count(), "load_avg": os.getloadavg()[0],
+        "membw_iteration_ms_median": mem_ms,
+        "membw_iteration_ms_range": [float(min(t_mem) * 1000), float(max(t_mem) * 1000)],
+        "membw_duty_step_points": 100 * mem_ms / period_ms,
+        "membw_commanded_0604_delivers": min(1.0, delivered),
+        "cpu_iteration_ms_median": float(np.median(t_cpu) * 1000),
+    })  # fmt: skip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     fns = {"sensitivity": sensitivity, "production": production, "matched-config": matched_config,
            "testbed": testbed, "lead": lead, "day-concentration": day_concentration,
            "bb-episode": bb_episode, "gh-stratified": gh_stratified,
-           "cluster-tests": cluster_tests, "spread-raw-holm": spread_raw_holm}  # fmt: skip
+           "cluster-tests": cluster_tests, "spread-raw-holm": spread_raw_holm,
+           "lookahead": lookahead, "split-order": split_order, "membw-timing": membw_timing}  # fmt: skip
     ap.add_argument("check", choices=sorted(fns))
     fns[ap.parse_args().check]()
 

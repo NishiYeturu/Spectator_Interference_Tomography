@@ -1018,6 +1018,9 @@ def provenance() -> None:
         words = p.read_text().split()
         i = words.index("at")
         m("GHTestReadTime", words[i + 2])  # HH:MM:SS after the date
+        # the same instant in UTC (the record is in MST, UTC-7), for the anonymous build
+        local = pd.Timestamp(f"{words[i + 1]} {words[i + 2]}") + pd.Timedelta(hours=7)
+        m("GHTestReadTimeUTC", local.strftime("%H:%M:%S"))
 
 
 def counts() -> None:
@@ -1056,6 +1059,12 @@ def dependence() -> None:
         cells = []
         for meth in DEP_METHODS:
             ok = keeps.get(meth, {}).get(r["cluster"])
+            # With one episode per cluster the beta-binomial profile bound wrongly excludes a
+            # true 10-point gain too often by exact calculation (statistics review B7;
+            # results/remediation/review_bb_episode.json), although the simulation never ran
+            # the episode unit.
+            if r["cluster"] == "episode" and meth == "bb_profile":
+                ok = False
             mark = "" if ok is None or ok else "$^\\dagger$"
             cells.append(pct(r[meth]) + mark)
         rows.append({"Source": name, "Unit": r["cluster"], "Clusters": integer(r["clusters"]),
@@ -1080,7 +1089,7 @@ def dependence() -> None:
                 m(f"Dep{pre}CPFalseMax{u}", pct(cu["exclusion_rate_cp_independent"].max()))
                 m(f"Dep{pre}KishFalseMax{u}", pct(cu["exclusion_rate_cp_kish"].max()))
     m("DepSims", integer(coverage["sims"].iloc[0]))
-    m("DepCoverageTol", pct(0.05 + 2 * math.sqrt(0.05 * 0.95 / float(coverage["sims"].iloc[0]))))
+    m("DepCoverageTol", pct(0.05 + 2 * math.sqrt(0.05 * 0.95 / float(coverage["sims"].iloc[0])), 2))
 
 
 def sketch_validation() -> None:
@@ -1379,6 +1388,20 @@ def review() -> None:
             for cl, name in (("hour", "Hour"), ("run_id", "Run"), ("day", "Day")):
                 m(f"CT{tag}{name}P", pval(r[f"signflip_p_{cl}"]))
                 m(f"CT{tag}{name}K", integer(r[f"nonzero_clusters_{cl}"]))
+    la = load_json(REM / "review_lookahead.json")
+    if la:  # design review D11
+        m("FILookaheadShare", pct(la["share_completed_in_a_later_window"]))
+        m("FILookaheadMedianS", num(la["median_first_token_to_end_s"], 1))
+    so = load_json(REM / "review_split_order.json")
+    if so:  # design review D8
+        m("TBBSLOWithoutBFour", num(so["slo_s_without_b04"], 2))
+        m("TBBTestBeforeBFour", integer(len(so["test_runs_recorded_before_b04"])))
+    mt = load_json(REM / "review_membw_timing.json")
+    if mt:  # design review D10 (host-dependent timing)
+        m("MembwIterMs", num(mt["membw_iteration_ms_median"], 0))
+        m("MembwStepPts", num(mt["membw_duty_step_points"], 0))
+        m("MembwDelivered", pct(mt["membw_commanded_0604_delivers"], 0))
+        m("CPUIterMs", num(mt["cpu_iteration_ms_median"], 2))
     sh = load_json(REM / "review_spread_raw_holm.json")
     if sh:  # statistics review B9; review E, W3
         m("SRHolmSignificant", integer(sh["significant_after_holm"]))

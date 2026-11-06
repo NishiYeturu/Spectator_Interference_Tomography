@@ -1,0 +1,44 @@
+=== 23:01:37 rehearsal plan
+["b-01","train"] ["b-02","train"] ["b-03","train"] ["b-05","cal_a"] ["b-06","cal_a"] ["b-07","cal_b"] ["b-08","test"] ["b-09","test"] 
+=== 23:01:37 python -m experiments.campaign_b (rehearsal)
+{"slo_conv_s": 4.0518121027946465, "elapsed_s": 3}
+{"slo_conv_s": 1.6400673365592964, "elapsed_s": 3}
+{"slo_conv_s": 6.140430845022191, "elapsed_s": 2}
+{"slo_conv_s": 1.1372124552726746, "elapsed_s": 2}
+{
+ "pooled": {
+  "n": 4,
+  "only_forecast": 2,
+  "only_level": 0,
+  "both": 0,
+  "neither": 2,
+  "mcnemar_p": 0.5,
+  "recall_forecast": 0.5,
+  "recall_level": 0.0,
+  "upper95_p_only_forecast": 0.9023885371135856,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.9963,
+  "binom_p": 0.5
+ },
+ "first_episode_per_run": {
+  "n": 2,
+  "only_forecast": 1,
+  "only_level": 0,
+  "both": 0,
+  "neither": 1,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.5,
+  "recall_level": 0.0,
+  "upper95_p_only_forecast": 0.9746794344808963,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.99
+ }
+}
+=== 23:01:53 make_tables_v2 (rehearsal): Campaign B macros defined
+572 macros
+TBBBoth = 0;TBBChainMaxErr = 48.8;TBBChainNormal = 51;TBBEligible = 4;TBBEquivalenceShown = not shown;TBBFirstN = 2;TBBFirstUpper = 97.5;TBBInjections = 7;TBBMcNemarP = 0.50;TBBOnlyForecast = 2;TBBOnlyLevel = 0;TBBPFirst = 2;TBBRecallForecast = 50.0;TBBRecallLevel = 0.0;TBBSLO = 4.05;TBBSignP = 0.50;TBBSketchDiff = 6.43;TBBSpreadFirst = 0;TBBUpper = 90.2;
+v2_tbb_hb4.tex
+v2_tbb_hp3.tex
+auroc.csv calibration.csv episodes.csv equivalence.json hb4.csv hb4.json hb5.json meta.json paired.csv robustness.json runs.csv selection.csv timing.json windows.parquet 

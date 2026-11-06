@@ -1,0 +1,138 @@
+=== 23:01:13 benchmarks, alone on the host (the earlier run overlapped other work)
+ 23:01:13 up  5:57,  0 user,  load average: 0.49, 1.18, 1.50
+      3    20000   19.89   31.90   53.98     96.02  666.47    21.19
+      4    20000   15.88   25.61   46.54    138.61 1626.38    18.13
+ repeat  requests  p50_us  p95_us  p99_us  p99.9_us  max_us  mean_us  flush_p99_us  flush_max_us  dropped_late
+      0    200000    0.91    1.42    1.92     15.19  289.94     1.03         24.46        112.73             0
+      1    200000    1.03    1.45    1.96     17.70 1341.48     1.15         26.32        227.76             0
+      2    200000    0.81    1.14    1.44     12.53  595.24     0.89         20.96         55.70             0
+      3    200000    0.92    1.30    1.71     13.52  146.63     0.99         24.23        254.94             0
+      4    200000    1.07    1.58    2.14     20.83  483.76     1.21         28.57        738.88             0
+ streams  rounds  rss_added_kib_per_stream  round_ms_median  round_ms_max  p50_us  p95_us  p99_us  p99.9_us  max_us  mean_us
+    1000      20                      0.02            21.85         23.45   19.78   31.56   50.45     62.85  207.87    20.95
+   10000      20                      0.99           227.18        303.39   20.09   35.35   54.81    143.95 2177.89    21.55
+{"updates": 1900, "retained_bytes_growth": 1032.0, "detector_state_bytes_pickled": 1733.0}
+{"load_avg_at_start":[0.48681640625,1.17626953125,1.50048828125],"load_avg_at_end":[0.6015625,1.16748046875,1.49169921875]}
+
+=== 23:01:29 Campaign B analysis rehearsal on development runs (not a result)
+rehearsal done at 23:01:55
+  "mcnemar_p": 0.5,
+  "recall_forecast": 0.5,
+  "recall_level": 0.0,
+  "upper95_p_only_forecast": 0.9023885371135856,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.9963,
+  "binom_p": 0.5
+ },
+ "first_episode_per_run": {
+  "n": 2,
+  "only_forecast": 1,
+  "only_level": 0,
+  "both": 0,
+  "neither": 1,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.5,
+  "recall_level": 0.0,
+  "upper95_p_only_forecast": 0.9746794344808963,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.99
+ }
+}
+=== 23:01:53 make_tables_v2 (rehearsal): Campaign B macros defined
+572 macros
+TBBBoth = 0;TBBChainMaxErr = 48.8;TBBChainNormal = 51;TBBEligible = 4;TBBEquivalenceShown = not shown;TBBFirstN = 2;TBBFirstUpper = 97.5;TBBInjections = 7;TBBMcNemarP = 0.50;TBBOnlyForecast = 2;TBBOnlyLevel = 0;TBBPFirst = 2;TBBRecallForecast = 50.0;TBBRecallLevel = 0.0;TBBSLO = 4.05;TBBSignP = 0.50;TBBSketchDiff = 6.43;TBBSpreadFirst = 0;TBBUpper = 90.2;
+v2_tbb_hb4.tex
+v2_tbb_hp3.tex
+auroc.csv calibration.csv episodes.csv equivalence.json hb4.csv hb4.json hb5.json meta.json paired.csv robustness.json runs.csv selection.csv timing.json windows.parquet 
+
+=== 23:01:55 unsmoothed spread against the p95 threshold (post hoc, every trace)
+{'trace': 'ghcp', 'analysis': 'test-w60', 'eligible': 551, 'recall_spread': 0.27223230490018147, 'recall_static': 0.24682395644283123, 'only_spread': 85, 'only_static': 71, 'both': 65, 'neither': 330, 'mcnemar_p': 0.2979336445419198, 'fa_spread': 0.05151133501259446, 'fa_static': 0.04836272040302267}
+{'trace': 'ghcp', 'analysis': 'test-q0.8', 'eligible': 309, 'recall_spread': 0.19741100323624594, 'recall_static': 0.14563106796116504, 'only_spread': 42, 'only_static': 26, 'both': 19, 'neither': 222, 'mcnemar_p': 0.06811867428409976, 'fa_spread': 0.04909284951974386, 'fa_static': 0.04909284951974386}
+{'trace': 'ghcp', 'analysis': 'test-q0.95', 'eligible': 281, 'recall_spread': 0.24199288256227758, 'recall_static': 0.22419928825622776, 'only_spread': 38, 'only_static': 33, 'both': 30, 'neither': 180, 'mcnemar_p': 0.6353076420876663, 'fa_spread': 0.05016039661708953, 'fa_static': 0.04928550597841937}
+        trace   analysis  eligible  recall_spread  recall_static  only_spread  only_static  both  neither  mcnemar_p  fa_spread  fa_static
+freeinference       test       107       0.280374       0.242991           14           10    16       67   0.541256   0.036218   0.029859
+freeinference  test-w900        56       0.232143       0.250000            7            8     6       35   1.000000   0.035511   0.032004
+freeinference  test-q0.8       163       0.184049       0.269939           10           24    20      109   0.024307   0.044407   0.047119
+freeinference test-q0.95        71       0.323944       0.380282            4            8    19       40   0.387695   0.036241   0.034241
+     burstgpt       test        24       0.458333       0.333333            6            3     5       10   0.507812   0.050289   0.050770
+     burstgpt   test-w60        18       0.055556       0.333333            0            5     1       12   0.062500   0.045832   0.049054
+     burstgpt  test-q0.8        36       0.333333       0.444444            6           10     6       14   0.454498   0.036624   0.031529
+     burstgpt test-q0.95         2       0.500000       1.000000            0            1     1        0   1.000000   0.043458   0.047641
+         ghcp       test       294       0.248299       0.224490           45           38    28      183   0.510410   0.050237   0.048416
+         ghcp   test-w60       551       0.272232       0.246824           85           71    65      330   0.297934   0.051511   0.048363
+         ghcp  test-q0.8       309       0.197411       0.145631           42           26    19      222   0.068119   0.049093   0.049093
+         ghcp test-q0.95       281       0.241993       0.224199           38           33    30      180   0.635308   0.050160   0.049286
+
+=== 23:03:17 v0.1 reproduction check against results/MANIFEST.sha256
+    rcaeval-ob -4        21       1.824          1.487                0.619
+    rcaeval-ob -3        21       1.650          1.419                0.667
+    rcaeval-ob -2        21       1.864          1.817                0.476
+    rcaeval-ob -1        21       1.820          1.979                0.476
+    rcaeval-ob  0        21       2.666          2.821                0.571
+    rcaeval-tt -4        35       0.275          0.135                0.543
+    rcaeval-tt -3        35       0.389          0.324                0.486
+    rcaeval-tt -2        35       0.471          0.274                0.457
+    rcaeval-tt -1        35       0.392          0.429                0.543
+    rcaeval-tt  0        35       1.051          0.982                0.514
+       dataset  injections  spread_first  p95_first  same_window  neither  sign_test_p  median_first_q95  median_first_spread  both  both_spread_first  both_p95_first  both_same  both_sign_test_p  median_paired_lag  spread_first_p95_never  breach  breach_spread_first  breach_p95_first  breach_same  breach_p95_before_onset  breach_p95_lead_min  breach_p95_lead_max
+  testbed-conv          21            10          5            1        5        0.302               3.0                  2.0    12                  7               4          1             0.549                1.0                       3       6                    4                 1            1                        6                  2.0                  3.0
+testbed-pooled          47            17         10            3       17        0.248               3.0                  3.0    22                 11               8          3             0.648                0.5                       6       7                    4                 2            1                        7                  2.0                  3.0
+    rcaeval-ob          30             3          6           11       10        0.508               2.0                  2.0    17                  2               4         11             0.688                0.0                       1       7                    1                 3            3                        7                  0.0                  5.0
+    rcaeval-tt          30             4          9           11        6        0.267               3.0                  3.0    18                  2               5         11             0.453                0.0                       2       9                    0                 4            5                        9                  0.0                  4.0
+[done] event in 6s
+[run ] weights: python -m experiments.forecast_weights
+              spread_share_sq  corr_level_spread  fit_rows
+dataset                                                   
+rcaeval-ob              0.467              0.926      2693
+rcaeval-tt              0.013              0.655      2589
+testbed-conv            0.131              0.786       275
+[done] weights in 7s
+[run ] tables: python -m experiments.make_tables
+wrote 4796 numbers and the tables to /home/claude/sit-2/paper/generated
+[done] tables in 135s
+[run ] figures: python -m experiments.make_figures
+figures: fig_timeline, fig_event_study, fig_tradeoff, fig_tradeoff_chain, fig_calibration, fig_calibration_shift, fig_calibration_ob, fig_calibration_tt, fig_rolling_fa, fig_efficiency, fig_synthetic_drift
+[done] figures in 5s
+all 84 manifest entries reproduced exactly
+ M results/bench/ingestion.csv
+ M results/bench/many_streams.csv
+ M results/bench/meta.json
+ M results/bench/window_update.csv
+ M results/rcaeval/timing.json
+ M results/testbed-harnessfree/timing.json
+ M results/testbed-slo80/timing.json
+ M results/testbed-slo95/timing.json
+ M results/testbed/timing.json
+?? results/production/spread_raw.csv
+
+=== 23:09:33 v0.2 tables and paper
+628 macros
+make v2 rc=0
+make v2-preprint rc=0
+overfull boxes: 0
+293:LaTeX Warning: Reference `tab:spread-raw' on page 1 undefined on input line 137
+306:LaTeX Warning: Reference `tab:spread-raw' on page 1 undefined on input line 89.
+397:LaTeX Warning: There were undefined references.
+TMLR v0.2        main text ends on page 14 (no limit)
+v0.2 preprint    main text ends on page 15 (no limit)
+ M docs/LIMITATIONS_V2.md
+ M docs/PORTFOLIO.md
+ M docs/RESULTS_V2.md
+ M paper/generated/numbers_v2.tex
+ M paper/generated/v2_bench.tex
+ M paper/v2/sections/01_intro.tex
+ M paper/v2/sections/07_results.tex
+ M paper/v2/sections/08_discussion.tex
+ M results/bench/ingestion.csv
+ M results/bench/many_streams.csv
+ M results/bench/meta.json
+ M results/bench/window_update.csv
+ M results/rcaeval/timing.json
+ M results/testbed-harnessfree/timing.json
+ M results/testbed-slo80/timing.json
+ M results/testbed-slo95/timing.json
+ M results/testbed/timing.json
+?? paper/generated/v2_spread_raw.tex
+?? results/production/spread_raw.csv
