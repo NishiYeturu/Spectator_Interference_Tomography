@@ -67,3 +67,70 @@ def test_windower_differences_scrapes_and_handles_reset() -> None:
     bad = _scrape([1, 2, 3, 4, 5], 1.0).replace('le="2.5"', 'le="3.0"')
     with pytest.raises(ValueError):
         w.scrape(40.0, bad)
+
+
+# --- found by the remediation's reliability audit ---------------------------------------------
+
+
+def _text(cum: list[float], total: float, start: float | None = None) -> str:
+    edges = ["0.1", "0.5", "1.0", "2.5", "+Inf"]
+    lines = [f'{M}_bucket{{le="{e}"}} {c}' for e, c in zip(edges, cum, strict=True)]
+    lines += [f"{M}_sum {total}", f"{M}_count {cum[-1]}"]
+    if start is not None:
+        lines.append(f"process_start_time_seconds {start}")
+    return "\n".join(lines) + "\n"
+
+
+def test_a_restart_with_a_higher_count_is_detected_from_buckets_or_start_time() -> None:
+    before, after = [900, 950, 980, 995, 1000], [0, 10, 300, 1100, 1200]
+    hw = HistogramWindower(M)
+    hw.scrape(0.0, _text(before, 150.0))
+    w = hw.scrape(15.0, _text(after, 1500.0))  # _count rose, but buckets fell: a reset
+    assert w is not None and w.n == 1200 and hw.resets == 1
+    # Even with every counter higher, a changed process start time reveals the restart.
+    hw = HistogramWindower(M)
+    hw.scrape(0.0, _text([1, 2, 3, 4, 5], 1.0, start=100.0))
+    w = hw.scrape(15.0, _text([10, 20, 30, 40, 50], 30.0, start=200.0))
+    assert w is not None and w.n == 50 and hw.resets == 1
+
+
+def test_a_missed_scrape_yields_empty_windows_and_consecutive_indices() -> None:
+    hw = HistogramWindower(M, width=15.0)
+    cum = np.zeros(5)
+    out = []
+    for t in (0.0, 15.0, 45.0, 60.0):
+        cum = cum + np.array([10, 20, 30, 40, 50]) * (2 if t == 45.0 else 1)
+        out += hw.scrape_windows(t, _text(cum.tolist(), 10.0 * cum[-1]))
+    assert [w.index for w in out] == [0, 1, 2, 3]
+    assert [w.n for w in out] == [50, 0, 100, 50] and hw.missed_intervals == 1
+    assert [w.t_start for w in out] == [0.0, 15.0, 30.0, 45.0]
+    with pytest.raises(ValueError, match="scrape_windows"):  # the one-window API refuses a gap
+        h2 = HistogramWindower(M, width=15.0)
+        h2.scrape(0.0, _text([1, 2, 3, 4, 5], 1.0))
+        h2.scrape(45.0, _text([2, 4, 6, 8, 10], 2.0))
+
+
+def test_backward_times_mixed_layouts_and_inconsistent_counts_are_refused() -> None:
+    hw = HistogramWindower(M)
+    hw.scrape(100.0, _text([1, 2, 3, 4, 5], 1.0))
+    with pytest.raises(ValueError, match="not after"):
+        hw.scrape(50.0, _text([2, 4, 6, 8, 10], 2.0))
+    mixed = (f'{M}_bucket{{le="0.1",pod="a"}} 50\n{M}_bucket{{le="1.0",pod="a"}} 100\n'
+             f'{M}_bucket{{le="+Inf",pod="a"}} 100\n{M}_sum{{pod="a"}} 20\n{M}_count{{pod="a"}} 100\n'
+             f'{M}_bucket{{le="0.5",pod="b"}} 0\n{M}_bucket{{le="+Inf",pod="b"}} 100\n'
+             f'{M}_sum{{pod="b"}} 300\n{M}_count{{pod="b"}} 100\n')  # fmt: skip
+    with pytest.raises(ValueError, match="decrease"):
+        parse_histogram(mixed, M)
+    bad_count = _text([1, 2, 3, 4, 5], 1.0).replace(f"{M}_count 5", f"{M}_count 7")
+    with pytest.raises(ValueError, match="_count"):
+        parse_histogram(bad_count, M)
+
+
+def test_one_damaged_scrape_costs_one_window_not_two() -> None:
+    hw = HistogramWindower(M)
+    hw.scrape(0.0, _text([1, 2, 3, 4, 5], 1.0))
+    damaged = f'{M}_bucket{{le="0.1"}} 2\n{M}_bucket{{le="+Inf"}} 10\n{M}_sum 2\n{M}_count 10\n'
+    with pytest.raises(ValueError):
+        hw.scrape(15.0, damaged)
+    w = hw.scrape(30.0, _text([3, 6, 9, 12, 15], 3.0))  # pairs with the last good scrape
+    assert w is not None and w.n == 10

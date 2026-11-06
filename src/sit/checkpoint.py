@@ -12,8 +12,9 @@ feeding the same windows gives the same decisions, bit for bit, as never stoppin
 guarantee when only the threshold survives a restart.
 
 Format (version 2): one JSON header line (format, version, library version, SHA-256 of the payload,
-and, with a key, ``auth`` and ``mac``), then a pickle payload. Files are written to a temporary
-name, flushed to disk and renamed, so a crash leaves either the old checkpoint or the new one.
+and, with a key, ``auth`` and ``mac``), then a pickle payload. Files are written to a unique
+temporary name in the same folder, flushed to disk and renamed, so a crash, or several writers
+saving to the same path at once, leaves a complete old or new checkpoint, never a mix.
 
 Threat model. **Integrity is not authenticity.**
 
@@ -25,9 +26,12 @@ Threat model. **Integrity is not authenticity.**
   (constant-time comparison) *before* unpickling, so a file not written with the key is never
   unpickled. Keep the key in a secret store, not next to the checkpoints. There is no encryption:
   a checkpoint reveals the detector's state to anyone who can read it.
-- *Untrusted files*: the payload is a pickle. The unpickler only resolves classes from ``sit``,
-  NumPy and a few builtins and containers (``allow`` extends the list, e.g. for scikit-learn inside
-  a GBT baseline); this narrows what a crafted file can reach but is **not** a sandbox. Load only
+- *Untrusted files*: the payload is a pickle. The unpickler resolves only an explicit list of
+  builtins, containers and NumPy reconstructors, and classes defined in ``sit`` (``allow`` adds
+  classes of other packages, e.g. scikit-learn inside a GBT baseline). It refuses dotted names,
+  modules and functions, which closes the routes found by the remediation's audit to functions
+  such as ``os.system`` (through ``getattr`` or a module's attributes). A crafted file can still
+  call an allowed class with arguments of its choosing, so this is **not** a sandbox. Load only
   checkpoints this deployment wrote: from storage nobody else can write, or with a key.
 
 Version 1 files (integrity hash only) are still read without a key.
@@ -35,12 +39,14 @@ Version 1 files (integrity hash only) are still read without a key.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import hmac
 import io
 import json
 import os
 import pickle
+import tempfile
 from collections.abc import Collection
 from pathlib import Path
 from typing import Any
@@ -52,8 +58,23 @@ READABLE_VERSIONS = (1, 2)
 AUTH = "hmac-sha256"
 MIN_KEY_BYTES = 16
 _BUILTINS = {"dict", "list", "tuple", "set", "frozenset", "bytearray", "complex", "float", "int",
-             "bool", "str", "bytes", "slice", "range", "object", "getattr"}  # fmt: skip
-_ALLOWED_MODULE_PREFIXES = ("sit.", "numpy.", "numpy")
+             "bool", "str", "bytes", "slice", "range", "object"}  # fmt: skip
+#: Exact (module, name) pairs a pickled detector needs besides ``sit`` classes (found by loading
+#: the pickles of every registered detector; ``tests/test_checkpoint_config.py`` checks them).
+_SAFE = {
+    *(("builtins", n) for n in _BUILTINS),
+    ("collections", "deque"), ("collections", "OrderedDict"), ("copyreg", "_reconstructor"),
+    ("numpy", "dtype"), ("numpy", "ndarray"),
+    *((m, n) for m in ("numpy.core.multiarray", "numpy._core.multiarray")
+      for n in ("_reconstruct", "scalar")),
+    *((m, "_frombuffer") for m in ("numpy.core.numeric", "numpy._core.numeric")),
+    ("numpy.random._pcg64", "PCG64"), ("numpy.random._mt19937", "MT19937"),
+    ("numpy.random._generator", "Generator"), ("numpy.random.mtrand", "RandomState"),
+    ("numpy.random.bit_generator", "SeedSequence"),
+    ("numpy.random.bit_generator", "__pyx_unpickle_SeedSequence"),
+    *(("numpy.random._pickle", n) for n in ("__bit_generator_ctor", "__generator_ctor",
+                                            "__randomstate_ctor")),
+}  # fmt: skip
 
 
 class CheckpointError(ValueError):
@@ -67,17 +88,22 @@ class _Unpickler(pickle.Unpickler):
         self._allow = tuple(allow)
 
     def find_class(self, module: str, name: str) -> Any:
-        ok = (
-            (module == "builtins" and name in _BUILTINS)
-            or (module == "collections" and name in ("deque", "OrderedDict"))
-            or (module == "copyreg" and name in ("_reconstructor",))
-            or module == "sit"
-            or module.startswith(_ALLOWED_MODULE_PREFIXES)
-            or any(module == a or module.startswith(a + ".") for a in self._allow)
-        )
-        if not ok:
-            raise CheckpointError(f"class {module}.{name} is not allowed in a checkpoint")
-        return super().find_class(module, name)
+        refused = CheckpointError(f"{module}.{name} is not allowed in a checkpoint")
+        if "." in name:  # a dotted name walks attributes (sit.checkpoint -> os -> system)
+            raise refused
+        if (module, name) in _SAFE:
+            return super().find_class(module, name)
+        roots = ("sit", "numpy.dtypes", *self._allow)
+        if not any(module == r or module.startswith(r + ".") for r in roots):
+            raise refused
+        obj = super().find_class(module, name)
+        # Classes defined in the allowed package only: no modules, no functions.
+        owner = getattr(obj, "__module__", "") or ""
+        if not (
+            isinstance(obj, type) and any(owner == r or owner.startswith(r + ".") for r in roots)
+        ):
+            raise refused
+        return obj
 
 
 def _check_key(key: bytes) -> bytes:
@@ -104,13 +130,24 @@ def save(detector: Detector, path: str | Path, key: bytes | None = None) -> str:
         header["auth"] = AUTH
         header["mac"] = _mac(_check_key(key), header, payload)
     p = Path(path)
-    tmp = p.with_suffix(p.suffix + ".tmp")
-    with tmp.open("wb") as f:
-        f.write(json.dumps(header).encode() + b"\n")
-        f.write(payload)
-        f.flush()
-        os.fsync(f.fileno())
-    tmp.replace(p)
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=f".{p.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(json.dumps(header).encode() + b"\n")
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
+    with contextlib.suppress(OSError):  # make the rename durable (not possible on every OS)
+        dfd = os.open(p.parent, os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
     return digest
 
 

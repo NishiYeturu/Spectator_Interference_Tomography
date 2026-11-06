@@ -184,6 +184,12 @@ class StreamingWindower:
     Memory per open window is bounded by the sketch size, independent of the request rate.
     Requests must arrive in non-decreasing completion time up to a reordering tolerance of one
     window: a request older than the oldest open window is counted as late and dropped.
+
+    Two guards catch a clock in the wrong unit (milliseconds for seconds, say), which would
+    otherwise open billions of windows: a request may land at most ``max_ahead`` windows after the
+    oldest open one, and one ``flush_until`` may emit at most ``max_flush`` windows. Both raise
+    ``ValueError``; a stream that is silent for longer than ``max_ahead`` windows should call
+    ``flush_until`` as time passes, or start a new windower.
     """
 
     def __init__(
@@ -192,9 +198,16 @@ class StreamingWindower:
         t0: float,
         probs: Sequence[float] = DEFAULT_PROBS,
         eps: float = 0.01,
+        max_ahead: int = 100_000,
+        max_flush: int = 1_000_000,
     ) -> None:
-        if width <= 0:
-            raise ValueError("width must be positive")
+        if not (math.isfinite(width) and width > 0):
+            raise ValueError("width must be positive and finite")
+        if not math.isfinite(t0):
+            raise ValueError("t0 must be finite")
+        if max_ahead < 1 or max_flush < 1:
+            raise ValueError("max_ahead and max_flush must be at least 1")
+        self.max_ahead, self.max_flush = int(max_ahead), int(max_flush)
         self.width = float(width)
         self.t0 = float(t0)
         self.probs = tuple(float(p) for p in probs)
@@ -204,10 +217,17 @@ class StreamingWindower:
         self.dropped_late = 0
 
     def add(self, t_complete: float, latency: float) -> None:
+        if not (math.isfinite(t_complete) and math.isfinite(latency)):
+            raise ValueError(f"time and latency must be finite, got {t_complete!r}, {latency!r}")
         k = math.floor((t_complete - self.t0) / self.width)
         if k < self._next_emit:
             self.dropped_late += 1
             return
+        if k - self._next_emit > getattr(self, "max_ahead", 100_000):
+            raise ValueError(
+                f"a request lands {k - self._next_emit} windows after the oldest open window; "
+                "is the clock in the right unit? (call flush_until as time passes)"
+            )
         sk, total = self._open.get(k, (DDSketch(self.eps), 0.0))
         sk.add(latency)
         self._open[k] = (sk, total + latency)
@@ -215,7 +235,14 @@ class StreamingWindower:
     def flush_until(self, t_now: float) -> list[WindowSummary]:
         """Emit every window that ended at or before ``t_now``, in order, including empty ones."""
         out: list[WindowSummary] = []
+        if not math.isfinite(t_now):
+            raise ValueError(f"t_now must be finite, got {t_now!r}")
         last_closed = math.floor((t_now - self.t0) / self.width) - 1
+        if last_closed - self._next_emit + 1 > getattr(self, "max_flush", 1_000_000):
+            raise ValueError(
+                f"flushing to {t_now} would emit {last_closed - self._next_emit + 1} windows; "
+                "is the clock in the right unit? (start a new windower after a long gap)"
+            )
         while self._next_emit <= last_closed:
             k = self._next_emit
             sk, total = self._open.pop(k, (DDSketch(self.eps), 0.0))

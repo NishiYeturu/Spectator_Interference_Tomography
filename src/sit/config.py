@@ -14,6 +14,7 @@ observed, so a shorter delay would use the future (Proposition 2 covers longer d
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 from dataclasses import asdict, dataclass, field, fields
@@ -67,17 +68,43 @@ class MonitorConfig:
             v = getattr(self, name)
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
                 out.append(f"{name} must be an integer of at least 1, got {v!r}")
-        lv = tuple(self.levels)
-        if not lv or any(not (0 < p < 1) for p in lv) or any(b <= a for a, b in pairwise(lv)):
+
+        def number(v: object) -> bool:
+            return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+        try:
+            lv = tuple(self.levels)
+        except TypeError:
+            lv = ()
+        if not lv or not all(number(p) for p in lv):
+            out.append(f"levels must be a non-empty sequence of numbers, got {self.levels!r}")
+            lv = ()
+        elif any(not (0 < p < 1) for p in lv) or any(b <= a for a, b in pairwise(lv)):
             out.append("levels must be strictly increasing and inside (0, 1)")
-        lo, hi = self.spread
-        if not lo < hi:
-            out.append("spread levels must satisfy lo < hi")
-        for p in (self.p_level, lo, hi):
-            if p not in lv:
-                out.append(f"level {p} is used but not tracked (levels={lv})")
+        pair: tuple[object, ...] = ()
+        with contextlib.suppress(TypeError):
+            pair = tuple(self.spread)
+        lo: float | None = None
+        hi: float | None = None
+        if len(pair) != 2:
+            out.append(f"spread must be a pair of levels, got {self.spread!r}")
+        elif not (number(pair[0]) and number(pair[1])):
+            out.append(f"spread levels must be numbers, got {self.spread!r}")
+        else:
+            lo, hi = float(pair[0]), float(pair[1])  # type: ignore[arg-type]
+            if not lo < hi:
+                out.append("spread levels must satisfy lo < hi")
+        if not number(self.p_level):
+            out.append(f"p_level must be a number, got {self.p_level!r}")
+        if lv:
+            for p in (self.p_level, lo, hi):
+                if p is not None and number(p) and p not in lv:
+                    out.append(f"level {p} is used but not tracked (levels={lv})")
         if self.label_delay is not None and (
-            not isinstance(self.label_delay, int) or self.label_delay < self.horizon
+            not isinstance(self.label_delay, int)
+            or isinstance(self.label_delay, bool)
+            or not isinstance(self.horizon, int)
+            or self.label_delay < self.horizon
         ):
             out.append("label_delay must be an integer of at least the horizon (labels need it)")
         return out
@@ -93,13 +120,18 @@ class MonitorConfig:
 
     @classmethod
     def from_json(cls, text: str) -> MonitorConfig:
-        raw = json.loads(text)
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError as e:
+            raise ConfigError([f"not JSON: {e}"]) from e
+        if not isinstance(raw, dict):
+            raise ConfigError(["a configuration must be a JSON object"])
         known = {f.name for f in fields(cls)}
         unknown = sorted(set(raw) - known)
         if unknown:
             raise ConfigError([f"unknown key {k!r}" for k in unknown])
         for k in ("spread", "levels"):
-            if k in raw:
+            if k in raw and isinstance(raw[k], list):
                 raw[k] = tuple(raw[k])
         try:
             cfg = cls(**raw)

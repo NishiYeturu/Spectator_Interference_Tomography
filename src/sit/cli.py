@@ -69,6 +69,9 @@ def _cmd_fit(a: argparse.Namespace) -> int:
 def _cmd_replay(a: argparse.Namespace) -> int:
     model, calib, n_min = load_bundle(a.detector)
     series = read_windows_csv(a.input, a.width)
+    if series.meta.get("filled_windows"):
+        print(f"filled {series.meta['filled_windows']} missing window(s) with empty ones",
+              file=sys.stderr)  # fmt: skip
     det = Detector(model, calib, slo=model.features.slo, n_min=n_min, horizon=model.horizon)
     out = csv.writer(sys.stdout)
     out.writerow(["index", "t_start", "score", "threshold", "alarm", "in_breach"])

@@ -217,3 +217,97 @@ def test_version_one_files_still_load(fitted, tmp_path):
     h["version"] = 1
     p.write_bytes(json.dumps(h).encode() + b"\n" + payload)
     assert load(p).stats.as_dict() == det.stats.as_dict()
+
+
+# --- hardening found by the remediation's reliability audit -------------------------------------
+
+
+def _crafted(body: bytes, version: int = 2) -> bytes:
+    head = {"format": "sit-checkpoint", "version": version, "sit": "0",
+            "sha256": hashlib.sha256(body).hexdigest()}  # fmt: skip
+    return json.dumps(head).encode() + b"\n" + body
+
+
+def _s(x: str) -> bytes:
+    b = x.encode()
+    return b"\x8c" + bytes([len(b)]) + b  # SHORT_BINUNICODE
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_crafted_unkeyed_checkpoints_cannot_reach_os_system(tmp_path, version):
+    marker = tmp_path / "ran"
+    cmd = _s(f"touch {marker}") + b"\x85R."
+    routes = [
+        b"\x80\x05" + _s("sit.checkpoint") + _s("os.system") + b"\x93" + cmd,  # dotted name
+        b"\x80\x05" + _s("sit") + _s("checkpoint.os.system") + b"\x93" + cmd,
+        b"\x80\x05" + _s("sit.checkpoint") + _s("os") + b"\x93" + cmd,  # a module object
+        b"\x80\x05" + _s("sit.checkpoint") + _s("save") + b"\x93" + cmd,  # a function
+        (b"\x80\x05" + _s("builtins") + _s("getattr") + b"\x93" + _s("builtins") + _s("getattr")
+         + b"\x93" + _s("sit") + _s("checkpoint") + b"\x93" + _s("os") + b"\x86R" + _s("system")
+         + b"\x86R" + cmd),  # getattr chain
+    ]  # fmt: skip
+    for body in routes:
+        path = tmp_path / "evil.ckpt"
+        path.write_bytes(_crafted(body, version))
+        with pytest.raises(CheckpointError, match="not allowed"):
+            load(path)
+        assert not marker.exists()
+
+
+def test_every_registered_detector_round_trips_under_the_allowlist(tmp_path):
+    from experiments.registry import METHODS
+
+    train = [_series(s) for s in (1, 2)]
+    slo = float(np.nanquantile(np.concatenate([s.quantile(0.95) for s in train]), 0.9))
+    test = list(_series(4).summaries())
+    for m in METHODS:
+        model = m.build(m.grid[0], slo, 4, 10)
+        model.fit(train)
+        tr = DelayedQuantileTracker(0.05)
+        tr.fit(np.nan_to_num(model.score_series(_series(3)), nan=0.0))
+        a, b = (Detector(model, tr, slo=slo, n_min=10, horizon=4) for _ in range(2))
+        for w in test[:20]:
+            a.update(w)
+            b.update(w)
+        save(a, tmp_path / f"{m.name}.ckpt")
+        allow = ("sklearn",) if m.name == "gbt" else ()
+        r = load(tmp_path / f"{m.name}.ckpt", allow=allow)
+        for w in test[20:40]:
+            assert (r.update(w).alarm, r.calibrator.threshold) == (
+                b.update(w).alarm,
+                b.calibrator.threshold,
+            )
+
+
+def test_concurrent_saves_to_one_path_never_leave_a_broken_file(fitted, tmp_path):
+    import threading
+
+    model, tr, slo = fitted
+    det = Detector(model, tr, slo=slo, n_min=10, horizon=4)
+    path = tmp_path / "shared.ckpt"
+    save(det, path)
+    errors: list[BaseException] = []
+
+    def writer() -> None:
+        try:
+            for _ in range(40):
+                save(det, path)
+        except BaseException as e:
+            errors.append(e)
+
+    def reader() -> None:
+        try:
+            for _ in range(80):
+                load(path)
+        except BaseException as e:
+            errors.append(e)
+
+    threads = [threading.Thread(target=writer) for _ in range(4)] + [
+        threading.Thread(target=reader) for _ in range(2)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert not errors, errors[:3]
+    assert not list(tmp_path.glob("*.tmp"))

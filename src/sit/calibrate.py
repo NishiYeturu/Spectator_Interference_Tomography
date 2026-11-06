@@ -106,7 +106,9 @@ class Calibrator(ABC):
         """Set the threshold from calibration scores of normal windows."""
 
     def decide(self, score: float) -> bool:
-        return bool(math.isfinite(score) and score > self.threshold)
+        """``score > threshold``; NaN (no score yet) never alarms, ``+inf`` alarms unless the
+        threshold is ``+inf`` too (as the tracker, which clips ``+inf`` to the top of its range)."""
+        return bool(not math.isnan(score) and score > self.threshold)
 
     def feedback(self, alarm: bool, is_normal: bool) -> None:  # noqa: B027 - optional hook
         """Receive the delayed label of an earlier decision. Static calibrators ignore it."""

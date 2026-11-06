@@ -105,13 +105,27 @@ class Detector:
         return determined, bool(determined and p > self.slo)
 
     def update(self, w: WindowSummary) -> Decision:
+        broken = getattr(self, "_broken", None)
+        if broken is not None:
+            raise RuntimeError(
+                f"an earlier update failed ({broken}); the detector's state is undefined: restore "
+                "it from a checkpoint or start a new one"
+            )
         last = getattr(self, "_last_index", None)
         if last is not None and w.index != last + 1:
             raise ValueError(
                 f"window {w.index} after window {last}: windows must be consecutive (feed empty "
                 "windows for silent periods; start a new detector after a gap you cannot fill)"
             )
+        try:
+            decision = self._update(w)
+        except BaseException as e:  # state may be half-updated: refuse to go on silently
+            self._broken = f"{type(e).__name__}: {e}"
+            raise
         self._last_index = w.index
+        return decision
+
+    def _update(self, w: WindowSummary) -> Decision:
         score = self._stream.update(w)
         alarm = self.calibrator.decide(score)
         determined, breach = self._status(w)
