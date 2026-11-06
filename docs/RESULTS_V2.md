@@ -4,6 +4,48 @@ Each section names its dataset's evidence class (`docs/DATASETS.md`) and the pro
 its analysis. Every number is computed by the cited script from committed outputs. The v0.1
 results (Campaign A, RCAEval) are unchanged and are not repeated here.
 
+## Corrections from the remediation (2026-11-05/06)
+
+An external technical audit and the remediation that followed it (`docs/REMEDIATION.md`) left the
+registered results below as they were computed, and qualified some of them. The text below is
+kept as written; each affected line points here. All checks are post hoc unless stated.
+
+- **C1, the z-score baseline is degenerate (N16).** Its rolling history kept forward-filled levels,
+  so its standard deviation collapsed to the 1e-6 floor after three undetermined windows in a row
+  (window length 4). SIT-forecast's wins over it (Campaign B 20 against 7, Holm p = 0.047; coding
+  agent 51 against 20, p = 0.002) are artifacts. A corrected z-score (history over determined
+  windows, sd floored at 0.01) is never significantly behind or ahead of SIT-forecast: Campaign B
+  64.4% early recall against 55.6% (3 against 7, Holm p = 0.69), FreeInference 22 against 20
+  (p = 1.0), BurstGPT 5 against 2 (p = 1.0), coding agent 50 against 34 (p = 0.51).
+  `results/remediation/zscore.json`; paper Table "The z-score baseline".
+- **C2, registered intervals never computed (N18).** PROTOCOL_B registers run-bootstrap intervals
+  for HB2-lead and every AUROC. HB2-lead: median 0 s, interval [0, 0]. AUROC (all ten, the
+  listing below named four): z-score (registered) 0.705 [0.645, 0.755], GBT 0.687 [0.598, 0.760],
+  SIT-forecast 0.686 [0.592, 0.760], SIT-level 0.680 [0.620, 0.732], static 0.597, spread 0.593,
+  Holt 0.512, Page-Hinkley 0.471, EWMA 0.378, CUSUM 0.341. `results/remediation/campaign_b_intervals.json`.
+- **C3, HB1 at 1% is vacuous (N19).** At a 1% target, 9 of 10 Campaign B trackers started at the
+  top of their range (CAL-B held fewer than 99 normal windows) and never came down to the
+  calibration scores during TEST, so their 0% rate met the 3-point criterion without adapting;
+  likewise 6-9 of 10 in three sparse FreeInference strata. `results/remediation/tracker_reach.json`.
+- **C4, BurstGPT placement (N17).** Whole-second times place a request up to 2 s early. With every
+  request 1 s and 2 s later: 1 against 3 of 24 (bound 18.3) and 0 against 3 of 26 (bound 10.9);
+  still underpowered. `results/remediation/bg_shift.json`.
+- **C5, bootstrap units (N20).** The "day-cluster bootstrap" of the recall difference resamples the
+  stratum-days that hold an eligible episode (registered); every TEST stratum-day or every
+  calendar day gives [-1.7, 10.6] and [-2.2, 11.0] for FreeInference. `results/remediation/boot_units.json`.
+- **C6, "equivalence shown" (audit F06, F07).** Read "a 10-point gain is excluded under the
+  registered rule (independent episodes; for the coding agent, independent UTC hours)", never as
+  robust equivalence across days or deployments. The dependence-aware bounds and their coverage
+  simulation are in `results/dependence/` and the paper's Table "Inference under dependence".
+- **C7, sketch labels (audit F08).** Against exact SLO truth the sketch-backed detector lost 3 of
+  25 early warnings (5 when calibrated on sketch windows), because a sketch estimates an order
+  statistic below the interpolated p95. `results/sketch_validation/`.
+- **C8, the coding agent's timestamps (audit F11).** Read as call starts instead of ends, early
+  recall about halves and the comparison's conclusion stands. `results/production/ghcp/test-tsstart/`.
+- **C9, provenance (audit F10, F13; deviations Q2, Q3).** See `docs/DATA_ACCESS.md` and
+  `docs/DATASETS.md`; the GPT-4/API TEST window count of 2,793 in PROTOCOL_P2 section 3 is 2,800
+  on the registered grid (Q3).
+
 ## 0. Campaign B: the CPU testbed (`PROTOCOL_B.md`, registered)
 
 Registered at 14:46:33 (commit `548f77d`), 74 minutes before run `b-01`. 23 runs of 1,200 s at
@@ -29,13 +71,15 @@ standing in for TEST, in a scratch worktree, not a result). Outputs: `results/te
   shown; three times the quiet median (1.08 s): 63 episodes, 2 against 5 (p = 0.45), bound 9.7,
   shown.
 - **HB1: holds.** Chained tracking kept all ten detectors within 1.6 points of every target from 1%
-  to 20% on 469 normal TEST windows.
+  to 20% on 469 normal TEST windows. (At 1%, vacuously for 9 of 10: correction C3.)
 - **HB2-lead**: on the 21 episodes both detected, median lead difference 0 s (Wilcoxon p = 0.56).
 - **HB3** (Holm over the eight registered comparisons, deviation C3). SIT-forecast beat the spread-only detector (22.2%; 15 against 0, Holm
   p < 0.001), EWMA and CUSUM (0%), Page-Hinkley (4.4%) and Holt (22.2%), and beat the
   static p95 threshold (40.0%; 7 against 0, Holm p = 0.047; 0.0625 over nine) and the z-score (26.7%; 20 against 7,
   Holm p = 0.047); GBT tied (53.3%; 3 against 2). AUROC of pre-breach against normal windows:
   SIT-forecast 0.686, SIT-level 0.680, static 0.597, spread-only 0.593. `paired.csv`, `auroc.csv`.
+  (The z-score comparison is an artifact of a defective baseline, correction C1; all ten AUROCs
+  with their registered intervals: correction C2.)
 - **HB4 (mechanism): not supported.** Of 59 injected disturbances with four clean windows before
   them, the spread exceeded its normal 95th percentile first after 10, the p95 first after 16,
   both in the same window after 30, neither after 3 (two-sided sign test p = 0.33). Ramps of
@@ -76,7 +120,7 @@ alpha = 0.05:
   is at most this probability, so under the registered analysis, which treats episodes as
   independent, a gain of 10 points or more is excluded at the 5% level.
 - Day-cluster bootstrap of the recall difference: +3.7 points, 95% interval [-1.4, +10.3]; the
-  upper end exceeds the margin.
+  upper end exceeds the margin. (It resamples stratum-days holding an eligible episode: C5.)
 - First episode per day only (22 episodes): 1 against 0; the bound is 19.8 points, not informative.
 - Per stratum, only deepseek-v4-flash / A is informative (102 episodes, bound 8.7 points, exact
   p = 0.021), and after the registered Holm correction across the four strata its equivalence is
@@ -113,7 +157,7 @@ difference therefore depends on the calibration rule.
 | Static p95 threshold | 24.3% | -1.9 [-12.5, +10.0] | 1.0 |
 | GBT forecaster | 18.7% | +3.7 [-8.4, +18.6] | 1.0 |
 | EWMA chart | 15.9% | +6.5 [-2.2, +15.7] | 0.47 |
-| z-score | 11.2% | +11.2 [+4.3, +19.5] | 0.14 |
+| z-score (registered, degenerate: C1) | 11.2% | +11.2 [+4.3, +19.5] | 0.14 |
 | Page-Hinkley | 9.3% | +13.1 [+4.1, +23.1] | 0.015 |
 | Holt forecaster | 9.3% | +13.1 [+4.4, +21.9] | 0.009 |
 | SIT-spread (spread alone) | 6.5% | +15.9 [+6.2, +27.1] | 0.004 |
@@ -283,8 +327,8 @@ stretches in breach, not a finding.
 
 **HP3 (Holm over nine comparisons, pooled):** the static p95 threshold reached 22.4% early recall
 (32 forecast-only against 45 static-only, Holm p = 0.68) and SIT-spread 24.5% (26 against 45,
-p = 0.16). SIT-forecast beat EWMA (32 against 12, p = 0.022), z-score (51 against 20, p = 0.002)
-and Holt (35 against 11, p = 0.004); GBT tied at the registered seed 0 (18 against 18). Unlike on the
+p = 0.16). SIT-forecast beat EWMA (32 against 12, p = 0.022), z-score (51 against 20, p = 0.002;
+an artifact, correction C1) and Holt (35 against 11, p = 0.004); GBT tied at the registered seed 0 (18 against 18). Unlike on the
 other traces, its ten seeds differ here (deviation R2): early recall 15.0-22.8%, and one seed of ten
 beat SIT-forecast at p < 0.05 uncorrected (26 against 12, p = 0.034). CUSUM
 reached 30.6% (14 against 51, p < 0.001), from Model A, where it alarmed on 85.7% of normal
@@ -474,7 +518,7 @@ and left 11% false alarms afterwards, while the threshold climbed back.
 | CPU testbed B | This project | Same, denser interference | Testbed | TTFT | 69,000 | 23 runs x 20 min | 45 | 3.50 s (rule) | 10 detectors within 1.6 points (HB1 holds) | Inconclusive: 4 against 1 (p = 0.38), bound 19.2 points; the spread crossed first after 10 of 59 injected disturbances, the p95 after 16 (HB4 not supported) | Tiny model, CPU; four forecast-only episodes leave the bound at 19.2 points (two of three SLO sensitivity analyses exclude 10); sketch decisions differ 2.6% (HB5 fails) |
 | FreeInference | Research gateway (Nixon et al.; HarvardMadSys) | Agentic coding LLM requests | **Production** | TTFT | 1,222,199 | 16 weeks | 107 | 12.5-47.9 s per stratum | 4.4-5.0% in the dense stratum; vacuous or weak bound in sparse ones | No detectable gain; bound 9.6 points if episodes are independent, 10.7-12.1 with day clustering; order reverses under chained tracking; static p95 as good; the spread threshold detected less than the p95 threshold (6 against 25, post hoc) | Completed requests only; filtered sessions; anonymized providers; 300 s windows |
 | BurstGPT | LLM service logs (Wang et al.; HPMLL) | ChatGPT / GPT-4 API | **Production** | End to end, 1 s resolution | 5,344,021 (file 3) | 110 days | 24 | 33-44 s | 4.1-6.4% | Underpowered; split depends on the tracking rule | Length-driven latency; integer seconds; low CAL traffic |
-| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | Equivalence shown pooled (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016; 9 against 0 chained) on a day mostly in breach, at the registered SLO and width only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); 12.0 points with model-day clusters; static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
+| Coding agent | Agent service (Liu et al.; Azure Public Dataset) | GitHub Copilot agent LLM calls | **Production** | End to end per call | 9,310,255 calls | 7 days | 294 | 33.8-41.2 s per model | Within 0.37 points in Model B; Model A had 49 normal windows, errors up to 46.5 | A 10-point gain excluded pooled under the registered rule (bound 6.5 points, also with hour clusters; 12.0 by model-day bootstrap, so not across days: C6), and at 60 s over nine models (5.2) and both alternative SLOs; Model A 8 against 0 (Holm p = 0.016; 9 against 0 chained) on a day mostly in breach, at the registered SLO and width only (1 against 2, 4 against 3, 2 against 0 in the sensitivity analyses); 12.0 points with model-day clusters; static p95 and spread thresholds as good or better | Length-driven latency; one week; TEST in effect one Friday; 15 s windows |
 | GenTD26 | Production cluster trace (Lin et al.; cluster-data repository) | Diffusion image serving | **Production**, anonymized | End to end, inference, loading, queue | 34,421 container samples | 23 h | -- (exploratory) | 68.8 s | -- | Not evaluable | Container samples, not requests; one day |
 | RCAEval RE2 (v0.1) | Benchmark (Pham et al.) | Microservices with injected faults | Testbed | End to end | per case | OB and TT cases | per system | rule | within 0.4 points | Exploratory | Fault benchmark, not SLO labels |
 | GPU study | Specified | vLLM, SGLang, two models | -- | -- | -- | -- | not executed | -- | -- | -- | No GPU run exists |

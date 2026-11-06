@@ -1,6 +1,9 @@
 # Release checklist (owner actions, in order)
 
-Items marked **legal** are not engineering decisions; confirm them with a qualified person.
+Items marked **legal** are not engineering decisions; confirm them with a qualified person. The
+authors' verification items for the v0.2 submission (proofs, statistics, reproduction, CRediT,
+TMLR's AI policy, anonymity) are collected in `docs/AUTHOR_CHECKLIST.md`; this list keeps the
+release and repository steps.
 
 ## A. Before anything becomes public
 
@@ -62,17 +65,22 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
     its link in the review branch of `\repourl` in `paper/v2/main.tex`. Either way, open the PDF
     and the archive and check them by hand for names, emails, affiliations and the real
     repository URL; a mirror must also hide the git history (commit names and emails). Keep the
-    AI-assistance statement ("Use of AI tools"
-    after the broader impact statement): TMLR allows LLMs as general-purpose assistive tools,
-    excludes them from authorship and holds the authors fully responsible for the content
-    ([TMLR editorial policies](https://www.jmlr.org/tmlr/editorial-policies.html)), so both
-    authors must review all code, data and text first (`paper/v2/sections/ai_use.tex`); IEEE and
-    ACM ask for the statement in the acknowledgments.
+    AI-assistance statement ("Use of AI tools" after the broader impact statement) and the
+    first-page footnote: TMLR allows LLMs, requires their use to be mentioned "as a footnote on
+    the first page", holds the authors responsible, and expects "the ideas, claims and results
+    found in submissions" to be "human-sourced, not produced by such tools"
+    ([TMLR FAQ](https://jmlr.org/tmlr/faq.html); [editorial
+    policies](https://www.jmlr.org/tmlr/editorial-policies.html)). In this project an AI system
+    ran the experiments and drafted the claims, so before submitting, the authors must make the
+    claims and results their own (reproduce them, check them, and rewrite what they do not stand
+    behind) and describe the AI's role accurately (`docs/AUTHOR_CHECKLIST.md` section 4,
+    `paper/v2/sections/ai_use.tex`); IEEE and ACM ask for the statement in the acknowledgments.
 12. **Re-run the novelty search** within a month of submission (`docs/NOVELTY.md`, last section)
     and `make verify-refs`.
 13. **Have people check what an AI produced.** The code, proofs and text were produced by an AI
-    system under your direction, and the internal reviews (`docs/REVIEW_V2.md`) were by AI
-    systems too; they do not replace human verification. Before submission, a person with the
+    system under your direction, and the internal reviews (`docs/REVIEW_V2.md`) and the
+    remediation after the external audit (`docs/REMEDIATION.md`) were by AI systems too; they do
+    not replace human verification (`docs/AUTHOR_CHECKLIST.md`). Before submission, a person with the
     background should check, line by line, Theorem 1 and Propositions 1-3 (`docs/PROOFS_V2.md`
     sections 2-6, paper appendix A) and the spread proposition of section 5.2 (`PROOFS_V2.md`
     section 9, corrected on 2026-11-04 after an outside review: a spread alarm reduces to a
@@ -88,6 +96,8 @@ Items marked **legal** are not engineering decisions; confirm them with a qualif
 
 ## D. Stronger evidence (raises the venue tier)
 
-15. **Run the GPU replication** (`scripts/gpu_experiment/README.md`; the minimum viable campaign
-    costs a few dollars of GPU time). Record the chosen rates in `docs/DEVIATIONS.md` before the
-    first evaluation run, then rerun `python -m experiments.run_eval testbed` on the GPU data.
+15. **Run the GPU study** only with authorization for the spend: freeze the draft pilot protocol
+    (`docs/PROTOCOL_GPU_PILOT.md`, NOT REGISTERED, NOT EXECUTED: a pilot and a 12-run minimal
+    viable study, about 7.5 GPU-hours, roughly $8-30 on one 24 GB-class GPU), measure capacity
+    with `scripts/gpu_experiment/capacity.py`, then follow `docs/GPU_EXPERIMENT.md`. With about
+    ten eligible episodes the minimal study is descriptive, not a test of the hypothesis.

@@ -1,5 +1,8 @@
 # Final report (v0.1)
 
+This is v0.1's report, kept as it was. v0.2 is described in `docs/CHANGES_V2.md` and
+`docs/RESULTS_V2.md`, and its remediation after an external audit in `docs/REMEDIATION.md`.
+
 <!-- Every number in this file is generated (results/summary/numbers.csv) or quoted from a
      generated table; the evidence sections are completed after the evaluation. -->
 

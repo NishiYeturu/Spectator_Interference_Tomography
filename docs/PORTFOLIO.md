@@ -91,24 +91,29 @@ from committed results.
 3. *What happens on restart?* Restore the checkpoint: the decisions are identical. A cold restart
    resets the threshold, and the guarantee restarts with a new count.
 4. *How long can an alarm storm last?* A run of false alarms on normal windows lasts at most
-   `H + 1 + floor((B/eta + alpha(H+1))/(1-alpha))` windows: 57 at the defaults, and the bound is
-   attained. Windows that give no feedback (undetermined, in breach) are not covered, so on a
+   `H + ceil((B/eta + alpha(H+1))/(1-alpha))` windows: 57 at the defaults, and the bound is
+   attained (the first statement, `H + 1 + floor(...)`, was one window too large when the ratio
+   is an integer; corrected in the remediation, `docs/PROOFS_V2.md` section 6). Windows that give no feedback (undetermined, in breach) are not covered, so on a
    sparse stream an alarm run can last indefinitely.
 5. *Why is recovery slow after the detector goes quiet?* The threshold moves down by at most
    `eta alpha` per update: 1,000 updates across the range.
 6. *Sketch versus exact?* Relative-error guarantee per quantile; the decision changes are
-   measured, not assumed (HB5 and the production replay).
+   measured, not assumed (HB5 and the production replay). Against exact SLO truth the
+   sketch-backed detector lost 3 of 25 early warnings on Campaign B, because a sketch estimates an
+   order statistic below the interpolated p95: label, train and calibrate with the quantile you
+   will monitor.
 7. *Clock skew and late data?* Requests older than the oldest open window are counted and
    dropped; the effect of skew is measured in the fault-injection suite.
 8. *Client- vs server-side metrics?* Client times include network and scheduling. Engine gauges
    are server-internal. They are never mixed in one statistic.
 9. *Why 5-minute windows on production data?* At 15 s almost no window held 20 requests. Width
    trades timeliness for estimation noise; it was registered with a sensitivity run.
-10. *How would you run the GPU study?* Pilot each engine-model block for capacity, register the
-    plan, run blocks in Latin-square order on an otherwise idle host with a separate load
-    generator, then analyse with the unchanged pipeline.
+10. *How would you run the GPU study?* Measure each engine-model block's capacity with a stated
+    stop rule, freeze a pilot protocol, run blocks in Latin-square order with a fresh engine per
+    run and an optional separate load-generator host, then analyse with the unchanged pipeline.
+    The harness does all of this on a stand-in engine in CI; nothing has run on a GPU.
 
-## Ten statistics questions, with short answers
+## Eleven statistics questions, with short answers
 
 1. *Why McNemar?* Paired binary outcomes on the same episodes; only discordant pairs carry
    information. The exact test conditions on their number.
@@ -127,22 +132,31 @@ from committed results.
 5. *Why can't the CPU campaign A answer the question?* Six episodes: even zero discordant pairs
    allow a 39-point one-sided bound.
 6. *What does the calibration theorem assume?* Nothing about the data: it holds for adversarial
-   scores and labels. It is a long-run statement and says nothing about recall.
+   scores and labels. It is a long-run statement and says nothing about recall. It is an
+   adaptation of delayed-feedback adaptive conformal inference, not a new conformal method.
 7. *When is it useless?* When the number of normal windows K is small: `54.75/K` is vacuous
    below K = 58 and still 45.6 points at K = 120.
-8. *Why does a spread rarely help?* Along any degradation the exact p95 registers, the exact
-   spread is a function of the p95 and adds nothing. It can add information only when a slow
-   subpopulation hides a body stretch from the p95, and finite windows hide even that unless
-   they hold about 1,000 requests.
+8. *Why does a spread rarely help?* Along a single degradation path that moves the exact p95,
+   the exact spread is a function of the p95 and adds nothing. It can add information when the
+   p95 misses the degradation (a slow subpopulation hiding a body stretch) or when several
+   latent factors move. In the simulated mixtures it helped only with about 1,000 requests per
+   window, a number specific to those mixtures.
 9. *Power planning?* Exact binomial bands for the equivalence bound and simulated McNemar power
    before any study run.
-10. *Pre-registration in practice?* Protocol commits before reading held-out data. Choices made
-    on development data are listed with the numbers that drove them. Deviations are logged with
-    times.
+10. *Pre-registration in practice?* Protocol committed before the primary held-out outcome
+    analysis; two data-quality reads of held-out latency columns came earlier and are disclosed
+    (deviations P1, Q2). Choices made on development data are listed with the numbers that drove
+    them. Deviations are logged with times.
+11. *How do you know a baseline is fair?* Check it as hard as the method. The registered z-score
+    was degenerate (its rolling standard deviation collapsed after a few undetermined windows),
+    which made SIT-forecast look better than it is; corrected, the z-score was as good.
 
 ## Honest limitations to volunteer
 
 Production traces are observational, filtered by their publishers and anonymized. Five-minute
 windows replaced 15 s ones. One model-provider stream holds most production episodes. The
 testbed is a small CPU model. The GPU study is not executed. The calibration guarantee is
-long-run only and vacuous or weak on sparse streams.
+long-run only and vacuous or weak on sparse streams. A 10-point gain is excluded only under the
+registered independence or hour-cluster rules, never across days. One registered baseline was
+defective. An AI system did most of the work and the reviews; the authors' own verification is
+pending.

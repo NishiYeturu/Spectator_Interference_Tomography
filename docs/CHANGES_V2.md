@@ -129,8 +129,8 @@ What the timeline shows and does not show:
 |---|---|---|---|
 | Campaign A (v0.1) | This project, `data/testbed/campaign-2026-11/` | `results/MANIFEST.sha256` | Yes |
 | Campaign B | This project, `data/testbed/campaign-2026-11b/` | Committed with the runs | Yes |
-| FreeInference Agentic Trace | Hugging Face `harvardMadsys/freeinference_agentic_trace`, revision `bb26cf7`, CC BY 4.0 | Publisher's LFS SHA-256, `data/production/freeinference/files.sha256` | No (fetched on demand) |
-| BurstGPT | GitHub `HPMLL/BurstGPT` release v2.0, CC BY 4.0 | `data/production/burstgpt/files.sha256` | No |
+| FreeInference Agentic Trace | Hugging Face `harvardMadsys/freeinference_agentic_trace`, revision `bb26cf7`, CC BY 4.0 | Host's LFS SHA-256 for the files downloaded whole; the request tables were read by column (HTTP range requests) and are **not** checksum-verified against the source; local digests of the column subsets in `data/production/freeinference/files.sha256` (corrected 2026-11-05, audit F13; `docs/DATASETS.md`) | No (fetched on demand) |
+| BurstGPT | GitHub `HPMLL/BurstGPT` release v2.0, CC BY 4.0 | Local digest only, `data/production/burstgpt/files.sha256` (no source checksum used) | No |
 | GenTD26 | Alibaba cluster-data repository, commit `3858992`, research or study use | Repository commit | No; derived tables only |
 | Coding-agent trace (June 2026) | Azure Public Dataset release `ghcp-coding-agent-2026`, repository license CC BY | SHA-256 computed here and pushed before the TEST archives were opened, `data/production/ghcp/files.sha256` (the publisher gives none) | No |
 | RCAEval RE2 (v0.1) | RCAEval benchmark | `data/rcaeval_sha256.txt` | No |
@@ -170,3 +170,39 @@ folders.
 Not verified, and not claimed: the GPU study was never run; no person has yet checked the proofs,
 the code or the text (`RELEASE_CHECKLIST.md` item 13); the production results are replays of
 public traces, not a deployment.
+
+This section describes the state at `a54f7e4` and is kept as it was. The verification after the
+remediation is in section 6.
+
+## 6. Remediation after an external audit (2026-11-05 to 2026-11-06)
+
+An external technical audit of PR #11 at `da4daee` reported sixteen findings (F01-F16). The
+remediation, done by the same AI system under the author's direction, fixed or qualified each
+one, and found 42 further defects or qualifications of its own (N1-N42). Every change is in
+`docs/REMEDIATION.md` (resolution matrix with commits, regression tests and verification
+commands); the statistical and mathematical re-verification is in `docs/STATS_VERIFICATION.md` and
+`docs/MATH_VERIFICATION.md`, and the external requirements left are in `docs/AUTHOR_CHECKLIST.md`.
+
+| Commit | What |
+|---|---|
+| `ea25d24` | Baseline verification log at `da4daee`, before any change (`docs/logs/baseline_da4daee.txt`) |
+| `524665a`, `03e8e45` | GPU harness: measurement boundaries, load profiles, host roles, per-run lifecycle, campaign index (F01-F05) |
+| `d924d60` | Sketch-backed monitoring against exact SLO truth; out-of-order windows refused (F08) |
+| `65f78e7` | Checkpoint threat model, optional HMAC, durable writes (F14) |
+| `6c9247b` | Inference under dependence: labelled bounds and a coverage simulation (F06, F07) |
+| `43afa55` | Coding-agent timestamp sensitivity (F11) |
+| `74251b4` | Data access before registration; provenance (F10, F13) |
+| `8cc3d60` | Theory: exact run bounds, the spread proposition's scope, prior work, exhaustive checks (F09) |
+| `8272af2` | GPU capacity probe, minimal viable plan, draft pilot protocol (F12) |
+| `4c23fac`, `ddda9ca` | Independent recomputation from raw data; pipeline re-runs |
+| `616a660`, `5ac9dc8` | Manuscript revisions (F06-F13, F16; N16-N20) |
+| `c12764e`, `449672e`, `619ddcc`, `0e3b70a` | Library, harness and statistics defects found by the remediation (N16-N40) |
+| `c62214f` and later | Reproduction levels and the pandas parsing finding (N42) |
+
+Scientific conclusions that changed: no source excludes a 10-point gain across days or
+deployments (only under the registered independence or hour-cluster rules); SIT-forecast's
+significant wins over the z-score baseline were artifacts of a defective baseline; HB1 at 1% held
+vacuously in Campaign B; the sketch-backed detector loses early warnings against exact truth;
+Proposition 6's run bounds were one window too large at integer ratios. No registered result was
+deleted or replaced; every qualification is labelled post hoc.
+
