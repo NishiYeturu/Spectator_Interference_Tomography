@@ -500,7 +500,9 @@ def test_clock_state_reads_chrony_then_timedatectl(tmp_path, monkeypatch, chrony
     for name, out in (("chronyc", chrony), ("timedatectl", timedatectl)):
         if out is not None:
             _stub(tmp_path, name, f"#!/bin/sh\nprintf '%s\\n' '{out}'\n")
-    monkeypatch.setenv("PATH", f"{b}:/usr/bin:/bin")
+    # Only the stubs: a host's own chronyc or timedatectl (GitHub's runners have both) must not
+    # answer for a tool the case leaves out.
+    monkeypatch.setenv("PATH", str(b))
     st = rc.clock_state()
     assert st["synchronized"] is synchronized
     assert (
