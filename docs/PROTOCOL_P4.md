@@ -188,4 +188,12 @@ and the spread pairings of `spread_vs_static.py` and `spread_raw.py`.
 
 ## Deviation log
 
-None yet.
+- **D1 (2026-11-06, 10:12:46 MST), an unplanned interim read of TEST outcomes.** The TEST
+  extraction ran 10:03:30-10:07:50 and the registered TEST run started at 10:07:57. At 10:12:46,
+  while that run was still going (three of six strata written), a post-hoc script written for the
+  other sources (`experiments/matched_fa.py`, matched false-alarm rates) also read the three
+  finished strata's TEST episodes and printed their discordant counts under per-run tracking
+  (13 episodes detected early only by SIT-forecast and 18 only by SIT-level, of 595 eligible).
+  Every registered choice had been fixed at registration and none was changed; the registered run
+  continued unchanged, and the registered analyses were run once, on its complete output, by the
+  commands of section 5. The script now reads a source only after its run has finished.
