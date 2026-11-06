@@ -1,5 +1,6 @@
-"""The re-run comparison separates byte identity, equal content, floating-point noise and real
-differences, and never calls a changed decision or count 'close' (experiments/reverify/rerun.py)."""
+"""The re-run comparison separates byte identity, equal content, floating-point noise, larger float
+differences and real differences, and never calls a changed decision, count or missing value
+'close' or 'floats differ' (experiments/reverify/rerun.py)."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from experiments.reverify.rerun import RTOL, _compare_file, compare_tree
+from experiments.reverify.rerun import RTOL, _compare_file, _overlay, compare_tree
 
 
 def _csv(path: Path, **cols: list[object]) -> Path:
@@ -35,23 +36,27 @@ def test_last_bit_float_noise_is_close_and_reported(tmp_path: Path) -> None:
     b = _csv(tmp_path / "b.csv", x=[v * (1 + 4e-16), 1.0], n=[3, 4])
     r = _compare_file(a, b)
     assert r["status"] == "close"
-    assert set(r["columns"]) == {"x"} and r["columns"]["x"]["cells"] == 0  # within tolerance
+    assert set(r["columns"]) == {"x"}
+    assert r["columns"]["x"]["cells"] == 1 and r["columns"]["x"]["beyond_tolerance"] == 0
 
 
-def test_float_beyond_tolerance_is_different(tmp_path: Path) -> None:
-    a = _csv(tmp_path / "a.csv", x=[1.0, 2.0])
-    b = _csv(tmp_path / "b.csv", x=[1.0, 2.0 * (1 + 100 * RTOL)])
+def test_float_beyond_tolerance_is_reported_as_floats_differ(tmp_path: Path) -> None:
+    a = _csv(tmp_path / "a.csv", x=[1.0, 2.0], n=[1, 2])
+    b = _csv(tmp_path / "b.csv", x=[1.0, 2.0 * (1 + 100 * RTOL)], n=[1, 2])
     r = _compare_file(a, b)
-    assert r["status"] == "different" and r["columns"]["x"]["cells"] == 1
+    assert r["status"] == "floats differ"
+    assert r["columns"]["x"]["beyond_tolerance"] == 1
+    assert abs(r["columns"]["x"]["max_rel"] - 100 * RTOL) < 1e-12
 
 
-def test_a_changed_count_or_decision_is_never_close(tmp_path: Path) -> None:
-    a = _csv(tmp_path / "a.csv", alarms=[3, 4], early=[True, False], x=[0.5, 0.5])
-    b = _csv(tmp_path / "b.csv", alarms=[3, 5], early=[True, False], x=[0.5, 0.5])
-    assert _compare_file(a, b)["status"] == "different"
-    c = _csv(tmp_path / "c.csv", alarms=[3, 4], early=[True, True], x=[0.5, 0.5])
-    r = _compare_file(a, c)
-    assert r["status"] == "different" and set(r["columns"]) == {"early"}
+def test_a_value_turning_missing_or_infinite_is_different(tmp_path: Path) -> None:
+    a, b, c = tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "c.csv"
+    a.write_text("x,n\n1.0,1\n2.0,2\n")
+    b.write_text("x,n\n1.0,1\n,2\n")  # an empty cell is read as NaN
+    r = _compare_file(a, b)
+    assert r["status"] == "different" and r["columns"]["x"]["missing_changed"] == 1
+    c.write_text("x,n\n1.0,1\ninf,2\n")
+    assert _compare_file(a, c)["status"] == "different"
 
 
 def test_shape_or_columns_differ(tmp_path: Path) -> None:
@@ -74,7 +79,11 @@ def test_json_close_and_different(tmp_path: Path) -> None:
     c.write_text(json.dumps({"p": 0.3, "n": 6, "nested": {"q": [0.1, 0.2]}}))
     assert _compare_file(a, b)["status"] == "close"
     r = _compare_file(a, c)
-    assert r["status"] == "different" and r["keys"] == ["n"]
+    assert r["status"] == "different" and r["keys"] == {"n": "different"}
+    d = tmp_path / "d.json"
+    d.write_text(json.dumps({"p": 0.31, "n": 5, "nested": {"q": [0.1, 0.2]}}))
+    r = _compare_file(a, d)
+    assert r["status"] == "floats differ" and r["keys"] == {"p": "floats differ"}
 
 
 def test_missing_file_and_extra_files(tmp_path: Path) -> None:
@@ -87,3 +96,23 @@ def test_missing_file_and_extra_files(tmp_path: Path) -> None:
     res = compare_tree(committed, fresh)
     assert res["files"] == {"a.csv": {"status": "missing"}}
     assert res["only_in_rerun"] == ["b.csv"]
+
+
+def test_overlay_replaces_one_folder_and_links_the_rest(tmp_path: Path) -> None:
+    src = tmp_path / "results"
+    (src / "production" / "fi" / "test").mkdir(parents=True)
+    (src / "production" / "fi" / "dev").mkdir()
+    (src / "production" / "bg").mkdir()
+    (src / "testbed-b").mkdir()
+    (src / "production" / "fi" / "test" / "x.csv").write_text("committed")
+    fresh = tmp_path / "fresh"
+    fresh.mkdir()
+    (fresh / "x.csv").write_text("re-run")
+    dst = tmp_path / "overlay"
+    _overlay(src, dst, Path("production/fi/test"), fresh)
+    assert (dst / "production" / "fi" / "test" / "x.csv").read_text() == "re-run"
+    assert (dst / "testbed-b").resolve() == (src / "testbed-b").resolve()
+    assert (dst / "production" / "bg").is_symlink() and (
+        dst / "production" / "fi" / "dev"
+    ).is_symlink()
+    assert not (dst / "production").is_symlink()  # only folders on the way are real

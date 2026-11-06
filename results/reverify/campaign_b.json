@@ -2,13 +2,16 @@
  "slo": {
   "recomputed": 3.5019346415996537,
   "committed": 3.5019346415996537,
+  "abs_diff": 0.0,
   "match": true
  },
  "test_windows": {
   "windows": 980,
   "n_mismatch": 0,
   "p95_mismatch": 0,
-  "class_mismatch": 0
+  "class_mismatch": 0,
+  "p95_differing_at_all": 388,
+  "p95_max_abs_diff": 4.2915344239391473e-07
  },
  "episodes": {
   "recomputed": 52,

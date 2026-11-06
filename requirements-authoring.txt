@@ -1,0 +1,64 @@
+# The software environment in which every committed result was regenerated and verified byte for
+# byte (results/reverify/rerun_*.json, docs/REMEDIATION.md): Python 3.13.18, Linux x86_64,
+# OpenBLAS 0.3.34 (scipy-openblas). Byte-identical regeneration needs these versions:
+#
+#     python3.13 -m pip install -r requirements-authoring.txt && python3.13 -m pip install --no-deps -e .
+#     SIT_REPRODUCTION_LEVEL=bytes python3.13 -m pytest -m slow tests/test_reproduce_analyses.py
+#
+# Byte identity also needs this machine's CPU type (BLAS kernels and SIMD width change last bits);
+# on another machine with these versions every float agrees to a relative 1e-9 (CI job
+# reproduce-authoring). requirements-lock.txt pins newer versions for every supported Python.
+# With them every decision, count and reported number reproduces, but pandas >= 3.1 parses CSV
+# floats exactly where pandas 3.0 was one unit in the last place off for about 6% of the
+# testbed's epoch timestamps (2.4e-7 s), so some per-window floats of Campaign B differ
+# (finding N42; tests/test_reproduce_analyses.py, level "decisions").
+anyio==4.15.1
+ast-serialize==0.13.1
+certifi==2026.10.18
+cfgv==3.5.0
+cloudpickle==3.1.2
+contourpy==1.4.0
+coverage==7.17.1
+cycler==0.12.1
+distlib==0.4.4
+filelock==4.2.7
+fonttools==4.67.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+hypothesis==6.170.14
+identify==2.6.20
+idna==3.20
+iniconfig==2.3.0
+joblib==1.6.0
+kiwisolver==1.5.1
+librt==0.16.0
+matplotlib==3.11.2
+mypy-extensions==1.2.0
+mypy==2.4.1
+narwhals==2.27.1
+nodeenv==1.12.0
+numpy==2.5.3
+packaging==26.3
+pandas==3.0.5
+pathspec==1.1.1
+pillow==12.3.0
+platformdirs==4.13.3
+pluggy==1.6.0
+pre-commit==4.7.0
+pyarrow==26.0.1
+pygments==2.21.0
+pyparsing==3.3.3
+pytest-cov==7.1.0
+pytest==9.1.1
+python-dateutil==2.9.0.post0
+python-discovery==1.9.4
+pyyaml==6.0.3
+ruff==0.17.3
+scikit-learn==1.9.1
+scipy==1.18.1
+sortedcontainers==2.4.0
+threadpoolctl==3.7.0
+types-pyyaml==6.0.12.20261103
+typing-extensions==4.16.0
+virtualenv==21.15.5

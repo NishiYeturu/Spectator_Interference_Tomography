@@ -86,5 +86,27 @@
  "summary": {
   "identical": 27
  },
- "all_reproduced": true
+ "all_reproduced": true,
+ "byte_identical": true,
+ "decisions_reproduced": true,
+ "reported": {
+  "macros_compared": 905,
+  "tables_compared": 25,
+  "macros_differing": {},
+  "tables_differing": [],
+  "reported_numbers_reproduced": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "pyarrow": "26.0.1"
+  },
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "machine": "x86_64",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ }
 }

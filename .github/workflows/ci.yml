@@ -37,9 +37,35 @@ jobs:
         run: make test
       - name: End-to-end smoke reproduction
         run: make reproduce-smoke
-      - name: Exhaustive theory checks (every short sequence; slow)
+      - name: Exhaustive theory checks and regeneration with the newest libraries (slow)
         if: matrix.python-version == '3.12'
+        env:
+          # every decision, count and reported number must reproduce; per-window floats may
+          # differ with newer libraries (tests/test_reproduce_analyses.py, finding N42)
+          SIT_REPRODUCTION_LEVEL: decisions
         run: make test-slow
       - name: GPU harness end to end on the fake engine (plan to analysis)
         if: matrix.python-version == '3.10' || matrix.python-version == '3.13'
         run: make test-e2e
+
+  reproduce-authoring:
+    # Regeneration on GitHub's machines with the library versions that produced the committed
+    # results: every value equal, every float within a relative 1e-9 (a different CPU's BLAS
+    # kernels and SIMD width may still change last bits, so byte identity is reported, not
+    # required; it is required on the authoring machine by scripts/verify_all.py).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install the authoring environment
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-authoring.txt
+          python -m pip install --no-deps -e .
+      - name: Regenerate the production analyses and re-run Campaign B from its raw logs
+        env:
+          SIT_REPRODUCTION_LEVEL: close
+        run: python -m pytest -m slow tests/test_reproduce_analyses.py -rw

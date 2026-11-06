@@ -24,8 +24,12 @@ windows, half-open, the last one possibly partial); a request is observed at its
 (``ok`` requests, and ``timeout`` requests that did produce a first token) or at send + 120 s with
 TTFT = 120 s (timeouts without a token); other statuses are excluded; the window p95 is NumPy's
 linear interpolation; the SLO is the linear-interpolation 90th percentile of the p95 of
-determined TRAIN windows; a window is in breach when determined and p95 > T. Output:
-``results/reverify/campaign_b.json``.
+determined TRAIN windows; a window is in breach when determined and p95 > T. The raw times are
+parsed with Python's correctly rounded ``float()``, so the result does not depend on the pandas
+version (pandas 3.0's default parser is one unit in the last place off for about 6% of these
+epoch times, finding N42), and window p95s and the SLO are compared to within 1e-6 s, about four
+times the 2.4e-7 s resolution of the epoch times; every count, class, episode and early flag must
+match exactly. Output: ``results/reverify/campaign_b.json``.
 """
 
 from __future__ import annotations
@@ -49,9 +53,21 @@ WIDTH, WARMUP, TIMEOUT, N_MIN, H = 15.0, 150.0, 120.0, 20, 4
 NORMAL, PRE, IN_BREACH, UNDETERMINED, UNLABELED = 0, 1, 2, 3, 4  # checked against the table below
 
 
+#: The raw times are float64 epoch seconds, whose resolution near 1.79e9 s is 2.4e-7 s; window
+#: p95s and the SLO agreeing to within 1e-6 s cannot be told apart from the data (finding N42).
+TIME_ATOL = 1e-6
+
+
+def _exact_floats(col: pd.Series) -> np.ndarray:
+    """Parse decimal strings with Python's correctly rounded float(), not pandas' parser (pandas
+    3.0's default is one unit in the last place off for some epoch times; finding N42)."""
+    return np.array([float(x) if x else math.nan for x in col.fillna("")], dtype=float)
+
+
 def windows_of_run(run_dir: Path) -> pd.DataFrame:
     man = json.loads((run_dir / "manifest.json").read_text())
-    df = pd.read_csv(run_dir / "requests.csv")
+    df = pd.read_csv(run_dir / "requests.csv", dtype={"t_send": str, "t_first": str})
+    df["t_send"], df["t_first"] = _exact_floats(df["t_send"]), _exact_floats(df["t_first"])
     has_first = np.isfinite(df["t_first"].to_numpy(float))
     ok = (df["status"] == "ok") & has_first
     timeout_first = (df["status"] == "timeout") & has_first
@@ -147,12 +163,15 @@ def main() -> bool:
         "slo": {
             "recomputed": slo,
             "committed": meta["slo_conv_s"],
-            "match": math.isclose(slo, meta["slo_conv_s"], rel_tol=1e-12),
+            "abs_diff": abs(slo - meta["slo_conv_s"]),
+            "match": abs(slo - meta["slo_conv_s"]) <= TIME_ATOL,
         }
     }
     committed_w = pd.read_parquet(RESULTS / "windows.parquet")
     ref = committed_w[(committed_w.method == "static") & (committed_w.rule == "native")]
-    win_cmp = {"windows": 0, "n_mismatch": 0, "p95_mismatch": 0, "class_mismatch": 0}
+    win_cmp: dict[str, float] = {"windows": 0, "n_mismatch": 0, "p95_mismatch": 0,
+                                 "class_mismatch": 0, "p95_differing_at_all": 0,
+                                 "p95_max_abs_diff": 0.0}  # fmt: skip
     eps_rows = []
     test_runs = sorted(r for r in split if split[r] == "test")
     for rid in test_runs:
@@ -164,7 +183,11 @@ def main() -> bool:
         win_cmp["n_mismatch"] += int((c["n"].to_numpy() != w["n"].to_numpy()).sum())
         a, b = c["p95"].to_numpy(float), w["p95"].to_numpy(float)
         both_nan = np.isnan(a) & np.isnan(b)
-        win_cmp["p95_mismatch"] += int((~both_nan & ~np.isclose(a, b, rtol=1e-12, atol=0)).sum())
+        nan_differs = np.isnan(a) != np.isnan(b)
+        d = np.where(np.isnan(a) | np.isnan(b), 0.0, np.abs(a - b))
+        win_cmp["p95_mismatch"] += int((nan_differs | (d > TIME_ATOL)).sum())
+        win_cmp["p95_differing_at_all"] += int((~both_nan & (nan_differs | (d > 0))).sum())
+        win_cmp["p95_max_abs_diff"] = max(win_cmp["p95_max_abs_diff"], float(d.max(initial=0.0)))
         win_cmp["class_mismatch"] += int((c["class"].to_numpy() != cls).sum())
         for ep in episodes_of(det, br):
             eps_rows.append({"run_id": rid, **ep})
@@ -236,7 +259,7 @@ def main() -> bool:
     out["sketch_hb5_not_recomputed_here"] = json.loads((RESULTS / "hb5.json").read_text())
     checks = [
         out["slo"]["match"],  # type: ignore[index]
-        all(v == 0 for k, v in win_cmp.items() if k != "windows"),
+        all(win_cmp[k] == 0 for k in ("n_mismatch", "p95_mismatch", "class_mismatch")),
         out["episodes"]["identical"],  # type: ignore[index]
         all(c["match"] for c in cmp.values()),
         all(f["early_flag_mismatch"] == 0 for f in flags.values()),
