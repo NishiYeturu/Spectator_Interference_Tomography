@@ -788,21 +788,27 @@ def test_children_stop_when_the_runner_is_killed(tmp_path: Path):
                           str(tmp_path / "camp")], cwd=REPO, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)  # fmt: skip
     run = tmp_path / "camp" / cell["run_id"]
-    deadline = time.time() + 120
-    while time.time() < deadline and not (
-        (run / "requests.csv").exists() and len((run / "requests.csv").read_text()) > 2000
-    ):
-        time.sleep(0.2)
-    p.send_signal(signal.SIGKILL)
-    p.wait()
     rc = _rc()
-    groups = json.loads((run / "processes.json").read_text())["groups"]
-    assert {"engine", "sysmon", "load generator"} <= {g["name"] for g in groups}
-    deadline = time.time() + 30
-    while time.time() < deadline and any(rc.group_members(g["pgid"]) for g in groups):
-        time.sleep(0.2)
-    assert not any(rc.group_members(g["pgid"]) for g in groups)
-    assert _fake_servers(port) == []
+    try:
+        deadline = time.time() + 120
+        while time.time() < deadline and not (
+            (run / "requests.csv").exists() and len((run / "requests.csv").read_text()) > 2000
+        ):
+            time.sleep(0.2)
+        p.send_signal(signal.SIGKILL)
+        p.wait()
+        groups = json.loads((run / "processes.json").read_text())["groups"]
+        assert {"engine", "sysmon", "load generator"} <= {g["name"] for g in groups}
+        deadline = time.time() + 30
+        while time.time() < deadline and any(rc.group_members(g["pgid"]) for g in groups):
+            time.sleep(0.2)
+        assert not any(rc.group_members(g["pgid"]) for g in groups)
+        assert _fake_servers(port) == []
+    finally:  # never leave the engine behind, even when the assertions fail
+        if p.poll() is None:
+            p.kill()
+            p.wait()
+        rc.stop_stale_groups(tmp_path / "camp")
     rows = list(csv.DictReader((run / "requests.csv").open()))
     planned = (run / "requests_plan.jsonl").read_text().splitlines()
     assert len(rows) == len(planned)  # the generator still wrote a row for every request
