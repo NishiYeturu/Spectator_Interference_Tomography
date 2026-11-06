@@ -424,3 +424,385 @@ def test_the_generator_records_a_wall_clock_step(monkeypatch):
     real = time.time
     monkeypatch.setattr(lg.time, "time", lambda: real() + 20.0)
     assert 19.9 < clock.record()["step_s"] < 20.1
+
+
+# --- the runner: clocks, crashes, re-runs, left-behind processes (findings 3, 13, 16-18) -------
+
+
+def _free_port() -> int:
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+def _fake_servers(port: int) -> list[int]:
+    """PIDs of stand-in engines listening on ``port``."""
+    pids = []
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            cmd = (d / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if any(c.endswith(b"fake_server.py") for c in cmd) and str(port).encode() in cmd:
+            pids.append(int(d.name))
+    return pids
+
+
+def _rc():
+    from scripts.gpu_experiment import run_cell
+
+    return run_cell
+
+
+def _stub(tmp: Path, name: str, script: str) -> Path:
+    b = tmp / "bin"
+    b.mkdir(exist_ok=True)
+    (b / name).write_text(script)
+    (b / name).chmod(0o755)
+    return b
+
+
+CHRONY_OK = (
+    "C0A80101,192.168.1.1,3,1793900000.0,-0.000120,0.0,0.0,1.8,0.0,0.01,0.004,0.002,64.4,Normal"
+)
+CHRONY_FAR = (
+    "C0A80101,192.168.1.1,3,1793900000.0,0.100,0.0,0.0,1.8,0.0,0.01,0.400,1.200,64.4,Normal"
+)
+CHRONY_UNSYNC = "00000000,,0,0.0,0.0,0.0,0.0,0.000,0.000,0.000,1.0,1.0,0.0,Not synchronised"
+
+
+def test_chrony_tracking_gives_an_error_bound_and_a_leap_status():
+    """Review C, finding 3: |system time| + root dispersion + root delay / 2, and leap status."""
+    rc = _rc()
+    ok = rc.parse_chrony_tracking(CHRONY_OK)
+    assert ok["leap_status"] == "Normal" and ok["offset_s"] == pytest.approx(0.00012)
+    assert ok["error_bound_s"] == pytest.approx(0.00012 + 0.002 + 0.004 / 2)
+    assert rc.parse_chrony_tracking(CHRONY_FAR)["error_bound_s"] == pytest.approx(1.5)
+    assert rc.parse_chrony_tracking(CHRONY_UNSYNC)["leap_status"] == "Not synchronised"
+    assert rc.parse_chrony_tracking("garbage") == {} and rc.parse_chrony_tracking("") == {}
+
+
+@pytest.mark.parametrize(
+    ("chrony", "timedatectl", "bound", "synchronized"),
+    [(CHRONY_OK, None, 0.00412, True), (CHRONY_UNSYNC, None, 1.5, False),
+     (None, "NTP=yes\nNTPSynchronized=no\n", None, False),
+     (None, "NTP=yes\nNTPSynchronized=yes\n", None, True)],
+)  # fmt: skip
+def test_clock_state_reads_chrony_then_timedatectl(tmp_path, monkeypatch, chrony, timedatectl,
+                                                   bound, synchronized):  # fmt: skip
+    rc = _rc()
+    b = tmp_path / "bin"
+    b.mkdir()
+    for name, out in (("chronyc", chrony), ("timedatectl", timedatectl)):
+        if out is not None:
+            _stub(tmp_path, name, f"#!/bin/sh\nprintf '%s\\n' '{out}'\n")
+    monkeypatch.setenv("PATH", f"{b}:/usr/bin:/bin")
+    st = rc.clock_state()
+    assert st["synchronized"] is synchronized
+    assert (
+        (st["error_bound_s"] is None)
+        if bound is None
+        else st["error_bound_s"] == pytest.approx(bound)
+    )
+    assert {"wall", "monotonic"} <= st.keys()
+
+
+def _role_dirs(tmp: Path, srv_clock: dict | None, cli_clock: dict | None, *, step: float = 0.0):
+    """Role folders whose manifests carry the given clock states at start and end."""
+    s, c = tmp / "s" / "r1", tmp / "c" / "r1"
+    s.mkdir(parents=True)
+    c.mkdir(parents=True)
+
+    def pair(st: dict | None) -> dict:
+        if st is None:
+            return {}
+        start = {**st, "wall": 1000.0, "monotonic": 50.0}
+        end = {**st, "wall": 1100.0 + step, "monotonic": 150.0}
+        return {"clock_start": start, "clock": end}
+
+    (s / "manifest_server.json").write_text(json.dumps(
+        {"host": "gpu", "inventory": {}, "t0": 1000.0, **pair(srv_clock)}))  # fmt: skip
+    (c / "manifest_client.json").write_text(json.dumps(
+        {"host": "load", "inventory": {}, "url": "u", "t0": 1000.0, "t_end": 1100.0,
+         **pair(cli_clock)}))  # fmt: skip
+    return s, c
+
+
+GOOD_CLOCK = {"offset_s": 0.0001, "error_bound_s": 0.004, "synchronized": True}
+UNKNOWN_CLOCK = {"offset_s": None, "error_bound_s": None, "synchronized": None}
+
+
+@pytest.mark.parametrize(
+    ("srv", "cli", "allow", "expect"),
+    [(GOOD_CLOCK, GOOD_CLOCK, False, None),
+     (GOOD_CLOCK, UNKNOWN_CLOCK, False, "clock error unknown on the client host"),
+     (GOOD_CLOCK, UNKNOWN_CLOCK, True, None),
+     (GOOD_CLOCK, {**GOOD_CLOCK, "synchronized": False, "leap_status": "Not synchronised"}, True,
+      "clock not synchronized on the client host"),
+     ({**GOOD_CLOCK, "error_bound_s": 7.5}, GOOD_CLOCK, False, "clock error up to 7.500 s"),
+     ({"offset_s": 0.2, "error_bound_s": 1.5, "synchronized": True}, GOOD_CLOCK, True,
+      "clock error up to 1.500 s on the server host")],
+)  # fmt: skip
+def test_merge_fails_two_host_runs_whose_clocks_are_not_known_to_agree(tmp_path, srv, cli, allow,
+                                                                        expect):  # fmt: skip
+    """Review C, finding 3: an unknown offset (no chrony) or an unsynchronized chronyd (offset 0,
+    leap status "Not synchronised") passed the merge; the bound now includes chrony's root delay
+    and dispersion, and an unknown clock passes only with --allow-unverified-clock, recorded."""
+    rc = _rc()
+    cell = {**_dry_cell("test"), "run_id": "r1"}
+    s, c = _role_dirs(tmp_path, srv, cli)
+    m = rc.merge(cell, s, c, tmp_path / "m" / "r1", 160.0, allow_unverified_clock=allow)
+    on_disk = json.loads((tmp_path / "m" / "r1" / "manifest.json").read_text())
+    assert on_disk["failed"] == m["failed"]
+    if expect is None:
+        assert not m["failed"]
+    else:
+        assert expect in m["failed"]
+    if allow and cli is UNKNOWN_CLOCK:
+        assert m["clock_check_override"] == ["client host at the start", "client host at the end"]
+        assert any("not verified" in w for w in m["warnings"])
+
+
+def test_merge_fails_a_two_host_run_whose_clock_stepped(tmp_path: Path):
+    """Review C, finding 18: a step moves the interference logs off the request times."""
+    rc = _rc()
+    cell = {**_dry_cell("test"), "run_id": "r1"}
+    s, c = _role_dirs(tmp_path, GOOD_CLOCK, GOOD_CLOCK, step=20.0)
+    m = rc.merge(cell, s, c, tmp_path / "m" / "r1", 160.0)
+    assert m["clock_steps_s"]["server"] == pytest.approx(20.0)
+    assert "wall clock stepped during the run" in m["failed"]
+    assert rc.step_warning({"server": 0.2, "client": None, "load generator": 0.01}) is None
+    assert "load generator" in rc.step_warning({"load generator": -0.7})
+
+
+def test_a_merge_of_a_crashed_role_is_a_failed_run_not_a_crash(tmp_path: Path):
+    """Review C, finding 13: a role that died of an uncaught exception left a fallback manifest
+    without host, inventory or clock; merge raised KeyError after creating the run folder, the
+    reason was lost, and a second merge refused because the folder existed."""
+    rc = _rc()
+    cell = {**_dry_cell("test"), "run_id": "r1"}
+    s, c = _role_dirs(tmp_path, GOOD_CLOCK, GOOD_CLOCK)
+    (s / "manifest_server.json").unlink()
+    (s / "server.log").write_text("engine log\n")
+    with (
+        pytest.raises(subprocess.TimeoutExpired),
+        rc.fallback_manifest(s / "manifest_server.json", cell, t0=1000.0),
+    ):
+        raise subprocess.TimeoutExpired(["nvidia-smi"], 30)
+    out = tmp_path / "camp" / "r1"
+    m = rc.merge(cell, s, c, out, 160.0)
+    assert "TimeoutExpired" in m["failed"] and (out / "server.log").exists()
+    assert run_status(out)[0] == "failed"
+    with pytest.raises(FileExistsError) as err:
+        rc.merge(cell, s, c, out, 160.0)
+    assert err.value.filename == str(out)
+    (c / "manifest_client.json").unlink()  # a role that left no manifest at all
+    m2 = rc.merge(cell, s, c, tmp_path / "camp2" / "r1", 160.0)
+    assert "the client role left no readable manifest_client.json" in m2["failed"]
+
+
+def test_a_failed_merge_leaves_no_folder_behind(tmp_path: Path, monkeypatch):
+    """Review C, finding 13: the merged folder is built under a temporary name."""
+    rc = _rc()
+    cell = {**_dry_cell("test"), "run_id": "r1"}
+    s, c = _role_dirs(tmp_path, GOOD_CLOCK, GOOD_CLOCK)
+
+    def broken(*a, **k):
+        raise KeyError("host")
+
+    monkeypatch.setattr(rc, "manifest", broken)
+    with pytest.raises(KeyError):
+        rc.merge(cell, s, c, tmp_path / "camp" / "r1", 160.0)
+    assert list((tmp_path / "camp").iterdir()) == []
+
+
+SMI_STALL = """#!/usr/bin/env bash
+# answers the first memory query, then hangs like a wedged driver
+case "$*" in
+  *"--query-gpu=memory.used"*)
+     if [ -e "$SMI_STATE/started" ]; then exec sleep 40; fi
+     touch "$SMI_STATE/started"; echo 1000 ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+def test_a_stalled_nvidia_smi_at_teardown_is_recorded_and_the_run_completes(tmp_path, monkeypatch):
+    """Review C, finding 13: a teardown memory query that hung past its timeout raised out of
+    finish(); a run whose load had completed got only the fallback manifest."""
+    pytest.importorskip("httpx")
+    rc = _rc()
+    b = _stub(tmp_path, "nvidia-smi", SMI_STALL)
+    (tmp_path / "state").mkdir()
+    monkeypatch.setenv("PATH", f"{b}:{os.environ['PATH']}")
+    monkeypatch.setenv("SMI_STATE", str(tmp_path / "state"))
+    monkeypatch.setattr(rc, "SMI_TIMEOUT_S", 0.5)
+    port = _free_port()
+    srv = rc.ServerSide({**_dry_cell(), "interference": []}, tmp_path, port)
+    try:
+        srv.start()
+        assert srv.lifecycle["gpu_memory_before_mib"] == [1000.0]
+    finally:
+        rec = srv.finish(wait_for_until=False)
+    assert "failed" not in rec
+    assert rec["lifecycle"]["gpu_memory_released"] is None
+    assert any("timed out" in e for e in rec["lifecycle"]["gpu_query_errors"])
+    assert _fake_servers(port) == []
+
+
+def test_an_unexpected_error_still_ends_in_a_full_manifest(tmp_path, monkeypatch):
+    """Review C, finding 13: the roles caught only RuntimeError, OSError, ValueError and
+    HTTPException; anything else left a fallback manifest without lifecycle, roles or clocks."""
+    pytest.importorskip("httpx")
+    rc = _rc()
+
+    def stalled(*a, **k):
+        raise subprocess.TimeoutExpired(["openai_loadgen.py"], 30)
+
+    monkeypatch.setattr(rc, "load_part", stalled)
+    port = _free_port()
+    m = rc.run_both({**_dry_cell(), "interference": []}, tmp_path, 160.0, port)
+    assert m["failed"].startswith("runner error: TimeoutExpired")
+    assert "TimeoutExpired" in m["server"]["runner_traceback"]
+    assert m["server"]["lifecycle"]["engine_ready"] and m["roles"]["server"]["host"]
+    assert m["roles"]["server"]["clock_start"]["wall"] <= m["roles"]["server"]["clock"]["wall"]
+    assert _fake_servers(port) == []
+
+    def broken_plan(*a, **k):
+        raise KeyError("source")
+
+    monkeypatch.setattr(rc, "plan_part", broken_plan)
+    rec = rc.run_client(_dry_cell(), tmp_path / "c", "http://127.0.0.1:9/v1/completions", "fake",
+                        0.0, 160.0, 1.0)  # fmt: skip
+    assert rec["failed"] == "runner error: KeyError: 'source'"
+    assert {"host", "inventory", "clock", "clock_start"} <= rec.keys()
+
+
+def _failing_run(tmp: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+    """A run that fails at once on a host without nvidia-smi (GPU interference planned)."""
+    cell = _dry_cell()
+    cell["interference"] = ["gpu-train"]
+    plan = tmp / "plan.json"
+    plan.write_text(json.dumps({"status": "test", "runs": [cell]}))
+    return subprocess.run([*RUN_CELL, "--plan", str(plan), "--run-id", cell["run_id"],
+                           "--capacity-rps", "160", "--port", "1", "--out-dir", str(tmp / "camp"),
+                           *extra], cwd=REPO, env=_env_without("nvidia-smi"),
+                          capture_output=True, text=True, timeout=120)  # fmt: skip
+
+
+def test_an_excluded_run_is_re_run_and_its_earlier_attempt_kept(tmp_path: Path):
+    """Review C, finding 16: the protocol re-runs an excluded run with the same seed, but the
+    runner refused (FileExistsError, a traceback) unless its only record was deleted first."""
+    run_id = _dry_cell()["run_id"]
+    camp = tmp_path / "camp"
+    assert _failing_run(tmp_path).returncode == 3
+    first = (camp / run_id / "manifest.json").read_text()
+    again = _failing_run(tmp_path)
+    assert again.returncode == 2 and "--rerun" in again.stderr
+    assert (camp / run_id / "manifest.json").read_text() == first  # nothing was touched
+    rerun = _failing_run(tmp_path, "--rerun")
+    assert rerun.returncode == 3, rerun.stderr[-2000:]
+    kept = camp / "attempts" / f"{run_id}-attempt1"
+    assert (kept / "manifest.json").read_text() == first
+    man = json.loads((camp / run_id / "manifest.json").read_text())
+    assert [a["path"] for a in man["attempts"]] == [f"attempts/{run_id}-attempt1"]
+    assert man["attempts"][0]["status"] == "failed"
+    idx = json.loads((camp / "campaign.json").read_text())["runs"][0]
+    assert [a["attempt"] for a in idx["attempts"]] == [1] and idx["status"] == "failed"
+    assert _failing_run(tmp_path, "--rerun").returncode == 3
+    assert (camp / "attempts" / f"{run_id}-attempt2").is_dir()
+
+
+def test_a_kept_run_cannot_be_re_run(tmp_path: Path):
+    """Review C, finding 16: only runs the protocol excludes are re-run."""
+    cell = _dry_cell()
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"status": "test", "runs": [cell]}))
+    camp = tmp_path / "camp"
+    _run_folder(camp, cell["run_id"], {}, rows=_ok_rows(40))
+    r = subprocess.run([*RUN_CELL, "--plan", str(plan), "--run-id", cell["run_id"],
+                        "--capacity-rps", "160", "--port", "1", "--out-dir", str(camp), "--rerun"],
+                       cwd=REPO, capture_output=True, text=True, timeout=120)  # fmt: skip
+    assert r.returncode == 2 and "complete and kept" in r.stderr
+    assert not (camp / "attempts").exists()
+
+
+def _sleeper() -> subprocess.Popen[bytes]:
+    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"],
+                            start_new_session=True)  # fmt: skip
+
+
+def test_groups_left_by_a_killed_runner_are_stopped_at_the_next_start(tmp_path: Path):
+    """Review C, finding 17: SIGKILL of the runner left the engine, telemetry and load running,
+    with no record of their process groups; the next run on the port could not start."""
+    if not Path("/proc/self/stat").exists():
+        pytest.skip("needs /proc")
+    rc = _rc()
+    dead = subprocess.Popen([sys.executable, "-c", "pass"])
+    dead_ticks = rc.start_ticks(dead.pid)
+    dead.wait()
+    orphan, mine, stranger = _sleeper(), _sleeper(), _sleeper()
+    try:
+        for folder, runner, groups in (
+            ("r-old", {"pid": dead.pid, "start_ticks": dead_ticks},
+             [{"name": "engine", "pgid": orphan.pid, "start_ticks": rc.start_ticks(orphan.pid)},
+              {"name": "reused", "pgid": stranger.pid, "start_ticks": 1}]),
+            ("r-live", {"pid": os.getpid(), "start_ticks": rc.start_ticks(os.getpid())},
+             [{"name": "engine", "pgid": mine.pid, "start_ticks": rc.start_ticks(mine.pid)}]),
+        ):  # fmt: skip
+            (tmp_path / folder).mkdir()
+            (tmp_path / folder / "processes.json").write_text(json.dumps(
+                {"runner": runner, "boot_id": rc.boot_id(), "groups": groups}))  # fmt: skip
+        stopped = rc.stop_stale_groups(tmp_path)
+        assert [(s["run_folder"], s["name"], s["stopped"]) for s in stopped] == [
+            ("r-old", "engine", True)]  # fmt: skip
+        assert orphan.wait(timeout=10) is not None
+        assert mine.poll() is None and stranger.poll() is None  # live runner; a reused ID
+    finally:
+        for p in (orphan, mine, stranger):
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
+
+def test_children_stop_when_the_runner_is_killed(tmp_path: Path):
+    """Review C, finding 17: on Linux every child gets SIGTERM when the runner dies, and the
+    run folder records the groups it started."""
+    if not sys.platform.startswith("linux"):
+        pytest.skip("PR_SET_PDEATHSIG is Linux-only")
+    pytest.importorskip("httpx")
+    import signal
+    import time
+
+    cell = _dry_cell()
+    cell["interference"] = []
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"status": "test", "runs": [cell]}))
+    port = _free_port()
+    p = subprocess.Popen([*RUN_CELL, "--plan", str(plan), "--run-id", cell["run_id"],
+                          "--capacity-rps", "160", "--port", str(port), "--out-dir",
+                          str(tmp_path / "camp")], cwd=REPO, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)  # fmt: skip
+    run = tmp_path / "camp" / cell["run_id"]
+    deadline = time.time() + 120
+    while time.time() < deadline and not (
+        (run / "requests.csv").exists() and len((run / "requests.csv").read_text()) > 2000
+    ):
+        time.sleep(0.2)
+    p.send_signal(signal.SIGKILL)
+    p.wait()
+    rc = _rc()
+    groups = json.loads((run / "processes.json").read_text())["groups"]
+    assert {"engine", "sysmon", "load generator"} <= {g["name"] for g in groups}
+    deadline = time.time() + 30
+    while time.time() < deadline and any(rc.group_members(g["pgid"]) for g in groups):
+        time.sleep(0.2)
+    assert not any(rc.group_members(g["pgid"]) for g in groups)
+    assert _fake_servers(port) == []
+    rows = list(csv.DictReader((run / "requests.csv").open()))
+    planned = (run / "requests_plan.jsonl").read_text().splitlines()
+    assert len(rows) == len(planned)  # the generator still wrote a row for every request

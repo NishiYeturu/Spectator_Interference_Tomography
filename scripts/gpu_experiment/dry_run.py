@@ -9,7 +9,10 @@ The runbook's steps (docs/GPU_EXPERIMENT.md), with the fake engine and time comp
    replay from a synthetic file in BurstGPT's format) and four detection runs (TRAIN, CAL-A,
    CAL-B, TEST) with simulated interference (``fake-slow``: the fake engine slows down);
 2. every run with ``run_cell.py`` on one host, except the TEST run, which takes the two-host path:
-   a server-role process and a client-role process sharing T0, then ``--merge``;
+   a server-role process and a client-role process sharing T0, then ``--merge`` (with
+   ``--allow-unverified-clock``: a container has no chrony, and the manifest records the override);
+   a run whose treatment was not delivered is re-run once with ``--rerun``, as a campaign would,
+   which keeps the first attempt under ``attempts/``;
 3. a treatment check per run: requests sent per window (``requests.csv``) against the planned
    arrivals (``offered_load.csv``);
 4. the campaign index and its per-block index (``campaign_index.py``);
@@ -70,11 +73,13 @@ def run(cmd: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
     return subprocess.run(cmd, cwd=REPO, text=True, capture_output=True, **kw)
 
 
-def two_host_run(plan_path: Path, cell: dict[str, Any], out: Path, cap: float, port: int) -> dict:
+def two_host_run(
+    plan_path: Path, cell: dict[str, Any], out: Path, cap: float, port: int, rerun: bool = False
+) -> dict:
     """The TEST run through the two-host path: server role, client role, merge."""
     t0 = time.time() + 12.0
     common = ["--plan", str(plan_path), "--run-id", cell["run_id"], "--capacity-rps", str(cap),
-              "--t0", f"{t0:.3f}"]  # fmt: skip
+              "--t0", f"{t0:.3f}", *(["--rerun"] if rerun else [])]  # fmt: skip
     url = f"http://127.0.0.1:{port}/v1/completions"
     srv = subprocess.Popen(
         [PY, str(HERE / "run_cell.py"), "--role", "server", "--port", str(port), *common,
@@ -95,7 +100,8 @@ def two_host_run(plan_path: Path, cell: dict[str, Any], out: Path, cap: float, p
     merged = run(
         [PY, str(HERE / "run_cell.py"), "--merge", "--plan", str(plan_path), "--run-id",
          cell["run_id"], "--capacity-rps", str(cap), "--server-dir", str(out / "server-side"),
-         "--client-dir", str(out / "client-side"), "--out-dir", str(out / "campaign")]
+         "--client-dir", str(out / "client-side"), "--out-dir", str(out / "campaign"),
+         "--allow-unverified-clock", *(["--rerun"] if rerun else [])]
     )  # fmt: skip
     if merged.returncode != 0:
         raise RuntimeError(merged.stderr)
@@ -122,14 +128,15 @@ def main() -> None:
     summary: dict[str, Any] = {"runs": {}, "time_scale": a.time_scale, "reruns": []}
     for cell in plan["runs"]:
         for attempt in (1, 2):  # a run whose sends missed the plan is re-run once, same seed
+            rerun = attempt == 2  # run_cell.py --rerun keeps the first attempt under attempts/
             if cell["split"] == "test" and not a.skip_two_host:
-                info = two_host_run(plan_path, cell, out, a.capacity_rps, a.port + 1)
+                info = two_host_run(plan_path, cell, out, a.capacity_rps, a.port + 1, rerun)
                 write_index(plan_path, campaign)
             else:
                 r = subprocess.run(
                     [PY, str(HERE / "run_cell.py"), "--plan", str(plan_path), "--run-id",
                      cell["run_id"], "--capacity-rps", str(a.capacity_rps), "--port",
-                     str(a.port), "--out-dir", str(campaign)],
+                     str(a.port), "--out-dir", str(campaign), *(["--rerun"] if rerun else [])],
                     cwd=REPO, env=env, text=True, capture_output=True,
                 )  # fmt: skip
                 if r.returncode != 0:
@@ -138,14 +145,6 @@ def main() -> None:
             man = json.loads((campaign / cell["run_id"] / "manifest.json").read_text())
             if attempt == 2 or not man.get("treatment_not_realized"):
                 break
-            # Keep the first attempt for the record, as a campaign would, and run it again.
-            keep = out / "attempts" / f"{cell['run_id']}-attempt1"
-            keep.parent.mkdir(exist_ok=True)
-            (campaign / cell["run_id"]).rename(keep)
-            for side in ("server-side", "client-side"):
-                d = out / side / cell["run_id"]
-                if d.exists():
-                    d.rename(keep.with_name(f"{keep.name}-{side}"))
             summary["reruns"].append({"run_id": cell["run_id"],
                                       "reason": man["treatment_not_realized"]})  # fmt: skip
         summary["runs"][cell["run_id"]] = {

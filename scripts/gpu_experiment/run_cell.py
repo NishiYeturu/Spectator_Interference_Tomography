@@ -32,6 +32,24 @@ serving host); ``sysmon.csv`` and ``gpu.csv`` (serving host); ``schedule.json`` 
 A run stopped by SIGINT or SIGTERM still writes its manifest, marked ``interrupted``; the campaign
 index and the analysis exclude it.
 
+Clocks (review C, findings 3 and 18). Each role records its clock state at its start and end:
+chrony's tracking (offset, root delay and dispersion, leap status), else ``timedatectl``'s
+``NTPSynchronized``, plus a wall/monotonic pair. ``--merge`` fails a two-host run when either host's
+clock error bound (``|offset| + root dispersion + root delay / 2``) exceeds 1 s, when a host is not
+synchronized (leap status other than Normal), when the bound is unknown (no chrony) unless
+``--allow-unverified-clock`` is given (the manifest records that it was), or when a host's wall
+clock moved more than 0.5 s against its monotonic clock during the run (a step: the interference
+logs would sit off the request times by that much). One-host runs record such a step as a warning.
+
+Re-runs (finding 16). An excluded run is re-run with the same seed (protocol section 6):
+``--rerun`` moves the earlier attempt to ``<out-dir>/attempts/<run-id>-attemptN`` and records every
+attempt in the new manifest; a run the index keeps cannot be re-run. Without ``--rerun`` an existing
+run folder is refused before anything starts.
+
+Processes (finding 17). Every process group a run starts is recorded in ``processes.json`` in its
+folder. On Linux each child also gets SIGTERM if the runner dies (``PR_SET_PDEATHSIG``), and a run
+first stops any group that an earlier, killed runner left behind in the same output folder.
+
 ``--dry-run`` runs a one-run plan against the CPU stand-in engine; ``dry_run.py`` runs the whole fake
 pipeline through the campaign index and the registered analysis.
 """
@@ -41,6 +59,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import csv
+import errno
 import http.client
 import json
 import math
@@ -54,6 +73,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.request
 from dataclasses import asdict
@@ -66,7 +86,13 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "cpu_testbed"))
 
 from arrivals import build_plan, profile_from_cell, save_plan  # noqa: E402
-from campaign_index import write_index, write_text_atomic  # noqa: E402
+from campaign_index import (  # noqa: E402
+    attempts_of,
+    read_manifest,
+    run_status,
+    write_index,
+    write_text_atomic,
+)
 from engines import (  # noqa: E402
     LIFECYCLE,
     MODELS,
@@ -157,29 +183,131 @@ def check_model(base: str, model: str) -> list[str]:
     return models
 
 
-MAX_CLOCK_OFFSET_S = 1.0  #: two-host runs fail when a host's NTP offset exceeds this
+MAX_CLOCK_OFFSET_S = 1.0  #: two-host runs fail when a host's clock error bound exceeds this
+MAX_CLOCK_STEP_S = 0.5  #: a larger move of the wall clock against the monotonic one is a step
+
+
+def parse_chrony_tracking(text: str) -> dict[str, Any]:
+    """Offset, root delay and dispersion, error bound and leap status from ``chronyc -c
+    tracking`` (fields 5, 11, 12 and 14). The bound on the clock's error is chrony's own:
+    ``|system time offset| + root dispersion + root delay / 2``."""
+    f = [x.strip() for x in text.strip().splitlines()[0].split(",")] if text.strip() else []
+    if len(f) < 14:
+        return {}
+    out: dict[str, Any] = {"leap_status": f[13]}
+    with contextlib.suppress(ValueError):
+        offset, delay, disp = abs(float(f[4])), float(f[10]), float(f[11])
+        out.update(offset_s=offset, root_delay_s=delay, root_dispersion_s=disp,
+                   error_bound_s=offset + disp + delay / 2)  # fmt: skip
+    return out
 
 
 def clock_state() -> dict[str, Any]:
-    """Synchronization state of this host's clock (best effort; recorded, never assumed).
+    """Synchronization state of this host's clock (recorded, never assumed), with a wall and a
+    monotonic reading taken together.
 
-    ``offset_s`` is chrony's estimate of this host's offset from NTP time (field 5 of
-    ``chronyc -c tracking``), or None when it cannot be read."""
-    out: dict[str, Any] = {"wall": time.time(), "monotonic": time.monotonic(), "offset_s": None}
+    ``error_bound_s`` bounds this host's offset from NTP time (chrony), ``synchronized`` is chrony's
+    leap status being Normal, else ``timedatectl``'s NTPSynchronized; both are None when unknown."""
+    out: dict[str, Any] = {"wall": time.time(), "monotonic": time.monotonic(), "offset_s": None,
+                           "error_bound_s": None, "synchronized": None}  # fmt: skip
     for cmd in (["chronyc", "-c", "tracking"], ["timedatectl", "show"]):
-        if shutil.which(cmd[0]):
-            try:
-                r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=10)
-            except subprocess.TimeoutExpired:
-                out[cmd[0]] = "timed out"
-                continue
-            out[cmd[0]] = r.stdout.strip()[:2000] or r.stderr.strip()[:500]
-            if cmd[0] == "chronyc" and r.returncode == 0:
-                with contextlib.suppress(IndexError, ValueError):
-                    out["offset_s"] = abs(float(r.stdout.strip().split(",")[4]))
-    if len(out) == 3:
+        if not shutil.which(cmd[0]):
+            continue
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, check=False, timeout=10)
+        except (subprocess.SubprocessError, OSError) as exc:
+            out[cmd[0]] = f"failed: {type(exc).__name__}"
+            continue
+        out[cmd[0]] = r.stdout.strip()[:2000] or r.stderr.strip()[:500]
+        if r.returncode != 0:
+            continue
+        if cmd[0] == "chronyc":
+            out.update(parse_chrony_tracking(r.stdout))
+            if "leap_status" in out:
+                out["synchronized"] = out["leap_status"] == "Normal"
+        else:
+            keys = dict(line.split("=", 1) for line in r.stdout.splitlines() if "=" in line)
+            if "NTPSynchronized" in keys:
+                out["ntp_synchronized"] = keys["NTPSynchronized"]
+                if out["synchronized"] is None:
+                    out["synchronized"] = keys["NTPSynchronized"] == "yes"
+    if "chronyc" not in out and "timedatectl" not in out:
         out["sync"] = "unknown (no chronyc or timedatectl on this host)"
     return out
+
+
+def clock_step(start: Any, end: Any) -> float | None:
+    """How far the wall clock moved against the monotonic clock between two clock states."""
+    try:
+        return (end["wall"] - start["wall"]) - (end["monotonic"] - start["monotonic"])
+    except (KeyError, TypeError):
+        return None
+
+
+def clock_steps(roles: dict[str, Any], client: dict[str, Any] | None) -> dict[str, float | None]:
+    """The step of each role's clock over the role, and of the load generator's over its run."""
+    steps = {name: clock_step((r or {}).get("clock_start"), (r or {}).get("clock"))
+             for name, r in roles.items()}  # fmt: skip
+    lg = ((client or {}).get("loadgen") or {}).get("clock") or {}
+    steps["load generator"] = lg.get("step_s")
+    return steps
+
+
+def step_warning(steps: dict[str, float | None]) -> str | None:
+    """A description of every clock step above ``MAX_CLOCK_STEP_S``, or None (finding 18)."""
+    big = {k: round(v, 3) for k, v in steps.items() if v is not None and abs(v) > MAX_CLOCK_STEP_S}
+    if not big:
+        return None
+    return (f"wall clock stepped during the run ({big} s against the monotonic clock): the "
+            "interference and telemetry logs are off the request times by that much")  # fmt: skip
+
+
+def clock_checks(roles: dict[str, Any], allow_unverified: bool) -> tuple[list[str], list[str]]:
+    """(problems that fail a two-host run, states accepted unverified) from every recorded clock
+    state of both roles, at their start and end (review C, finding 3)."""
+    problems: list[str] = []
+    unverified: list[str] = []
+    for role, r in roles.items():
+        for when, st in (("start", (r or {}).get("clock_start")), ("end", (r or {}).get("clock"))):
+            where = f"{role} host at the {when}"
+            if not isinstance(st, dict):
+                st = {}
+            if st.get("synchronized") is False:
+                detail = st.get("leap_status") or f"NTPSynchronized={st.get('ntp_synchronized')}"
+                problems.append(f"clock not synchronized on the {where} ({detail})")
+                continue
+            bound = st["error_bound_s"] if "error_bound_s" in st else st.get("offset_s")
+            if bound is None:
+                if allow_unverified:
+                    unverified.append(where)
+                else:
+                    problems.append(f"clock error unknown on the {where} (no chrony tracking); "
+                                    "--allow-unverified-clock accepts it and records that")  # fmt: skip
+            elif bound > MAX_CLOCK_OFFSET_S:
+                problems.append(f"clock error up to {bound:.3f} s on the {where}, above "
+                                f"{MAX_CLOCK_OFFSET_S} s")  # fmt: skip
+    return problems, unverified
+
+
+SMI_TIMEOUT_S = 30.0  #: a query of a wedged driver can hang; it is given up after this
+
+
+def nvidia_smi(args: list[str], timeout_s: float | None = None) -> tuple[str | None, str | None]:
+    """(stdout, problem) of one ``nvidia-smi`` query. A stall or a failure is returned as the
+    problem, never raised (review C, finding 13); (None, None) means there is no nvidia-smi."""
+    if not shutil.which("nvidia-smi"):
+        return None, None
+    timeout = SMI_TIMEOUT_S if timeout_s is None else timeout_s
+    try:
+        r = subprocess.run(["nvidia-smi", *args], capture_output=True, text=True, check=False,
+                           timeout=timeout)  # fmt: skip
+    except subprocess.TimeoutExpired:
+        return None, f"nvidia-smi timed out after {timeout:.0f} s"
+    except (subprocess.SubprocessError, OSError) as exc:
+        return None, f"nvidia-smi failed: {type(exc).__name__}: {exc}"
+    if r.returncode != 0:
+        return r.stdout, f"nvidia-smi exited with code {r.returncode}: {r.stderr.strip()[:200]}"
+    return r.stdout, None
 
 
 def inventory() -> dict[str, Any]:
@@ -191,24 +319,22 @@ def inventory() -> dict[str, Any]:
         "kernel": platform.release(),
         "gpus": [],
     }
-    if shutil.which("nvidia-smi"):
-        q = "name,driver_version,memory.total,pci.bus_id,clocks.max.sm,power.limit"
-        r = subprocess.run(
-            ["nvidia-smi", f"--query-gpu={q}", "--format=csv,noheader"],
-            capture_output=True, text=True, check=False, timeout=30,
-        )  # fmt: skip
-        inv["gpus"] = r.stdout.strip().splitlines()
+    q = "name,driver_version,memory.total,pci.bus_id,clocks.max.sm,power.limit"
+    out, problem = nvidia_smi([f"--query-gpu={q}", "--format=csv,noheader"])
+    inv["gpus"] = (out or "").strip().splitlines()
+    if problem:
+        inv["gpu_query_error"] = problem
     return inv
 
 
-def gpu_memory_used_mib() -> list[float]:
-    if not shutil.which("nvidia-smi"):
-        return []
-    r = subprocess.run(
-        ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
-        capture_output=True, text=True, check=False, timeout=30,
-    )  # fmt: skip
-    return [float(x) for x in r.stdout.split() if x.strip()]
+def gpu_memory_used_mib(timeout_s: float | None = None) -> tuple[list[float], str | None]:
+    """GPU memory in use per GPU, and a problem if nvidia-smi failed or stalled ([] without it)."""
+    out, problem = nvidia_smi(["--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                              timeout_s)  # fmt: skip
+    try:
+        return [float(x) for x in (out or "").split() if x.strip()], problem
+    except ValueError:
+        return [], problem or f"nvidia-smi gave no numbers: {(out or '').strip()[:100]!r}"
 
 
 def scrape(url: str, gauges: tuple[str, ...], until: float, out: Path, flag: dict) -> None:
@@ -323,6 +449,22 @@ def group_members(pgid: int) -> list[int]:
     return members
 
 
+def stop_group(pgid: int, timeout_s: float) -> bool:
+    """SIGTERM, then SIGKILL, to every process of group ``pgid``; whether the group is gone."""
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(pgid, signal.SIGTERM)
+    deadline = time.monotonic() + timeout_s
+    while group_members(pgid) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    if group_members(pgid):
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(pgid, signal.SIGKILL)
+        end = time.monotonic() + 10
+        while group_members(pgid) and time.monotonic() < end:
+            time.sleep(0.1)
+    return not group_members(pgid)
+
+
 def stop(proc: subprocess.Popen[bytes] | None, timeout_s: float) -> int | None:
     """Stop a process and everything it started (its own session), even if the session's leader
     has already exited and left children behind; returns the leader's exit code."""
@@ -346,8 +488,104 @@ def stop(proc: subprocess.Popen[bytes] | None, timeout_s: float) -> int | None:
     return proc.returncode
 
 
-def spawn(cmd: list[str], **kw: Any) -> subprocess.Popen[bytes]:
-    return subprocess.Popen(cmd, start_new_session=True, **kw)
+#: Run before a child's own program on Linux: SIGTERM when the runner dies (PR_SET_PDEATHSIG), so
+#: a runner killed with SIGKILL does not leave the engine, telemetry and load running (finding 17).
+_PDEATHSIG = (
+    "import ctypes, os, signal, sys\n"
+    "try:\n    ctypes.CDLL(None).prctl(1, int(signal.SIGTERM))\nexcept Exception:\n    pass\n"
+    "if os.getppid() != int(sys.argv[1]):\n    sys.exit(0)\n"
+    "os.execvp(sys.argv[2], sys.argv[2:])\n"
+)
+PROCESSES = "processes.json"  #: every process group a run started (finding 17)
+
+
+def with_parent_death_signal(cmd: list[str]) -> list[str]:
+    if not sys.platform.startswith("linux"):
+        return list(cmd)
+    return [sys.executable, "-c", _PDEATHSIG, str(os.getpid()), *map(str, cmd)]
+
+
+def _proc_stat(pid: int) -> list[str] | None:
+    """Fields 3 onwards of /proc/<pid>/stat, or None."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    except (OSError, IndexError):
+        return None
+
+
+def start_ticks(pid: int) -> int | None:
+    """When process ``pid`` started (clock ticks since boot; field 22 of /proc/<pid>/stat)."""
+    f = _proc_stat(pid)
+    return int(f[19]) if f is not None and len(f) > 19 else None
+
+
+def boot_id() -> str | None:
+    with contextlib.suppress(OSError):
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    return None
+
+
+def record_process(run_dir: Path | None, name: str, proc: subprocess.Popen[bytes]) -> None:
+    """Add a process group this runner started to ``<run_dir>/processes.json``."""
+    if run_dir is None:
+        return
+    path = run_dir / PROCESSES
+    rec = read_manifest(path)[0] if path.exists() else None
+    if rec is None:
+        me = os.getpid()
+        rec = {"runner": {"pid": me, "start_ticks": start_ticks(me)}, "boot_id": boot_id(),
+               "groups": []}  # fmt: skip
+    rec.setdefault("groups", []).append({"name": name, "pgid": proc.pid,
+                                        "start_ticks": start_ticks(proc.pid),
+                                        "started": time.time()})  # fmt: skip
+    write_text_atomic(path, json.dumps(rec, indent=1))
+
+
+def stop_stale_groups(root: Path) -> list[dict[str, Any]]:
+    """Stop the process groups that an earlier runner, killed before its cleanup, left behind in
+    any run folder under ``root`` (review C, finding 17).
+
+    A group counts as left behind only if this boot started it, the runner that started it is no
+    longer running, and the group is still the one it started: its leader has the recorded start
+    time, or the leader is gone and the remaining members are in the leader's session (Linux does
+    not reuse a process ID while it names a live group or session)."""
+    me = boot_id()
+    if me is None:  # no /proc: nothing can be identified safely
+        return []
+    stopped = []
+    for path in sorted([*root.glob(f"*/{PROCESSES}"), *root.glob(f"attempts/*/{PROCESSES}")]):
+        rec = read_manifest(path)[0]
+        if not rec or rec.get("boot_id") != me:
+            continue
+        runner = rec.get("runner") or {}
+        pid, ticks = runner.get("pid"), runner.get("start_ticks")
+        if isinstance(pid, int) and ticks is not None and start_ticks(pid) == ticks:
+            continue  # its runner is still running: not left behind
+        for g in rec.get("groups", []):
+            pgid = g.get("pgid")
+            if not isinstance(pgid, int):
+                continue
+            leader = start_ticks(pgid)
+            if leader is not None and leader != g.get("start_ticks"):
+                continue  # the ID now belongs to another process
+            members = [m for m in group_members(pgid)
+                       if (f := _proc_stat(m)) is not None and len(f) > 3 and f[3] == str(pgid)]  # fmt: skip
+            if not members:
+                continue
+            gone = stop_group(pgid, 10)
+            stopped.append({"run_folder": str(path.parent.relative_to(root)), "name": g.get("name"),
+                            "pgid": pgid, "members": members, "stopped": gone})  # fmt: skip
+    return stopped
+
+
+def spawn(
+    cmd: list[str], record: Path | None = None, name: str = "", **kw: Any
+) -> subprocess.Popen[bytes]:
+    """Start ``cmd`` in its own session (``stop`` ends the whole group), with the parent-death
+    signal, and record the group in ``record/processes.json``."""
+    proc = subprocess.Popen(with_parent_death_signal(cmd), start_new_session=True, **kw)
+    record_process(record, name or Path(str(cmd[0])).name, proc)
+    return proc
 
 
 def merge_interference(out: Path, sched: list[Episode]) -> int:
@@ -384,14 +622,21 @@ class ServerSide:
         self.side_logs: list[Any] = []
         self.flag: dict[str, Any] = {}
         self.lifecycle: dict[str, Any] = {"mode": LIFECYCLE}
+        self.gpu_problems: list[str] = []
         self.slog: Any = None
         self.gpu_log: Any = None
 
     def _side(self, name: str, cmd: list[str], **kw: Any) -> None:
         log = open(self.out / f"side-{name}.log", "w")  # noqa: SIM115 - closed in finish()
         self.side_logs.append(log)
-        self.side.append(spawn(cmd, stderr=log, **({"stdout": log} | kw)))
+        self.side.append(spawn(cmd, self.out, name, stderr=log, **({"stdout": log} | kw)))
         self.side_names.append(name)
+
+    def _gpu_memory(self, when: str) -> list[float]:
+        mem, problem = gpu_memory_used_mib()
+        if problem:
+            self.gpu_problems.append(f"{when}: {problem}")
+        return mem
 
     def start(self) -> None:
         with (
@@ -406,10 +651,11 @@ class ServerSide:
             raise RuntimeError("GPU interference planned but no GPU on this host")
         if "fake-slow" in kinds and self.ec.engine != "fake":
             raise RuntimeError("fake-slow interference only exists for the fake engine")
-        self.lifecycle["gpu_memory_before_mib"] = gpu_memory_used_mib()
+        self.lifecycle["gpu_memory_before_mib"] = self._gpu_memory("before the run")
         self.slog = open(self.out / "server.log", "w")  # noqa: SIM115 - closed in finish()
         self.lifecycle["engine_start"] = time.time()
-        self.engine = spawn(self.ec.command(), stdout=self.slog, stderr=subprocess.STDOUT)
+        self.engine = spawn(self.ec.command(), self.out, "engine", stdout=self.slog,
+                            stderr=subprocess.STDOUT)  # fmt: skip
         timeout = 60.0 if self.ec.engine == "fake" else 900.0
         self.lifecycle["startup_s"] = wait_ready(f"{self.base}/health", timeout, self.engine)
         self.lifecycle["engine_ready"] = time.time()
@@ -475,11 +721,34 @@ class ServerSide:
                 return
             time.sleep(0.2)
 
+    def emergency_stop(self) -> None:
+        """Stop every process of the run, ignoring errors (after a failure inside ``finish``)."""
+        for p in [*self.side, *([self.engine] if self.engine is not None else [])]:
+            with contextlib.suppress(Exception):
+                stop(p, 10)
+        for f in [*self.side_logs, self.gpu_log, self.slog]:
+            with contextlib.suppress(Exception):
+                if f is not None:
+                    f.close()
+
     def finish(self, wait_for_until: bool) -> dict[str, Any]:
-        """Stop telemetry, interferers and the engine; returns the server-side record.
+        """Stop telemetry, interferers and the engine; returns the server-side record. An
+        exception inside it still stops every process and becomes the record's failure (review C,
+        finding 13).
 
         With ``wait_for_until`` (the server role on its own host, which cannot see when the load
         ends) telemetry and interferers run until ``until``; otherwise they are stopped at once."""
+        try:
+            return self._finish(wait_for_until)
+        except Exception as exc:
+            self.emergency_stop()
+            return {"failed": f"teardown error: {type(exc).__name__}: {exc}",
+                    "runner_traceback": traceback.format_exc()[-4000:],
+                    "lifecycle": self.lifecycle, "server_cmd": self.ec.command(),
+                    "served_model": self.ec.served_model(), "server_exited_early": False,
+                    "server_returncode": None}  # fmt: skip
+
+    def _finish(self, wait_for_until: bool) -> dict[str, Any]:
         early = self.engine is not None and self.engine.poll() is not None
         code = self.engine.returncode if early and self.engine is not None else None
         side: list[dict[str, Any]] = []
@@ -502,17 +771,22 @@ class ServerSide:
         if self.slog is not None:
             self.slog.close()
         before = self.lifecycle.get("gpu_memory_before_mib") or []
-        released = None
+        released: bool | None = None
         if before:
+            released = False
             deadline = time.monotonic() + 120
             while time.monotonic() < deadline:
-                now = gpu_memory_used_mib()
+                now = self._gpu_memory("teardown")
+                if not now:  # nvidia-smi stalled or failed: the release cannot be checked
+                    released = None
+                    break
                 if all(a <= b + 512 for a, b in zip(now, before, strict=False)):
                     released = True
                     break
                 time.sleep(1)
-            released = bool(released)
         self.lifecycle.update(teardown_s=time.monotonic() - t, gpu_memory_released=released)
+        if self.gpu_problems:
+            self.lifecycle["gpu_query_errors"] = self.gpu_problems
         n_events = merge_interference(self.out, self.sched) if self.sched else 0
         rec: dict[str, Any] = {
             "server_cmd": self.ec.command(),
@@ -564,8 +838,9 @@ def load_part(
         cmd.append("--logprobs")
     # Its own session: a signal to our process group reaches it only through us, once, so its
     # cleanup (writing a row for every planned request) is not cut short by a second signal.
-    gen = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           start_new_session=True)  # fmt: skip
+    gen = subprocess.Popen(with_parent_death_signal(cmd), stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, start_new_session=True)  # fmt: skip
+    record_process(out, "load generator", gen)
     interrupted = None
     try:
         stdout, stderr = gen.communicate()
@@ -603,8 +878,14 @@ def manifest(
     roles: dict[str, Any], t_end: float, out: Path | None = None,
 ) -> dict[str, Any]:  # fmt: skip
     """The run's manifest. With ``out`` (the run folder, holding the plan and ``requests.csv``),
-    it also records whether the planned treatment was delivered (``fidelity.py``)."""
+    it also records whether the planned treatment was delivered (``fidelity.py``). A failure or an
+    interruption on either side is carried over, both if both sides report one."""
     engine = str(cell["engine"])
+
+    def both(key: str) -> str | None:
+        found = [str(v) for v in ((client or {}).get(key), (server or {}).get(key)) if v]
+        return "; ".join(dict.fromkeys(found)) or None
+
     m = {
         "run_id": cell["run_id"],
         "cell": cell,
@@ -621,16 +902,18 @@ def manifest(
         "model_id": MODELS[cell["model"]]["id"] if engine != "fake" else "fake",
         "versions": VERSIONS,
         "executed_on_gpu": engine != "fake"
-        and bool(roles.get("server", {}).get("inventory", {}).get("gpus")),
-        "interrupted": (client or {}).get("interrupted") or (server or {}).get("interrupted"),
-        "failed": (client or {}).get("failed") or (server or {}).get("failed"),
+        and bool(((roles.get("server") or {}).get("inventory") or {}).get("gpus")),
+        "interrupted": both("interrupted"),
+        "failed": both("failed"),
         "server_exited_early": bool((server or {}).get("server_exited_early")),
         "server_returncode": (server or {}).get("server_returncode"),
-        "loadgen_on_serving_host": roles.get("server", {}).get("host")
-        == roles.get("client", {}).get("host"),
+        "loadgen_on_serving_host": (roles.get("server") or {}).get("host")
+        == (roles.get("client") or {}).get("host"),
         "server": server,
         "client": client,
         "roles": roles,
+        "clock_steps_s": clock_steps(roles, client),
+        "warnings": [],
         "repo_commit": subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True, text=True, check=False
         ).stdout.strip() or "unknown",
@@ -653,6 +936,7 @@ def manifest(
 def run_both(
     cell: dict[str, Any], out: Path, capacity: float, port: int, logprobs: bool = False
 ) -> dict[str, Any]:
+    clock_start = clock_state()
     srv = ServerSide(cell, out, port)
     server: dict[str, Any] = {}
     client: dict[str, Any] | None = None
@@ -671,6 +955,9 @@ def run_both(
         stopped["interrupted"] = str(exc)
     except (RuntimeError, OSError, ValueError, http.client.HTTPException) as exc:
         stopped["failed"] = f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # anything else still ends in a full manifest (review C, 13)
+        stopped["failed"] = f"runner error: {type(exc).__name__}: {exc}"
+        stopped["runner_traceback"] = traceback.format_exc()[-4000:]
     finally:
         # One host: the load generator has finished (or stopped), so stop everything now.
         with cleanup_phase():
@@ -680,14 +967,19 @@ def run_both(
             stopped["failed"] += "; " + server["failed"]
         server.update(stopped)
         signalled_during_cleanup(server)
-        role = {"host": platform.node(), "inventory": inventory(), "clock": clock_state()}
-        return manifest(cell, t0, capacity, server, client, {"server": role, "client": role},
-                        t_end, out=out)  # fmt: skip
+        role = {"host": platform.node(), "inventory": inventory(), "clock": clock_state(),
+                "clock_start": clock_start}  # fmt: skip
+        m = manifest(cell, t0, capacity, server, client, {"server": role, "client": role},
+                     t_end, out=out)  # fmt: skip
+        warning = step_warning(m["clock_steps_s"])
+        if warning:  # one host: recorded, not failed (finding 18)
+            m["warnings"].append(warning)
+        return m
 
 
 def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[str, Any]:
+    record: dict[str, Any] = {"clock_start": clock_state()}
     srv = ServerSide(cell, out, port)
-    record: dict[str, Any] = {}
     try:
         srv.start()
         if time.time() + srv.lifecycle["settle_s"] > t0:
@@ -699,9 +991,12 @@ def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[st
         record["interrupted"] = str(exc)
     except (RuntimeError, OSError, ValueError, http.client.HTTPException) as exc:
         record["failed"] = f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # anything else still ends in a full manifest (review C, 13)
+        record["failed"] = f"runner error: {type(exc).__name__}: {exc}"
+        record["runner_traceback"] = traceback.format_exc()[-4000:]
     finally:
         with cleanup_phase():
-            fin = srv.finish(wait_for_until=not record)
+            fin = srv.finish(wait_for_until=not (record.get("interrupted") or record.get("failed")))
             if fin.get("failed") and record.get("failed"):
                 fin["failed"] = record["failed"] + "; " + fin["failed"]
             record.update({k: v for k, v in fin.items() if k != "failed" or v})
@@ -718,7 +1013,8 @@ def run_client(
 ) -> dict[str, Any]:  # fmt: skip
     """The load host's part. It starts no engine and no interferer, whatever happens."""
     base = base_url(url)
-    record: dict[str, Any] = {"role": "client", "url": url, "engine_started": False}
+    record: dict[str, Any] = {"role": "client", "url": url, "engine_started": False,
+                              "clock_start": clock_state()}  # fmt: skip
     try:
         plan_record = plan_part(cell, out, capacity)
         record["server_ready_wait_s"] = wait_ready(f"{base}/health", ready_timeout)
@@ -730,6 +1026,9 @@ def run_client(
         record["interrupted"] = str(exc)
     except (RuntimeError, OSError, ValueError, http.client.HTTPException) as exc:
         record["failed"] = f"{type(exc).__name__}: {exc}"
+    except Exception as exc:  # anything else still ends in a full manifest (review C, 13)
+        record["failed"] = f"runner error: {type(exc).__name__}: {exc}"
+        record["runner_traceback"] = traceback.format_exc()[-4000:]
     with cleanup_phase():
         signalled_during_cleanup(record)
         record["t_end"] = time.time()
@@ -754,38 +1053,81 @@ CLIENT_FILES = ("requests_plan.jsonl", "plan_record.json", "offered_load.csv", "
                 "loadgen.log", "loadgen.json")  # fmt: skip
 
 
+def _role_manifest(path: Path, role: str) -> dict[str, Any]:
+    """A role's manifest; a missing or unreadable one is a failure of that role, not a crash."""
+    man, why = read_manifest(path)
+    if man is None:
+        return {"failed": f"the {role} role left no readable {path.name} ({why})"}
+    return man
+
+
+def _float(x: Any) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
 def merge(
-    cell: dict[str, Any], server_dir: Path, client_dir: Path, out: Path, capacity: float
-) -> None:
-    """One run folder from the two hosts' folders (files copied, manifests combined)."""
-    srv = json.loads((server_dir / "manifest_server.json").read_text())
-    cli = json.loads((client_dir / "manifest_client.json").read_text())
-    out.mkdir(parents=True, exist_ok=False)
-    for name in SERVER_FILES:
-        if (server_dir / name).exists():
-            shutil.copy2(server_dir / name, out / name)
-    for name in CLIENT_FILES:
-        if (client_dir / name).exists():
-            shutil.copy2(client_dir / name, out / name)
-    roles = {
-        "server": {k: srv[k] for k in ("host", "inventory", "clock")},
-        "client": {k: cli[k] for k in ("host", "inventory", "clock", "url")},
-    }
-    srv_rec = {k: v for k, v in srv.items() if k not in ("inventory", "clock", "t0")}
-    cli_rec = {k: v for k, v in cli.items() if k not in ("inventory", "clock", "t0")}
-    m = manifest(cell, float(cli["t0"]), capacity, srv_rec, cli_rec, roles, float(cli["t_end"]),
-                 out=out)  # fmt: skip
-    problems = []
-    if not math.isclose(float(srv["t0"]), float(cli["t0"]), rel_tol=0.0, abs_tol=1e-6):
-        problems.append(f"server and client used different T0 ({srv['t0']} and {cli['t0']})")
-    offsets = {r: (roles[r]["clock"] or {}).get("offset_s") for r in roles}
-    m["clock_offsets_s"] = offsets
-    bad = {r: o for r, o in offsets.items() if o is not None and o > MAX_CLOCK_OFFSET_S}
-    if bad:
-        problems.append(f"NTP offset above {MAX_CLOCK_OFFSET_S} s on {bad}")
-    if problems:
-        m["failed"] = "; ".join(filter(None, [m.get("failed"), *problems]))
-    write_text_atomic(out / "manifest.json", json.dumps(m, indent=1, default=str))
+    cell: dict[str, Any], server_dir: Path, client_dir: Path, out: Path, capacity: float,
+    allow_unverified_clock: bool = False, attempts: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:  # fmt: skip
+    """One run folder from the two hosts' folders (files copied, manifests combined).
+
+    The folder is built under a temporary name and renamed into place when complete, so a merge
+    that fails leaves nothing behind; a role that crashed before writing a full manifest makes the
+    run failed instead of stopping the merge (review C, finding 13). The clock checks are in
+    ``clock_checks`` and ``clock_steps``."""
+    if out.exists():
+        raise FileExistsError(errno.EEXIST, "an earlier attempt exists (re-run with --rerun)",
+                              str(out))  # fmt: skip
+    srv = _role_manifest(server_dir / "manifest_server.json", "server")
+    cli = _role_manifest(client_dir / "manifest_client.json", "client")
+    tmp = out.parent / f".{out.name}.merging-{os.getpid()}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
+        for name in SERVER_FILES:
+            if (server_dir / name).exists():
+                shutil.copy2(server_dir / name, tmp / name)
+        for name in CLIENT_FILES:
+            if (client_dir / name).exists():
+                shutil.copy2(client_dir / name, tmp / name)
+        roles = {
+            "server": {k: srv.get(k) for k in ("host", "inventory", "clock", "clock_start")},
+            "client": {k: cli.get(k) for k in ("host", "inventory", "clock", "clock_start", "url")},
+        }
+        drop = ("inventory", "clock", "clock_start", "t0")
+        srv_rec = {k: v for k, v in srv.items() if k not in drop}
+        cli_rec = {k: v for k, v in cli.items() if k not in drop}
+        t0_srv, t0_cli = _float(srv.get("t0")), _float(cli.get("t0"))
+        t0 = t0_cli if math.isfinite(t0_cli) else t0_srv
+        m = manifest(cell, t0, capacity, srv_rec, cli_rec, roles, _float(cli.get("t_end")),
+                     out=tmp)  # fmt: skip
+        problems = []
+        if not math.isclose(t0_srv, t0_cli, rel_tol=0.0, abs_tol=1e-6):
+            problems.append(f"server and client used different T0 ({srv.get('t0')} and "
+                            f"{cli.get('t0')})")  # fmt: skip
+        m["clock_offsets_s"] = {r: (roles[r]["clock"] or {}).get("offset_s") for r in roles}
+        clock_problems, unverified = clock_checks(roles, allow_unverified_clock)
+        problems += clock_problems
+        if unverified:
+            m["clock_check_override"] = unverified
+            m["warnings"].append("clock error not verified (--allow-unverified-clock) on the "
+                                 + ", ".join(unverified))  # fmt: skip
+        warning = step_warning(m["clock_steps_s"])
+        if warning:  # two hosts: the logs can no longer be aligned, so the run fails (finding 18)
+            problems.append(warning)
+        if problems:
+            m["failed"] = "; ".join(filter(None, [m.get("failed"), *problems]))
+        if attempts:
+            m["attempts"] = attempts
+        write_text_atomic(tmp / "manifest.json", json.dumps(m, indent=1, default=str))
+        os.rename(tmp, out)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    return m
 
 
 @contextlib.contextmanager
@@ -801,6 +1143,46 @@ def fallback_manifest(path: Path, cell: dict[str, Any], **extra: Any) -> Any:
                    key: f"runner error: {type(exc).__name__}: {exc}", **extra}  # fmt: skip
             write_text_atomic(path, json.dumps(rec, indent=1, default=str))
         raise
+
+
+def keep_earlier_attempt(root: Path, run_id: str) -> Path:
+    """Move ``root/run_id`` to ``root/attempts/<run_id>-attemptN`` (the next free N)."""
+    folder = root / "attempts"
+    folder.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while (folder / f"{run_id}-attempt{n}").exists():
+        n += 1
+    dest = folder / f"{run_id}-attempt{n}"
+    os.rename(root / run_id, dest)
+    return dest
+
+
+def prepare_run_folder(root: Path, run_id: str, rerun: bool, full_run: bool) -> str | None:
+    """Make way for a new attempt of ``run_id`` under ``root``; returns why not, if it cannot.
+
+    Without ``rerun`` an existing folder is refused. With it, a full run folder (one host, or a
+    merged run) must be one the protocol excludes; a role's folder (two hosts) is always kept
+    as an attempt, since the other role may be the one that failed (review C, finding 16)."""
+    d = root / run_id
+    if not d.exists():
+        return None
+    if not rerun:
+        return (f"{d} exists (an earlier attempt of this run); --rerun keeps it under "
+                f"{root / 'attempts'} and runs it again")  # fmt: skip
+    if full_run:
+        status, reason, _ = run_status(d)
+        if reason is None and status == "complete":
+            return (f"{run_id} is complete and kept by the exclusion rule; the protocol re-runs "
+                    "only excluded runs (docs/PROTOCOL_GPU_PILOT.md section 6)")  # fmt: skip
+    keep_earlier_attempt(root, run_id)
+    return None
+
+
+def role_attempts(root: Path, run_id: str) -> list[str]:
+    folder = root / "attempts"
+    if not folder.is_dir():
+        return []
+    return sorted(f"attempts/{p.name}" for p in folder.glob(f"{run_id}-attempt*") if p.is_dir())
 
 
 DRY_CELL = {
@@ -829,6 +1211,12 @@ def main() -> None:
     ap.add_argument("--no-index", action="store_true", help="do not refresh campaign.json")
     ap.add_argument("--dry-run", action="store_true", help="fake engine, 8 s, no GPU")
     ap.add_argument("--logprobs", action="store_true", help="read tokens per streamed event")
+    ap.add_argument("--rerun", action="store_true",
+                    help="keep an existing, excluded attempt under <out-dir>/attempts/ and run "
+                         "again with the same seed (protocol section 6)")  # fmt: skip
+    ap.add_argument("--allow-unverified-clock", action="store_true",
+                    help="--merge: accept hosts whose clock error cannot be read (no chrony); "
+                         "recorded in the manifest")  # fmt: skip
     a = ap.parse_args()
     signal.signal(signal.SIGTERM, _on_signal)
     signal.signal(signal.SIGINT, _on_signal)
@@ -859,40 +1247,60 @@ def main() -> None:
     if a.capacity_rps is not None and not a.capacity_rps > 0:
         ap.error("the capacity must be positive")
     status: dict[str, str] = {}
+    run_id = str(cell["run_id"])
     if a.merge:
         if not (a.server_dir and a.client_dir):
             ap.error("--merge needs --server-dir and --client-dir")
-        merge(cell, a.server_dir / cell["run_id"], a.client_dir / cell["run_id"],
-              a.out_dir / cell["run_id"], a.capacity_rps)  # fmt: skip
+        why = prepare_run_folder(a.out_dir, run_id, a.rerun, full_run=True)
+        if why:
+            ap.error(why)
+        man = merge(cell, a.server_dir / run_id, a.client_dir / run_id, a.out_dir / run_id,
+                    a.capacity_rps, a.allow_unverified_clock, attempts_of(a.out_dir, run_id))  # fmt: skip
+        status = {k: man[k] for k in ("interrupted", "failed") if man.get(k)}
     elif role == "both":
         if a.url:
             ap.error("--url means the engine runs elsewhere: use --role client")
-        out = a.out_dir / str(cell["run_id"])
+        why = prepare_run_folder(a.out_dir, run_id, a.rerun, full_run=True)
+        if why:
+            ap.error(why)
+        stale = stop_stale_groups(a.out_dir)
+        out = a.out_dir / run_id
         out.mkdir(parents=True, exist_ok=False)
         with fallback_manifest(out / "manifest.json", cell):
             man = run_both(cell, out, a.capacity_rps, port, a.logprobs)
+            man.update(attempts=attempts_of(a.out_dir, run_id), stale_groups_stopped=stale)
             write_text_atomic(out / "manifest.json", json.dumps(man, indent=1, default=str))
         status = {k: man[k] for k in ("interrupted", "failed") if man.get(k)}
     elif role == "server":
         if a.t0 is None:
             ap.error("--role server needs --t0")
-        out = a.out_dir / str(cell["run_id"])
+        why = prepare_run_folder(a.out_dir, run_id, a.rerun, full_run=False)
+        if why:
+            ap.error(why)
+        stale = stop_stale_groups(a.out_dir)
+        out = a.out_dir / run_id
         out.mkdir(parents=True, exist_ok=False)
         with fallback_manifest(out / "manifest_server.json", cell, t0=a.t0):
             rec = run_server(cell, out, port, a.t0)
-            rec["t0"] = a.t0
+            rec.update(t0=a.t0, attempts=role_attempts(a.out_dir, run_id),
+                       stale_groups_stopped=stale)  # fmt: skip
             write_text_atomic(out / "manifest_server.json", json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
     else:
         if not a.url or a.t0 is None:
             ap.error("--role client needs --url and --t0")
-        out = a.out_dir / str(cell["run_id"])
+        why = prepare_run_folder(a.out_dir, run_id, a.rerun, full_run=False)
+        if why:
+            ap.error(why)
+        stale = stop_stale_groups(a.out_dir)
+        out = a.out_dir / run_id
         out.mkdir(parents=True, exist_ok=False)
         model = engine_config(cell, port).served_model()
         with fallback_manifest(out / "manifest_client.json", cell, t0=a.t0):
             rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout,
                              a.logprobs)  # fmt: skip
-            rec["t0"] = a.t0
+            rec.update(t0=a.t0, attempts=role_attempts(a.out_dir, run_id),
+                       stale_groups_stopped=stale)  # fmt: skip
             write_text_atomic(out / "manifest_client.json", json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}
     if a.plan is not None and not a.no_index and (a.merge or role == "both"):

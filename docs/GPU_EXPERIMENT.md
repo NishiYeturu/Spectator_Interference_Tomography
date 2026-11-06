@@ -33,11 +33,25 @@ workflow below runs on the fake engine in CI (`make test-e2e`).
   wrong (audit A21).
 - **Load generator.** A separate host in the same region with at least 4 vCPUs (two-host mode,
   below). If the generator shares the GPU host, the manifest says so
-  (`loadgen_on_serving_host`) and `sysmon.csv` shows its CPU use.
-- **Clocks.** Both hosts run NTP (chrony). Each role records its clock state (`chronyc
-  tracking` or `timedatectl`) in the manifest; latencies never cross hosts (every latency is a
-  difference of two client times), but interference logs (serving host) and request times
-  (client) are aligned by wall clock, so their offset must stay well below the 15 s window.
+  (`loadgen_on_serving_host`) and `sysmon.csv` shows its CPU use. It holds one connection per
+  request in flight, so it raises its open-file soft limit to the hard limit and refuses to start
+  (exit 4) when the plan could need more descriptors than that (the most requests sent within one
+  client timeout, plus 192); a request that still finds no descriptor is recorded as
+  `client_fd_limit` and fails the run instead of counting as a server error (`loadgen.json` holds
+  the limits; review C, finding 2). If a cell is refused, raise the hard limit (`ulimit -Hn` as
+  root, or `LimitNOFILE` for a service) and run it again.
+- **Clocks.** Both hosts run NTP (chrony). Each role records its clock state at its start and end
+  (`chronyc -c tracking`: offset, root delay and dispersion, leap status; else `timedatectl`'s
+  `NTPSynchronized`) in the manifest. Latencies never cross hosts (every latency is a difference of
+  two client times), but interference logs (serving host) and request times (client) are aligned
+  by wall clock, so `--merge` fails a two-host run when either host's clock error bound
+  (|offset| + root dispersion + root delay / 2) exceeds 1 s, when a host is not synchronized
+  (leap status other than Normal), or when the bound cannot be read; `--allow-unverified-clock`
+  accepts an unreadable bound and the manifest records it (the dry run uses it, since a container
+  has no chrony). A wall-clock step of more than 0.5 s during a run (the wall clock against the
+  monotonic clock, recorded by each role and by the load generator) fails a two-host run and is a
+  warning on one host: after a step the interference and telemetry logs sit off the request
+  times by its size (review C, findings 3 and 18).
 - **Pinned software** (PyPI, checked 2026-11-04): vLLM 0.33.0, SGLang 0.5.23, AIPerf 0.13.0. The
   exact server flags in `scripts/gpu_experiment/engines.py`, and whether each engine accepts
   token-id prompts, `ignore_eos`, `min_tokens` and `stream_options.include_usage`, must be checked
@@ -90,7 +104,7 @@ of its windows, is marked `treatment_not_realized`; the campaign index shows it 
 realized" and the loader excludes it, to be re-run with the same seed
 (`docs/PROTOCOL_GPU_PILOT.md` section 6). An open-loop client can fall behind its schedule when
 its host is busy; on a shared CI runner this happened once, at overload on the stand-in engine,
-and the dry run (`dry_run.py`) re-runs such a run once, as a campaign would.
+and the dry run (`dry_run.py`) re-runs such a run once with `--rerun`, as a campaign would.
 
 ### Engine lifecycle (`engines.LIFECYCLE = "per-run"`)
 
@@ -123,14 +137,16 @@ the minimal viable study of `docs/PROTOCOL_GPU_PILOT.md`).
 | Gaps between text events (not per-token latency: an event can carry several tokens) | Client | `requests.csv` (`chunk_gap_*`) |
 | Tokens generated (the server's usage count; empty if the server sends none) | Server-reported, client-recorded | `requests.csv` (`n_out`, `n_out_source`) |
 | Time per output token, `(t_last - t_first) / (n_out - 1)` | Client times, server count | `requests.csv` (`tpot_ms`) |
-| Failures: HTTP status, timeout, truncated stream, malformed event, cancelled, not sent | Client | `requests.csv` (`status`) |
+| Failures: HTTP status, timeout, truncated stream, malformed or wrongly typed event, cancelled, not sent, client out of file descriptors, any other exception of one request | Client | `requests.csv` (`status`) |
 | Queue length, running requests, KV-cache use | Engine's Prometheus gauges, 1 Hz, scraped on the serving host | `engine_metrics.csv` |
 | GPU utilization, memory, SM clock, temperature, power, throttle reasons | `nvidia-smi`, 1 Hz | `gpu.csv` |
 | Host CPU | `/proc/stat`, 1 Hz, serving host | `sysmon.csv` |
 | Interference episodes | The interferers' own wall-clock logs, merged with one episode numbering | `interference.jsonl` |
 
 All client times are taken on the monotonic clock and reported on a wall-clock timeline anchored
-once per process, so a clock step during a run cannot change a latency. `--logprobs` makes the
+once per process, so a clock step during a run cannot change a latency; it would move the
+interference and telemetry logs, which stamp the wall clock per event, off the request times, so
+steps are recorded and checked (see Clocks above). `--logprobs` makes the
 load generator read each event's token count, which tells whether chunk gaps are token gaps; it is
 off by default because it adds work to the engine. Client-observed and server-internal times are
 never mixed in one statistic.
@@ -168,9 +184,14 @@ python scripts/gpu_experiment/run_cell.py --plan data/testbed/gpu-plan.json --ru
 #                    --out-dir server-out
 #     load host: run_cell.py --role client --url http://GPU_HOST:8000/v1/completions --plan PLAN \
 #                    --run-id RUN_ID --capacity-rps CAP --t0 T0 --out-dir client-out
-#     then copy server-out to the load host and merge:
+#     then copy server-out to the load host and merge (it fails the run if either clock cannot
+#     be shown to agree within 1 s; see Clocks above):
 #                run_cell.py --merge --plan PLAN --run-id RUN_ID --capacity-rps CAP \
 #                    --server-dir server-out --client-dir client-out --out-dir data/testbed/gpu-campaign
+# 4c. An excluded run is re-run with the same seed: the same command plus --rerun, which keeps the
+#     earlier attempt under <out-dir>/attempts/RUN_ID-attemptN (on two hosts: both roles and the
+#     merge). A run the index keeps cannot be re-run, and without --rerun an existing folder is
+#     refused before anything starts.
 # 5. Analyse the detection runs of each block with the registered pipeline (never pooled); --out is
 #    required, so the committed CPU results cannot be overwritten
 SIT_TESTBED_DIR=data/testbed/gpu-campaign/blocks/vllm-small \
@@ -181,7 +202,15 @@ The client role never starts an engine or an interferer; the server role never s
 stopped by a signal records `interrupted` in its manifest, writes a row for every planned request
 (`cancelled` or `not_sent` where needed), stops the engine and every side process, and is
 excluded by the campaign index and the loader; the protocol then re-runs it with the same seed.
-Keep the GPU host otherwise idle during runs (Campaign A's deviation D7).
+An exception the runner does not expect still ends in a full manifest marked failed, with its
+traceback, and a stalled `nvidia-smi` is recorded rather than fatal (review C, finding 13). A run
+that fails before its load starts has no `requests.csv`; the loader excludes it from its manifest
+alone (finding 1). Every process group a run starts is listed in its folder's `processes.json`.
+On Linux the children get SIGTERM if the runner itself is killed (`kill -9`), and a run first
+stops any group that an earlier, killed runner left behind in the same output folder, recording it
+in `stale_groups_stopped` (finding 17). Manifests and indexes are written atomically, and an
+unreadable manifest makes its run incomplete (finding 15); the index lists each run's earlier
+attempts and warnings. Keep the GPU host otherwise idle during runs (Campaign A's deviation D7).
 
 ## Cost
 
