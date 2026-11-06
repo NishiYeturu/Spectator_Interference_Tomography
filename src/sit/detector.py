@@ -4,6 +4,11 @@ At the end of each window the detector scores it and decides whether to alarm. L
 windows arrive ``horizon`` windows late (a window is normal only if no breach follows within the
 horizon); the detector derives them itself from the p95 it observes and feeds them to the
 calibrator, which is what makes guarantee G3 hold online without any external labels.
+
+Windows must arrive in order and without gaps (``StreamingWindower`` emits empty windows for
+silent periods): a window out of order or after a gap would attach a delayed label to the wrong
+alarm, so it raises ``ValueError`` instead. A restored detector continues from the window after
+the last one it saw.
 """
 
 from __future__ import annotations
@@ -88,6 +93,7 @@ class Detector:
         self._pending: deque[tuple[bool, bool, bool]] = deque()
         self._stats = DetectorStats()
         self._last_alarm = False
+        self._last_index: int | None = None
 
     @property
     def stats(self) -> DetectorStats:
@@ -99,6 +105,13 @@ class Detector:
         return determined, bool(determined and p > self.slo)
 
     def update(self, w: WindowSummary) -> Decision:
+        last = getattr(self, "_last_index", None)
+        if last is not None and w.index != last + 1:
+            raise ValueError(
+                f"window {w.index} after window {last}: windows must be consecutive (feed empty "
+                "windows for silent periods; start a new detector after a gap you cannot fill)"
+            )
+        self._last_index = w.index
         score = self._stream.update(w)
         alarm = self.calibrator.decide(score)
         determined, breach = self._status(w)

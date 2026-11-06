@@ -121,7 +121,10 @@ def windows_from_requests(
     """Bucket requests by completion time into windows ``[t0 + k*width, t0 + (k+1)*width)``.
 
     ``method="exact"`` uses linear-interpolation quantiles (NumPy ``"linear"``, Hyndman-Fan type
-    7). ``method="sketch"`` uses a DDSketch per window with relative accuracy ``eps``.
+    7). ``method="lower"`` uses the order statistic of zero-based rank ``floor(q * (n - 1))``, the
+    quantity a DDSketch estimates (so exact-versus-sketch comparisons can separate the quantile
+    definition from the sketch's approximation). ``method="sketch"`` uses a DDSketch per window with
+    relative accuracy ``eps``.
     """
     if width <= 0:
         raise ValueError("width must be positive")
@@ -155,6 +158,8 @@ def windows_from_requests(
         mean[k] = float(vals.mean())
         if method == "exact":
             q[k] = np.quantile(vals, probs_t, method="linear")
+        elif method == "lower":
+            q[k] = np.quantile(vals, probs_t, method="lower")
         elif method == "sketch":
             sk = DDSketch(eps)
             sk.add_many(vals)
