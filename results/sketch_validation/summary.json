@@ -503,27 +503,19 @@
  "sketch_cost": {
   "sketch-0.005": {
    "buckets_mean": 33.005076142131976,
-   "buckets_max": 73,
-   "add_us_per_request": 0.5440515597285374,
-   "p95_query_us": 4.60388325525966
+   "buckets_max": 73
   },
   "sketch-0.01": {
    "buckets_mean": 29.865989847715735,
-   "buckets_max": 65,
-   "add_us_per_request": 0.4297192104820801,
-   "p95_query_us": 3.7364578629468053
+   "buckets_max": 65
   },
   "sketch-0.02": {
    "buckets_mean": 25.269035532994923,
-   "buckets_max": 56,
-   "add_us_per_request": 0.4870008663651418,
-   "p95_query_us": 3.351014199006155
+   "buckets_max": 56
   },
   "sketch-0.05": {
    "buckets_mean": 17.460913705583756,
-   "buckets_max": 37,
-   "add_us_per_request": 0.552449415397247,
-   "p95_query_us": 2.7084710543626875
+   "buckets_max": 37
   }
  }
 }

@@ -228,8 +228,15 @@ def main() -> None:
     near.to_csv(OUT / "near_slo.csv", index=False)
     by_n.to_csv(OUT / "by_count.csv", index=False)
     summary["variants"] = {f"{r['variant']} / {r['setup']}": r for r in out.to_dict("records")}
-    summary["sketch_cost"] = cost
+    # Bucket counts are deterministic and stay in the summary; wall-clock costs are machine-specific
+    # and go to timing.json, which the verification matrix restores after a re-run (as for every
+    # other timing.json), so that a re-run can be compared byte for byte.
+    timing_keys = ("add_us_per_request", "p95_query_us")
+    summary["sketch_cost"] = {k: {f: v for f, v in c.items() if f not in timing_keys}
+                              for k, c in cost.items()}  # fmt: skip
     (OUT / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
+    (OUT / "timing.json").write_text(json.dumps(
+        {k: {f: c[f] for f in timing_keys} for k, c in cost.items()}, indent=1, default=float))  # fmt: skip
     cols = ["variant", "setup", "early_only_exact", "early_only_variant", "early_mcnemar_p",
             "alarm_diff_share", "fa_rate_vs_exact_truth",
             "fa_rate_own_labels", "early_recall_vs_exact_truth", "breach_exact_only",

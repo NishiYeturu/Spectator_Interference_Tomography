@@ -115,13 +115,13 @@ def test_load_refuses_a_broken_detector_an_older_version_saved(tmp_path: Path) -
 def test_checkpoints_saved_from_another_thread_continue_bit_for_bit(tmp_path: Path) -> None:
     # C19: save() pickles under the detector's lock, which update() holds.
     rng = np.random.default_rng(0)
-    windows = []
-    for i in range(20_000):
+    windows: list[WindowSummary] = []
+
+    def make(i: int) -> WindowSummary:
         base = 0.5 * (2.0 if i % 50 == 25 else 1.0)  # an isolated breach every 50 windows
         q = tuple(base * (1 + 0.25 * k) * (1 + 0.05 * rng.random()) for k in range(len(P)))
-        windows.append(WindowSummary(i, 15.0 * i, 40, P, q, base))
-    ref_det = _fresh(slo=1.2, horizon=4)
-    ref = [ref_det.update(w) for w in windows]
+        return WindowSummary(i, 15.0 * i, 40, P, q, base)
+
     det, stop, restored = _fresh(slo=1.2, horizon=4), threading.Event(), []
 
     def saver() -> None:
@@ -137,12 +137,20 @@ def test_checkpoints_saved_from_another_thread_continue_bit_for_bit(tmp_path: Pa
     try:
         th = threading.Thread(target=saver)
         th.start()
-        for w in windows:
+        # Update until the saver has taken enough checkpoints, however fast this machine is (a
+        # fixed 20,000 windows left only 7 on one CI runner), within a generous cap.
+        i = 0
+        while (i < 20_000 or len(restored) < 20) and i < 400_000:
+            w = make(i)
+            windows.append(w)
             det.update(w)
+            i += 1
         stop.set()
         th.join()
     finally:
         sys.setswitchinterval(old)
+    ref_det = _fresh(slo=1.2, horizon=4)
+    ref = [ref_det.update(w) for w in windows]
     assert len(restored) >= 20
     torn = []
     for snap in restored:
