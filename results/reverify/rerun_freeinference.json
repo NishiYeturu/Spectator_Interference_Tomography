@@ -1,0 +1,90 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/meta.json": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/runs.csv": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/selection.csv": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/windows.parquet": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/meta.json": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/runs.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/selection.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/windows.parquet": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/meta.json": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/runs.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/selection.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/windows.parquet": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/meta.json": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/runs.csv": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/selection.csv": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/windows.parquet": {
+   "status": "identical"
+  },
+  "gbt_seeds.csv": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "summary.json": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "identical": 27
+ },
+ "all_reproduced": true
+}

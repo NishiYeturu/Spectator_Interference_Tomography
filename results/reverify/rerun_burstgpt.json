@@ -1,0 +1,60 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "bg-ChatGPT-API/episodes.csv": {
+   "status": "identical"
+  },
+  "bg-ChatGPT-API/meta.json": {
+   "status": "identical"
+  },
+  "bg-ChatGPT-API/runs.csv": {
+   "status": "identical"
+  },
+  "bg-ChatGPT-API/selection.csv": {
+   "status": "identical"
+  },
+  "bg-ChatGPT-API/windows.parquet": {
+   "status": "identical"
+  },
+  "bg-GPT-4-API/episodes.csv": {
+   "status": "identical"
+  },
+  "bg-GPT-4-API/meta.json": {
+   "status": "identical"
+  },
+  "bg-GPT-4-API/runs.csv": {
+   "status": "identical"
+  },
+  "bg-GPT-4-API/selection.csv": {
+   "status": "identical"
+  },
+  "bg-GPT-4-API/windows.parquet": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "gbt_seeds.csv": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "summary.json": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "identical": 17
+ },
+ "all_reproduced": true
+}
