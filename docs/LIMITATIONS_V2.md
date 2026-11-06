@@ -137,3 +137,17 @@ limits up front (`paper/v2/sections/01_intro.tex`) and where each matters.
     one unit in the last place differently from pandas 3.0, so per-window floats of Campaign B
     differ; byte identity needs `requirements-authoring.txt` and the authoring machine's CPU type
     (finding N42).
+24. **Near-chance detectors on the coding agent.** On Model B, which holds three quarters of the
+    coding agent's episodes, both forecasters' alarms were barely more frequent before breaches
+    than on normal windows (ratio 1.3-1.4, AUROC 0.61), so the trace's registered exclusion of a
+    10-point gain compares detectors that barely anticipate breaches (review E, W1).
+25. **The testbed did not produce the intuition's mechanism.** Its contention slowed requests in
+    proportion and then overloaded the queue; no source exercised a body stretch under a slow
+    subpopulation. A planted spread lead was detected (positive control), but widenings of
+    4-7% of the spread were not (review D3, E-W4).
+26. **Splits not in time order on Campaign B.** The repeated TRAIN run b-04 was recorded after ten
+    TEST runs and moves the SLO from 4.05 s to 3.50 s; the production strata were admitted by
+    TEST-period traffic (review D8).
+27. **Registration is verifiable only from the project's own repository.** No third-party
+    timestamp exists (review E, W8; `docs/AUTHOR_CHECKLIST.md` section 6a).
+

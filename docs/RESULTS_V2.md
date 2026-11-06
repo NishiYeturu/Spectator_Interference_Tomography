@@ -45,6 +45,34 @@ kept as written; each affected line points here. All checks are post hoc unless 
 - **C9, provenance (audit F10, F13; deviations Q2, Q3).** See `docs/DATA_ACCESS.md` and
   `docs/DATASETS.md`; the GPT-4/API TEST window count of 2,793 in PROTOCOL_P2 section 3 is 2,800
   on the registered grid (Q3).
+- **C10, the review passes (2026-11-06).** Five internal AI review passes (mathematics,
+  statistics, systems, experimental design, a skeptical referee; none is independent human review)
+  led to further post-hoc checks (`experiments/review_checks.py`, `results/remediation/`) and
+  qualifications, none replacing a registered result:
+  - *Assay sensitivity.* On the coding agent's Model B (220 of 294 episodes) alarms were only 1.3
+    (SIT-forecast) and 1.4 (SIT-level) times as frequent on pre-breach as on normal windows, AUROC
+    0.61, early recall 9.1% and 10.0% against 17.5% for independent alarms at the same rate; the
+    coding agent's registered exclusion is between near-chance detectors.
+  - *Positive control (semi-synthetic).* Widening the spread before every Campaign B breach while
+    keeping every p95 exact raised SIT-forecast's early recall from 48.9% to 71.1% (10 to 0,
+    p = 0.002) at the largest widening the windows allow (median +15%); +4% and +7% went undetected.
+  - *FreeInference.* 4 of the 5 forecast-only episodes fell on one day (within-strata permutation
+    p = 0.004, diagnostic); two of the three registered sensitivity analyses do not reach the
+    margin even under independence (900 s: 13.3; q0.95: 16.0).
+  - *Campaign B.* The SLO sensitivity analyses flip the equivalence decision in both directions;
+    with matched configurations the split is 3 to 3; HB2-lead rests on 3 non-tied pairs; the
+    contention was a proportional slowdown followed by queue overload; the repeated TRAIN run b-04
+    was recorded after ten TEST runs (SLO 4.05 s without it, 3.50 s with it); 43 commits were made
+    during runs, 16 inside analysed TEST windows.
+  - *Coding agent.* The model-day design effect (14.5) is the fixed difference between its two
+    models (ICC 0.078 pooled, -0.007 with model as a fixed factor); a day bootstrap stratified by
+    model gives 11.7 over 3 and 2 days.
+  - *Fixed thresholds.* The 98% is Page-Hinkley alone on Model B (its registered score drifts on
+    stationary input); the busiest FreeInference stream under-alarmed (0.1-3.3%); BurstGPT GPT-4
+    over-alarmed for 8 of 10 detectors (12-68%).
+  - *Theory.* The efficiency gain of adding the spread is 0.0-3.7% for scale changes and 24-63%
+    for location changes (`results/theory/efficiency_v2.csv`); HP1 is implied by Theorem 1 on
+    strata with at least 1,832 normal windows.
 
 ## 0. Campaign B: the CPU testbed (`PROTOCOL_B.md`, registered)
 

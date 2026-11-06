@@ -91,6 +91,24 @@ human review, however many there were.
   mirror instead, it must hide the commit history too.
 - [ ] Do not link the submission to a named version (a preprint may be posted, but not linked
   from the submission).
+- [ ] The library's name, SIT, and the phrase "the first study" for Campaign A can point a reviewer
+  to an earlier public version if one was posted under that name. If an earlier preprint or public
+  repository used "SIT", decide whether to rename the method in the submission (added 2026-11-06,
+  review E anonymity notes).
+- [ ] The anonymous build prints registration times in UTC and omits commit hashes; the named
+  preprint shows the hashes. Check both builds after any edit to `06_evidence.tex`.
+- [ ] The supplement's run manifests and logs keep the build machine's paths (for example
+  `/home/claude/...`); they identify the environment, not a person. Decide whether to keep them.
+
+## 6a. Registration records a reviewer can verify (added 2026-11-06, review E, W8)
+
+- [ ] Every registration time in the paper rests on commits in the project's own repository and the
+  repository host's receive times, all produced by the same system. A reviewer cannot verify them
+  from the anonymized supplement, which has no git history. Options, none retroactive: deposit the
+  protocols and the push log with a third-party timestamp (for example an OSF registration or a
+  trusted timestamping service) now, and say in the paper that the deposit post-dates the
+  analyses; or let the action editor see the repository's history under confidentiality. Do not
+  describe any later deposit as a pre-registration.
 
 ## 7. The GPU study (optional; needs authorization)
 

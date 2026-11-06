@@ -183,7 +183,13 @@ print("alarms:", alarms, "threshold now:", round(det.calibrator.threshold, 3))
 
 or from the command line (`sit windows`, `sit fit`, `sit replay`; see `sit --help`). A
 Prometheus adapter (`sit.adapters.prometheus`) turns latency histograms into the same window
-summaries with PromQL's `histogram_quantile` interpolation.
+summaries with PromQL's `histogram_quantile` interpolation. It differences each series separately,
+so the restart of one pod or model is handled as PromQL's `rate()` does; it refuses a damaged
+scrape without changing its state, and re-baselines when the scrape clock steps back, so pass
+scrape times from a clock that does not step. `StreamingWindower.add`/`flush_until` and
+`Detector.update`/`sit.checkpoint.save` may be called from different threads; use one
+`HistogramWindower` per scraping loop. A window the detector cannot apply is refused before any
+state changes, and a detector whose update failed part-way can be neither saved nor loaded.
 
 ## Reproduce the papers
 
