@@ -133,6 +133,9 @@ class FakeEngine:
                     sent += k
                     done = "length" if sent == n_out else None
                     ev = {"choices": [{"index": 0, "text": " x" * k, "finish_reason": done}]}
+                    if req.get("logprobs") is not None:  # one entry per token, as engines send
+                        ev["choices"][0]["logprobs"] = {"tokens": [" x"] * k,
+                                                        "token_logprobs": [-0.5] * k}  # fmt: skip
                     w.write(f"data: {json.dumps(ev)}\n\n".encode())
                     await w.drain()
                 usage = {

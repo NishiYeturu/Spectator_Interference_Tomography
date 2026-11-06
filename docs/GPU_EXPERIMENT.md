@@ -3,7 +3,9 @@
 No GPU was available to this project, and no budget was authorized for rented GPUs. Everything
 below is implemented and tested end to end on a CPU with a stand-in engine (`fake_server.py`), but
 **no GPU measurement exists**. Nothing in the paper may be read as GPU evidence. The CPU testbed
-(`scripts/cpu_testbed/`) remains the controlled baseline.
+(`scripts/cpu_testbed/`) remains the controlled baseline. The smallest study worth running, a
+pilot plus a 12-run minimal viable study (about 7.5 GPU-hours), is drafted as a protocol for the
+authors to freeze in `docs/PROTOCOL_GPU_PILOT.md`; it is not registered and has not run.
 
 The external audit of 2026-11-05 (findings F01-F05, `docs/REMEDIATION.md`) found that the harness
 as first written would have run the wrong treatments for two cells, could not run on two hosts,
@@ -96,8 +98,11 @@ warm-up and teardown per run (`engines.OVERHEAD_S`) plus the serving host's drai
 (the 120 s client timeout); the pilot replaces the assumption with measurements.
 
 Every run lasts 20 minutes, so the full matrix is 164 runs and about 74 GPU-hours on one 80 GB
-GPU, plus pilots. The minimum plan (`--minimum`: vLLM, small model, 6 runs) takes about
-2.7 GPU-hours.
+GPU, plus pilots. Two single-block tiers (vLLM, small model) exist for a start on a 24 GB card:
+`--minimum` (6 runs, one per detection split plus one steady and one replay run, about
+2.7 GPU-hours; a pipeline pilot) and `--viable` (12 runs: the steady baseline three times, the
+sinusoid and overload once each, and TRAIN 2, CAL-A 1, CAL-B 1, TEST 3; about 5.4 GPU-hours;
+the minimal viable study of `docs/PROTOCOL_GPU_PILOT.md`).
 
 ## Measurement boundaries (`run_cell.py`, `openai_loadgen.py`)
 
@@ -139,15 +144,17 @@ never of the original service.
 python scripts/gpu_experiment/dry_run.py --out-dir /tmp/gpu-dry
 # 1. Environment, on the GPU host
 python -m pip install "vllm==0.33.0" "sglang[all]==0.5.23" "aiperf==0.13.0" httpx
-# 2. Pilot per block: raise the rate until p95 TTFT exceeds 3x its unloaded value or throughput
-#    stops rising; record capacity_rps per (engine, model) in data/testbed/gpu-capacity.json,
-#    cross-check one steady cell against AIPerf at the same concurrency, check the engine accepts
-#    the request fields above, run one cell with --logprobs, and time the per-run lifecycle.
+# 2. Pilot per block (docs/PROTOCOL_GPU_PILOT.md, P1-P5): check the engine accepts the request
+#    fields above; measure the capacity (the stop rule is in capacity.py's docstring):
+python scripts/gpu_experiment/capacity.py --url http://GPU_HOST:8000/v1/completions \
+    --model Qwen/Qwen2.5-1.5B-Instruct --out data/testbed/gpu-capacity/vllm-small
+#    cross-check one steady cell against AIPerf at the same concurrency, run one cell with
+#    --logprobs (tokens per streamed event), and time the per-run lifecycle from its manifest.
 # 3. Register: commit gpu-capacity.json, the plan and the frozen protocol before any detection run
 python scripts/gpu_experiment/matrix.py --machine 0 --gpu-gib 80 --out data/testbed/gpu-plan.json
 # 4a. One host: run every planned cell in order (the campaign index is refreshed after each run)
 python scripts/gpu_experiment/run_cell.py --plan data/testbed/gpu-plan.json --run-id RUN_ID \
-    --capacity-rps CAP --out-dir data/testbed/gpu-campaign
+    --capacity-file data/testbed/gpu-capacity/vllm-small/capacity.json --out-dir data/testbed/gpu-campaign
 # 4b. Or two hosts, with a shared start time T0 a few minutes ahead (the engine must be warm by then)
 #     GPU host:  run_cell.py --role server --plan PLAN --run-id RUN_ID --capacity-rps CAP --t0 T0 \
 #                    --out-dir server-out
@@ -172,8 +179,9 @@ Keep the GPU host otherwise idle during runs (Campaign A's deviation D7).
 
 Parametric, because rental prices change: GPU-hours x hourly price. The full matrix (about
 74 GPU-hours plus about 6 for pilots) costs about $160 at an assumed $2/h and about $320 at
-$4/h. The minimum plan costs about $6-11. A second host for the load generator adds a small CPU
-instance for the same hours.
+$4/h. The minimum plan costs about $6-11; the minimal viable study with its pilot (about
+7.5 GPU-hours on a 24 GB-class card) about $8-30 at $1-4/h. A second host for the load
+generator adds a small CPU instance for the same hours.
 
 ## Threats specific to the GPU study
 

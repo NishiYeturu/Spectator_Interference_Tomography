@@ -433,15 +433,19 @@ def plan_part(cell: dict[str, Any], out: Path, capacity: float) -> dict[str, Any
 
 
 def load_part(
-    cell: dict[str, Any], url: str, model: str, out: Path, t0: float, record: dict[str, Any]
-) -> dict[str, Any]:
-    """The load generator from T0 (a subprocess, stopped cleanly on a signal)."""
+    cell: dict[str, Any], url: str, model: str, out: Path, t0: float, record: dict[str, Any],
+    logprobs: bool = False,
+) -> dict[str, Any]:  # fmt: skip
+    """The load generator from T0 (a subprocess, stopped cleanly on a signal). A generator that
+    exits non-zero on its own is a failure; one stopped by our signal is an interruption."""
     if time.time() > t0 + 1.0:
         raise RuntimeError(f"T0 passed {time.time() - t0:.1f} s ago before the load could start")
     cmd = [sys.executable, str(HERE / "openai_loadgen.py"), "--requests",
            str(out / "requests_plan.jsonl"), "--url", url, "--model", model, "--t0", str(t0),
            "--out", str(out / "requests.csv"), "--seed", str(cell["seed"]), "--timeout",
            str(TIMEOUT_S * scaled(cell))]  # fmt: skip
+    if logprobs:
+        cmd.append("--logprobs")
     gen = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     interrupted = None
     try:
@@ -450,13 +454,15 @@ def load_part(
         interrupted = str(exc)
         gen.send_signal(signal.SIGTERM)
         stdout, stderr = gen.communicate(timeout=60)
+    failed = None
     if gen.returncode != 0 and interrupted is None:
-        interrupted = f"load generator exited with code {gen.returncode}"
+        failed = f"load generator exited with code {gen.returncode}"
     (out / "loadgen.log").write_bytes(stdout + stderr)
     return {
         "loadgen_cmd": cmd,
         "loadgen_returncode": gen.returncode,
         "interrupted": interrupted,
+        "failed": failed,
         "plan_record": record,
         "rate": record["mean_rate_rps"],
     }
@@ -499,7 +505,9 @@ def manifest(
     }  # fmt: skip
 
 
-def run_both(cell: dict[str, Any], out: Path, capacity: float, port: int) -> dict[str, Any]:
+def run_both(
+    cell: dict[str, Any], out: Path, capacity: float, port: int, logprobs: bool = False
+) -> dict[str, Any]:
     srv = ServerSide(cell, out, port)
     server: dict[str, Any] = {}
     client: dict[str, Any] | None = None
@@ -512,7 +520,7 @@ def run_both(cell: dict[str, Any], out: Path, capacity: float, port: int) -> dic
         until = t0 + float(cell["duration_s"]) + TIMEOUT_S * scaled(cell) + 2.0
         srv.run_side(t0, until)
         url = f"{srv.base}/v1/completions"
-        client = load_part(cell, url, srv.ec.served_model(), out, t0, record)
+        client = load_part(cell, url, srv.ec.served_model(), out, t0, record, logprobs)
         t_end = time.time()
     except Interrupted as exc:
         stopped["interrupted"] = str(exc)
@@ -548,7 +556,7 @@ def run_server(cell: dict[str, Any], out: Path, port: int, t0: float) -> dict[st
 
 def run_client(
     cell: dict[str, Any], out: Path, url: str, model: str, t0: float, capacity: float,
-    ready_timeout: float,
+    ready_timeout: float, logprobs: bool = False,
 ) -> dict[str, Any]:  # fmt: skip
     """The load host's part. It starts no engine and no interferer, whatever happens."""
     base = base_url(url)
@@ -559,7 +567,7 @@ def run_client(
         record["served_models"] = check_model(base, model)
         while time.time() < t0 - 0.5:
             time.sleep(0.1)
-        record.update(load_part(cell, url, model, out, t0, plan_record))
+        record.update(load_part(cell, url, model, out, t0, plan_record, logprobs))
     except Interrupted as exc:
         record["interrupted"] = str(exc)
     except (RuntimeError, OSError, ValueError) as exc:
@@ -620,7 +628,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--plan", type=Path)
     ap.add_argument("--run-id")
-    ap.add_argument("--capacity-rps", type=float, default=10.0)
+    cap = ap.add_mutually_exclusive_group()
+    cap.add_argument("--capacity-rps", type=float, default=None, help="measured capacity")
+    cap.add_argument("--capacity-file", type=Path, help="capacity.json written by capacity.py")
     ap.add_argument("--role", choices=["both", "server", "client"], default=None)
     ap.add_argument("--url", help="the remote engine's completions URL (client role)")
     ap.add_argument("--t0", type=float, help="shared wall-clock load start (two hosts)")
@@ -632,6 +642,7 @@ def main() -> None:
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--no-index", action="store_true", help="do not refresh campaign.json")
     ap.add_argument("--dry-run", action="store_true", help="fake engine, 8 s, no GPU")
+    ap.add_argument("--logprobs", action="store_true", help="read tokens per streamed event")
     a = ap.parse_args()
     signal.signal(signal.SIGTERM, _on_signal)
     signal.signal(signal.SIGINT, _on_signal)
@@ -650,6 +661,17 @@ def main() -> None:
     profile_from_cell(cell)  # malformed treatments fail here, before anything starts
     schedule_for(cell)
     role = a.role or ("client" if a.url else "both")
+    if a.capacity_file is not None:
+        a.capacity_rps = float(json.loads(a.capacity_file.read_text())["capacity_rps"])
+    if a.capacity_rps is None:
+        # A planned rate is a share of the engine's measured capacity; a silent default would run
+        # a different treatment than the plan says. Only the server role and the dry run need none.
+        if a.dry_run:
+            a.capacity_rps = 10.0
+        elif a.merge or role != "server":
+            ap.error("--capacity-rps or --capacity-file is required (measure it: capacity.py)")
+    if a.capacity_rps is not None and not a.capacity_rps > 0:
+        ap.error("the capacity must be positive")
     status: dict[str, str] = {}
     if a.merge:
         if not (a.server_dir and a.client_dir):
@@ -661,7 +683,7 @@ def main() -> None:
             ap.error("--url means the engine runs elsewhere: use --role client")
         out = a.out_dir / str(cell["run_id"])
         out.mkdir(parents=True, exist_ok=False)
-        man = run_both(cell, out, a.capacity_rps, port)
+        man = run_both(cell, out, a.capacity_rps, port, a.logprobs)
         (out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
         status = {k: man[k] for k in ("interrupted", "failed") if man.get(k)}
     elif role == "server":
@@ -679,7 +701,7 @@ def main() -> None:
         out = a.out_dir / str(cell["run_id"])
         out.mkdir(parents=True, exist_ok=False)
         model = engine_config(cell, port).served_model()
-        rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout)
+        rec = run_client(cell, out, a.url, model, a.t0, a.capacity_rps, a.ready_timeout, a.logprobs)
         rec["t0"] = a.t0
         (out / "manifest_client.json").write_text(json.dumps(rec, indent=1, default=str))
         status = {k: rec[k] for k in ("interrupted", "failed") if rec.get(k)}

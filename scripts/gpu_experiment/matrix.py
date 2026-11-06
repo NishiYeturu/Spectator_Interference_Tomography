@@ -107,10 +107,24 @@ def validate(run: dict[str, Any]) -> None:
         raise ValueError(f"run {run.get('run_id')}: unknown split {run['split']!r}")
 
 
-def plan(machine: int = 0, gpu_gib: float = 80.0, minimum: bool = False, seed: int = 0) -> dict:
+MINIMUM_SPLITS = (("train", 1), ("cal_a", 1), ("cal_b", 1), ("test", 1))
+#: The minimal viable study of docs/PROTOCOL_GPU_PILOT.md: one block, repeated steady runs, the
+#: two time-varying profiles once each, and a detection campaign with repeated TRAIN and TEST runs.
+VIABLE_CELLS = ("steady-u60", "steady-u60", "steady-u60", "sinusoid", "overload-recovery")
+VIABLE_SPLITS = (("train", 2), ("cal_a", 1), ("cal_b", 1), ("test", 3))
+
+
+def plan(
+    machine: int = 0, gpu_gib: float = 80.0, minimum: bool = False, seed: int = 0,
+    viable: bool = False,
+) -> dict:  # fmt: skip
+    """The full matrix, or one of two single-block tiers: ``minimum`` (a 6-run pipeline pilot)
+    and ``viable`` (the 12-run minimal viable study)."""
+    if minimum and viable:
+        raise ValueError("choose at most one of minimum and viable")
     rng = np.random.default_rng(seed + machine)
     order = [BLOCKS[i] for i in LATIN[machine % 4]]
-    if minimum:
+    if minimum or viable:
         order = [("vllm", "small")]
     runs, dropped = [], []
     run_seed = 1000 * (machine + 1)
@@ -121,7 +135,12 @@ def plan(machine: int = 0, gpu_gib: float = 80.0, minimum: bool = False, seed: i
             continue
         cells = [(name, cfg) for name, cfg in CHARACTERIZATION for _ in range(REPLICATES)]
         if minimum:
-            cells = [c for c in cells if c[0] in ("steady-u60", "replay-production")][:2]
+            # one replicate each of the steady baseline and the production replay
+            cells = [
+                next(c for c in cells if c[0] == n) for n in ("steady-u60", "replay-production")
+            ]
+        if viable:
+            cells = [next(c for c in cells if c[0] == n) for n in VIABLE_CELLS]
         for i in rng.permutation(len(cells)):
             name, cfg = cells[int(i)]
             mf = base.mem_fraction * float(cfg.get("mem_fraction_scale", 1.0))
@@ -131,14 +150,20 @@ def plan(machine: int = 0, gpu_gib: float = 80.0, minimum: bool = False, seed: i
             run_seed += 1
             runs.append({"block": b, "engine": engine, "model": model, "cell": name,
                          "split": "characterization", "seed": run_seed, **cfg})  # fmt: skip
-        splits = DETECTION_SPLITS if not minimum else (("train", 1), ("cal_b", 1), ("test", 2))
+        # The minimum plan is a pilot of the pipeline on a real engine, not a powered study, but
+        # it keeps one run in every split: the analysis selects configurations on CAL-A and
+        # refuses to run without it (experiments/evaluate.py, select).
+        splits = MINIMUM_SPLITS if minimum else VIABLE_SPLITS if viable else DETECTION_SPLITS
         for split, n in splits:
             for _ in range(n):
                 run_seed += 1
                 runs.append({"block": b, "engine": engine, "model": model, "cell": "detection",
                              "split": split, "seed": run_seed, **BASE,
                              "interference": list(INTERFERENCE_KINDS)})  # fmt: skip
-    return _finish(runs, machine, gpu_gib, dropped, "planned, not executed")
+    tier = "minimum" if minimum else "viable" if viable else "full"
+    out = _finish(runs, machine, gpu_gib, dropped, "planned, not executed")
+    out["tier"] = tier
+    return out
 
 
 def dry_run_plan(time_scale: float = 1 / 40, capacity_rps: float = 160.0) -> dict:
@@ -193,12 +218,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--machine", type=int, default=0)
     ap.add_argument("--gpu-gib", type=float, default=80.0)
-    ap.add_argument("--minimum", action="store_true")
+    tier = ap.add_mutually_exclusive_group()
+    tier.add_argument("--minimum", action="store_true", help="6-run pipeline pilot, one block")
+    tier.add_argument("--viable", action="store_true", help="12-run minimal viable study")
     ap.add_argument("--dry-run", action="store_true", help="the fake-engine plan (dry_run.py)")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--print-commands", action="store_true")
     a = ap.parse_args()
-    p = dry_run_plan() if a.dry_run else plan(a.machine, a.gpu_gib, a.minimum)
+    p = dry_run_plan() if a.dry_run else plan(a.machine, a.gpu_gib, a.minimum, viable=a.viable)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(p, indent=1))

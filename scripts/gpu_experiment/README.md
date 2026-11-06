@@ -4,7 +4,8 @@ The runbook, design and measurement boundaries are in [`docs/GPU_EXPERIMENT.md`]
 
 | File | Role |
 |---|---|
-| `matrix.py` | The experimental matrix: blocks, cells, splits, run order, GPU-hours; `--dry-run` for the fake-engine plan |
+| `matrix.py` | The experimental matrix: blocks, cells, splits, run order, GPU-hours; `--viable` (the 12-run minimal viable study of `docs/PROTOCOL_GPU_PILOT.md`), `--minimum` (6-run pipeline pilot), `--dry-run` (the fake-engine plan) |
+| `capacity.py` | Measures an engine's capacity (pilot step P2); planned runs refuse to start without it |
 | `arrivals.py` | Arrival sources and rate profiles (steady, sinusoid, step), the request plan and offered load |
 | `run_cell.py` | One run: server role (engine lifecycle, telemetry, interference), client role (load), or both; `--merge` for two hosts |
 | `openai_loadgen.py` | Open-loop load generator with explicit measurement boundaries |

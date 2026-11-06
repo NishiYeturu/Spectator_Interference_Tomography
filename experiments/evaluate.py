@@ -164,7 +164,14 @@ def _static_eval(
 def select(
     method: Method, splits: Splits, slo: float, alpha: float = PRIMARY_ALPHA
 ) -> tuple[dict[str, Any], pd.DataFrame]:
-    """Pick the configuration with the best early recall on CAL-A (protocol section 4)."""
+    """Pick the configuration with the best early recall on CAL-A (protocol section 4).
+
+    Without CAL-A runs every configuration would score zero recall, lead and false alarms, and
+    the "selection" would silently be the grid's first entry; that is refused. (CAL-A runs without
+    eligible episodes are allowed: the registered tie-breaks then decide, as in Campaign A.)
+    """
+    if not splits.cal_a:
+        raise ValueError(f"{method.name}: no CAL-A runs, so configuration selection is undefined")
     rows = []
     for cfg in method.grid:
         model = fit(method, cfg, splits.train, slo, seed=0)

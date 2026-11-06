@@ -219,6 +219,41 @@ def test_dry_run_plan_covers_every_profile_and_the_detection_splits():
     assert "not a GPU experiment" in p["status"]
 
 
+def test_minimum_plan_has_one_run_per_split_and_both_pilot_cells():
+    """The minimum plan once had no CAL-A run (the analysis selects on CAL-A) and took two
+    replicates of the steady cell instead of one steady and one replay run."""
+    p = plan(minimum=True)
+    cells = [(r["cell"], r["split"]) for r in p["runs"]]
+    assert cells[:2] == [
+        ("steady-u60", "characterization"),
+        ("replay-production", "characterization"),
+    ]
+    assert [s for c, s in cells if c == "detection"] == ["train", "cal_a", "cal_b", "test"]
+    assert {(r["engine"], r["model"]) for r in p["runs"]} == {("vllm", "small")}
+
+
+def test_viable_plan_repeats_runs_and_covers_both_time_varying_profiles():
+    p = plan(viable=True, gpu_gib=24.0)
+    assert p["tier"] == "viable" and not p["dropped"]
+    char = sorted(r["cell"] for r in p["runs"] if r["split"] == "characterization")
+    assert char == ["overload-recovery", "sinusoid", "steady-u60", "steady-u60", "steady-u60"]
+    det = [r["split"] for r in p["runs"] if r["cell"] == "detection"]
+    assert det == ["train", "train", "cal_a", "cal_b", "test", "test", "test"]
+    for r in p["runs"]:
+        arrivals.profile_from_cell(r)
+    assert p["gpu_hours"] == pytest.approx(12 * (1200 + 300 + 122) / 3600, abs=0.1)
+    with pytest.raises(ValueError, match="at most one"):
+        plan(minimum=True, viable=True)
+
+
+def test_configuration_selection_refuses_a_campaign_without_cal_a():
+    from experiments.evaluate import Splits, select
+    from experiments.registry import BY_NAME
+
+    with pytest.raises(ValueError, match="no CAL-A runs"):
+        select(BY_NAME["sit-forecast"], Splits([], [], [], []), slo=1.0)
+
+
 # --- the runner: roles, failures, interruption (F02-F04) -------------------------------------
 
 
@@ -266,6 +301,48 @@ def start_fake(port: int, *args: str) -> subprocess.Popen[bytes]:
         except OSError:
             time.sleep(0.05)
     raise RuntimeError("fake server did not start")
+
+
+def test_a_planned_run_needs_a_measured_capacity(tmp_path: Path):
+    """The runner once defaulted to 10 requests per second when no capacity was given, which
+    would silently run a different load than the plan's share of the measured capacity."""
+    plan_path = write_plan(tmp_path)
+    r = subprocess.run([*RUN_CELL, "--plan", str(plan_path), "--run-id", "r1", "--out-dir",
+                        str(tmp_path / "out")], cwd=REPO, capture_output=True, text=True, timeout=60)  # fmt: skip
+    assert r.returncode == 2 and "capacity" in r.stderr
+    assert not (tmp_path / "out").exists()
+    cap = tmp_path / "capacity.json"
+    cap.write_text(json.dumps({"capacity_rps": -1.0}))
+    r = subprocess.run([*RUN_CELL, "--plan", str(plan_path), "--run-id", "r1", "--capacity-file",
+                        str(cap), "--out-dir", str(tmp_path / "out")], cwd=REPO,
+                       capture_output=True, text=True, timeout=60)  # fmt: skip
+    assert r.returncode == 2 and "positive" in r.stderr
+
+
+def test_logprobs_reach_the_load_generator_and_count_tokens_per_event(tmp_path: Path):
+    """Pilot step P3 runs a plan with --logprobs: the flag must reach the load generator, and the
+    tokens of each streamed event must be counted (the stand-in sends one token per event)."""
+    pytest.importorskip("httpx")
+    port = free_port()
+    subprocess.run([*RUN_CELL, "--dry-run", "--logprobs", "--port", str(port), "--out-dir",
+                    str(tmp_path)], cwd=REPO, check=True, timeout=180)  # fmt: skip
+    out = tmp_path / "dry-run"
+    man = json.loads((out / "manifest.json").read_text())
+    assert "--logprobs" in man["client"]["loadgen_cmd"]
+    rows = [r for r in csv.DictReader((out / "requests.csv").open()) if r["status"] == "ok"]
+    assert rows and {r["max_tokens_per_event"] for r in rows} == {"1"}
+
+
+def test_a_crashing_load_generator_is_a_failure_not_an_interruption(tmp_path: Path):
+    pytest.importorskip("httpx")
+    from scripts.gpu_experiment import run_cell
+
+    (tmp_path / "requests_plan.jsonl").write_text("{not json\n")
+    cell = {"seed": 1, "time_scale": 0.05}
+    rec = run_cell.load_part(cell, "http://127.0.0.1:9/v1/completions", "fake", tmp_path,
+                             time.time() + 0.5, {"mean_rate_rps": 1.0})  # fmt: skip
+    assert rec["loadgen_returncode"] not in (0, None)
+    assert rec["failed"] and rec["interrupted"] is None
 
 
 def test_single_host_dry_run(tmp_path: Path):
@@ -322,7 +399,7 @@ def test_client_fails_cleanly_when_the_server_is_down(tmp_path: Path):
     r = subprocess.run(
         [*RUN_CELL, "--role", "client", "--url", f"http://127.0.0.1:{free_port()}/v1/completions",
          "--plan", str(write_plan(tmp_path)), "--run-id", "r1", "--t0", f"{time.time() + 30}",
-         "--ready-timeout", "2", "--out-dir", str(tmp_path / "c")],
+         "--capacity-rps", "20", "--ready-timeout", "2", "--out-dir", str(tmp_path / "c")],
         cwd=REPO, capture_output=True, text=True, timeout=60,
     )  # fmt: skip
     assert r.returncode == 3
@@ -337,7 +414,7 @@ def test_client_refuses_a_server_with_the_wrong_model(tmp_path: Path):
         r = subprocess.run(
             [*RUN_CELL, "--role", "client", "--url", f"http://127.0.0.1:{port}/v1/completions",
              "--plan", str(write_plan(tmp_path)), "--run-id", "r1", "--t0", f"{time.time() + 30}",
-             "--ready-timeout", "5", "--out-dir", str(tmp_path / "c")],
+             "--capacity-rps", "20", "--ready-timeout", "5", "--out-dir", str(tmp_path / "c")],
             cwd=REPO, capture_output=True, text=True, timeout=60,
         )  # fmt: skip
     finally:
