@@ -18,6 +18,15 @@ curl -L -o smollm2-360m-instruct-q8_0.gguf \
 python -m pip install -e ".[testbed]"
 ```
 
+The load generator (`loadgen.py`) needs Python 3.11 or later, because it uses `asyncio.timeout`.
+It is kept exactly as it ran for Campaigns A and B (Python 3.13); the rest of the package,
+including the GPU harness, supports Python 3.10. It takes request times from the wall clock
+(`time.time()`), so a clock step during a run would distort latencies. The committed logs show no
+sign of one: in every run folder of both campaigns there is no negative TTFT or duration, no
+backward step of the send times larger than 10 ms, and no send lag above 0.25 s (remediation
+finding N9). New campaigns should use the GPU harness's load generator, which measures durations
+on the monotonic clock.
+
 ## One run
 
 ```bash
@@ -46,6 +55,20 @@ split into chunks with the heavy work in between. Splits and parameters
 are fixed in `run_campaign.py` and `docs/PROTOCOL.md`. Rates were sized for a 2-vCPU host
 (about 60-70% CPU busy without interference; see `docs/DEVIATIONS.md`, D2); on a different machine, re-size `--rate` with a short
 pilot so quiet utilization is similar, and record it as a deviation.
+
+## Campaign B (v0.2)
+
+```bash
+python scripts/cpu_testbed/run_campaign_b.py --model smollm2-360m-instruct-q8_0.gguf \
+  --server-bin llama.cpp/build/bin/llama-server --llama-dir llama.cpp
+```
+
+23 runs of 20 minutes serving SmolLM2-360M at 2.5 req/s with a denser interference schedule
+(`docs/PROTOCOL_B.md`, registered before the first run): TRAIN `b-01` to `b-04`, CAL-A `b-05` to
+`b-07`, CAL-B `b-08`, `b-09`, TEST `b-10` to `b-23`. The raw logs are committed in
+`data/testbed/campaign-2026-11b/`, and the registered analysis can be re-run from them
+(`python -m experiments.reverify.rerun campaign-b`, `docs/REMEDIATION.md`). The load generator
+and the server share the 2-vCPU host, as in Campaign A.
 
 ## Files per run
 

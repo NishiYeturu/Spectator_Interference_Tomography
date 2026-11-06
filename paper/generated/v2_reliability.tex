@@ -1,0 +1,16 @@
+\begin{tabular}{lrrl}
+\toprule
+Fault & FA rate (\%) & Early recall (\%) & Fault measure \\
+\midrule
+No fault & 5.1 & 100.0 &  \\
+Rate x3 for 10 min & 5.1 & 100.0 &  \\
+30\% of windows empty & 5.4 & 100.0 & 32\% lost \\
+Requests up to 30 s late & -- & -- & 25.73\% dropped \\
+Half the clocks 7 s ahead & 5.1 & 100.0 &  \\
+Latency censored at 2T & 5.1 & 100.0 & 1.75\% censored \\
+Restart every 30 min, checkpoint & 5.1 & 100.0 &  \\
+Restart every 30 min, cold & 4.9 & 100.0 &  \\
+Scores above range, 20 min & -- & -- & longest run 20 (bound 57) \\
+Scores below range, 1 h & -- & -- & FA after 11.1\% \\
+\bottomrule
+\end{tabular}

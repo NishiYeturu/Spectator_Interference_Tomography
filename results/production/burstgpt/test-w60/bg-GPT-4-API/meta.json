@@ -1,0 +1,165 @@
+{
+ "dataset": "burstgpt",
+ "release": "HPMLL/BurstGPT v2.0, BurstGPT_3.csv",
+ "latency": "end-to-end (submission to final token), whole seconds; not TTFT",
+ "stratum": {
+  "model": "GPT-4",
+  "log_type": "API log"
+ },
+ "width_s": 60.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "q0.9 of determined TRAIN-window p95",
+ "slo_s": 22.174999999999997,
+ "sensitivity_slo_s": {
+  "0.8": 8.899999999999991,
+  "0.95": 35.425
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-spread": {
+   "ewma": 1.0,
+   "p_lo": 0.75
+  },
+  "static": {},
+  "zscore": {
+   "window": 4
+  },
+  "ewma": {
+   "lam": 0.1
+  },
+  "cusum": {
+   "k": 1.5
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.95
+  },
+  "holt": {
+   "a": 0.2,
+   "b": 0.05
+  },
+  "gbt": {
+   "max_depth": 3,
+   "learning_rate": 0.05,
+   "max_iter": 100
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 39,
+   "windows": 56160,
+   "determined": 3136,
+   "requests": 361807
+  },
+  "cal_a": {
+   "days": 6,
+   "windows": 8640,
+   "determined": 673,
+   "requests": 56907
+  },
+  "cal_b": {
+   "days": 4,
+   "windows": 5760,
+   "determined": 92,
+   "requests": 23783
+  },
+  "test": {
+   "days": 25,
+   "windows": 36000,
+   "determined": 3028,
+   "requests": 240313
+  }
+ },
+ "splits": {
+  "train": [
+   "GPT-4/API log/day000",
+   "GPT-4/API log/day002",
+   "GPT-4/API log/day003",
+   "GPT-4/API log/day006",
+   "GPT-4/API log/day008",
+   "GPT-4/API log/day009",
+   "GPT-4/API log/day010",
+   "GPT-4/API log/day011",
+   "GPT-4/API log/day015",
+   "GPT-4/API log/day016",
+   "GPT-4/API log/day017",
+   "GPT-4/API log/day018",
+   "GPT-4/API log/day019",
+   "GPT-4/API log/day020",
+   "GPT-4/API log/day024",
+   "GPT-4/API log/day025",
+   "GPT-4/API log/day026",
+   "GPT-4/API log/day027",
+   "GPT-4/API log/day028",
+   "GPT-4/API log/day034",
+   "GPT-4/API log/day035",
+   "GPT-4/API log/day036",
+   "GPT-4/API log/day038",
+   "GPT-4/API log/day039",
+   "GPT-4/API log/day040",
+   "GPT-4/API log/day041",
+   "GPT-4/API log/day042",
+   "GPT-4/API log/day043",
+   "GPT-4/API log/day044",
+   "GPT-4/API log/day045",
+   "GPT-4/API log/day046",
+   "GPT-4/API log/day047",
+   "GPT-4/API log/day048",
+   "GPT-4/API log/day049",
+   "GPT-4/API log/day050",
+   "GPT-4/API log/day051",
+   "GPT-4/API log/day052",
+   "GPT-4/API log/day053",
+   "GPT-4/API log/day054"
+  ],
+  "cal_a": [
+   "GPT-4/API log/day055",
+   "GPT-4/API log/day060",
+   "GPT-4/API log/day061",
+   "GPT-4/API log/day062",
+   "GPT-4/API log/day063",
+   "GPT-4/API log/day064"
+  ],
+  "cal_b": [
+   "GPT-4/API log/day068",
+   "GPT-4/API log/day073",
+   "GPT-4/API log/day075",
+   "GPT-4/API log/day076"
+  ],
+  "test": [
+   "GPT-4/API log/day077",
+   "GPT-4/API log/day080",
+   "GPT-4/API log/day082",
+   "GPT-4/API log/day083",
+   "GPT-4/API log/day084",
+   "GPT-4/API log/day085",
+   "GPT-4/API log/day086",
+   "GPT-4/API log/day087",
+   "GPT-4/API log/day088",
+   "GPT-4/API log/day089",
+   "GPT-4/API log/day090",
+   "GPT-4/API log/day093",
+   "GPT-4/API log/day094",
+   "GPT-4/API log/day095",
+   "GPT-4/API log/day096",
+   "GPT-4/API log/day097",
+   "GPT-4/API log/day098",
+   "GPT-4/API log/day099",
+   "GPT-4/API log/day100",
+   "GPT-4/API log/day101",
+   "GPT-4/API log/day102",
+   "GPT-4/API log/day103",
+   "GPT-4/API log/day106",
+   "GPT-4/API log/day108",
+   "GPT-4/API log/day109"
+  ]
+ }
+}

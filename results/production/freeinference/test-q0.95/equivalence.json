@@ -1,0 +1,91 @@
+{
+ "pooled": {
+  "n": 71,
+  "only_forecast": 6,
+  "only_level": 2,
+  "both": 15,
+  "neither": 48,
+  "mcnemar_p": 0.2890625,
+  "recall_forecast": 0.29577464788732394,
+  "recall_level": 0.23943661971830985,
+  "upper95_p_only_forecast": 0.15998877895744107,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.4263509405872279,
+  "discordant": 8,
+  "binom_p": 0.2890625
+ },
+ "first_episode_per_day": {
+  "n": 17,
+  "only_forecast": 3,
+  "only_level": 1,
+  "both": 3,
+  "neither": 10,
+  "mcnemar_p": 0.625,
+  "recall_forecast": 0.35294117647058826,
+  "recall_level": 0.23529411764705882,
+  "upper95_p_only_forecast": 0.3956414334448209,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.917359377443936
+ },
+ "per_stratum": {
+  "fi-deepseek-v4-flash-A": {
+   "n": 68,
+   "only_forecast": 6,
+   "only_level": 2,
+   "both": 13,
+   "neither": 47,
+   "mcnemar_p": 0.2890625,
+   "recall_forecast": 0.27941176470588236,
+   "recall_level": 0.22058823529411764,
+   "upper95_p_only_forecast": 0.1667362135056188,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.47344574362278435,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 1.0,
+   "equivalence_shown_holm": false
+  },
+  "fi-glm-5.1-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 2,
+   "neither": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 1.0,
+   "recall_level": 1.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.8099999999999999,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 1.0,
+   "equivalence_shown_holm": false
+  },
+  "fi-glm-5.2-B": {
+   "n": 0,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 1.0,
+   "equivalence_shown_holm": false
+  },
+  "fi-minimax-m3-C": {
+   "n": 1,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 0,
+   "neither": 1,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 0.95,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.9,
+   "mcnemar_p_holm_strata": 1.0,
+   "equivalence_p_holm_strata": 1.0,
+   "equivalence_shown_holm": false
+  }
+ }
+}

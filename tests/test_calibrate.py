@@ -53,7 +53,11 @@ def test_g1_marginal_coverage_exchangeable(alpha: float, n: int) -> None:
     test = rng.standard_t(df=3, size=reps)
     k = math.ceil((n + 1) * (1 - alpha))
     if k > n:
-        pytest.skip("threshold is infinite at this (alpha, n)")
+        # Too few scores for this alpha: the threshold is infinite, nothing alarms, and a rate
+        # of 0 lies in the interval (its lower end is negative).
+        assert split_conformal_threshold(cal[0], alpha) == math.inf
+        assert alpha - 1 / (n + 1) < 0.0 <= alpha
+        return
     tau = np.sort(cal, axis=1)[:, k - 1]
     rate = float(np.mean(test > tau))
     se = math.sqrt(alpha * (1 - alpha) / reps)

@@ -9,6 +9,23 @@ import pandas as pd
 from scipy import stats
 
 
+def complete_pivot(piv: pd.DataFrame, methods: Sequence[str]) -> pd.DataFrame:
+    """Refuse an episode-by-method table with a missing cell: ``astype(bool)`` would turn the NaN
+    of an episode missing for one method into a detection. Paired tests need the same episodes
+    for every method (they are label-defined, so a gap means an upstream error)."""
+    missing = [m for m in methods if m not in piv.columns]
+    if missing:
+        raise ValueError(f"methods missing from the paired table: {missing}")
+    gaps = piv[list(methods)].isna()
+    if gaps.to_numpy().any():
+        bad = gaps.any(axis=0)
+        raise ValueError(
+            f"{int(gaps.to_numpy().sum())} episode(s) missing for {list(bad[bad].index)}: "
+            "paired comparisons need the same episodes for every method"
+        )
+    return piv
+
+
 def mcnemar_exact(a: Sequence[bool], b: Sequence[bool]) -> dict[str, float]:
     """Exact two-sided McNemar test on paired binary outcomes."""
     x = np.asarray(a, dtype=bool)
@@ -61,6 +78,7 @@ def cluster_bootstrap_recall_diff(
         .pivot_table(index=["run_id", "onset"], columns="method", values="early", aggfunc="first")
         .reset_index()
     )
+    complete_pivot(piv, [a, b])
     runs = piv["run_id"].unique()
     point = float(piv[a].astype(float).mean() - piv[b].astype(float).mean())
     rng = np.random.default_rng(seed)
@@ -86,6 +104,7 @@ def paired_comparisons(ep: pd.DataFrame, reference: str, others: Sequence[str]) 
     lead = elig.pivot_table(
         index=["run_id", "onset"], columns="method", values="lead_s", aggfunc="first"
     )
+    complete_pivot(det, [reference, *others])
     rows = []
     for o in others:
         mc = mcnemar_exact(det[reference].astype(bool), det[o].astype(bool))

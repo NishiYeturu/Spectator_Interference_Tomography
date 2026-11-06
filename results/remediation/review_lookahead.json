@@ -1,0 +1,7 @@
+{
+ "post_hoc": true,
+ "stratum": "fi-deepseek-v4-flash-A",
+ "requests": 417287,
+ "share_completed_in_a_later_window": 0.01256449398136055,
+ "median_first_token_to_end_s": 1.1989998817443848
+}

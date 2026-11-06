@@ -1,0 +1,102 @@
+{
+ "slo": {
+  "recomputed": 3.5019346415996537,
+  "committed": 3.5019346415996537,
+  "abs_diff": 0.0,
+  "match": true
+ },
+ "test_windows": {
+  "windows": 980,
+  "n_mismatch": 0,
+  "p95_mismatch": 0,
+  "class_mismatch": 0,
+  "p95_differing_at_all": 388,
+  "p95_max_abs_diff": 4.2915344239391473e-07
+ },
+ "episodes": {
+  "recomputed": 52,
+  "eligible": 45,
+  "committed": 52,
+  "committed_eligible": 45,
+  "identical": true
+ },
+ "hb2_from_alarms": {
+  "n": {
+   "recomputed": 45,
+   "committed": 45,
+   "match": true
+  },
+  "both": {
+   "recomputed": 21,
+   "committed": 21,
+   "match": true
+  },
+  "only_forecast": {
+   "recomputed": 4,
+   "committed": 4,
+   "match": true
+  },
+  "only_level": {
+   "recomputed": 1,
+   "committed": 1,
+   "match": true
+  },
+  "neither": {
+   "recomputed": 19,
+   "committed": 19,
+   "match": true
+  },
+  "recall_forecast": {
+   "recomputed": 0.5555555555555556,
+   "committed": 0.5555555555555556,
+   "match": true
+  },
+  "recall_level": {
+   "recomputed": 0.4888888888888889,
+   "committed": 0.4888888888888889,
+   "match": true
+  },
+  "mcnemar_p": {
+   "recomputed": 0.375,
+   "committed": 0.375,
+   "match": true
+  },
+  "upper95_p_only_forecast": {
+   "recomputed": 0.19197631701164247,
+   "committed": 0.19197631701164247,
+   "match": true
+  }
+ },
+ "early_flags": {
+  "sit-forecast": {
+   "episodes": 45,
+   "early_flag_mismatch": 0
+  },
+  "sit-level": {
+   "episodes": 45,
+   "early_flag_mismatch": 0
+  }
+ },
+ "paper_macros": {
+  "TBBEligible": "45",
+  "TBBOnlyForecast": "4",
+  "TBBOnlyLevel": "1",
+  "TBBMcNemarP": "0.38",
+  "TBBRecallForecast": "55.6",
+  "TBBRecallLevel": "48.9",
+  "TBBUpper": "19.2"
+ },
+ "arithmetic": {
+  "mcnemar_p_4_vs_1": 0.375,
+  "cp_upper_4_of_45": 0.19197631701164247,
+  "recall_25_of_45": 0.5555555555555556,
+  "recall_22_of_45": 0.4888888888888889
+ },
+ "sketch_hb5_not_recomputed_here": {
+  "windows": 980,
+  "decisions_differing": 25,
+  "share": 0.025510204081632654,
+  "hb5_holds": false
+ },
+ "all_match": true
+}

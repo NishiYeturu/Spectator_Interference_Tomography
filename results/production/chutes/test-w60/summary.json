@@ -1,0 +1,181 @@
+{
+ "mode": "test",
+ "width_s": 60.0,
+ "slo_q": 0.9,
+ "strata": {
+  "cu-deepseek-v3-0324-tee": {
+   "slo_s": 11.011430225372308,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 40320,
+     "determined": 40312,
+     "requests": 25063273
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 10080,
+     "requests": 6379121
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 10076,
+     "requests": 6609781
+    },
+    "test": {
+     "days": 43,
+     "windows": 61920,
+     "determined": 57848,
+     "requests": 33256128
+    }
+   }
+  },
+  "cu-deepseek-v3.2-tee": {
+   "slo_s": 36.58182991027832,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 40320,
+     "determined": 40277,
+     "requests": 19892735
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 10059,
+     "requests": 3660020
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 10058,
+     "requests": 1703440
+    },
+    "test": {
+     "days": 43,
+     "windows": 61920,
+     "determined": 61146,
+     "requests": 29798113
+    }
+   }
+  },
+  "cu-qwen3-235b-2507-tee": {
+   "slo_s": 3.8950500011444076,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 40320,
+     "determined": 38456,
+     "requests": 5969125
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 9592,
+     "requests": 1482056
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 9120,
+     "requests": 792447
+    },
+    "test": {
+     "days": 43,
+     "windows": 61920,
+     "determined": 57362,
+     "requests": 14974411
+    }
+   }
+  },
+  "cu-gpt-oss-120b-tee": {
+   "slo_s": 2.405529993772507,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 40320,
+     "determined": 28258,
+     "requests": 4746163
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 9888,
+     "requests": 1495208
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 9712,
+     "requests": 1471764
+    },
+    "test": {
+     "days": 43,
+     "windows": 61920,
+     "determined": 57797,
+     "requests": 14013240
+    }
+   }
+  },
+  "cu-glm-4.7-tee": {
+   "slo_s": 53.14898067474363,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 40320,
+     "determined": 39372,
+     "requests": 3581314
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 10079,
+     "requests": 1006932
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 10006,
+     "requests": 1064501
+    },
+    "test": {
+     "days": 43,
+     "windows": 61920,
+     "determined": 61528,
+     "requests": 4081483
+    }
+   }
+  },
+  "cu-glm-4.6-tee": {
+   "slo_s": 13.366399984359738,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 40320,
+     "determined": 36028,
+     "requests": 3281285
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 9554,
+     "requests": 960366
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 10080,
+     "determined": 4639,
+     "requests": 390082
+    },
+    "test": {
+     "days": 25,
+     "windows": 36000,
+     "determined": 1639,
+     "requests": 302320
+    }
+   }
+  }
+ }
+}

@@ -210,7 +210,7 @@ running, before any detector had been run on any campaign data.
 
 ## D6 (2026-11-04, about 02:30 MST) — fixes and clarifications from an independent code review
 
-An independent review of the analysis code (by a separate agent that had not written it) was run
+An independent review of the analysis code (by a separate AI agent that had not written it; an internal check, not independent human review, as clarified on 2026-11-06) was run
 before any detector saw campaign data. It found no leakage, no off-by-one error and no flaw in
 the tracker or the bound check, and raised the following, all handled before any result:
 

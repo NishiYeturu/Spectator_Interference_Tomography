@@ -1,0 +1,22 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Does the latency distribution widen before it breaks, in a way an alarm can use? In registered
+tests on a contention testbed and four production traces, a forecaster that sees the p90--p75
+spread caught no more breaches early than the same forecaster without it. The largest test, a year
+of a serverless serving platform, excludes a 10-point gain per episode, but there both forecasters
+did no better than chance on the streams holding most episodes, so it shows that adding the spread
+did not help these forecasters, not that the spread carries no warning. In that trace's busiest
+stream, the only one with windows of over a thousand requests, a detector on the spread alone
+caught breaches early as often as a threshold on the current p95 (exploratory). On the testbed the
+injected contention slowed requests in proportion and then overloaded the queue, a case in which no
+lead is expected; on the smaller production traces the exclusions rest on independence assumptions
+that post-hoc checks question. A tracked threshold on the window p95 was hard to beat everywhere in
+production and better than both forecasters on the one-year trace. What we can recommend is the
+calibration layer: delayed-feedback tracking kept every detector near its false-alarm target on
+dense streams, where fixed thresholds failed in both directions, and its guarantee says when it
+will not, on sparse streams. A planted spread lead on the testbed was detected, so the null is not for
+want of a pipeline that can use the spread, though a modest widening would have been missed.
+Whether the spread itself warns earlier, under a slow subpopulation, under changes of location,
+in large windows or in long stretches of breach, remains open. The protocols, adapters and
+streaming library are released (\repourl).

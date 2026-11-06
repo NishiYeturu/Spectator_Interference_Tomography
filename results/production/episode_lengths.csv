@@ -1,0 +1,28 @@
+trace,source,stratum,outcome,width_s,episodes,mean_windows,mean_minutes,median_minutes
+freeinference,test,fi-deepseek-v4-flash-A,both,300,18,7.056,35.28,27.5
+freeinference,test,fi-deepseek-v4-flash-A,neither,300,79,3.316,16.58,5
+freeinference,test,fi-deepseek-v4-flash-A,only SIT-forecast,300,4,1,5,5
+freeinference,test,fi-deepseek-v4-flash-A,only SIT-level,300,1,1,5,5
+freeinference,test,fi-glm-5.1-B,both,300,1,5,25,25
+freeinference,test,fi-glm-5.1-B,only SIT-forecast,300,1,2,10,10
+freeinference,test,fi-glm-5.2-B,neither,300,2,1,5,5
+freeinference,test,fi-minimax-m3-C,neither,300,1,1,5,5
+burstgpt,test,bg-ChatGPT-API,both,300,1,5,25,25
+burstgpt,test,bg-GPT-4-API,both,300,4,2,10,7.5
+burstgpt,test,bg-GPT-4-API,neither,300,16,1.875,9.375,5
+burstgpt,test,bg-GPT-4-API,only SIT-level,300,3,1.333,6.667,5
+ghcp,test,ghcp-Model-A,both,15,25,53.28,13.32,4
+ghcp,test,ghcp-Model-A,neither,15,41,67.83,16.96,5.75
+ghcp,test,ghcp-Model-A,only SIT-forecast,15,8,77.12,19.28,12.25
+ghcp,test,ghcp-Model-B,both,15,16,2.375,0.5938,0.25
+ghcp,test,ghcp-Model-B,neither,15,194,2.649,0.6624,0.25
+ghcp,test,ghcp-Model-B,only SIT-forecast,15,4,2,0.5,0.25
+ghcp,test,ghcp-Model-B,only SIT-level,15,6,1.333,0.3333,0.25
+ghcp,rehearsal,ghcp-Model-A,both,15,23,11.17,2.793,0.25
+ghcp,rehearsal,ghcp-Model-A,neither,15,213,6.192,1.548,0.25
+ghcp,rehearsal,ghcp-Model-A,only SIT-forecast,15,10,38,9.5,0.25
+ghcp,rehearsal,ghcp-Model-A,only SIT-level,15,8,2.75,0.6875,0.25
+ghcp,rehearsal,ghcp-Model-B,both,15,20,2.15,0.5375,0.25
+ghcp,rehearsal,ghcp-Model-B,neither,15,219,2.356,0.589,0.25
+ghcp,rehearsal,ghcp-Model-B,only SIT-forecast,15,3,1,0.25,0.25
+ghcp,rehearsal,ghcp-Model-B,only SIT-level,15,5,5.4,1.35,0.75

@@ -4,7 +4,7 @@
   "description": "Code, pre-registered protocol, raw testbed measurements and analysis scripts for calibrated early warning of p95 latency SLO breaches in shared LLM inference serving.",
   "creators": [
     {"name": "Khan, Ayaan", "affiliation": "Arizona State University"},
-    {"name": "Yeturu, Sreenishanth"}
+    {"name": "Yeturu, Sreenishanth", "affiliation": "University of Illinois Urbana-Champaign"}
   ],
   "license": "Apache-2.0",
   "keywords": ["tail latency", "SLO", "early warning", "conformal prediction", "LLM serving", "anomaly detection"],

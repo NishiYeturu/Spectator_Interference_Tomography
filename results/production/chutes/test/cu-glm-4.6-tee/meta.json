@@ -1,0 +1,176 @@
+{
+ "dataset": "chutes",
+ "revision": "85722e694bf7bb8a5a5ccdf70424fa5998372467",
+ "stratum": {
+  "chute_id": "579ca543-dda4-51d0-83ef-5667d1a5ed5f",
+  "model": "zai-org/GLM-4.6-TEE",
+  "endpoint": "chat_stream"
+ },
+ "latency": "time to first token as recorded by the platform; normalized trace days",
+ "width_s": 300.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "q0.9 of determined TRAIN-window p95",
+ "slo_s": 15.63500024795532,
+ "sensitivity_slo_s": {
+  "0.8": 10.049479980468748,
+  "0.95": 28.924449605941753
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 10.0,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 10.0,
+   "ewma": 0.6
+  },
+  "sit-spread": {
+   "ewma": 0.6,
+   "p_lo": 0.5
+  },
+  "static": {},
+  "zscore": {
+   "window": 32
+  },
+  "ewma": {
+   "lam": 0.5
+  },
+  "cusum": {
+   "k": 0.25
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.99
+  },
+  "holt": {
+   "a": 0.5,
+   "b": 0.05
+  },
+  "gbt": {
+   "max_depth": 5,
+   "learning_rate": 0.1,
+   "max_iter": 300
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 28,
+   "windows": 8064,
+   "determined": 8019,
+   "requests": 3281285
+  },
+  "cal_a": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 2016,
+   "requests": 960366
+  },
+  "cal_b": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 1807,
+   "requests": 390082
+  },
+  "test": {
+   "days": 42,
+   "windows": 12096,
+   "determined": 10117,
+   "requests": 443291
+  }
+ },
+ "splits": {
+  "train": [
+   "cu-glm-4.6-tee/day282",
+   "cu-glm-4.6-tee/day283",
+   "cu-glm-4.6-tee/day284",
+   "cu-glm-4.6-tee/day285",
+   "cu-glm-4.6-tee/day286",
+   "cu-glm-4.6-tee/day287",
+   "cu-glm-4.6-tee/day288",
+   "cu-glm-4.6-tee/day289",
+   "cu-glm-4.6-tee/day290",
+   "cu-glm-4.6-tee/day291",
+   "cu-glm-4.6-tee/day292",
+   "cu-glm-4.6-tee/day293",
+   "cu-glm-4.6-tee/day294",
+   "cu-glm-4.6-tee/day295",
+   "cu-glm-4.6-tee/day296",
+   "cu-glm-4.6-tee/day297",
+   "cu-glm-4.6-tee/day298",
+   "cu-glm-4.6-tee/day299",
+   "cu-glm-4.6-tee/day300",
+   "cu-glm-4.6-tee/day301",
+   "cu-glm-4.6-tee/day302",
+   "cu-glm-4.6-tee/day303",
+   "cu-glm-4.6-tee/day304",
+   "cu-glm-4.6-tee/day305",
+   "cu-glm-4.6-tee/day306",
+   "cu-glm-4.6-tee/day307",
+   "cu-glm-4.6-tee/day308",
+   "cu-glm-4.6-tee/day309"
+  ],
+  "cal_a": [
+   "cu-glm-4.6-tee/day310",
+   "cu-glm-4.6-tee/day311",
+   "cu-glm-4.6-tee/day312",
+   "cu-glm-4.6-tee/day313",
+   "cu-glm-4.6-tee/day314",
+   "cu-glm-4.6-tee/day315",
+   "cu-glm-4.6-tee/day316"
+  ],
+  "cal_b": [
+   "cu-glm-4.6-tee/day317",
+   "cu-glm-4.6-tee/day318",
+   "cu-glm-4.6-tee/day319",
+   "cu-glm-4.6-tee/day320",
+   "cu-glm-4.6-tee/day321",
+   "cu-glm-4.6-tee/day322",
+   "cu-glm-4.6-tee/day323"
+  ],
+  "test": [
+   "cu-glm-4.6-tee/day324",
+   "cu-glm-4.6-tee/day325",
+   "cu-glm-4.6-tee/day326",
+   "cu-glm-4.6-tee/day327",
+   "cu-glm-4.6-tee/day328",
+   "cu-glm-4.6-tee/day329",
+   "cu-glm-4.6-tee/day330",
+   "cu-glm-4.6-tee/day331",
+   "cu-glm-4.6-tee/day332",
+   "cu-glm-4.6-tee/day333",
+   "cu-glm-4.6-tee/day334",
+   "cu-glm-4.6-tee/day335",
+   "cu-glm-4.6-tee/day336",
+   "cu-glm-4.6-tee/day337",
+   "cu-glm-4.6-tee/day338",
+   "cu-glm-4.6-tee/day339",
+   "cu-glm-4.6-tee/day340",
+   "cu-glm-4.6-tee/day341",
+   "cu-glm-4.6-tee/day342",
+   "cu-glm-4.6-tee/day343",
+   "cu-glm-4.6-tee/day344",
+   "cu-glm-4.6-tee/day345",
+   "cu-glm-4.6-tee/day346",
+   "cu-glm-4.6-tee/day347",
+   "cu-glm-4.6-tee/day348",
+   "cu-glm-4.6-tee/day349",
+   "cu-glm-4.6-tee/day350",
+   "cu-glm-4.6-tee/day351",
+   "cu-glm-4.6-tee/day352",
+   "cu-glm-4.6-tee/day353",
+   "cu-glm-4.6-tee/day354",
+   "cu-glm-4.6-tee/day355",
+   "cu-glm-4.6-tee/day356",
+   "cu-glm-4.6-tee/day357",
+   "cu-glm-4.6-tee/day358",
+   "cu-glm-4.6-tee/day359",
+   "cu-glm-4.6-tee/day360",
+   "cu-glm-4.6-tee/day361",
+   "cu-glm-4.6-tee/day362",
+   "cu-glm-4.6-tee/day363",
+   "cu-glm-4.6-tee/day364",
+   "cu-glm-4.6-tee/day365"
+  ]
+ }
+}

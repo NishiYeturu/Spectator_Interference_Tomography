@@ -1,0 +1,82 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "gbt_seeds.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-A/episodes.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-A/meta.json": {
+   "status": "identical"
+  },
+  "ghcp-Model-A/runs.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-A/selection.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-A/windows.parquet": {
+   "status": "identical"
+  },
+  "ghcp-Model-B/episodes.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-B/meta.json": {
+   "status": "identical"
+  },
+  "ghcp-Model-B/runs.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-B/selection.csv": {
+   "status": "identical"
+  },
+  "ghcp-Model-B/windows.parquet": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "summary.json": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "identical": 17
+ },
+ "all_reproduced": true,
+ "byte_identical": true,
+ "decisions_reproduced": true,
+ "reported": {
+  "macros_compared": 1489,
+  "tables_compared": 35,
+  "macros_differing": {},
+  "tables_differing": [],
+  "reported_numbers_reproduced": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "pyarrow": "26.0.1"
+  },
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "machine": "x86_64",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ }
+}

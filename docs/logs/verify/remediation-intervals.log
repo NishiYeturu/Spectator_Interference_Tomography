@@ -1,0 +1,94 @@
+{
+ "registered_in": "PROTOCOL_B section 2 (HB2-lead, HB3)",
+ "computed": "2026-11-05, remediation (registered, not computed before)",
+ "hb2_lead": {
+  "n_both": 21,
+  "median_diff_s": 0.0,
+  "run_bootstrap_95": [
+   0.0,
+   0.0
+  ]
+ },
+ "hb3_auroc": {
+  "cusum": {
+   "auroc": 0.3405591092158256,
+   "run_bootstrap_95": [
+    0.24815468788482556,
+    0.42401702740039116
+   ],
+   "matches_committed_point": true
+  },
+  "ewma": {
+   "auroc": 0.37801253472895263,
+   "run_bootstrap_95": [
+    0.29508296109693594,
+    0.45474059141046014
+   ],
+   "matches_committed_point": true
+  },
+  "gbt": {
+   "auroc": 0.687008679545993,
+   "run_bootstrap_95": [
+    0.5976155886518365,
+    0.7598163798501396
+   ],
+   "matches_committed_point": true
+  },
+  "holt": {
+   "auroc": 0.5120824449182658,
+   "run_bootstrap_95": [
+    0.4512362990669174,
+    0.573739439785801
+   ],
+   "matches_committed_point": true
+  },
+  "page-hinkley": {
+   "auroc": 0.47061230643320195,
+   "run_bootstrap_95": [
+    0.4132520808577351,
+    0.5308055405501192
+   ],
+   "matches_committed_point": true
+  },
+  "sit-forecast": {
+   "auroc": 0.6855333721005363,
+   "run_bootstrap_95": [
+    0.592458182307211,
+    0.7603160831664241
+   ],
+   "matches_committed_point": true
+  },
+  "sit-level": {
+   "auroc": 0.6800951950205681,
+   "run_bootstrap_95": [
+    0.6201969952382616,
+    0.7324185370729489
+   ],
+   "matches_committed_point": true
+  },
+  "sit-spread": {
+   "auroc": 0.592804376386466,
+   "run_bootstrap_95": [
+    0.5257325028600709,
+    0.6503625706607357
+   ],
+   "matches_committed_point": true
+  },
+  "static": {
+   "auroc": 0.5968641640283431,
+   "run_bootstrap_95": [
+    0.5369573237647318,
+    0.649848255836159
+   ],
+   "matches_committed_point": true
+  },
+  "zscore": {
+   "auroc": 0.7045077642092568,
+   "run_bootstrap_95": [
+    0.6445017616803557,
+    0.7552177830159663
+   ],
+   "matches_committed_point": true
+  }
+ }
+}

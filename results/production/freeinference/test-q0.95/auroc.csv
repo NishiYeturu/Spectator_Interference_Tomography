@@ -1,0 +1,17 @@
+dataset,method,auroc,n_pre_breach,n_normal
+fi-deepseek-v4-flash-A,sit-forecast,0.7585025452416053,406,3836
+fi-deepseek-v4-flash-A,sit-level,0.7591439923565702,406,3836
+fi-deepseek-v4-flash-A,sit-spread,0.7367941513378571,406,3836
+fi-deepseek-v4-flash-A,static,0.7120297338668666,406,3836
+fi-glm-5.1-B,sit-forecast,0.6978021978021978,13,14
+fi-glm-5.1-B,sit-level,0.6483516483516484,13,14
+fi-glm-5.1-B,sit-spread,0.6703296703296703,13,14
+fi-glm-5.1-B,static,0.4725274725274725,13,14
+fi-glm-5.2-B,sit-forecast,0.6837406015037594,16,133
+fi-glm-5.2-B,sit-level,0.6734022556390977,16,133
+fi-glm-5.2-B,sit-spread,0.6954887218045113,16,133
+fi-glm-5.2-B,static,0.6033834586466166,16,133
+fi-minimax-m3-C,sit-forecast,0.4766081871345029,19,18
+fi-minimax-m3-C,sit-level,0.543859649122807,19,18
+fi-minimax-m3-C,sit-spread,0.20760233918128654,19,18
+fi-minimax-m3-C,static,0.5409356725146199,19,18

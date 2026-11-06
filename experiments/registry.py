@@ -95,7 +95,15 @@ METHODS: list[Method] = [
     ),
     Method("sit-spread", _grid(ewma=[0.1, 0.3, 0.6, 1.0], p_lo=[0.75, 0.5]), _spread, _three_sigma),
     Method("static", [{}], _baseline(StaticLevel), _own_native),
-    Method("zscore", _grid(window=[4, 8, 16, 32]), _baseline(ZScore), _own_native),
+    # The registered z-score (history over every window, sd floored at 1e-6) degenerates after
+    # runs of undetermined windows; it is pinned here so that registered results reproduce.
+    # ZScore's library default is the corrected one (docs/REMEDIATION.md, N16).
+    Method(
+        "zscore",
+        _grid(window=[4, 8, 16, 32]),
+        _baseline(ZScore, history="all", sd_floor=1e-6),
+        _own_native,
+    ),
     Method("ewma", _grid(lam=[0.1, 0.2, 0.3, 0.5]), _baseline(EWMAChart), _own_native),
     Method("cusum", _grid(k=[0.25, 0.5, 1.0, 1.5]), _baseline(CUSUM), _own_native),
     Method(

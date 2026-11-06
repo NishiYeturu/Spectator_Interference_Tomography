@@ -1,0 +1,9 @@
+ok   sit-tmlr.pdf
+ok   sit-preprint.pdf
+ok   sit-workshop.pdf
+ok   sit-arxiv.tar.gz
+ok   sit-v2-tmlr.pdf
+ok   sit-v2-preprint.pdf
+ok   sit-v2-arxiv.tar.gz
+ok   sit-v2-tmlr.pdf: text equals a fresh build
+ok   sit-v2-preprint.pdf: text equals a fresh build

@@ -1,0 +1,14 @@
+{
+ "post_hoc": true,
+ "host_cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "nproc": 2,
+ "load_avg": 1.5673828125,
+ "membw_iteration_ms_median": 11.676380501739914,
+ "membw_iteration_ms_range": [
+  9.081906999199418,
+  37.729649997345405
+ ],
+ "membw_duty_step_points": 23.352761003479827,
+ "membw_commanded_0604_delivers": 0.7005828301043948,
+ "cpu_iteration_ms_median": 0.03249400106142275
+}

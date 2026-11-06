@@ -1,0 +1,194 @@
+{
+ "dataset": "burstgpt",
+ "release": "HPMLL/BurstGPT v2.0, BurstGPT_3.csv",
+ "latency": "end-to-end (submission to final token), whole seconds; not TTFT",
+ "stratum": {
+  "model": "ChatGPT",
+  "log_type": "API log"
+ },
+ "width_s": 300.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "q0.9 of determined TRAIN-window p95",
+ "slo_s": 44.0,
+ "sensitivity_slo_s": {
+  "0.8": 24.0,
+  "0.95": 49.0
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-spread": {
+   "ewma": 1.0,
+   "p_lo": 0.5
+  },
+  "static": {},
+  "zscore": {
+   "window": 4
+  },
+  "ewma": {
+   "lam": 0.1
+  },
+  "cusum": {
+   "k": 1.0
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.95
+  },
+  "holt": {
+   "a": 0.2,
+   "b": 0.05
+  },
+  "gbt": {
+   "max_depth": 3,
+   "learning_rate": 0.05,
+   "max_iter": 300
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 52,
+   "windows": 14976,
+   "determined": 6162,
+   "requests": 2956486
+  },
+  "cal_a": {
+   "days": 10,
+   "windows": 2880,
+   "determined": 281,
+   "requests": 126803
+  },
+  "cal_b": {
+   "days": 11,
+   "windows": 3168,
+   "determined": 276,
+   "requests": 182168
+  },
+  "test": {
+   "days": 30,
+   "windows": 8640,
+   "determined": 2746,
+   "requests": 1129930
+  }
+ },
+ "splits": {
+  "train": [
+   "ChatGPT/API log/day000",
+   "ChatGPT/API log/day001",
+   "ChatGPT/API log/day002",
+   "ChatGPT/API log/day003",
+   "ChatGPT/API log/day004",
+   "ChatGPT/API log/day005",
+   "ChatGPT/API log/day006",
+   "ChatGPT/API log/day007",
+   "ChatGPT/API log/day008",
+   "ChatGPT/API log/day009",
+   "ChatGPT/API log/day010",
+   "ChatGPT/API log/day011",
+   "ChatGPT/API log/day012",
+   "ChatGPT/API log/day013",
+   "ChatGPT/API log/day014",
+   "ChatGPT/API log/day015",
+   "ChatGPT/API log/day018",
+   "ChatGPT/API log/day019",
+   "ChatGPT/API log/day020",
+   "ChatGPT/API log/day021",
+   "ChatGPT/API log/day022",
+   "ChatGPT/API log/day023",
+   "ChatGPT/API log/day024",
+   "ChatGPT/API log/day025",
+   "ChatGPT/API log/day026",
+   "ChatGPT/API log/day027",
+   "ChatGPT/API log/day028",
+   "ChatGPT/API log/day029",
+   "ChatGPT/API log/day030",
+   "ChatGPT/API log/day031",
+   "ChatGPT/API log/day032",
+   "ChatGPT/API log/day034",
+   "ChatGPT/API log/day035",
+   "ChatGPT/API log/day036",
+   "ChatGPT/API log/day037",
+   "ChatGPT/API log/day038",
+   "ChatGPT/API log/day039",
+   "ChatGPT/API log/day040",
+   "ChatGPT/API log/day041",
+   "ChatGPT/API log/day042",
+   "ChatGPT/API log/day043",
+   "ChatGPT/API log/day044",
+   "ChatGPT/API log/day045",
+   "ChatGPT/API log/day046",
+   "ChatGPT/API log/day047",
+   "ChatGPT/API log/day048",
+   "ChatGPT/API log/day049",
+   "ChatGPT/API log/day050",
+   "ChatGPT/API log/day051",
+   "ChatGPT/API log/day052",
+   "ChatGPT/API log/day053",
+   "ChatGPT/API log/day054"
+  ],
+  "cal_a": [
+   "ChatGPT/API log/day055",
+   "ChatGPT/API log/day056",
+   "ChatGPT/API log/day058",
+   "ChatGPT/API log/day059",
+   "ChatGPT/API log/day060",
+   "ChatGPT/API log/day061",
+   "ChatGPT/API log/day062",
+   "ChatGPT/API log/day063",
+   "ChatGPT/API log/day064",
+   "ChatGPT/API log/day065"
+  ],
+  "cal_b": [
+   "ChatGPT/API log/day066",
+   "ChatGPT/API log/day067",
+   "ChatGPT/API log/day068",
+   "ChatGPT/API log/day069",
+   "ChatGPT/API log/day070",
+   "ChatGPT/API log/day071",
+   "ChatGPT/API log/day072",
+   "ChatGPT/API log/day073",
+   "ChatGPT/API log/day074",
+   "ChatGPT/API log/day075",
+   "ChatGPT/API log/day076"
+  ],
+  "test": [
+   "ChatGPT/API log/day077",
+   "ChatGPT/API log/day078",
+   "ChatGPT/API log/day079",
+   "ChatGPT/API log/day080",
+   "ChatGPT/API log/day082",
+   "ChatGPT/API log/day083",
+   "ChatGPT/API log/day084",
+   "ChatGPT/API log/day085",
+   "ChatGPT/API log/day086",
+   "ChatGPT/API log/day087",
+   "ChatGPT/API log/day088",
+   "ChatGPT/API log/day089",
+   "ChatGPT/API log/day090",
+   "ChatGPT/API log/day091",
+   "ChatGPT/API log/day092",
+   "ChatGPT/API log/day094",
+   "ChatGPT/API log/day095",
+   "ChatGPT/API log/day096",
+   "ChatGPT/API log/day097",
+   "ChatGPT/API log/day098",
+   "ChatGPT/API log/day099",
+   "ChatGPT/API log/day100",
+   "ChatGPT/API log/day101",
+   "ChatGPT/API log/day102",
+   "ChatGPT/API log/day104",
+   "ChatGPT/API log/day105",
+   "ChatGPT/API log/day106",
+   "ChatGPT/API log/day107",
+   "ChatGPT/API log/day108",
+   "ChatGPT/API log/day109"
+  ]
+ }
+}

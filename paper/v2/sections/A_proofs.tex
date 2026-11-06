@@ -1,0 +1,176 @@
+\section{Proofs}
+\label{app:proofs}
+
+\begin{proposition}[G1, split conformal; \citealt{vovk2005alrw,bates2023outliers}]
+\label{prop:split}
+If the scores of $n$ calibration normal windows and of a test normal window are exchangeable,
+then the split-conformal threshold (with $\tau = +\infty$ if $k > n$) satisfies
+$\Pr[S_{n+1} > \tau] \le \alpha$.
+\end{proposition}
+
+\begin{proposition}[G2, training-conditional; \citealt{vovk2012conditional,tong2018npumbrella}]
+\label{prop:pac}
+If calibration and test normal-window scores are i.i.d.\ and continuous, then with probability at
+least $1-\delta$ over the calibration set,
+$\Pr[S_{\mathrm{test}} > \tau \mid \text{calibration set}] \le \alpha$.
+\end{proposition}
+
+Both are standard. For G1, the rank of an exchangeable test score among the $n+1$ scores is
+uniform (ties broken at random), so $\Pr[S_{n+1} > S_{(k)}] \le (n+1-k)/(n+1) \le \alpha$ for
+$k = \lceil (n+1)(1-\alpha) \rceil$. For G2, with $q$ the $(1-\alpha)$-quantile of the continuous
+score distribution, the conditional false-alarm probability of $S_{(k)}$ exceeds $\alpha$ exactly
+when $S_{(k)} < q$, that is, when at least $k$ calibration scores fall below $q$, an event of
+probability $\Pr[\mathrm{Bin}(n, 1-\alpha) \ge k] \le \delta$ by the choice of $k^*$. The
+implementation keeps infinite calibration scores and ranks them at the top, so G1 also holds for
+scores that can be $+\infty$.
+
+\paragraph{Theorem~\ref{thm:track} (G3).}
+Shift scores so that $[\mathit{lo},\mathit{hi}] = [0,B]$ and write $\tau_t$ for the threshold
+used to decide window $t$. \Cref{alg:sit} first decides $A_t = \mathbf{1}\{c_t > \tau_t\}$ with
+$c_t \in [0,B]$, then applies the update of window $u = t-H$ if $u$ is normal. Each step
+changes $\tau$ by $-\eta\alpha$, $0$ or $+\eta(1-\alpha)$.
+
+\emph{Range lemma, upper side.} Suppose $\tau_t > B$, and let $s < t$ be the last step with
+$\tau_s \le B$. For $s < r < t$ we have $\tau_r > B \ge c_r$, so $A_r = 0$. The increment
+applied at step $r$ concerns window $r - H$ and is positive only if $A_{r-H} = 1$, which needs
+$r - H \le s$. So among steps $s, \dots, t-1$, at most $H+1$ (those with $r \le s+H$) apply a
+positive increment, and $\tau_t \le \tau_s + (H+1)\eta(1-\alpha) \le B + \eta(1-\alpha)(H+1)$.
+The inequality is strict: window $s$ itself alarms only if $\tau_s < B$, so either fewer than
+$H+1$ increments are positive or $\tau_s < B$.
+
+\emph{Range lemma, lower side.} While $\tau < 0$, every decision alarms, because
+$c \ge 0 > \tau$. So only windows decided before the threshold fell below 0 can apply a decrease,
+at most $H+1$ of them, and $\tau \ge -\eta\alpha(H+1)$. NaN scores map to 0 and alarm only
+while $\tau < 0$; infinite scores are clipped.
+
+\emph{Long-run frequency.} After the updates of the first $K$ normal windows $u_1, \dots, u_K$,
+the threshold equals $\tau_1 + \eta\sum_{k}(A_{u_k} - \alpha)$, lies in the range above, and
+$\tau_1 \in [0,B]$, so
+\[
+  -\frac{B}{\eta} - \alpha(H+1) \;\le\; \sum_{k=1}^{K}(A_{u_k}-\alpha) \;\le\;
+  \frac{B}{\eta} + (1-\alpha)(H+1).
+\]
+Dividing by $K$ gives \eqref{eq:bound}. No property of the score or label sequences was used, so
+the bound holds for labels chosen adversarially after seeing every alarm. In the evaluation, a
+window is normal only if its whole horizon lies inside its run. So every normal window's update
+is applied before the run ends, and $K$ equals the number of normal windows. \qed
+
+\subsection{Results adapted or added}
+\label{app:proofs-new}
+
+The arguments below adapt the boundedness-and-telescoping argument of adaptive conformal
+inference \citep{gibbs2021aci}. For stale feedback the closest prior result is Corollary~1 of
+\citet{wang2024acmcp}, which bounds the long-run error of a single update chain whose feedback is
+$h$ steps old by $(b + \eta h)/(\eta(T-h))$ for scores in $[-b, b]$; its Proposition~3 plays the
+role of our range lemma, and with $h = H+1$ and every window normal it covers \cref{alg:sit}'s
+update. A skipped update changes neither the in-flight count nor the telescoping identity, so
+label-selected and lost feedback follow directly. \citet{elhalabi2026delayedaci} split a
+fixed-delay recursion into interleaved sequences, and \citet{szabadvary2024multistep} runs
+adaptive conformal inference per horizon without a delay analysis. We claim no new technique, and
+a specialist may find some statements folklore.
+
+\paragraph{\Cref{prop:delay} (delays).} The range argument uses only one fact: a positive increment
+applied at or after step $s$ comes from a window decided at or before $s$ and applied within $D$
+steps of its decision. At most $D+1$ windows qualify ($s-D, \dots, s$), whatever the order in
+which their labels arrive and however many arrive at once. Labels that never arrive remove terms
+from the telescoping sum and leave the range unchanged, so the bound concerns the windows whose
+labels were applied. \qed
+
+\paragraph{\Cref{prop:tight} (tightness and localization).} \emph{Tightness}: start at $\tau_1 = 0$
+and give every window the score $B$ and a normal label. Every window alarms until the threshold
+exceeds $B$, which takes $B/(\eta(1-\alpha))$ applied updates; over that prefix,
+$K(\bar A_K - \alpha) = K(1-\alpha) \ge B/\eta - (1-\alpha)$. \emph{Implemented start}: the range
+is the CAL-B normal scores' range widened by half its span on each side, so the smallest and
+largest calibration scores sit at $B/4$ and $3B/4$. The split-conformal start is one of the
+calibration scores when its rank exists ($n \ge 19$ at $\alpha = 0.05$), so
+$\tau_1 \in [B/4, 3B/4]$, and the signed bounds
+$-(\tau_1/\eta + \alpha(H+1)) \le \sum_k (A_{u_k} - \alpha) \le (B - \tau_1)/\eta + (1-\alpha)(H+1)$
+give the constant $0.75\,B/\eta + (H+1)\max(\alpha,1-\alpha)$. \emph{Localization}: the telescoping
+identity holds between any two steps, $\tau_{\mathrm{end}} - \tau_{\mathrm{start}} =
+\eta\sum_{\mathrm{block}}(A - \alpha)$, and both thresholds lie in the range of width
+$B + \eta(H+1)$; dividing by $\eta K$ gives the block bound. The localization is immediate from
+boundedness and not claimed as new; strongly adaptive methods target such guarantees
+explicitly \citep{gibbs2024dtaci,bhatnagar2023saocp}. \qed
+
+\paragraph{\Cref{prop:speed} (adaptation speed, storms and silences).} Each applied update moves
+the threshold down by at most $\eta\alpha$ and up by at most $\eta(1-\alpha)$, which gives the two
+counts. \emph{Storms}: let a run of consecutive windows, all normal and all alarming, start at
+window $t_1$. The decisions at $t_1, \dots, t_1 + H$ precede the run's first update. The decision
+at $t_1 + H + j$ has $j$ increments of $\eta(1-\alpha)$ applied on top of a threshold that the
+range lemma keeps at or above $-\eta\alpha(H+1)$. It can alarm only while its threshold is below
+$B$, that is, only while $j < x = (B/\eta + \alpha(H+1))/(1-\alpha)$, so for
+$j \le \lceil x \rceil - 1$, and the run has at most $H + \lceil x \rceil$ windows. The bound is
+attained: $H+1$ quiet windows decided at $\tau = 0$ bring the threshold to $-\eta\alpha(H+1)$, and
+scores at $B$ then alarm for exactly that long. \emph{Silences} are the mirror image: quiet normal
+windows apply $-\eta\alpha$, the threshold stays strictly below $B + \eta(1-\alpha)(H+1)$, and no
+decision is quiet once the threshold is below 0, so a run of quiet normal windows has
+$j < y = (B/\eta + (1-\alpha)(H+1))/\alpha$ and at most $H + \lceil y \rceil$ windows; a start
+just below $B$ attains it. At the registered parameters $x = 52.9$ and $y = 1{,}095$ exactly,
+giving 57 and 1{,}099 in exact arithmetic. The implementation accumulates the threshold in
+floating point, and rounding can make an attaining sequence one window longer: from
+$\tau_1 = 1 - 2^{-53}$ on $[0, 1]$ the silence lasts 1{,}100 windows. Windows that are not normal
+give no feedback; runs that contain them are not bounded by either argument. \qed
+
+All three propositions, \cref{thm:track} on every prefix and the block bound are checked by
+property-based tests (\texttt{tests/test\_tracker\_adversarial.py}). The tests use scores with
+NaN and infinite values, four label policies (including ``normal only when the window
+alarmed''), variable and out-of-order delays, and up to 400 windows per case; one drives the
+streaming detector itself, with its own breach labels and an adversary that sees every alarm.
+The storm and silence bounds are checked at their attaining sequences. Exhaustive enumeration
+(\texttt{tests/test\_theory\_exhaustive.py}) checks the range lemma, \eqref{eq:bound} on every
+prefix, the block bound, \cref{prop:delay} with lost and out-of-order labels, and the run bounds
+on every sequence of scores, labels and delays up to 5--10 windows for parameters small enough
+that the bounds are reachable; there the run bounds are exact.
+
+\paragraph{The efficiency comparison.} For i.i.d.\ samples from a density positive at its
+quantiles, $\sqrt{n}(\hat q(p) - q(p)) \to \mathcal{N}(0, p(1-p)/f(q(p))^2)$ with covariance
+$p_1(1-p_2)/(f(q(p_1)) f(q(p_2)))$ for $p_1 < p_2$
+\citep{bahadur1966note,serfling1980approximation}. For a change with mean shift $m$ of the
+(level, spread) pair and joint covariance $\Sigma$, the best linear combination of level and spread
+has
+\begin{equation}
+  \mathrm{SNR}^2 = m^\top\Sigma^{-1}m,
+  \label{eq:snr}
+\end{equation}
+against $m_1^2/\Sigma_{11}$ for the level alone. Under a change of scale, $m = (q_{0.95}, q_{0.90} -
+q_{0.75})$; under a change of location, $m = (1, 0)$, and the gain is $\rho^2/(1-\rho^2)$ with
+$\rho$ the correlation of the sample p95 and spread: the spread carries no signal but serves as a
+control variate. \Cref{tab:efficiency} reports both gains.
+
+\begin{table}[h]
+\centering
+\caption{Effective-sample-size gain of the best linear combination of the window p95 and a
+spread over the p95 alone, by direction of the change: asymptotic (Bahadur covariance of sample
+quantiles) and, for a location change, from 200{,}000 simulated windows of 50 requests. Synthetic.
+Source: \texttt{experiments/theory\_v2.py}.}
+\label{tab:efficiency}
+\small
+\restabvtwo{v2_efficiency}
+\end{table}
+
+
+\paragraph{Mixture quantiles (\cref{tab:mixture}).} For a fast class (share $1-\pi$, distribution
+$F_f$) and a slow class (share $\pi$, $F_s$), the mixture quantile at $p$ solves
+$(1-\pi)F_f(x) + \pi F_s(x) = p$. \texttt{experiments/mixture.py} computes it by root finding.
+If the slow class lies entirely above the fast one, $x = Q_f(p/(1-\pi))$ for $p < 1-\pi$ and
+$x = Q_s((p-1+\pi)/\pi)$ above. A scale change of $Q_f$ then moves every quantile below $1-\pi$
+in proportion and leaves the quantiles above it unchanged; with $0.05 < \pi < 0.10$ the p95 is
+above and the p75 and p90 below. \texttt{tests/test\_mixture.py} checks the root finding against
+closed forms, these two formulas on disjoint uniform classes, and that with the overlapping
+log-normal classes of \cref{tab:mixture} the p95 rises strictly along the stretch (0.6\% by
+$t = 0.1$, against 23\% for the spread), so that the first statement of
+\cref{sec:spread-theory} applies there.
+
+\begin{table}[h]
+\centering
+\caption{When does the spread move first? A fast log-normal class (median $\sigma$) mixed with a
+slow class (median 8, both of shape 0.5), under three stresses over a ramp $t\in[0,1]$. Left:
+exact quantiles, the first $t$ at which each statistic is 25\% above its starting value. Right:
+40-window ramps simulated at $n$ requests per window; the share of ramps in which each statistic
+first exceeds its own pre-ramp 95th percentile (the rest: same window or neither). Synthetic.
+Source: \texttt{experiments/mixture.py}.}
+\label{tab:mixture}
+\small
+\restabvtwo{v2_mixture}
+\end{table}
+

@@ -1,0 +1,85 @@
+chunk BP start 14:16:19 at commit 49665c7: b-pilot
+start b-pilot split=pilot episodes=5 at 14:16:19
+{"run_id": "b-pilot", "requests": 3000, "episodes": 5}
+end b-pilot after 1268s
+chunk BP exit 0 at 14:37:27
+chunk B1 start 16:00:37 at commit 7317b8f: b-01 b-02 b-03 b-04 b-05
+start b-01 split=train episodes=6 at 16:00:37
+{"run_id": "b-01", "requests": 3000, "episodes": 6}
+end b-01 after 1227s
+start b-02 split=train episodes=5 at 16:21:04
+{"run_id": "b-02", "requests": 3000, "episodes": 5}
+end b-02 after 1227s
+start b-03 split=train episodes=4 at 16:41:32
+{"run_id": "b-03", "requests": 3000, "episodes": 4}
+end b-03 after 1227s
+start b-04 split=train episodes=5 at 17:01:59
+b-04 interrupted by a container restart at about 17:04; excluded under PROTOCOL_B section 7, to be repeated with seed 204 at the end of the campaign
+chunk B2 start 17:31:07 at commit 7317b8f: b-05 b-06 b-07 b-08 b-09
+start b-05 split=cal_a episodes=5 at 17:31:08
+{"run_id": "b-05", "requests": 3000, "episodes": 5}
+end b-05 after 1263s
+start b-06 split=cal_a episodes=4 at 17:52:11
+{"run_id": "b-06", "requests": 3000, "episodes": 4}
+end b-06 after 1228s
+start b-07 split=cal_a episodes=6 at 18:12:38
+{"run_id": "b-07", "requests": 3000, "episodes": 6}
+end b-07 after 1227s
+start b-08 split=cal_b episodes=5 at 18:33:06
+{"run_id": "b-08", "requests": 3000, "episodes": 5}
+end b-08 after 1227s
+start b-09 split=cal_b episodes=6 at 18:53:33
+{"run_id": "b-09", "requests": 3000, "episodes": 6}
+end b-09 after 1227s
+chunk B2 exit 0 at 19:14:00
+chunk B3 start 19:23:27 at commit 7317b8f: b-10 b-11 b-12 b-13 b-14
+start b-10 split=test episodes=4 at 19:23:27
+{"run_id": "b-10", "requests": 3000, "episodes": 4}
+end b-10 after 1227s
+start b-11 split=test episodes=4 at 19:43:54
+{"run_id": "b-11", "requests": 3000, "episodes": 4}
+end b-11 after 1227s
+start b-12 split=test episodes=5 at 20:04:21
+{"run_id": "b-12", "requests": 3000, "episodes": 5}
+end b-12 after 1227s
+start b-13 split=test episodes=5 at 20:24:48
+{"run_id": "b-13", "requests": 3000, "episodes": 5}
+end b-13 after 1228s
+start b-14 split=test episodes=5 at 20:45:16
+{"run_id": "b-14", "requests": 3000, "episodes": 5}
+end b-14 after 1227s
+chunk B3 exit 0 at 21:05:43
+chunk B4 start 21:18:35 at commit 7317b8f: b-15 b-16 b-17 b-18 b-19
+start b-15 split=test episodes=5 at 21:18:35
+{"run_id": "b-15", "requests": 3000, "episodes": 5}
+end b-15 after 1227s
+start b-16 split=test episodes=5 at 21:39:02
+{"run_id": "b-16", "requests": 3000, "episodes": 5}
+end b-16 after 1227s
+start b-17 split=test episodes=4 at 21:59:29
+{"run_id": "b-17", "requests": 3000, "episodes": 4}
+end b-17 after 1227s
+start b-18 split=test episodes=5 at 22:19:57
+{"run_id": "b-18", "requests": 3000, "episodes": 5}
+end b-18 after 1228s
+start b-19 split=test episodes=5 at 22:40:24
+{"run_id": "b-19", "requests": 3000, "episodes": 5}
+end b-19 after 1227s
+chunk B4 exit 0 at 23:00:52
+chunk B5 start 23:10:07 at commit 7317b8f: b-20 b-21 b-22 b-23 b-04
+start b-04 split=train episodes=5 at 23:10:07
+{"run_id": "b-04", "requests": 3000, "episodes": 5}
+end b-04 after 1227s
+start b-20 split=test episodes=6 at 23:30:34
+{"run_id": "b-20", "requests": 3000, "episodes": 6}
+end b-20 after 1228s
+start b-21 split=test episodes=5 at 23:51:02
+{"run_id": "b-21", "requests": 3000, "episodes": 5}
+end b-21 after 1228s
+start b-22 split=test episodes=6 at 00:11:30
+{"run_id": "b-22", "requests": 3000, "episodes": 6}
+end b-22 after 1228s
+start b-23 split=test episodes=4 at 00:31:58
+{"run_id": "b-23", "requests": 3000, "episodes": 4}
+end b-23 after 1228s
+chunk B5 exit 0 at 00:52:26

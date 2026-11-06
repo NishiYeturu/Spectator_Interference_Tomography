@@ -1,0 +1,13 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Source & Eligible & Only F / only L & Early recall F / L (\%) & McNemar $p$ & Bound (pts) & Clustered, Kish / bootstrap (pts) \\
+\midrule
+Testbed, Campaign B (TTFT, 15 s) & 45 & 4 / 1 & 55.6 / 48.9 & 0.38 & 19.2 & 19.2 / 14.6 \\
+FreeInference (TTFT, 300 s) & 107 & 5 / 1 & 22.4 / 18.7 & 0.22 & 9.6 & 12.0 / 9.8 \\
+BurstGPT (end to end, 300 s) & 24 & 0 / 3 & 20.8 / 33.3 & 0.25 & 11.7 & 11.7 / 0.0 \\
+Coding agent (end to end, 15 s) & 294 & 12 / 6 & 18.0 / 16.0 & 0.24 & 6.5 & -- / 11.7$^\S$ \\
+\quad Model A & 74 & 8 / 0 & 44.6 / 33.8 & 0.008 (0.02) & 18.7 & -- \\
+\quad Model B & 220 & 4 / 6 & 9.1 / 10.0 & 0.75 (0.75) & 4.1 & -- \\
+One-year trace (TTFT, 300 s) & 982 & 26 / 28 & 22.9 / 23.1 & 0.89 & 3.7 & 3.8 / 3.5 \\
+\bottomrule
+\end{tabular}

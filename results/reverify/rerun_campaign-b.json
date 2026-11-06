@@ -1,0 +1,70 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "identical"
+  },
+  "episodes.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "hb4.csv": {
+   "status": "identical"
+  },
+  "hb4.json": {
+   "status": "identical"
+  },
+  "hb5.json": {
+   "status": "identical"
+  },
+  "meta.json": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "runs.csv": {
+   "status": "identical"
+  },
+  "selection.csv": {
+   "status": "identical"
+  },
+  "windows.parquet": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "identical": 13
+ },
+ "all_reproduced": true,
+ "byte_identical": true,
+ "decisions_reproduced": true,
+ "reported": {
+  "macros_compared": 1489,
+  "tables_compared": 35,
+  "macros_differing": {},
+  "tables_differing": [],
+  "reported_numbers_reproduced": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "pyarrow": "26.0.1"
+  },
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "machine": "x86_64",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ }
+}

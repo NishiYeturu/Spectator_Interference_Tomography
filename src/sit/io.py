@@ -19,7 +19,7 @@ from numpy.typing import NDArray
 from sit.calibrate import Calibrator, DelayedQuantileTracker, PACThreshold, SplitConformal
 from sit.features import FeatureConfig
 from sit.models import SITForecast
-from sit.windows import WindowSeries
+from sit.windows import MAX_WINDOWS, WindowSeries
 
 __all__ = [
     "load_bundle",
@@ -55,22 +55,62 @@ def write_windows_csv(series: WindowSeries, path: str | Path) -> None:
             )
 
 
-def read_windows_csv(path: str | Path, width: float, run_id: str = "") -> WindowSeries:
+def read_windows_csv(
+    path: str | Path, width: float, run_id: str = "", max_windows: int = MAX_WINDOWS
+) -> WindowSeries:
+    """Read a window file written by :func:`write_windows_csv`.
+
+    Rows must be in time order with ``t_start`` spaced by multiples of ``width``, and at least one
+    pair exactly ``width`` apart (so a wrong ``--width`` is caught, not read as huge gaps). Missing
+    windows, a gap of ``k`` widths, are filled with ``k - 1`` empty windows, because the detector
+    needs consecutive windows; ``meta["filled_windows"]`` on the result counts them. A file that
+    would need more than ``max_windows`` windows raises ``ValueError`` naming the widest gap.
+    """
+    if not (math.isfinite(width) and width > 0):
+        raise ValueError(f"width must be positive and finite, got {width!r}")
     with open(path, newline="") as fh:
         reader = csv.DictReader(fh)
         rows = list(reader)
         fields = reader.fieldnames or []
     qcols = [c for c in fields if c.startswith("q")]
     probs = tuple(float(c[1:]) for c in qcols)
-    return WindowSeries(
-        t_start=np.asarray([float(r["t_start"]) for r in rows]),
-        width=float(width),
-        n=np.asarray([int(float(r["n"])) for r in rows], dtype=np.int64),
-        probs=probs,
-        q=np.asarray([[float(r[c]) for c in qcols] for r in rows]).reshape(len(rows), len(qcols)),
-        mean=np.asarray([float(r["mean"]) for r in rows]),
-        run_id=run_id,
-    )
+    t = np.asarray([float(r["t_start"]) for r in rows])
+    n = np.asarray([int(float(r["n"])) for r in rows], dtype=np.int64)
+    q = np.asarray([[float(r[c]) for c in qcols] for r in rows]).reshape(len(rows), len(qcols))
+    mean = np.asarray([float(r["mean"]) for r in rows])
+    filled = 0
+    if len(t) >= 2:
+        d = np.diff(t)
+        if not np.all(np.isfinite(t)) or np.any(d <= 0):
+            raise ValueError(f"{path}: t_start must increase strictly (rows out of order?)")
+        k = d / width
+        steps = np.rint(k).astype(np.int64)
+        if not np.allclose(k, steps, rtol=0.0, atol=1e-6):
+            raise ValueError(f"{path}: t_start is not spaced by multiples of width {width}")
+        if int(np.min(steps)) != 1:
+            raise ValueError(
+                f"{path}: no two windows are {width} s apart (smallest spacing "
+                f"{float(np.min(d)):g} s); does width match the file?"
+            )
+        if int(np.max(steps)) > 1:
+            idx = np.concatenate([[0], np.cumsum(steps)])
+            total = int(idx[-1]) + 1
+            if total > max_windows:
+                j = int(np.argmax(steps))
+                raise ValueError(
+                    f"{path}: rows {j + 1} and {j + 2} (t_start {t[j]!r} and {t[j + 1]!r}) are "
+                    f"{int(steps[j])} windows apart; filling the gaps would make {total} windows, "
+                    f"more than max_windows={max_windows} (is a t_start wrong?)"
+                )
+            filled = total - len(t)
+            t_all = t[0] + width * np.arange(total)
+            n_all = np.zeros(total, dtype=np.int64)
+            q_all = np.full((total, len(qcols)), np.nan)
+            m_all = np.full(total, np.nan)
+            n_all[idx], q_all[idx], m_all[idx] = n, q, mean
+            t, n, q, mean = t_all, n_all, q_all, m_all
+    return WindowSeries(t_start=t, width=float(width), n=n, probs=probs, q=q, mean=mean,
+                        run_id=run_id, meta={"filled_windows": filled})  # fmt: skip
 
 
 def _calibrator_state(cal: Calibrator) -> dict[str, Any]:

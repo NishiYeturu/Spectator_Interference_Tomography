@@ -1,0 +1,44 @@
+{
+ "post_hoc": true,
+ "alpha": 0.05,
+ "margin": 0.1,
+ "reps": 4000,
+ "test": {
+  "days": 43,
+  "registered_bound": 0.096,
+  "separate_implementation": 0.096,
+  "agree": true,
+  "reverse_order": 0.096,
+  "final_time": 0.096
+ },
+ "coverage_at_margin": {
+  "identical days, intra-day correlation 0.1": {
+   "running_false_exclusion": 0.0,
+   "final_time_false_exclusion": 0.0
+  },
+  "identical days, intra-day correlation 0.3": {
+   "running_false_exclusion": 0.00125,
+   "final_time_false_exclusion": 0.001
+  },
+  "all-or-nothing days": {
+   "running_false_exclusion": 0.043,
+   "final_time_false_exclusion": 0.01025
+  },
+  "trend 0 to 20 points (heterogeneous)": {
+   "running_false_exclusion": 0.0,
+   "final_time_false_exclusion": 0.0
+  },
+  "trend 20 to 0 points (heterogeneous)": {
+   "running_false_exclusion": 0.0,
+   "final_time_false_exclusion": 0.0
+  },
+  "five days carry the share (heterogeneous)": {
+   "running_false_exclusion": 0.002,
+   "final_time_false_exclusion": 0.0
+  },
+  "quiet days, then a block of high days (heterogeneous)": {
+   "running_false_exclusion": 1.0,
+   "final_time_false_exclusion": 0.0
+  }
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "post_hoc": true,
+ "cluster_stratum_day": {
+  "clusters": 4,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 272.0,
+  "bootstrap_upper95": 0.019138755980861243,
+  "design_effect_upper95": 0.03826022180439342,
+  "largest_cluster_only_forecast": 4
+ },
+ "cluster_calendar_day": {
+  "clusters": 3,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 272.0,
+  "bootstrap_upper95": 0.019011406844106463,
+  "design_effect_upper95": 0.03826022180439342,
+  "largest_cluster_only_forecast": 5
+ },
+ "cluster_utc_hour": {
+  "clusters": 29,
+  "icc": 0.10222241450155106,
+  "design_effect": 2.2695121918611747,
+  "n_eff": 119.84954342851054,
+  "bootstrap_upper95": 0.03819555024769992,
+  "design_effect_upper95": 0.05405062826839302,
+  "largest_cluster_only_forecast": 2
+ },
+ "fragility": {
+  "only_forecast": 5,
+  "n": 272,
+  "upper95": 0.03826022180439342,
+  "upper95_with_one_more_only_forecast": 0.043071682783051665
+ },
+ "chained_tracking": {
+  "n": 272,
+  "only_forecast": 5,
+  "only_level": 6,
+  "both": 13,
+  "neither": 248,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.0661764705882353,
+  "recall_level": 0.06985294117647059,
+  "upper95_p_only_forecast": 0.03826022180439342,
+  "margin": 0.1,
+  "equivalence_shown": true,
+  "equivalence_p": 8.648071449302074e-08
+ },
+ "chained_tracking_per_stratum": {
+  "ghcp-Model-A": {
+   "n": 65,
+   "only_forecast": 1,
+   "only_level": 4,
+   "both": 4,
+   "neither": 56,
+   "mcnemar_p": 0.375,
+   "recall_forecast": 0.07692307692307693,
+   "recall_level": 0.12307692307692308,
+   "upper95_p_only_forecast": 0.07091401853303768,
+   "margin": 0.1,
+   "equivalence_shown": true,
+   "equivalence_p": 0.008724736587526564
+  },
+  "ghcp-Model-B": {
+   "n": 207,
+   "only_forecast": 4,
+   "only_level": 2,
+   "both": 9,
+   "neither": 192,
+   "mcnemar_p": 0.6875,
+   "recall_forecast": 0.06280193236714976,
+   "recall_level": 0.05314009661835749,
+   "upper95_p_only_forecast": 0.04367168197450145,
+   "margin": 0.1,
+   "equivalence_shown": true,
+   "equivalence_p": 4.592864393309907e-06
+  }
+ }
+}

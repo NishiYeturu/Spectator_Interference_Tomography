@@ -1,0 +1,178 @@
+{
+ "streaming": {
+  "stream": "cu-deepseek-v3-0324-tee",
+  "requests": 2307040,
+  "windows_updated_timed": 863,
+  "simulated_seconds": 259199.70460177958,
+  "processing_seconds_timed_pass": 2.7236546239983,
+  "real_time_factor": 95166.14269590349,
+  "requests_per_second_processed": 847038.3798564322,
+  "add": {
+   "p50_us": 0.777,
+   "p95_us": 0.974,
+   "p99_us": 1.336,
+   "p99.9_us": 11.672922000000254,
+   "max_us": 300.023
+  },
+  "flush": {
+   "p50_us": 1.022,
+   "p95_us": 1.386,
+   "p99_us": 3.0,
+   "p99.9_us": 70.9983920000015,
+   "max_us": 130.965
+  },
+  "window_update": {
+   "p50_us": 47.041,
+   "p95_us": 71.189,
+   "p99_us": 94.30285999999997,
+   "p99.9_us": 187.46016000000003,
+   "max_us": 187.736
+  },
+  "peak_traced_mib_untimed_pass": 0.022238731384277344,
+  "dropped_late": 0,
+  "alarms": 230
+ },
+ "offline_profile": {
+  "stratum": "cu-glm-4.6-tee",
+  "total_s": 60.204305202001706,
+  "top_own_time": [
+   {
+    "function": "windows.py:84:summary",
+    "cumulative_s": 8.114311659,
+    "own_s": 4.096454962
+   },
+   {
+    "function": "features.py:71:ols_slope",
+    "cumulative_s": 8.532058683,
+    "own_s": 3.286653588
+   },
+   {
+    "function": "detector.py:196:_update",
+    "cumulative_s": 9.267871505,
+    "own_s": 3.239112011
+   },
+   {
+    "function": "windows.py:90:<genexpr>",
+    "cumulative_s": 2.6614106630000003,
+    "own_s": 2.6614106630000003
+   },
+   {
+    "function": "detector.py:149:_check_window",
+    "cumulative_s": 5.5021326120000005,
+    "own_s": 2.161348911
+   },
+   {
+    "function": "~:0:<method 'reduce' of 'numpy.ufunc' objects>",
+    "cumulative_s": 1.9151054180000002,
+    "own_s": 1.9151504520000002
+   },
+   {
+    "function": "labels.py:50:window_classes",
+    "cumulative_s": 5.567979635,
+    "own_s": 1.867953921
+   },
+   {
+    "function": "_methods.py:115:_mean",
+    "cumulative_s": 3.9129402480000004,
+    "own_s": 1.703474213
+   },
+   {
+    "function": "features.py:122:_values",
+    "cumulative_s": 3.2152879120000004,
+    "own_s": 1.683687385
+   },
+   {
+    "function": "~:0:<built-in method builtins.all>",
+    "cumulative_s": 2.837317125,
+    "own_s": 1.590815101
+   },
+   {
+    "function": "grower.py:486:split_next",
+    "cumulative_s": 2.4420371970000003,
+    "own_s": 1.577021687
+   },
+   {
+    "function": "detector.py:184:update",
+    "cumulative_s": 17.041801426000003,
+    "own_s": 1.317491519
+   }
+  ],
+  "top_cumulative": [
+   {
+    "function": "evaluate.py:333:evaluate",
+    "cumulative_s": 60.187997671000005,
+    "own_s": 0.010102692
+   },
+   {
+    "function": "evaluate.py:258:run_test",
+    "cumulative_s": 30.267551723,
+    "own_s": 0.45086310700000004
+   },
+   {
+    "function": "evaluate.py:166:select",
+    "cumulative_s": 22.293498825,
+    "own_s": 0.002815207
+   },
+   {
+    "function": "evaluate.py:69:fit",
+    "cumulative_s": 22.188875824,
+    "own_s": 0.0011977510000000002
+   },
+   {
+    "function": "detector.py:240:run",
+    "cumulative_s": 22.168441913000002,
+    "own_s": 0.549610137
+   },
+   {
+    "function": "detector.py:184:update",
+    "cumulative_s": 17.041801426000003,
+    "own_s": 1.317491519
+   },
+   {
+    "function": "features.py:151:feature_matrix",
+    "cumulative_s": 16.7722021,
+    "own_s": 0.336148853
+   },
+   {
+    "function": "features.py:135:update",
+    "cumulative_s": 16.38124291,
+    "own_s": 1.039615688
+   },
+   {
+    "function": "models.py:121:fit",
+    "cumulative_s": 10.773012024,
+    "own_s": 0.033640485000000005
+   },
+   {
+    "function": "baselines.py:366:fit",
+    "cumulative_s": 10.711362421,
+    "own_s": 0.015148146000000001
+   },
+   {
+    "function": "features.py:101:features",
+    "cumulative_s": 10.058715363000001,
+    "own_s": 1.26486987
+   },
+   {
+    "function": "detector.py:196:_update",
+    "cumulative_s": 9.267871505,
+    "own_s": 3.239112011
+   },
+   {
+    "function": "windows.py:94:summaries",
+    "cumulative_s": 8.711660188,
+    "own_s": 0.589425026
+   },
+   {
+    "function": "features.py:71:ols_slope",
+    "cumulative_s": 8.532058683,
+    "own_s": 3.286653588
+   },
+   {
+    "function": "windows.py:84:summary",
+    "cumulative_s": 8.114311659,
+    "own_s": 4.096454962
+   }
+  ]
+ }
+}

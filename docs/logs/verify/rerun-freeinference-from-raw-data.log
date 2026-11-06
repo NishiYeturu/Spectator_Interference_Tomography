@@ -1,0 +1,78 @@
+fi-deepseek-v4-flash-A: slo 47.89s, 42s
+fi-glm-5.1-B: slo 23.86s, 26s
+fi-glm-5.2-B: slo 30.43s, 39s
+fi-minimax-m3-C: slo 12.47s, 37s
+{
+ "n": 107,
+ "only_forecast": 5,
+ "only_level": 1,
+ "both": 19,
+ "neither": 82,
+ "mcnemar_p": 0.21875,
+ "recall_forecast": 0.22429906542056074,
+ "recall_level": 0.18691588785046728,
+ "upper95_p_only_forecast": 0.09573863058152823,
+ "margin": 0.1,
+ "equivalence_shown": true,
+ "equivalence_p": 0.037376809148337437,
+ "discordant": 6,
+ "binom_p": 0.21875
+}
+{
+ "n": 22,
+ "only_forecast": 1,
+ "only_level": 0,
+ "both": 3,
+ "neither": 18,
+ "mcnemar_p": 1.0,
+ "recall_forecast": 0.18181818181818182,
+ "recall_level": 0.13636363636363635,
+ "upper95_p_only_forecast": 0.19812213163688158,
+ "margin": 0.1,
+ "equivalence_shown": false,
+ "equivalence_p": 0.33919886630768853
+}
+alpha                                0.010  0.025  0.050  0.100  0.200
+dataset                method                                         
+fi-deepseek-v4-flash-A cusum         0.003  0.019  0.044  0.097  0.200
+                       ewma          0.009  0.024  0.049  0.099  0.199
+                       gbt           0.009  0.024  0.049  0.099  0.199
+                       holt          0.010  0.025  0.050  0.100  0.200
+                       page-hinkley  0.007  0.023  0.048  0.098  0.198
+                       sit-forecast  0.010  0.024  0.050  0.100  0.200
+                       sit-level     0.010  0.024  0.049  0.100  0.200
+                       sit-spread    0.009  0.024  0.049  0.099  0.200
+                       static        0.009  0.025  0.050  0.100  0.200
+                       zscore        0.009  0.026  0.050  0.101  0.200
+fi-glm-5.1-B           cusum         0.000  0.000  0.000  0.500  0.500
+                       ewma          0.071  0.071  0.286  0.286  0.357
+                       gbt           0.000  0.000  0.286  0.429  0.500
+                       holt          0.071  0.071  0.214  0.286  0.357
+                       page-hinkley  0.000  0.000  0.286  0.286  0.643
+                       sit-forecast  0.000  0.000  0.143  0.214  0.357
+                       sit-level     0.000  0.000  0.214  0.357  0.357
+                       sit-spread    0.000  0.000  0.000  0.286  0.357
+                       static        0.000  0.000  0.000  0.143  0.357
+                       zscore        0.000  0.000  0.143  0.143  0.214
+fi-glm-5.2-B           cusum         0.008  0.033  0.133  0.167  0.183
+                       ewma          0.000  0.000  0.050  0.083  0.133
+                       gbt           0.000  0.000  0.000  0.042  0.142
+                       holt          0.000  0.000  0.008  0.058  0.133
+                       page-hinkley  0.000  0.000  0.000  0.058  0.092
+                       sit-forecast  0.000  0.000  0.008  0.058  0.150
+                       sit-level     0.000  0.000  0.025  0.050  0.142
+                       sit-spread    0.000  0.000  0.075  0.150  0.225
+                       static        0.000  0.000  0.050  0.083  0.183
+                       zscore        0.000  0.000  0.025  0.133  0.217
+fi-minimax-m3-C        cusum         0.357  0.357  0.357  0.357  0.357
+                       ewma          0.000  0.000  0.000  0.000  0.000
+                       gbt           0.000  0.000  0.000  0.000  0.000
+                       holt          0.000  0.000  0.000  0.000  0.000
+                       page-hinkley  0.071  0.071  0.071  0.143  0.214
+                       sit-forecast  0.000  0.000  0.000  0.000  0.000
+                       sit-level     0.000  0.000  0.000  0.000  0.000
+                       sit-spread    0.357  0.357  0.357  0.357  0.357
+                       static        0.071  0.071  0.071  0.143  0.214
+                       zscore        0.000  0.000  0.000  0.000  0.000
+1489 macros
+{"summary": {"identical": 27}, "all_reproduced": true, "byte_identical": true, "decisions_reproduced": true, "reported_numbers_reproduced": true, "elapsed_s": 180.1}

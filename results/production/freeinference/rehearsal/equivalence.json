@@ -1,0 +1,78 @@
+{
+ "pooled": {
+  "n": 19,
+  "only_forecast": 1,
+  "only_level": 0,
+  "both": 1,
+  "neither": 17,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.10526315789473684,
+  "recall_level": 0.05263157894736842,
+  "upper95_p_only_forecast": 0.22637424927237804,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "discordant": 1,
+  "binom_p": 1.0
+ },
+ "first_episode_per_day": {
+  "n": 7,
+  "only_forecast": 0,
+  "only_level": 0,
+  "both": 0,
+  "neither": 7,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.0,
+  "recall_level": 0.0,
+  "upper95_p_only_forecast": 0.34816365513116077,
+  "margin": 0.1,
+  "equivalence_shown": false
+ },
+ "per_stratum": {
+  "fi-deepseek-v4-flash-A": {
+   "n": 15,
+   "only_forecast": 1,
+   "only_level": 0,
+   "both": 1,
+   "neither": 13,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.13333333333333333,
+   "recall_level": 0.06666666666666667,
+   "upper95_p_only_forecast": 0.2793961936128765,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "mcnemar_p_holm_strata": 1.0
+  },
+  "fi-glm-5.1-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 0,
+   "neither": 2,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "mcnemar_p_holm_strata": 1.0
+  },
+  "fi-glm-5.2-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 0,
+   "neither": 2,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "mcnemar_p_holm_strata": 1.0
+  },
+  "fi-minimax-m3-C": {
+   "n": 0,
+   "mcnemar_p_holm_strata": 1.0
+  }
+ }
+}

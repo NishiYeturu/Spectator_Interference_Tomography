@@ -1,0 +1,138 @@
+{
+ "fi-deepseek-v4-flash-A": {
+  "track-chain": {
+   "windows": 8064,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 8064,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 84,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "fi-glm-5.1-B": {
+  "track-chain": {
+   "windows": 2880,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 2880,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 30,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "fi-glm-5.2-B": {
+  "track-chain": {
+   "windows": 7776,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 7776,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 81,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "fi-minimax-m3-C": {
+  "track-chain": {
+   "windows": 7776,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 7776,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 81,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "bg-ChatGPT-API": {
+  "track-chain": {
+   "windows": 8640,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 8640,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 90,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "bg-GPT-4-API": {
+  "track-chain": {
+   "windows": 8064,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 8064,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 84,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "ghcp-Model-A": {
+  "track-chain": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 237,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "ghcp-Model-B": {
+  "track-chain": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 17280,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 237,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ }
+}

@@ -1,0 +1,485 @@
+{
+ "post_hoc": true,
+ "strata": {
+  "fi-deepseek-v4-flash-A": {
+   "source": "freeinference",
+   "determined_test_windows": 6282,
+   "requests_per_window_median": 56.0,
+   "requests_per_window_p90": 112.0,
+   "requests_per_window_max": 374,
+   "share_windows_1000_or_more": 0.0,
+   "test_breach_share": 0.061445399554282076,
+   "slo_s": 47.89429999999988,
+   "counts": {
+    "train": {
+     "days": 10,
+     "windows": 2880,
+     "determined": 767,
+     "requests": 38727
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 467,
+     "requests": 24350
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 1728,
+     "determined": 762,
+     "requests": 42109
+    },
+    "test": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 6282,
+     "requests": 417294
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 3,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-level": {
+     "cal_a_eligible": 3,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-spread": {
+     "cal_a_eligible": 3,
+     "configurations": 8,
+     "tied_at_the_top": 6,
+     "chosen": "{'ewma': 0.1, 'p_lo': 0.75}",
+     "chosen_is_first_grid_entry": true
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "fi-glm-5.1-B": {
+   "source": "freeinference",
+   "determined_test_windows": 227,
+   "requests_per_window_median": 25.0,
+   "requests_per_window_p90": 42.0,
+   "requests_per_window_max": 82,
+   "share_windows_1000_or_more": 0.0,
+   "test_breach_share": 0.07488986784140969,
+   "slo_s": 23.85741999999999,
+   "counts": {
+    "train": {
+     "days": 65,
+     "windows": 18720,
+     "determined": 1452,
+     "requests": 89809
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 344,
+     "requests": 18150
+    },
+    "cal_b": {
+     "days": 5,
+     "windows": 1440,
+     "determined": 265,
+     "requests": 13863
+    },
+    "test": {
+     "days": 10,
+     "windows": 2880,
+     "determined": 227,
+     "requests": 15675
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 1,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-level": {
+     "cal_a_eligible": 1,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-spread": {
+     "cal_a_eligible": 1,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ewma': 0.1, 'p_lo': 0.75}",
+     "chosen_is_first_grid_entry": true
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "fi-glm-5.2-B": {
+   "source": "freeinference",
+   "determined_test_windows": 1049,
+   "requests_per_window_median": 26.0,
+   "requests_per_window_p90": 42.0,
+   "requests_per_window_max": 129,
+   "share_windows_1000_or_more": 0.0,
+   "test_breach_share": 0.03336510962821735,
+   "slo_s": 30.427349999999997,
+   "counts": {
+    "train": {
+     "days": 37,
+     "windows": 10656,
+     "determined": 902,
+     "requests": 57497
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 218,
+     "requests": 14285
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 1728,
+     "determined": 275,
+     "requests": 14603
+    },
+    "test": {
+     "days": 27,
+     "windows": 7776,
+     "determined": 1049,
+     "requests": 60918
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-level": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-spread": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ewma': 0.1, 'p_lo': 0.75}",
+     "chosen_is_first_grid_entry": true
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "fi-minimax-m3-C": {
+   "source": "freeinference",
+   "determined_test_windows": 415,
+   "requests_per_window_median": 29.0,
+   "requests_per_window_p90": 44.0,
+   "requests_per_window_max": 78,
+   "share_windows_1000_or_more": 0.0,
+   "test_breach_share": 0.0891566265060241,
+   "slo_s": 12.471015,
+   "counts": {
+    "train": {
+     "days": 39,
+     "windows": 11232,
+     "determined": 720,
+     "requests": 42938
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 108,
+     "requests": 5675
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 1728,
+     "determined": 61,
+     "requests": 3659
+    },
+    "test": {
+     "days": 27,
+     "windows": 7776,
+     "determined": 415,
+     "requests": 25548
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-level": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-spread": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ewma': 0.1, 'p_lo': 0.75}",
+     "chosen_is_first_grid_entry": true
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "bg-ChatGPT-API": {
+   "source": "burstgpt",
+   "determined_test_windows": 2746,
+   "requests_per_window_median": 316.0,
+   "requests_per_window_p90": 995.0,
+   "requests_per_window_max": 3127,
+   "share_windows_1000_or_more": 0.09650400582665696,
+   "test_breach_share": 0.0007283321194464676,
+   "slo_s": 44.0,
+   "counts": {
+    "train": {
+     "days": 52,
+     "windows": 14976,
+     "determined": 6162,
+     "requests": 2956486
+    },
+    "cal_a": {
+     "days": 10,
+     "windows": 2880,
+     "determined": 281,
+     "requests": 126803
+    },
+    "cal_b": {
+     "days": 11,
+     "windows": 3168,
+     "determined": 276,
+     "requests": 182168
+    },
+    "test": {
+     "days": 30,
+     "windows": 8640,
+     "determined": 2746,
+     "requests": 1129930
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-level": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-spread": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ewma': 1.0, 'p_lo': 0.5}",
+     "chosen_is_first_grid_entry": false
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "bg-GPT-4-API": {
+   "source": "burstgpt",
+   "determined_test_windows": 2764,
+   "requests_per_window_median": 35.0,
+   "requests_per_window_p90": 162.0,
+   "requests_per_window_max": 1285,
+   "share_windows_1000_or_more": 0.003256150506512301,
+   "test_breach_share": 0.029667149059334298,
+   "slo_s": 33.0,
+   "counts": {
+    "train": {
+     "days": 49,
+     "windows": 14112,
+     "determined": 2708,
+     "requests": 373977
+    },
+    "cal_a": {
+     "days": 8,
+     "windows": 2304,
+     "determined": 273,
+     "requests": 57387
+    },
+    "cal_b": {
+     "days": 5,
+     "windows": 1440,
+     "determined": 95,
+     "requests": 26080
+    },
+    "test": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 2764,
+     "requests": 249021
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-level": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ridge': 0.1, 'ewma': 0.3}",
+     "chosen_is_first_grid_entry": true
+    },
+    "sit-spread": {
+     "cal_a_eligible": 0,
+     "configurations": 8,
+     "tied_at_the_top": 8,
+     "chosen": "{'ewma': 0.1, 'p_lo': 0.75}",
+     "chosen_is_first_grid_entry": true
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "ghcp-Model-A": {
+   "source": "ghcp",
+   "determined_test_windows": 6664,
+   "requests_per_window_median": 47.0,
+   "requests_per_window_p90": 109.0,
+   "requests_per_window_max": 171,
+   "share_windows_1000_or_more": 0.0,
+   "test_breach_share": 0.6186974789915967,
+   "slo_s": 41.15086135900002,
+   "counts": {
+    "train": {
+     "days": 2,
+     "windows": 11520,
+     "determined": 11333,
+     "requests": 997773
+    },
+    "cal_a": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5642,
+     "requests": 482708
+    },
+    "cal_b": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5593,
+     "requests": 408733
+    },
+    "test": {
+     "days": 3,
+     "windows": 17280,
+     "determined": 6664,
+     "requests": 507265
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 318,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ridge': 100.0, 'ewma': 0.6}",
+     "chosen_is_first_grid_entry": false
+    },
+    "sit-level": {
+     "cal_a_eligible": 318,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ridge': 100.0, 'ewma': 0.6}",
+     "chosen_is_first_grid_entry": false
+    },
+    "sit-spread": {
+     "cal_a_eligible": 318,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ewma': 1.0, 'p_lo': 0.5}",
+     "chosen_is_first_grid_entry": false
+    }
+   },
+   "forecasters_same_configuration": true
+  },
+  "ghcp-Model-B": {
+   "source": "ghcp",
+   "determined_test_windows": 4713,
+   "requests_per_window_median": 44.0,
+   "requests_per_window_p90": 63.0,
+   "requests_per_window_max": 92,
+   "share_windows_1000_or_more": 0.0,
+   "test_breach_share": 0.08741778060683217,
+   "slo_s": 33.783944144,
+   "counts": {
+    "train": {
+     "days": 2,
+     "windows": 11520,
+     "determined": 10055,
+     "requests": 507225
+    },
+    "cal_a": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5145,
+     "requests": 262686
+    },
+    "cal_b": {
+     "days": 1,
+     "windows": 5760,
+     "determined": 5044,
+     "requests": 250454
+    },
+    "test": {
+     "days": 3,
+     "windows": 17280,
+     "determined": 4713,
+     "requests": 293333
+    }
+   },
+   "selection": {
+    "sit-forecast": {
+     "cal_a_eligible": 262,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ridge': 100.0, 'ewma': 0.6}",
+     "chosen_is_first_grid_entry": false
+    },
+    "sit-level": {
+     "cal_a_eligible": 262,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ridge': 100.0, 'ewma': 0.6}",
+     "chosen_is_first_grid_entry": false
+    },
+    "sit-spread": {
+     "cal_a_eligible": 262,
+     "configurations": 8,
+     "tied_at_the_top": 1,
+     "chosen": "{'ewma': 1.0, 'p_lo': 0.75}",
+     "chosen_is_first_grid_entry": false
+    }
+   },
+   "forecasters_same_configuration": true
+  }
+ }
+}

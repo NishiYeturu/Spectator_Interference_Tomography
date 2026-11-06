@@ -51,6 +51,11 @@ class ScoreModel(ABC):
     def fit(self, train: Sequence[WindowSeries]) -> None:  # noqa: B027 - optional
         """Learn parameters from training runs (default: nothing to learn)."""
 
+    def required_levels(self) -> tuple[float, ...] | None:
+        """The quantile levels a window must carry for this model's streams, or None when unknown.
+        :class:`~sit.detector.Detector` refuses a window that lacks one before changing anything."""
+        return None
+
     @abstractmethod
     def stream(self) -> ScoreStream: ...
 
@@ -130,6 +135,10 @@ class SITForecast(ScoreModel):
             raise ValueError("not enough training windows to fit the forecaster")
         self._w, self._b, self._mu, self._sd = ridge_fit(x_all, y_all, self.ridge_lambda)
 
+    def required_levels(self) -> tuple[float, ...]:
+        f = self.features
+        return (f.p_level, f.p_lo, f.p_hi)
+
     @property
     def coefficients(self) -> dict[str, float]:
         if self._w is None:
@@ -161,6 +170,10 @@ class SpreadEWMA(ScoreModel):
 
     def __post_init__(self) -> None:
         self.features = replace(self.features, use_level=False, use_spread=True)
+
+    def required_levels(self) -> tuple[float, ...]:
+        f = self.features
+        return (f.p_level, f.p_lo, f.p_hi)
 
     def stream(self) -> ScoreStream:
         idx = self.features.names().index("spread_ewma")

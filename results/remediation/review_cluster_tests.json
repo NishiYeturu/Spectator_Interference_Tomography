@@ -1,0 +1,83 @@
+{
+ "post_hoc": true,
+ "cases": {
+  "ghcp-15s-model-B static vs sit-forecast": {
+   "only_static": 37,
+   "only_sit-forecast": 9,
+   "episode_mcnemar_p": 4.0560361327379724e-05,
+   "signflip_p_hour": 0.0008544921875,
+   "nonzero_clusters_hour": 14,
+   "signflip_p_model_hour": 0.0008544921875,
+   "nonzero_clusters_model_hour": 14,
+   "signflip_p_run_id": 1.0,
+   "nonzero_clusters_run_id": 1,
+   "signflip_p_day": 1.0,
+   "nonzero_clusters_day": 1
+  },
+  "ghcp-15s-model-B sit-spread vs sit-forecast": {
+   "only_sit-spread": 30,
+   "only_sit-forecast": 10,
+   "episode_mcnemar_p": 0.0022214337732293643,
+   "signflip_p_hour": 0.00799560546875,
+   "nonzero_clusters_hour": 15,
+   "signflip_p_model_hour": 0.00799560546875,
+   "nonzero_clusters_model_hour": 15,
+   "signflip_p_run_id": 1.0,
+   "nonzero_clusters_run_id": 1,
+   "signflip_p_day": 1.0,
+   "nonzero_clusters_day": 1
+  },
+  "ghcp-15s-model-A sit-forecast vs sit-level": {
+   "only_sit-forecast": 8,
+   "only_sit-level": 0,
+   "episode_mcnemar_p": 0.0078125,
+   "signflip_p_hour": 0.015625,
+   "nonzero_clusters_hour": 7,
+   "signflip_p_model_hour": 0.015625,
+   "nonzero_clusters_model_hour": 7,
+   "signflip_p_run_id": 0.5,
+   "nonzero_clusters_run_id": 2,
+   "signflip_p_day": 0.5,
+   "nonzero_clusters_day": 2
+  },
+  "ghcp-60s static vs sit-forecast": {
+   "only_static": 97,
+   "only_sit-forecast": 50,
+   "episode_mcnemar_p": 0.0001313599483886927,
+   "signflip_p_hour": 0.00014999925000374999,
+   "nonzero_clusters_hour": 46,
+   "signflip_p_model_hour": 0.00019499902500487497,
+   "nonzero_clusters_model_hour": 98,
+   "signflip_p_run_id": 0.0236663818359375,
+   "nonzero_clusters_run_id": 17,
+   "signflip_p_day": 0.25,
+   "nonzero_clusters_day": 3
+  },
+  "ghcp-60s sit-spread vs sit-forecast": {
+   "only_sit-spread": 104,
+   "only_sit-forecast": 42,
+   "episode_mcnemar_p": 2.9936392823602585e-07,
+   "signflip_p_hour": 1.4999925000374999e-05,
+   "nonzero_clusters_hour": 49,
+   "signflip_p_model_hour": 4.9999750001249995e-06,
+   "nonzero_clusters_model_hour": 105,
+   "signflip_p_run_id": 0.000579833984375,
+   "nonzero_clusters_run_id": 16,
+   "signflip_p_day": 0.25,
+   "nonzero_clusters_day": 3
+  },
+  "freeinference sit-forecast vs sit-spread": {
+   "only_sit-forecast": 20,
+   "only_sit-spread": 3,
+   "episode_mcnemar_p": 0.00048828125,
+   "signflip_p_hour": 0.0011949940250298749,
+   "nonzero_clusters_hour": 21,
+   "signflip_p_model_hour": 0.0012749936250318749,
+   "nonzero_clusters_model_hour": 21,
+   "signflip_p_run_id": 0.0078125,
+   "nonzero_clusters_run_id": 8,
+   "signflip_p_day": 0.015625,
+   "nonzero_clusters_day": 7
+  }
+ }
+}

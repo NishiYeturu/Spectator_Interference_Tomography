@@ -1,0 +1,88 @@
+{
+ "post_hoc": true,
+ "cluster_stratum_day": {
+  "clusters": 17,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 71.0,
+  "bootstrap_upper95": 0.12222222222222222,
+  "design_effect_upper95": 0.15998877895744107,
+  "largest_cluster_only_forecast": 2
+ },
+ "cluster_calendar_day": {
+  "clusters": 16,
+  "icc": 0.0,
+  "design_effect": 1.0,
+  "n_eff": 71.0,
+  "bootstrap_upper95": 0.12048192771084337,
+  "design_effect_upper95": 0.15998877895744107,
+  "largest_cluster_only_forecast": 2
+ },
+ "fragility": {
+  "only_forecast": 6,
+  "n": 71,
+  "upper95": 0.15998877895744107,
+  "upper95_with_one_more_only_forecast": 0.17721773623619297
+ },
+ "chained_tracking": {
+  "n": 71,
+  "only_forecast": 3,
+  "only_level": 2,
+  "both": 17,
+  "neither": 49,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.28169014084507044,
+  "recall_level": 0.2676056338028169,
+  "upper95_p_only_forecast": 0.10559826975891924,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.06652564487250695
+ },
+ "chained_tracking_per_stratum": {
+  "fi-deepseek-v4-flash-A": {
+   "n": 68,
+   "only_forecast": 3,
+   "only_level": 2,
+   "both": 15,
+   "neither": 48,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.2647058823529412,
+   "recall_level": 0.25,
+   "upper95_p_only_forecast": 0.11009306879525159,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.08155211721498903
+  },
+  "fi-glm-5.1-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 2,
+   "neither": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 1.0,
+   "recall_level": 1.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.8099999999999999
+  },
+  "fi-glm-5.2-B": {
+   "n": 0
+  },
+  "fi-minimax-m3-C": {
+   "n": 1,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 0,
+   "neither": 1,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 0.95,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.9
+  }
+ }
+}

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import sys
 import urllib.request
 from pathlib import Path
@@ -46,14 +47,26 @@ def fetch(url: str, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     part = dest.with_suffix(dest.suffix + ".part")
     with urllib.request.urlopen(url, timeout=600) as r, part.open("wb") as f:
-        while block := r.read(1 << 20):
-            f.write(block)
+        length = r.headers.get("Content-Length")
+        expected, got = (int(length) if length else None), 0
+        try:
+            while block := r.read(1 << 20):
+                f.write(block)
+                got += len(block)
+        except http.client.IncompleteRead as e:  # some Python versions raise instead
+            got += len(e.partial)
+    if expected is not None and got != expected:  # a cut-short transfer reads as a short file
+        part.unlink(missing_ok=True)
+        raise RuntimeError(f"{url}: received {got} of {expected} bytes (truncated download)")
     part.replace(dest)
 
 
 def traces() -> None:
     for name, digest in TRACES.items():
         path = REPO / "data" / "traces" / name
+        if path.exists() and sha256(path) != digest:  # a damaged earlier download: fetch again
+            print(f"{name}: SHA-256 mismatch, downloading again")
+            path.unlink()
         if not path.exists():
             print(f"downloading {name}")
             fetch(TRACE_URL.format(name=name), path)

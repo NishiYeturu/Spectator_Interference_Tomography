@@ -1,0 +1,12 @@
+{"event": "start", "episode": 0, "wall": 1793843799.9531348, "rel": 179.96548199653625, "kind": "membw", "start_s": 179.9, "ramp_s": 30.0, "plateau_s": 35.6, "intensity": 0.604}
+{"event": "end", "episode": 0, "wall": 1793843895.6399186, "rel": 275.65226578712463, "kind": "membw", "start_s": 179.9, "ramp_s": 30.0, "plateau_s": 35.6, "intensity": 0.604}
+{"event": "start", "episode": 1, "wall": 1793843976.3074932, "rel": 356.3198404312134, "kind": "membw", "start_s": 356.1, "ramp_s": 30.0, "plateau_s": 37.8, "intensity": 0.884}
+{"event": "end", "episode": 1, "wall": 1793844073.9289272, "rel": 453.94127440452576, "kind": "membw", "start_s": 356.1, "ramp_s": 30.0, "plateau_s": 37.8, "intensity": 0.884}
+{"event": "start", "episode": 2, "wall": 1793844152.093378, "rel": 532.1057252883911, "kind": "cpu", "start_s": 532.1, "ramp_s": 15.0, "plateau_s": 40.3, "intensity": 0.978}
+{"event": "end", "episode": 2, "wall": 1793844222.43309, "rel": 602.4454371929169, "kind": "cpu", "start_s": 532.1, "ramp_s": 15.0, "plateau_s": 40.3, "intensity": 0.978}
+{"event": "start", "episode": 3, "wall": 1793844300.3272076, "rel": 680.3395547866821, "kind": "membw", "start_s": 680.3, "ramp_s": 15.0, "plateau_s": 42.8, "intensity": 0.778}
+{"event": "end", "episode": 3, "wall": 1793844373.1909044, "rel": 753.2032516002655, "kind": "membw", "start_s": 680.3, "ramp_s": 15.0, "plateau_s": 42.8, "intensity": 0.778}
+{"event": "start", "episode": 4, "wall": 1793844496.4274473, "rel": 876.4397945404053, "kind": "cpu", "start_s": 876.4, "ramp_s": 0.0, "plateau_s": 15.9, "intensity": 0.809}
+{"event": "end", "episode": 4, "wall": 1793844512.4543986, "rel": 892.4667458534241, "kind": "cpu", "start_s": 876.4, "ramp_s": 0.0, "plateau_s": 15.9, "intensity": 0.809}
+{"event": "start", "episode": 5, "wall": 1793844611.9142787, "rel": 991.9266259670258, "kind": "membw", "start_s": 991.7, "ramp_s": 30.0, "plateau_s": 21.5, "intensity": 0.879}
+{"event": "end", "episode": 5, "wall": 1793844693.2662418, "rel": 1073.2785890102386, "kind": "membw", "start_s": 991.7, "ramp_s": 30.0, "plateau_s": 21.5, "intensity": 0.879}

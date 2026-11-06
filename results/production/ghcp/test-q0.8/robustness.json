@@ -1,0 +1,80 @@
+{
+ "post_hoc": true,
+ "cluster_stratum_day": {
+  "clusters": 5,
+  "icc": 0.08645364029315404,
+  "design_effect": 23.09128326947203,
+  "n_eff": 13.381672919344215,
+  "bootstrap_upper95": 0.06666666666666667,
+  "design_effect_upper95": 0.21616214802739334,
+  "largest_cluster_only_forecast": 2
+ },
+ "cluster_calendar_day": {
+  "clusters": 3,
+  "icc": 0.20479480677935116,
+  "design_effect": 58.54932900409262,
+  "n_eff": 5.2776010460922755,
+  "bootstrap_upper95": 0.08333333333333333,
+  "design_effect_upper95": 0.44533328184143833,
+  "largest_cluster_only_forecast": 2
+ },
+ "cluster_utc_hour": {
+  "clusters": 34,
+  "icc": 0.3068816122864938,
+  "design_effect": 5.4691496934926285,
+  "n_eff": 56.498727831066354,
+  "bootstrap_upper95": 0.019886363636363636,
+  "design_effect_upper95": 0.06852844782904381,
+  "largest_cluster_only_forecast": 1
+ },
+ "fragility": {
+  "only_forecast": 3,
+  "n": 309,
+  "upper95": 0.02490031122643804,
+  "upper95_with_one_more_only_forecast": 0.029376685799736995
+ },
+ "chained_tracking": {
+  "n": 309,
+  "only_forecast": 2,
+  "only_level": 8,
+  "both": 25,
+  "neither": 274,
+  "mcnemar_p": 0.109375,
+  "recall_forecast": 0.08737864077669903,
+  "recall_level": 0.10679611650485436,
+  "upper95_p_only_forecast": 0.020233570784216774,
+  "margin": 0.1,
+  "equivalence_shown": true,
+  "equivalence_p": 4.5216230207204405e-12
+ },
+ "chained_tracking_per_stratum": {
+  "ghcp-Model-A": {
+   "n": 27,
+   "only_forecast": 0,
+   "only_level": 3,
+   "both": 11,
+   "neither": 13,
+   "mcnemar_p": 0.25,
+   "recall_forecast": 0.4074074074074074,
+   "recall_level": 0.5185185185185185,
+   "upper95_p_only_forecast": 0.10501923017634426,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.058149737003040054
+  },
+  "ghcp-Model-B": {
+   "n": 282,
+   "only_forecast": 2,
+   "only_level": 5,
+   "both": 14,
+   "neither": 261,
+   "mcnemar_p": 0.453125,
+   "recall_forecast": 0.05673758865248227,
+   "recall_level": 0.0673758865248227,
+   "upper95_p_only_forecast": 0.02215607049213695,
+   "margin": 0.1,
+   "equivalence_shown": true,
+   "equivalence_p": 6.510683031924313e-11
+  }
+ }
+}

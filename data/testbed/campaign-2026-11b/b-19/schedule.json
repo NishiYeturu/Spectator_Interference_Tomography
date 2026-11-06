@@ -1,0 +1,37 @@
+[
+ {
+  "kind": "membw",
+  "start_s": 222.2,
+  "ramp_s": 15.0,
+  "plateau_s": 39.4,
+  "intensity": 0.995
+ },
+ {
+  "kind": "cpu",
+  "start_s": 396.7,
+  "ramp_s": 60.0,
+  "plateau_s": 16.2,
+  "intensity": 0.669
+ },
+ {
+  "kind": "cpu",
+  "start_s": 632.8,
+  "ramp_s": 15.0,
+  "plateau_s": 29.6,
+  "intensity": 0.61
+ },
+ {
+  "kind": "cpu",
+  "start_s": 787.3,
+  "ramp_s": 60.0,
+  "plateau_s": 16.8,
+  "intensity": 0.677
+ },
+ {
+  "kind": "membw",
+  "start_s": 1005.4,
+  "ramp_s": 0.0,
+  "plateau_s": 15.5,
+  "intensity": 0.778
+ }
+]

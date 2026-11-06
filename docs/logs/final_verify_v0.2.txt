@@ -1,0 +1,123 @@
+# Final verification of v0.2 (docs/CHANGES_V2.md section 5). Machine output, local time (MST).
+
+=== 01:15:39 commit a54f7e4; Python 3.13.18
+
+=== 01:15:39 lint and format
+All checks passed!
+ruff check rc=0
+110 files already formatted
+ruff format rc=0
+
+=== 01:15:43 type check
+Success: no issues found in 18 source files
+mypy rc=0
+
+=== 01:15:49 full test suite, slow tests included
+.............s.......................................................... [ 35%]
+........................................................................ [ 71%]
+..........................................................               [100%]
+pytest rc=0
+
+=== 01:16:45 v0.1 reproduction check against results/MANIFEST.sha256
+[done] figures in 6s
+all 84 manifest entries reproduced exactly
+files changed by the check (timing only expected):
+ M .github/workflows/paper.yml
+ M docs/CHANGES_V2.md
+ M docs/RELEASE_CHECKLIST.md
+ M docs/VENUE.md
+ M paper/make_bundle.py
+ M results/rcaeval/timing.json
+ M results/testbed-harnessfree/timing.json
+ M results/testbed-slo80/timing.json
+ M results/testbed-slo95/timing.json
+ M results/testbed/timing.json
+ M scripts/cpu_testbed/README.md
+ M scripts/release/anonymous_supplement.sh
+ M .github/workflows/paper.yml
+ M docs/CHANGES_V2.md
+ M docs/RELEASE_CHECKLIST.md
+ M docs/VENUE.md
+ M paper/make_bundle.py
+ M scripts/cpu_testbed/README.md
+ M scripts/release/anonymous_supplement.sh
+
+=== 01:22:52 v0.2 numbers regenerated from committed results
+702 macros
+changed generated files (none expected):
+
+=== 01:22:54 fresh v0.2 builds against the committed PDFs (text)
+make v2 rc=0
+make v2-preprint rc=0
+sit-v2-tmlr: text identical
+sit-v2-tmlr pages: 33
+sit-v2-preprint: text identical
+sit-v2-preprint pages: 32
+
+=== 01:22:55 committed PDF checksums
+sit-tmlr.pdf: OK
+sit-preprint.pdf: OK
+sit-workshop.pdf: OK
+sit-arxiv.tar.gz: OK
+sit-v2-tmlr.pdf: OK
+sit-v2-preprint.pdf: OK
+
+=== 01:22:55 anonymity of the TMLR build (case-insensitive search; no matches expected)
+1116:URL https://github.com/Azure/AzurePublicDataset. 2023 trace accompanies Splitwise (ISCA 2024);
+Title:           
+Author:          
+Creator:         LaTeX with hyperref
+Producer:        pdfTeX-1.40.25
+
+=== 01:22:55 done
+ M .github/workflows/paper.yml
+ M docs/CHANGES_V2.md
+ M docs/RELEASE_CHECKLIST.md
+ M docs/VENUE.md
+ M paper/make_bundle.py
+ M scripts/cpu_testbed/README.md
+ M scripts/release/anonymous_supplement.sh
+
+=== 01:23:12 Campaign B determinism check: python3 -m experiments.campaign_b again on the committed data (output follows)
+{"slo_conv_s": 3.5019346415996537, "elapsed_s": 7}
+{"slo_conv_s": 1.4456335783004772, "elapsed_s": 4}
+{"slo_conv_s": 5.1573337197303815, "elapsed_s": 4}
+{"slo_conv_s": 1.0849213063716887, "elapsed_s": 4}
+{
+ "pooled": {
+  "n": 45,
+  "only_forecast": 4,
+  "only_level": 1,
+  "both": 21,
+  "neither": 19,
+  "mcnemar_p": 0.375,
+  "recall_forecast": 0.5555555555555556,
+  "recall_level": 0.4888888888888889,
+  "upper95_p_only_forecast": 0.19197631701164247,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.5271378709730232,
+  "binom_p": 0.375
+ },
+ "first_episode_per_run": {
+  "n": 14,
+  "only_forecast": 1,
+  "only_level": 1,
+  "both": 4,
+  "neither": 8,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.35714285714285715,
+  "recall_level": 0.35714285714285715,
+  "upper95_p_only_forecast": 0.29673423894887463,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.58462914051567
+ }
+}
+
+=== 01:23:42 compared with the registered run of 00:52:44 (finalb.out): printed results identical apart from elapsed times
+files changed by the repeat (git status --short results), then restored with git checkout:
+ M results/testbed-b-quiet3/timing.json
+ M results/testbed-b-slo80/timing.json
+ M results/testbed-b-slo95/timing.json
+ M results/testbed-b/timing.json

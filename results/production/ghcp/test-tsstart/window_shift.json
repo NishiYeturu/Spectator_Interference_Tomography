@@ -1,0 +1,11 @@
+{
+ "ok_calls": 3668184,
+ "test_ok_calls": 790008,
+ "share_changing_15s_window": 0.45405165062603187,
+ "share_changing_15s_window_test": 0.44787774301019734,
+ "median_shift_windows": 0.0,
+ "p95_shift_windows": 2.0,
+ "share_changing_day": 3.57124942478349e-05,
+ "duration_median_s": 5.2709338,
+ "duration_p95_s": 30.106541344999933
+}

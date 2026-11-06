@@ -1,0 +1,12 @@
+                    fa_rate  early_recall  n_normal  n_eligible  windows_lost  requests_dropped_late  censored_share  longest_alarm_run  prop6_bound  fa_rate_after  tau_drop  prop5_max_drop
+scenario                                                                                                                                                                                     
+baseline             0.0513           1.0     380.0         4.4           NaN                    NaN             NaN                NaN          NaN            NaN       NaN             NaN
+late                    NaN           NaN       NaN         NaN           NaN                 0.2573             NaN                NaN          NaN            NaN       NaN             NaN
+missing              0.0540           1.0      53.2         0.6        0.3228                    NaN             NaN                NaN          NaN            NaN       NaN             NaN
+quiet                   NaN           NaN       NaN         NaN           NaN                    NaN             NaN                NaN          NaN         0.1107     1.541           1.541
+restart-checkpoint   0.0513           1.0     380.0         4.4           NaN                    NaN             NaN                NaN          NaN            NaN       NaN             NaN
+restart-cold         0.0493           1.0     380.0         4.4           NaN                    NaN             NaN                NaN          NaN            NaN       NaN             NaN
+skew                 0.0515           1.0     378.6         4.4           NaN                    NaN             NaN                NaN          NaN            NaN       NaN             NaN
+storm                   NaN           NaN       NaN         NaN           NaN                    NaN             NaN               20.2         57.0            NaN       NaN             NaN
+surge                0.0513           1.0     380.0         4.4           NaN                    NaN             NaN                NaN          NaN            NaN       NaN             NaN
+timeouts             0.0513           1.0     380.0         4.4           NaN                    NaN          0.0175                NaN          NaN            NaN       NaN             NaN

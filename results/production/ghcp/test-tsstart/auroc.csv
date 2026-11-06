@@ -1,0 +1,9 @@
+dataset,method,auroc,n_pre_breach,n_normal
+ghcp-Model-A,sit-forecast,0.6227627848594369,2009,46
+ghcp-Model-A,sit-level,0.615361308892592,2009,46
+ghcp-Model-A,sit-spread,0.5360226805462376,2009,46
+ghcp-Model-A,static,0.5296708290951587,2009,46
+ghcp-Model-B,sit-forecast,0.6345918463105963,1110,2688
+ghcp-Model-B,sit-level,0.632071803946804,1110,2688
+ghcp-Model-B,sit-spread,0.5560187419562419,1110,2688
+ghcp-Model-B,static,0.571881367975118,1110,2688

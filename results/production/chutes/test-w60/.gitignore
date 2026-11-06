@@ -1,0 +1,6 @@
+# Registered sensitivity analysis of Study P4: the per-episode, per-run and per-window files are not
+# committed (the 60 s run's largest is 109 MB, above the repository host's 100 MB file limit);
+# the registered commands regenerate them from the extract (docs/PROTOCOL_P4.md section 5).
+*/episodes.csv
+*/runs.csv
+*/windows.parquet

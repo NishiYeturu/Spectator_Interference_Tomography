@@ -1,0 +1,112 @@
+{
+ "files": {
+  "auroc.csv": {
+   "status": "identical"
+  },
+  "calibration.csv": {
+   "status": "identical"
+  },
+  "equivalence.json": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/meta.json": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/runs.csv": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/selection.csv": {
+   "status": "identical"
+  },
+  "fi-deepseek-v4-flash-A/windows.parquet": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/meta.json": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/runs.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/selection.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.1-B/windows.parquet": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/meta.json": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/runs.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/selection.csv": {
+   "status": "identical"
+  },
+  "fi-glm-5.2-B/windows.parquet": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/episodes.csv": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/meta.json": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/runs.csv": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/selection.csv": {
+   "status": "identical"
+  },
+  "fi-minimax-m3-C/windows.parquet": {
+   "status": "identical"
+  },
+  "gbt_seeds.csv": {
+   "status": "identical"
+  },
+  "paired.csv": {
+   "status": "identical"
+  },
+  "robustness.json": {
+   "status": "identical"
+  },
+  "summary.json": {
+   "status": "identical"
+  }
+ },
+ "only_in_rerun": [],
+ "summary": {
+  "identical": 27
+ },
+ "all_reproduced": true,
+ "byte_identical": true,
+ "decisions_reproduced": true,
+ "reported": {
+  "macros_compared": 1489,
+  "tables_compared": 35,
+  "macros_differing": {},
+  "tables_differing": [],
+  "reported_numbers_reproduced": true
+ },
+ "environment": {
+  "python": "3.13.18",
+  "packages": {
+   "numpy": "2.5.3",
+   "pandas": "3.0.5",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "pyarrow": "26.0.1"
+  },
+  "blas": "scipy-openblas 0.3.34.106.0",
+  "machine": "x86_64",
+  "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz"
+ }
+}

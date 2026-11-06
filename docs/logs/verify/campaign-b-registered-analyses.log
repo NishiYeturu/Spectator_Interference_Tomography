@@ -1,0 +1,35 @@
+{"slo_conv_s": 3.5019346415996537, "elapsed_s": 8}
+{"slo_conv_s": 1.4456335783004772, "elapsed_s": 4}
+{"slo_conv_s": 5.1573337197303815, "elapsed_s": 3}
+{"slo_conv_s": 1.0849213063716887, "elapsed_s": 3}
+{
+ "pooled": {
+  "n": 45,
+  "only_forecast": 4,
+  "only_level": 1,
+  "both": 21,
+  "neither": 19,
+  "mcnemar_p": 0.375,
+  "recall_forecast": 0.5555555555555556,
+  "recall_level": 0.4888888888888889,
+  "upper95_p_only_forecast": 0.19197631701164247,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.5271378709730232,
+  "binom_p": 0.375
+ },
+ "first_episode_per_run": {
+  "n": 14,
+  "only_forecast": 1,
+  "only_level": 1,
+  "both": 4,
+  "neither": 8,
+  "mcnemar_p": 1.0,
+  "recall_forecast": 0.35714285714285715,
+  "recall_level": 0.35714285714285715,
+  "upper95_p_only_forecast": 0.29673423894887463,
+  "margin": 0.1,
+  "equivalence_shown": false,
+  "equivalence_p": 0.58462914051567
+ }
+}

@@ -1,0 +1,123 @@
+{
+ "mode": "test",
+ "width_s": 900.0,
+ "slo_q": 0.9,
+ "strata": {
+  "fi-deepseek-v4-flash-A": {
+   "slo_s": 55.87336999999997,
+   "counts": {
+    "train": {
+     "days": 10,
+     "windows": 960,
+     "determined": 489,
+     "requests": 38727
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 672,
+     "determined": 335,
+     "requests": 24350
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 576,
+     "determined": 380,
+     "requests": 42109
+    },
+    "test": {
+     "days": 28,
+     "windows": 2688,
+     "determined": 2549,
+     "requests": 417294
+    }
+   }
+  },
+  "fi-glm-5.1-B": {
+   "slo_s": 29.539565,
+   "counts": {
+    "train": {
+     "days": 67,
+     "windows": 6432,
+     "determined": 1654,
+     "requests": 90259
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 672,
+     "determined": 316,
+     "requests": 18150
+    },
+    "cal_b": {
+     "days": 5,
+     "windows": 480,
+     "determined": 230,
+     "requests": 13863
+    },
+    "test": {
+     "days": 10,
+     "windows": 960,
+     "determined": 296,
+     "requests": 15675
+    }
+   }
+  },
+  "fi-glm-5.2-B": {
+   "slo_s": 37.472919999999974,
+   "counts": {
+    "train": {
+     "days": 39,
+     "windows": 3744,
+     "determined": 1122,
+     "requests": 58367
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 672,
+     "determined": 285,
+     "requests": 14285
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 576,
+     "determined": 264,
+     "requests": 14603
+    },
+    "test": {
+     "days": 28,
+     "windows": 2688,
+     "determined": 1125,
+     "requests": 61210
+    }
+   }
+  },
+  "fi-minimax-m3-C": {
+   "slo_s": 16.123874999999988,
+   "counts": {
+    "train": {
+     "days": 39,
+     "windows": 3744,
+     "determined": 702,
+     "requests": 42938
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 672,
+     "determined": 111,
+     "requests": 5675
+    },
+    "cal_b": {
+     "days": 6,
+     "windows": 576,
+     "determined": 71,
+     "requests": 3659
+    },
+    "test": {
+     "days": 28,
+     "windows": 2688,
+     "determined": 471,
+     "requests": 25773
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,63 @@
+# scripts/verify_all.py at 9138338
+# 2026-11-06T03:53:31-0700 to 2026-11-06T04:41:36-0700; Python 3.13.18 on x86_64; reproduction level bytes
+# packages: numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, scikit-learn 1.9.1, pyarrow 26.0.1
+# summary: {'passed': 41, 'failed': 1, 'unavailable': 1, 'not run': 3}
+
+passed       lint                                   python quality           0.1 s
+passed       format                                 python quality           0.0 s
+passed       mypy                                   python quality           0.2 s
+passed       tests-fast                             python quality           249.6 s
+passed       tests-slow                             scientific reproduction  171.3 s
+passed       tests-e2e                              gpu workflow             267.4 s
+passed       tests-dependency-floors                python quality           234.0 s
+passed       v0.1-manifest                          scientific reproduction  265.5 s
+passed       v0.2-macros-and-tables                 scientific reproduction  1.5 s
+passed       v0.2-figures                           scientific reproduction  2.1 s
+passed       sketch-validation                      scientific reproduction  4.8 s
+passed       dependence-and-coverage-simulation     scientific reproduction  798.5 s
+passed       remediation-zscore                     scientific reproduction  67.9 s
+passed       remediation-bg-shift                   scientific reproduction  64.6 s
+passed       remediation-intervals                  scientific reproduction  46.1 s
+passed       remediation-tracker-reach              scientific reproduction  1.1 s
+passed       remediation-boot-units                 scientific reproduction  5.6 s
+passed       campaign-b-registered-analyses         scientific reproduction  29.4 s
+passed       review-analyses                        scientific reproduction  49.2 s
+passed       positive-control                       scientific reproduction  5.6 s
+passed       theory-efficiency                      scientific reproduction  4.9 s
+passed       mixture-simulation                     scientific reproduction  9.1 s
+passed       reliability-scenarios                  scientific reproduction  2.8 s
+passed       campaign-b-planning                    scientific reproduction  25.1 s
+passed       independent-campaign-b                 scientific reproduction  1.3 s
+passed       independent-production                 scientific reproduction  23.5 s
+passed       rerun-campaign-b-from-raw-data         scientific reproduction  19.0 s
+passed       rerun-freeinference-from-raw-data      scientific reproduction  180.8 s
+passed       rerun-burstgpt-from-raw-data           scientific reproduction  120.4 s
+passed       rerun-ghcp-from-raw-data               scientific reproduction  192.6 s
+not run      ghcp-conversion-from-archives          scientific reproduction  --skip (logged apart)
+not run      production-sensitivity-from-raw-data   scientific reproduction  --skip (logged apart)
+not run      production-secondary-analyses          scientific reproduction  --skip (logged apart)
+passed       paper-v2                               publication              0.1 s
+passed       paper-v2-preprint                      publication              0.1 s
+passed       paper-v2-arxiv                         publication              4.5 s
+passed       latex-references                       publication              0.0 s
+passed       main-text-length                       publication              0.0 s
+passed       placeholders                           publication              0.4 s
+passed       stale-status                           publication              0.0 s
+passed       committed-pdfs                         publication              0.7 s
+passed       anonymous-supplement                   publication              7.6 s
+passed       supplement-size                        publication              0.0 s
+failed       anonymity-scan                         publication              26.2 s
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:462: 'sit-2' in '"make: Entering directory \'/home/claude/sit-2/paper\'",'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:472: 'sit-2' in '"make: Leaving directory \'/home/claude/sit-2/paper\'"'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:484: 'sit-2' in '"make: Entering directory \'/home/claude/sit-2/paper\'",'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:494: 'sit-2' in '"make: Leaving directory \'/home/claude/sit-2/paper\'"'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:514: 'sit-2' in '"make: Leaving directory \'/home/claude/sit-2/paper\'",'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:596: 'sit-2' in '"command": "bash scripts/release/anonymous_supplement.sh /home/claude/sit-2/paper/build/sit-v2-supplement.zip",'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:601: 'sit-2' in '"wrote /home/claude/sit-2/paper/build/sit-v2-supplement.zip (74M); check it by hand before uploading"'
+    | IDENTIFYING sit-v2-supplement.zip/docs/logs/history/verify_all-ea8a375.json:620: 'sit-2' in '"command": "/usr/local/bin/python scripts/release/anonymity_scan.py --pdf paper/v2/main.pdf --zip /home/claude/sit-2/paper/build/sit-v2-supplement.zip --json docs/logs/anonymity_scan.json",'
+    | review: 4 match(es) of "host(name)?"\s*:\s*"[^"]+"
+    | review: 125 match(es) of /home/[a-z_][a-z0-9_-]*
+    | review: 26 match(es) of github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+
+    | {"identifying": 9, "review": 155, "clean": false}
+unavailable  citations-resolve                      publication              no network access to doi.org (HTTPError)
+passed       git-clean                              repository               0.0 s

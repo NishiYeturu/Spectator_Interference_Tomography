@@ -1,0 +1,183 @@
+dataset,stratum,period,label,requests,K,fa,eligible,early,recall,error,bound
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-09,19799,153,0.0392156862745098,8,2,0.25,-0.0107843137254902,0.35947712418300654
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-10,19418,118,0.07627118644067797,14,1,0.07142857142857142,0.02627118644067797,0.4661016949152542
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-11,17031,112,0.044642857142857144,8,1,0.125,-0.005357142857142859,0.49107142857142855
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-12,14755,135,0.02962962962962963,4,0,0.0,-0.020370370370370372,0.4074074074074074
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-13,12448,96,0.020833333333333332,4,1,0.25,-0.02916666666666667,0.5729166666666666
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-14,11012,37,0.13513513513513514,4,2,0.5,0.08513513513513514,1.4864864864864864
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-15,14886,88,0.07954545454545454,7,2,0.2857142857142857,0.02954545454545454,0.625
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-16,10559,49,0.04081632653061224,6,0,0.0,-0.009183673469387761,1.1224489795918366
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-17,13534,71,0.028169014084507043,11,6,0.5454545454545454,-0.02183098591549296,0.7746478873239436
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-18,14326,72,0.09722222222222222,10,1,0.1,0.04722222222222222,0.7638888888888888
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-19,15083,93,0.043010752688172046,12,1,0.08333333333333333,-0.006989247311827956,0.5913978494623656
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-20,15841,153,0.0196078431372549,1,1,1.0,-0.0303921568627451,0.35947712418300654
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-21,15406,108,0.06481481481481481,5,1,0.2,0.014814814814814808,0.5092592592592593
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-22,13296,116,0.05172413793103448,3,1,0.3333333333333333,0.0017241379310344793,0.47413793103448276
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-23,12939,134,0.029850746268656716,1,0,0.0,-0.020149253731343287,0.41044776119402987
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-24,10732,104,0.07692307692307693,0,0,,0.026923076923076925,0.5288461538461539
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-25,16967,156,0.01282051282051282,0,0,,-0.037179487179487186,0.3525641025641026
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-26,19546,164,0.04878048780487805,0,0,,-0.0012195121951219523,0.3353658536585366
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-27,21725,240,0.06666666666666667,1,0,0.0,0.016666666666666663,0.22916666666666666
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-28,9628,77,0.012987012987012988,0,0,,-0.03701298701298701,0.7142857142857143
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-29,10673,99,0.010101010101010102,0,0,,-0.0398989898989899,0.5555555555555556
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-30,8279,73,0.0821917808219178,1,0,0.0,0.0321917808219178,0.7534246575342466
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-08-31,10275,108,0.1111111111111111,0,0,,0.0611111111111111,0.5092592592592593
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-09-01,14262,113,0.0,0,0,,-0.05,0.48672566371681414
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-09-02,14788,153,0.08496732026143791,0,0,,0.03496732026143791,0.35947712418300654
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-09-03,19018,212,0.02358490566037736,0,0,,-0.026415094339622643,0.25943396226415094
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-09-04,20089,206,0.04854368932038835,0,0,,-0.001456310679611654,0.2669902912621359
+freeinference,fi-deepseek-v4-flash-A,day,deepseek-v4-flash/A/2026-09-05,20979,229,0.07423580786026202,2,0,0.0,0.024235807860262013,0.24017467248908297
+freeinference,fi-deepseek-v4-flash-A,week,2026-08-09_2026-08-15,109349,739,0.05142083897158322,49,9,0.1836734693877551,0.0014208389715832173,0.07442489851150202
+freeinference,fi-deepseek-v4-flash-A,week,2026-08-16_2026-08-22,98045,662,0.04682779456193353,48,11,0.22916666666666666,-0.0031722054380664694,0.08308157099697885
+freeinference,fi-deepseek-v4-flash-A,week,2026-08-23_2026-08-29,102210,974,0.04106776180698152,2,0,0.0,-0.008932238193018485,0.05646817248459959
+freeinference,fi-deepseek-v4-flash-A,week,2026-08-30_2026-09-05,107690,1094,0.05758683729433273,3,0,0.0,0.007586837294332724,0.050274223034734916
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-09,2611,2,0.0,0,0,,-0.05,27.5
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-10,2291,1,0.0,0,0,,-0.05,55.0
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-11,2123,5,0.0,0,0,,-0.05,11.0
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-12,1509,2,0.0,0,0,,-0.05,27.5
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-13,1232,0,,0,0,,,inf
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-14,599,0,,0,0,,,inf
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-15,1500,0,,0,0,,,inf
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-16,764,0,,0,0,,,inf
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-17,1796,4,0.5,2,2,1.0,0.45,13.75
+freeinference,fi-glm-5.1-B,day,glm-5.1/B/2026-08-18,1250,0,,0,0,,,inf
+freeinference,fi-glm-5.1-B,week,2026-08-09_2026-08-15,11865,10,0.0,0,0,,-0.05,5.5
+freeinference,fi-glm-5.1-B,week,2026-08-16_2026-08-22,3810,4,0.5,2,2,1.0,0.45,13.75
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-09,1833,1,0.0,0,0,,-0.05,55.0
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-10,3261,1,0.0,0,0,,-0.05,55.0
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-11,2573,3,0.0,0,0,,-0.05,18.333333333333332
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-12,3165,12,0.0,1,0,0.0,-0.05,4.583333333333333
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-13,3755,10,0.0,0,0,,-0.05,5.5
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-14,3045,8,0.0,0,0,,-0.05,6.875
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-15,2780,10,0.1,0,0,,0.05,5.5
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-16,2350,7,0.0,0,0,,-0.05,7.857142857142857
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-17,2456,4,0.0,0,0,,-0.05,13.75
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-18,2720,13,0.0,1,0,0.0,-0.05,4.230769230769231
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-19,1367,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-20,3036,10,0.0,0,0,,-0.05,5.5
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-21,2821,10,0.0,0,0,,-0.05,5.5
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-22,1487,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-23,2906,14,0.0,0,0,,-0.05,3.9285714285714284
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-24,2539,2,0.0,0,0,,-0.05,27.5
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-25,3541,1,0.0,0,0,,-0.05,55.0
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-26,3177,8,0.0,0,0,,-0.05,6.875
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-27,3105,3,0.0,0,0,,-0.05,18.333333333333332
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-28,1379,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-29,1528,1,0.0,0,0,,-0.05,55.0
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-30,1198,2,0.0,0,0,,-0.05,27.5
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-08-31,1547,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-09-01,946,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-09-02,1320,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-09-03,753,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,day,glm-5.2/B/2026-09-04,330,0,,0,0,,,inf
+freeinference,fi-glm-5.2-B,week,2026-08-09_2026-08-15,20412,45,0.022222222222222223,1,0,0.0,-0.02777777777777778,1.2222222222222223
+freeinference,fi-glm-5.2-B,week,2026-08-16_2026-08-22,16237,44,0.0,1,0,0.0,-0.05,1.25
+freeinference,fi-glm-5.2-B,week,2026-08-23_2026-08-29,18175,29,0.0,0,0,,-0.05,1.896551724137931
+freeinference,fi-glm-5.2-B,week,2026-08-30_2026-09-05,6094,2,0.0,0,0,,-0.05,27.5
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-09,536,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-10,340,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-11,421,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-12,2284,3,0.0,0,0,,-0.05,18.333333333333332
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-13,958,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-14,835,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-15,981,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-16,752,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-17,397,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-18,738,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-19,630,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-20,1859,8,0.0,0,0,,-0.05,6.875
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-21,1513,1,0.0,0,0,,-0.05,55.0
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-22,449,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-23,1183,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-24,964,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-25,1173,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-26,1645,2,0.0,1,1,1.0,-0.05,27.5
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-27,803,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-28,944,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-29,969,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-30,615,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-08-31,1909,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-09-01,536,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-09-02,1004,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-09-04,502,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,day,minimax-m3/C/2026-09-05,608,0,,0,0,,,inf
+freeinference,fi-minimax-m3-C,week,2026-08-09_2026-08-15,6355,3,0.0,0,0,,-0.05,18.333333333333332
+freeinference,fi-minimax-m3-C,week,2026-08-16_2026-08-22,6338,9,0.0,0,0,,-0.05,6.111111111111111
+freeinference,fi-minimax-m3-C,week,2026-08-23_2026-08-29,7681,2,0.0,1,1,1.0,-0.05,27.5
+freeinference,fi-minimax-m3-C,week,2026-08-30_2026-09-05,5174,0,,0,0,,,inf
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day077,3432,11,0.0,0,0,,-0.05,5.0
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day078,3199,1,0.0,0,0,,-0.05,55.0
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day079,15421,26,0.0,0,0,,-0.05,2.1153846153846154
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day080,1313,3,0.0,0,0,,-0.05,18.333333333333332
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day082,687,0,,0,0,,,inf
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day083,31794,96,0.03125,1,1,1.0,-0.018750000000000003,0.5729166666666666
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day084,26037,214,0.028037383177570093,0,0,,-0.02196261682242991,0.2570093457943925
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day085,9688,70,0.05714285714285714,0,0,,0.007142857142857138,0.7857142857142857
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day086,103458,284,0.056338028169014086,0,0,,0.006338028169014083,0.1936619718309859
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day087,103372,284,0.0528169014084507,0,0,,0.0028169014084507005,0.1936619718309859
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day088,103729,284,0.03169014084507042,0,0,,-0.01830985915492958,0.1936619718309859
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day089,70071,202,0.054455445544554455,0,0,,0.0044554455445544525,0.2722772277227723
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day090,82225,126,0.047619047619047616,0,0,,-0.0023809523809523864,0.4365079365079365
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day091,16897,0,,0,0,,,inf
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day092,8470,10,0.0,0,0,,-0.05,5.5
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day094,56424,39,0.2564102564102564,0,0,,0.2064102564102564,1.4102564102564104
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day095,60095,104,0.019230769230769232,0,0,,-0.03076923076923077,0.5288461538461539
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day096,11843,40,0.175,0,0,,0.12499999999999999,1.375
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day097,79573,95,0.0,0,0,,-0.05,0.5789473684210527
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day098,112745,142,0.07042253521126761,0,0,,0.020422535211267606,0.3873239436619718
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day099,98874,94,0.0,0,0,,-0.05,0.5851063829787234
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day100,55503,61,0.18032786885245902,0,0,,0.130327868852459,0.9016393442622951
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day101,5122,6,0.0,0,0,,-0.05,9.166666666666666
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day102,6831,10,0.0,0,0,,-0.05,5.5
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day104,893,0,,0,0,,,inf
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day105,44207,111,0.04504504504504504,0,0,,-0.00495495495495496,0.4954954954954955
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day106,8272,30,0.0,0,0,,-0.05,1.8333333333333333
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day107,103,0,,0,0,,,inf
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day108,8632,16,0.0,0,0,,-0.05,3.4375
+burstgpt,bg-ChatGPT-API,day,ChatGPT/API log/day109,1020,5,0.2,0,0,,0.15000000000000002,11.0
+burstgpt,bg-ChatGPT-API,week,w1,55846,137,0.021897810218978103,1,1,1.0,-0.0281021897810219,0.40145985401459855
+burstgpt,bg-ChatGPT-API,week,w2,498580,1464,0.045765027322404374,0,0,,-0.004234972677595629,0.03756830601092896
+burstgpt,bg-ChatGPT-API,week,w3,233302,288,0.06597222222222222,0,0,,0.01597222222222222,0.1909722222222222
+burstgpt,bg-ChatGPT-API,week,w4,279968,313,0.0670926517571885,0,0,,0.017092651757188493,0.1757188498402556
+burstgpt,bg-ChatGPT-API,week,w5,62234,162,0.037037037037037035,0,0,,-0.012962962962962968,0.3395061728395062
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day077,220,0,,0,0,,,inf
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day080,2160,18,0.05555555555555555,0,0,,0.00555555555555555,3.0555555555555554
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day082,2511,3,0.0,0,0,,-0.05,18.333333333333332
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day083,5705,30,0.1,0,0,,0.05,1.8333333333333333
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day084,1198,4,0.0,0,0,,-0.05,13.75
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day085,13500,69,0.11594202898550725,1,0,0.0,0.06594202898550725,0.7971014492753623
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day086,41006,211,0.0,0,0,,-0.05,0.26066350710900477
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day087,5588,7,0.0,0,0,,-0.05,7.857142857142857
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day088,2488,0,,0,0,,,inf
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day089,51276,95,0.0,0,0,,-0.05,0.5789473684210527
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day090,16334,61,0.03278688524590164,0,0,,-0.01721311475409836,0.9016393442622951
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day092,344,0,,0,0,,,inf
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day093,874,0,,0,0,,,inf
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day094,7853,75,0.21333333333333335,0,0,,0.16333333333333333,0.7333333333333333
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day095,11779,63,0.031746031746031744,0,0,,-0.01825396825396826,0.873015873015873
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day096,3601,0,,0,0,,,inf
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day097,3971,4,0.0,0,0,,-0.05,13.75
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day098,9737,175,0.08,0,0,,0.03,0.3142857142857143
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day099,9322,109,0.03669724770642202,4,0,0.0,-0.013302752293577982,0.5045871559633027
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day100,9470,166,0.03614457831325301,3,0,0.0,-0.013855421686746992,0.3313253012048193
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day101,10228,219,0.045662100456621,1,0,0.0,-0.004337899543379001,0.2511415525114155
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day102,14295,171,0.08771929824561403,4,3,0.75,0.03771929824561403,0.3216374269005848
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day103,7527,114,0.02631578947368421,4,0,0.0,-0.023684210526315794,0.4824561403508772
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day104,4429,58,0.05172413793103448,0,0,,0.0017241379310344793,0.9482758620689655
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day105,3935,29,0.10344827586206896,0,0,,0.05344827586206896,1.896551724137931
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day106,6118,110,0.03636363636363636,5,0,0.0,-0.013636363636363641,0.5
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day108,2077,1,0.0,1,1,1.0,-0.05,55.0
+burstgpt,bg-GPT-4-API,day,GPT-4/API log/day109,1475,0,,0,0,,,inf
+burstgpt,bg-GPT-4-API,week,w1,10596,51,0.0784313725490196,0,0,,0.028431372549019604,1.0784313725490196
+burstgpt,bg-GPT-4-API,week,w2,131390,447,0.02237136465324385,1,0,0.0,-0.027628635346756154,0.12304250559284116
+burstgpt,bg-GPT-4-API,week,w3,28422,142,0.1267605633802817,0,0,,0.07676056338028169,0.3873239436619718
+burstgpt,bg-GPT-4-API,week,w4,65008,1012,0.05434782608695652,16,3,0.1875,0.0043478260869565175,0.05434782608695652
+burstgpt,bg-GPT-4-API,week,w5,13605,140,0.05,6,1,0.16666666666666666,0.0,0.39285714285714285
+ghcp,ghcp-Model-A,day,Model A/2026-06-05,367093,31,0.2903225806451613,55,23,0.41818181818181815,0.24032258064516132,1.7741935483870968
+ghcp,ghcp-Model-A,day,Model A/2026-06-06,67129,4,0.25,3,0,0.0,0.2,13.75
+ghcp,ghcp-Model-A,day,Model A/2026-06-07,73043,14,0.14285714285714285,16,3,0.1875,0.09285714285714285,3.9285714285714284
+ghcp,ghcp-Model-A,week,w1,507265,49,0.24489795918367346,74,26,0.35135135135135137,0.19489795918367347,1.1224489795918366
+ghcp,ghcp-Model-B,day,Model B/2026-06-05,218084,2669,0.04758336455601349,219,20,0.091324200913242,-0.0024166354439865145,0.020606968902210566
+ghcp,ghcp-Model-B,day,Model B/2026-06-06,36968,29,0.13793103448275862,1,0,0.0,0.08793103448275862,1.896551724137931
+ghcp,ghcp-Model-B,day,Model B/2026-06-07,38281,0,,0,0,,,inf
+ghcp,ghcp-Model-B,week,w1,293333,2698,0.048554484803558194,220,20,0.09090909090909091,-0.0014455151964418086,0.020385470719051148

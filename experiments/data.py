@@ -18,6 +18,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from scripts.gpu_experiment.exclusion import MAX_ERROR_SHARE as MAX_ERROR_SHARE  # protocol 3.1
+from scripts.gpu_experiment.exclusion import (
+    error_exclusion,
+    is_error,
+    manifest_exclusion,
+)
 from sit.windows import WindowSeries, windows_from_requests
 
 REPO = Path(__file__).resolve().parents[1]
@@ -26,11 +32,18 @@ TESTBED_DIR = Path(
     os.environ.get("SIT_TESTBED_DIR", str(REPO / "data" / "testbed" / "campaign-2026-11"))
 )
 
-WIDTH_S = 15.0
+#: Time compression of the GPU harness's dry runs (``SIT_TIME_SCALE``, scripts/gpu_experiment/
+#: dry_run.py): windows, warm-up and timeout shrink by this factor so the registered pipeline runs
+#: end to end in minutes. Every registered analysis uses 1, and a run recorded at another scale is
+#: refused (``load_campaign``).
+TIME_SCALE = float(os.environ.get("SIT_TIME_SCALE", "1"))
+if not 0 < TIME_SCALE <= 1:
+    raise ValueError("SIT_TIME_SCALE must be in (0, 1]")
+WIDTH_S = 15.0 * TIME_SCALE
 HORIZON = 4
 N_MIN = 20
-TIMEOUT_S = 120.0
-TESTBED_WARMUP_S = 150.0
+TIMEOUT_S = 120.0 * TIME_SCALE
+TESTBED_WARMUP_S = 150.0 * TIME_SCALE
 RCAEVAL_WARMUP_S = 60.0
 
 
@@ -47,20 +60,23 @@ class Run:
 
 
 def read_testbed_requests(run_dir: Path) -> tuple[pd.DataFrame, dict[str, object]]:
-    """Per-request TTFT observations of one testbed run (errors excluded, timeouts capped)."""
+    """Per-request TTFT observations of one testbed run (errors excluded, timeouts capped).
+
+    Which requests are errors is decided by ``scripts/gpu_experiment/exclusion.is_error``, the one
+    definition the GPU campaign index uses too (review C, finding 14); every other request is an
+    observation: its first token, or its send time plus the timeout if it never produced one."""
     manifest = json.loads((run_dir / "manifest.json").read_text())
     df = pd.read_csv(run_dir / "requests.csv")
-    ok = df["status"].eq("ok") & np.isfinite(df["t_first"])
-    timeout = df["status"].eq("timeout") & ~np.isfinite(df["t_first"])
-    late_first = df["status"].eq("timeout") & np.isfinite(df["t_first"])
+    has_first = np.isfinite(df["t_first"])
+    errors = np.fromiter(map(is_error, df["status"], df["t_first"]), dtype=bool, count=len(df))
     obs = pd.DataFrame(
         {
-            "t_obs": np.where(ok | late_first, df["t_first"], df["t_send"] + TIMEOUT_S),
-            "ttft": np.where(ok | late_first, df["t_first"] - df["t_send"], TIMEOUT_S),
+            "t_obs": np.where(has_first, df["t_first"], df["t_send"] + TIMEOUT_S),
+            "ttft": np.where(has_first, df["t_first"] - df["t_send"], TIMEOUT_S),
         }
-    )[ok | timeout | late_first]
-    manifest["n_errors"] = int((~(ok | timeout | late_first)).sum())
-    manifest["n_timeouts"] = int((timeout | late_first).sum())
+    )[~errors]
+    manifest["n_errors"] = int(errors.sum())
+    manifest["n_timeouts"] = int(df["status"].eq("timeout").sum())
     manifest["n_requests"] = len(df)
     return obs, manifest
 
@@ -95,18 +111,15 @@ def load_testbed_run(run_dir: Path, split: str) -> Run:
     return Run(str(man["run_id"]), split, str(man["trace"]), series, eps, extra=man)
 
 
-MAX_ERROR_SHARE = 0.05  # protocol section 3.1: exclude runs with more non-timeout errors
-
-
 def exclusion_reason(run: Run) -> str | None:
-    """Why the protocol's exclusion rule removes this run (None if it is kept)."""
-    if run.extra.get("server_exited_early"):
-        return f"server exited during the run (code {run.extra.get('server_returncode')})"
+    """Why the protocol's exclusion rule removes this run (None if it is kept): the manifest's own
+    verdict first (interrupted, failed, server exited, treatment not realized), then the share of
+    non-timeout errors (``scripts/gpu_experiment/exclusion.py``)."""
+    hit = manifest_exclusion(run.extra)
+    if hit is not None:
+        return hit[1]
     n = int(run.extra.get("n_requests", 0) or 0)  # type: ignore[call-overload]
-    share = int(run.extra.get("n_errors", 0) or 0) / max(n, 1)  # type: ignore[call-overload]
-    if share > MAX_ERROR_SHARE:
-        return f"{share:.1%} of requests ended in non-timeout errors"
-    return None
+    return error_exclusion(int(run.extra.get("n_errors", 0) or 0), n)  # type: ignore[call-overload]
 
 
 def load_campaign(
@@ -119,7 +132,9 @@ def load_campaign(
 
     Runs that meet the protocol's exclusion rule raise an error by default, because the protocol
     requires re-running them with the same seed; ``on_excluded="skip"`` drops them instead.
-    ``splits`` or ``run_ids`` restrict loading to those runs; no other run is read.
+    ``splits`` or ``run_ids`` restrict loading to those runs; no other run is read. An entry's
+    ``path`` (GPU campaign indexes) locates its folder relative to ``root``; by default the folder is
+    ``root/<run_id>``. A run recorded at a time scale other than ``TIME_SCALE`` is an error.
     """
     plan = json.loads((root / "campaign.json").read_text())
     runs = []
@@ -129,8 +144,29 @@ def load_campaign(
             continue
         if run_ids is not None and r["run_id"] not in run_ids:
             continue
-        d = root / r["run_id"]
+        d = root / r.get("path", r["run_id"])
         if not (d / "manifest.json").exists():
+            if d.exists():  # started but never finished: the protocol re-runs it
+                excluded.append(f"{r['run_id']}: run folder without a manifest (incomplete)")
+            continue
+        try:
+            man = json.loads((d / "manifest.json").read_text())
+        except (OSError, ValueError) as exc:  # a write cut short (review C, finding 15)
+            excluded.append(
+                f"{r['run_id']}: unreadable manifest ({type(exc).__name__}; incomplete)"
+            )
+            continue
+        scale = float(man.get("time_scale", 1.0))
+        if not math.isclose(scale, TIME_SCALE):
+            raise ValueError(f"{r['run_id']} was recorded at time scale {scale}, not {TIME_SCALE}")
+        # The manifest's own verdict comes first: a run that failed or was interrupted before its
+        # load started has no requests.csv to read (review C, finding 1).
+        hit = manifest_exclusion(man)
+        reason = hit[1] if hit is not None else None
+        if reason is None and not (d / "requests.csv").exists():
+            reason = "no requests.csv"
+        if reason is not None:
+            excluded.append(f"{r['run_id']}: {reason}")
             continue
         run = load_testbed_run(d, r["split"])
         reason = exclusion_reason(run)

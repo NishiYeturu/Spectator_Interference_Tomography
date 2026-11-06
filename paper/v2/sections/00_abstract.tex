@@ -1,0 +1,20 @@
+\begin{abstract}
+An alert on the 95th-percentile latency (p95) of an LLM service fires only once its service-level
+objective (SLO) is broken. A common intuition holds that degradation first widens the body of the
+latency distribution, so the gap between upper-middle quantiles, the p90--p75 \emph{spread},
+should warn earlier. We test this under an operator's constraints: a false-alarm rate fixed in
+advance, labels that arrive late, and shifting traffic. Two forecasters, one with the spread and
+one without, are compared at the same false-alarm target, set by delayed-feedback quantile
+tracking, whose guarantee we re-derive for the implementation. Each study was registered before
+its held-out outcomes were analysed. On a contention testbed and four production traces, adding the
+spread never brought a detectable gain. On the largest, a public year of a serverless serving
+platform, the forecaster with the spread alone caught \res{CUOnlyForecast} of \res{CUEligible}
+eligible breach episodes early and the one without it alone \res{CUOnlyLevel}, and a gain of 10
+percentage points is excluded per episode. But there both forecasters did no better than chance on
+the streams holding most episodes, many requests lacked a recorded latency, and in the busiest
+stream, the only one whose windows mostly held over a thousand requests, a detector on the spread
+alone caught about twice the chance rate, as many as a threshold on the current p95 (an
+exploratory finding). Tracking kept false alarms
+near target where fixed thresholds drifted. Adding the spread to a level forecaster did not help;
+whether the spread itself warns earlier remains open.
+\end{abstract}

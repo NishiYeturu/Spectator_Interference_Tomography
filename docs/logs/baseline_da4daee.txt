@@ -1,0 +1,80 @@
+# Baseline verification at da4daee, before the remediation (2026-11-05, 18:33-18:41 MST)
+
+Run by the AI system doing the remediation, with /home/claude/bin/final_verify on the working
+tree at commit da4daee (the PR #11 head the audit reviewed), before any remediation commit.
+Notes added when this log was committed:
+
+- Edits to `scripts/gpu_experiment/openai_loadgen.py`, `fake_server.py` and the new `arrivals.py`
+  had begun by the end of the test run (the `git status` lines from 18:34:50 on). The v0.1
+  reproduction, the number regeneration and the paper builds do not use those scripts; whether a
+  test imported one of them after it was edited cannot be told from this log.
+- The anonymity search's single match is a dataset URL on github.com (the pattern includes
+  `github.com` to catch the repository URL); no author name, e-mail or affiliation matched.
+- `timing.json` files change on every reproduction; they are excluded from the manifest.
+
+---
+
+=== 18:33:23 commit da4daee; Python 3.13.18
+
+=== 18:33:23 lint and format
+All checks passed!
+ruff check rc=0
+110 files already formatted
+ruff format rc=0
+
+=== 18:33:27 type check
+Success: no issues found in 18 source files
+mypy rc=0
+
+=== 18:33:33 full test suite, slow tests included
+.............s.......................................................... [ 35%]
+........................................................................ [ 71%]
+..........................................................               [100%]
+pytest rc=0
+
+=== 18:34:50 v0.1 reproduction check against results/MANIFEST.sha256
+[done] figures in 6s
+all 84 manifest entries reproduced exactly
+files changed by the check (timing only expected):
+ M results/rcaeval/timing.json
+ M results/testbed-harnessfree/timing.json
+ M results/testbed-slo80/timing.json
+ M results/testbed-slo95/timing.json
+ M results/testbed/timing.json
+ M scripts/gpu_experiment/openai_loadgen.py
+?? scripts/gpu_experiment/arrivals.py
+ M scripts/gpu_experiment/openai_loadgen.py
+?? scripts/gpu_experiment/arrivals.py
+
+=== 18:41:35 v0.2 numbers regenerated from committed results
+702 macros
+changed generated files (none expected):
+
+=== 18:41:37 fresh v0.2 builds against the committed PDFs (text)
+make v2 rc=0
+make v2-preprint rc=0
+sit-v2-tmlr: text identical
+sit-v2-tmlr pages: 33
+sit-v2-preprint: text identical
+sit-v2-preprint pages: 32
+
+=== 18:41:41 committed PDF checksums
+sit-tmlr.pdf: OK
+sit-preprint.pdf: OK
+sit-workshop.pdf: OK
+sit-arxiv.tar.gz: OK
+sit-v2-tmlr.pdf: OK
+sit-v2-preprint.pdf: OK
+sit-v2-arxiv.tar.gz: OK
+
+=== 18:41:41 anonymity of the TMLR build (case-insensitive search; no matches expected)
+1116:URL https://github.com/Azure/AzurePublicDataset. 2023 trace accompanies Splitwise (ISCA 2024);
+Title:           
+Author:          
+Creator:         LaTeX with hyperref
+Producer:        pdfTeX-1.40.25
+
+=== 18:41:41 done
+ M scripts/gpu_experiment/fake_server.py
+ M scripts/gpu_experiment/openai_loadgen.py
+?? scripts/gpu_experiment/arrivals.py

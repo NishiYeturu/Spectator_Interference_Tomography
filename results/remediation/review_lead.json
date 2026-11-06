@@ -1,0 +1,11 @@
+{
+ "post_hoc": true,
+ "pairs": 21,
+ "tied_pairs": 18,
+ "non_tied_differences_s": [
+  -15.0,
+  -15.0,
+  15.0
+ ],
+ "wilcoxon_exact_p_on_non_tied": 0.75
+}

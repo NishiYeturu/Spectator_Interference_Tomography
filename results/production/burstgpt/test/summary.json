@@ -1,0 +1,65 @@
+{
+ "mode": "test",
+ "width_s": 300.0,
+ "slo_q": 0.9,
+ "strata": {
+  "bg-ChatGPT-API": {
+   "slo_s": 44.0,
+   "counts": {
+    "train": {
+     "days": 52,
+     "windows": 14976,
+     "determined": 6162,
+     "requests": 2956486
+    },
+    "cal_a": {
+     "days": 10,
+     "windows": 2880,
+     "determined": 281,
+     "requests": 126803
+    },
+    "cal_b": {
+     "days": 11,
+     "windows": 3168,
+     "determined": 276,
+     "requests": 182168
+    },
+    "test": {
+     "days": 30,
+     "windows": 8640,
+     "determined": 2746,
+     "requests": 1129930
+    }
+   }
+  },
+  "bg-GPT-4-API": {
+   "slo_s": 33.0,
+   "counts": {
+    "train": {
+     "days": 49,
+     "windows": 14112,
+     "determined": 2708,
+     "requests": 373977
+    },
+    "cal_a": {
+     "days": 8,
+     "windows": 2304,
+     "determined": 273,
+     "requests": 57387
+    },
+    "cal_b": {
+     "days": 5,
+     "windows": 1440,
+     "determined": 95,
+     "requests": 26080
+    },
+    "test": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 2764,
+     "requests": 249021
+    }
+   }
+  }
+ }
+}

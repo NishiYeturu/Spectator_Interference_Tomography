@@ -26,6 +26,7 @@ from experiments.data import (
     N_MIN,
     REPO,
     TESTBED_DIR,
+    TIME_SCALE,
     TIMEOUT_S,
     Run,
     load_campaign,
@@ -44,7 +45,8 @@ from experiments.registry import ALPHAS, GBT_SEEDS, METHODS, PRIMARY_ALPHA, RULE
 from sit.models import ScoreModel
 
 RESULTS = REPO / "results"
-CAP_S = TIMEOUT_S - 1.0  # a window p95 this high means the window is dominated by timeouts
+DEFAULT_TESTBED_DIR = REPO / "data" / "testbed" / "campaign-2026-11"
+CAP_S = TIMEOUT_S - 1.0 * TIME_SCALE  # a window p95 this high is dominated by timeouts
 #: RCAEval RE2 cases (``python -m scripts.data.download_all``); ``SIT_RCAEVAL_DIR`` overrides.
 RCAEVAL_DIR = Path(os.environ.get("SIT_RCAEVAL_DIR", str(REPO / "data" / "external" / "rcaeval")))
 
@@ -142,6 +144,7 @@ def testbed(
     out: str = "testbed",
     root: Path = TESTBED_DIR,
     slo_s: float | None = None,
+    slo_source: str | None = None,
 ) -> None:
     """Testbed evaluation; ``slo_q`` other than 0.9 is the pre-registered SLO sensitivity.
 
@@ -169,14 +172,17 @@ def testbed(
     res = evaluate(METHODS, splits, slo, alphas, RULES, tag="testbed-conv")
     meta: dict[str, Any] = {
         "campaign_dir": str(root.relative_to(REPO)) if root.is_relative_to(REPO) else root.name,
-        "slo_quantile": slo_q,
+        # A given threshold has no quantile; v0.1's harness-free run (no slo_source) keeps the
+        # value it recorded, so its committed meta.json still reproduces byte for byte.
+        "slo_quantile": slo_q if slo_s is None or slo_source is None else None,
         "alphas": list(alphas),
         "slo_conv_s": slo,
         "train_windows_at_timeout_share": capped,
         "chosen": res.chosen,
         "splits": {k: [r.run_id for r in getattr(splits, k)] for k in names},
         "sensitivity_slo_conv_s": {q: slo_rule(splits.train, q) for q in (0.8, 0.95)},
-        "slo_source": "rule" if slo_s is None else "harness_train.csv slo_unmarked_s",
+        # v0.1's harness-free variant is the only caller that gives a threshold without a source.
+        "slo_source": "rule" if slo_s is None else slo_source or "harness_train.csv slo_unmarked_s",
     }
     if slo_s is not None:
         code = []  # the harness-free variant covers the TEST runs only
@@ -298,6 +304,10 @@ def main() -> None:
     )
     ap.add_argument("--out", default=None, help="results subfolder (default: dataset name)")
     a = ap.parse_args()
+    other = TESTBED_DIR.resolve() != DEFAULT_TESTBED_DIR.resolve()
+    if a.dataset == "testbed" and a.out is None and other:
+        # Another campaign (e.g. a GPU block) must not overwrite the committed CPU results.
+        ap.error("SIT_TESTBED_DIR points at another campaign: pass --out (a new results folder)")
     if a.dataset == "testbed":
         alphas = (PRIMARY_ALPHA,) if a.primary_alpha_only else ALPHAS
         if a.slo_harness_free:

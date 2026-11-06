@@ -1,5 +1,8 @@
 # Final report (v0.1)
 
+This is v0.1's report, kept as it was. v0.2 is described in `docs/CHANGES_V2.md` and
+`docs/RESULTS_V2.md`, and its remediation after an external audit in `docs/REMEDIATION.md`.
+
 <!-- Every number in this file is generated (results/summary/numbers.csv) or quoted from a
      generated table; the evidence sections are completed after the evaluation. -->
 
@@ -143,9 +146,10 @@ the GitHub release with the four files in `paper/pdf/` attached. Then:
 1. **Legal first.** Establish the first public disclosure date of SIT and decide on a provisional
    patent application with a patent attorney or the ASU law school's IP clinic, before the
    repository or the preprint becomes public (the Apache-2.0 license includes a patent grant).
-2. **Authorship.** Confirm Sreenishanth Yeturu's affiliation, email and contribution statement,
-   and get both authors' written approval; fill the placeholders in `paper/tmlr/main.tex` and
-   `paper/sections/acknowledgments.tex`. TMLR fixes the author list at submission.
+2. **Authorship.** Emails and affiliations are now in the v0.2 manuscript (Ayaan Khan, ASU,
+   askhan21@asu.edu; Sreenishanth Yeturu, UIUC Grainger, nyeturu2@illinois.edu). Confirm his
+   contribution statement and get both authors' written approval; fill the acknowledgments
+   placeholder in `paper/sections/acknowledgments.tex`. TMLR fixes the author list at submission.
 3. **Repository settings.** Default branch to `main`, delete the auto-generated `claude/...`
    branch, optionally rename the repository, and turn on "Include private contributions" on your
    GitHub profile.

@@ -1,0 +1,1031 @@
+{
+ "pdf_metadata": {
+  "Title": "",
+  "Subject": "",
+  "Keywords": "",
+  "Author": "",
+  "Creator": "LaTeX with hyperref",
+  "Producer": "pdfTeX-1.40.25",
+  "Custom Metadata": "yes",
+  "Metadata Stream": "no",
+  "Tagged": "no",
+  "UserProperties": "no",
+  "Suspects": "no",
+  "Form": "none",
+  "JavaScript": "no",
+  "Pages": "45",
+  "Encrypted": "no",
+  "Page size": "612 x 792 pts (letter)",
+  "Page rot": "0",
+  "File size": "726412 bytes",
+  "Optimized": "no",
+  "PDF version": "1.5"
+ },
+ "supplement_text_files": 1465,
+ "identifying": [],
+ "review": [
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "main.pdf text:1405",
+   "match": "github.com/Azure/AzurePublicDataset.",
+   "context": "URL https://github.com/Azure/AzurePublicDataset. 2023 trace accompanies Splitwise (ISCA 2024);"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/.pre-commit-config.yaml:2",
+   "match": "github.com/astral-sh/ruff-pre-commit",
+   "context": "- repo: https://github.com/astral-sh/ruff-pre-commit"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/.pre-commit-config.yaml:8",
+   "match": "github.com/pre-commit/mirrors-mypy",
+   "context": "- repo: https://github.com/pre-commit/mirrors-mypy"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/.pre-commit-config.yaml:15",
+   "match": "github.com/pre-commit/pre-commit-hooks",
+   "context": "- repo: https://github.com/pre-commit/pre-commit-hooks"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/paper/references.bib:1560",
+   "match": "github.com/GoogleCloudPlatform/microservices-demo",
+   "context": "url = {https://github.com/GoogleCloudPlatform/microservices-demo},"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/paper/references.bib:1568",
+   "match": "github.com/microservices-demo/microservices-demo",
+   "context": "url = {https://github.com/microservices-demo/microservices-demo},"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/paper/references.bib:1801",
+   "match": "github.com/ggml-org/llama.cpp",
+   "context": "url = {https://github.com/ggml-org/llama.cpp},"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/paper/references.bib:1809",
+   "match": "github.com/vllm-project/vllm",
+   "context": "url = {https://github.com/vllm-project/vllm},"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/paper/references.bib:1973",
+   "match": "github.com/Azure/AzurePublicDataset",
+   "context": "url = {https://github.com/Azure/AzurePublicDataset},"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/scripts/cpu_testbed/README.md:12",
+   "match": "github.com/ggml-org/llama.cpp",
+   "context": "git clone https://github.com/ggml-org/llama.cpp && cd llama.cpp"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/scripts/data/download_production.py:59",
+   "match": "github.com/HPMLL/BurstGPT",
+   "context": "BURST_URL = f\"https://github.com/HPMLL/BurstGPT/releases/download/{BURST_TAG}/{{name}}\""
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/experimental/tomography/results/report/SIT_Report.md:7",
+   "match": "github.com/sit-framework/sit",
+   "context": "*All results presented in this paper are produced by simulation. Source code at: https://github.com/sit-framework/sit*"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/experimental/tomography/results/report/SIT_Report.md:1092",
+   "match": "github.com/triton-inference-server/model_analyzer",
+   "context": "[9] NVIDIA Corporation, \"Triton Inference Server Model Analyzer,\" https://github.com/triton-inference-server/model_analyzer, 2023."
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/experimental/tomography/sit/artifacts/make_report.py:155",
+   "match": "github.com/sit-framework/sit",
+   "context": "\"Source code at: https://github.com/sit-framework/sit*\\n\\n\""
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/experimental/tomography/sit/artifacts/make_report.py:1970",
+   "match": "github.com/triton-inference-server/model_analyzer",
+   "context": "\"https://github.com/triton-inference-server/model_analyzer, 2023.\\n\\n\""
+  },
+  {
+   "kind": "review",
+   "pattern": "\"host(name)?\"\\s*:\\s*\"[^\"]+\"",
+   "where": "sit-v2-supplement.zip/tests/test_gpu_harness_faults.py:530",
+   "match": "\"host\": \"gpu\"",
+   "context": "{\"host\": \"gpu\", \"inventory\": {}, \"t0\": 1000.0, **pair(srv_clock)}))  # fmt: skip"
+  },
+  {
+   "kind": "review",
+   "pattern": "\"host(name)?\"\\s*:\\s*\"[^\"]+\"",
+   "where": "sit-v2-supplement.zip/tests/test_gpu_harness_faults.py:532",
+   "match": "\"host\": \"load\"",
+   "context": "{\"host\": \"load\", \"inventory\": {}, \"url\": \"u\", \"t0\": 1000.0, \"t_end\": 1100.0,"
+  },
+  {
+   "kind": "review",
+   "pattern": "\"host(name)?\"\\s*:\\s*\"[^\"]+\"",
+   "where": "sit-v2-supplement.zip/tests/test_gpu_harness.py:604",
+   "match": "\"host\": \"a\"",
+   "context": "(srv / \"manifest_server.json\").write_text(json.dumps({\"host\": \"a\", \"inventory\": {},"
+  },
+  {
+   "kind": "review",
+   "pattern": "\"host(name)?\"\\s*:\\s*\"[^\"]+\"",
+   "where": "sit-v2-supplement.zip/tests/test_gpu_harness.py:606",
+   "match": "\"host\": \"b\"",
+   "context": "(cli / \"manifest_client.json\").write_text(json.dumps({\"host\": \"b\", \"inventory\": {},"
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-20/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-20/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-13/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-13/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-02/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-02/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-08/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-08/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-01/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-01/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-17/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-17/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-06/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-06/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-15/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-15/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-11/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-11/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-21/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-21/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-14/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-14/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-03/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-03/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-19/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-19/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-23/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-23/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-16/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-16/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-10/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-10/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-22/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-22/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-07/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-07/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/harness_activity.log:105",
+   "match": "/home/claude",
+   "context": "start 1793809318.077814415 python3 -m experiments.harness_sensitivity --log /home/claude/campaign-logs/harness_activity.log"
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/harness_activity.log:148",
+   "match": "/home/claude",
+   "context": "start 1793828572.411484571 python3 -m experiments.pilot_b --run /home/claude/sit-campaign/data/testbed/campaign-2026-11b/b-pilot"
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-04/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-04/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-05/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-05/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-12/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-12/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-18/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-18/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-pilot/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-pilot/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-09/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11b/b-09/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-17/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-17/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-13/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-13/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-12/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-12/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-05/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-05/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-14/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-14/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-23/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-23/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-04/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-04/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/qwen2.5-0.5b-instruct-q4_k_m.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-21/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-21/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-10/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-10/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-15/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-15/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-02/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-02/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-16/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-16/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-09/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-09/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-24/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-24/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-01/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-01/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/qwen2.5-0.5b-instruct-q4_k_m.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-18/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-18/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-22/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-22/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-06/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-06/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-19/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-19/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/harness_activity.log:105",
+   "match": "/home/claude",
+   "context": "start 1793809318.077814415 python3 -m experiments.harness_sensitivity --log /home/claude/campaign-logs/harness_activity.log"
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-20/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-20/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-04/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-04/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-03/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-03/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-03/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-03/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/qwen2.5-0.5b-instruct-q4_k_m.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-02/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/shift-02/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/qwen2.5-0.5b-instruct-q4_k_m.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-01/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-01/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-11/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-11/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-07/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-07/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-08/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11/conv-08/manifest.json:17",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11-attempt2/conv-02/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11-attempt2/conv-02/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11-attempt2/conv-01/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11-attempt2/conv-01/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11-aborted/conv-01/manifest.json:13",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/llama.cpp/build/bin/llama-server\","
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/data/testbed/campaign-2026-11-aborted/conv-01/manifest.json:15",
+   "match": "/home/claude",
+   "context": "\"/home/claude/testbed/models/smollm2-360m-instruct-q8_0.gguf\","
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/DATASETS.md:151",
+   "match": "github.com/Azure/AzurePublicDataset",
+   "context": "| Azure LLM inference traces 2023 and 2024 ([repository](https://github.com/Azure/AzurePublicDataset)) | Arrival times and input/output token counts | No latency: usable only as arrivals for a replay "
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/DATASETS.md:154",
+   "match": "github.com/alibaba/clusterdata",
+   "context": "| Alibaba `cluster-trace-v2026-maas` ([repository](https://github.com/alibaba/clusterdata)) | Six months of instance metrics; one week of hourly application metrics including mean TTFT and TPOT | Hour"
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/docs/AUTHOR_CHECKLIST.md:121",
+   "match": "/home/claude",
+   "context": "`/home/claude/...`); they identify the environment, not a person. Decide whether to keep them."
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/DATA.md:61",
+   "match": "github.com/Azure/AzurePublicDataset",
+   "context": "committed. **Source:** <https://github.com/Azure/AzurePublicDataset> (`data/`), released with"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/PROTOCOL_P.md:30",
+   "match": "github.com/HarvardMadSys/freeinference_agentic_trace",
+   "context": "`bb26cf72c9c20f2b05f765d88548156a74d3c253`; [code](https://github.com/HarvardMadSys/freeinference_agentic_trace))."
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/REFCHECK.md:151",
+   "match": "github.com/GoogleCloudPlatform/microservices-demo",
+   "context": "| onlineboutique | url | manual | 0.00 | https://github.com/GoogleCloudPlatform/microservices-demo |"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/REFCHECK.md:152",
+   "match": "github.com/microservices-demo/microservices-demo",
+   "context": "| sockshop | url | manual | 0.00 | https://github.com/microservices-demo/microservices-demo |"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/REFCHECK.md:173",
+   "match": "github.com/ggml-org/llama.cpp",
+   "context": "| llamacpp | url | manual | 0.00 | https://github.com/ggml-org/llama.cpp |"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/REFCHECK.md:174",
+   "match": "github.com/vllm-project/vllm",
+   "context": "| vllmrepo | url | manual | 0.00 | https://github.com/vllm-project/vllm |"
+  },
+  {
+   "kind": "review",
+   "pattern": "github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",
+   "where": "sit-v2-supplement.zip/docs/REFCHECK.md:189",
+   "match": "github.com/Azure/AzurePublicDataset",
+   "context": "| azurellmtrace | url | manual | 0.00 | https://github.com/Azure/AzurePublicDataset |"
+  },
+  {
+   "kind": "review",
+   "pattern": "/home/[a-z_][a-z0-9_-]*",
+   "where": "sit-v2-supplement.zip/docs/CHANGES_V2.md:62",
+   "match": "/home/claude",
+   "context": "(`/home/claude/campaign-logs/`, summarized in `data/testbed/campaign-2026-11b/` once committed)."
+  }
+ ],
+ "clean": true,
+ "note": "A clean scan is necessary, not sufficient; check by hand."
+}

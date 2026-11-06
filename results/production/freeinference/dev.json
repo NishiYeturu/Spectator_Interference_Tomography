@@ -1,0 +1,753 @@
+{
+ "weeks": [
+  "2026-05-17_2026-05-23",
+  "2026-05-24_2026-05-30",
+  "2026-05-31_2026-06-06",
+  "2026-06-07_2026-06-13",
+  "2026-06-14_2026-06-20",
+  "2026-06-21_2026-06-27",
+  "2026-06-28_2026-07-04",
+  "2026-07-05_2026-07-11",
+  "2026-07-12_2026-07-18",
+  "2026-07-19_2026-07-25",
+  "2026-07-26_2026-08-01",
+  "2026-08-02_2026-08-08"
+ ],
+ "checks": {
+  "n_rows": 563533,
+  "latency_types": 1,
+  "unknown_status": 0,
+  "duplicate_request_ids": 0,
+  "missing_timestamps": 0,
+  "observed_before_start": 0,
+  "invalid_latency_ok_rows": 0,
+  "latency_above_max": 0,
+  "t_obs_not_start_plus_latency": 0,
+  "errors": 129,
+  "timeouts": 0,
+  "start_order_inversions_in_file": 156300,
+  "fatal": []
+ },
+ "strata": [
+  {
+   "model": "glm-5.1",
+   "provider": "B",
+   "requests": 122296,
+   "w300": {
+    "slo_s": 23.857,
+    "train": {
+     "days": 65,
+     "determined": 1452,
+     "breach_windows": 146,
+     "episodes": 99,
+     "eligible": 4
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 344,
+     "breach_windows": 20,
+     "episodes": 15,
+     "eligible": 1
+    },
+    "cal_b": {
+     "days": 5,
+     "determined": 265,
+     "breach_windows": 22,
+     "episodes": 14,
+     "eligible": 2
+    }
+   },
+   "w900": {
+    "slo_s": 29.54,
+    "train": {
+     "days": 67,
+     "determined": 1654,
+     "breach_windows": 166,
+     "episodes": 109,
+     "eligible": 14
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 316,
+     "breach_windows": 8,
+     "episodes": 7,
+     "eligible": 3
+    },
+    "cal_b": {
+     "days": 5,
+     "determined": 230,
+     "breach_windows": 9,
+     "episodes": 6,
+     "eligible": 1
+    }
+   },
+   "train_ttft_s": {
+    "p50": 6.961,
+    "p95": 19.810600000000004,
+    "p99": 40.090640000000015
+   },
+   "train_spearman_ttft_uncached_prompt": 0.1192934094259351,
+   "train_spearman_ttft_prompt": 0.3219737050413667
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "provider": "A",
+   "requests": 105194,
+   "w300": {
+    "slo_s": 47.894,
+    "train": {
+     "days": 10,
+     "determined": 767,
+     "breach_windows": 77,
+     "episodes": 39,
+     "eligible": 5
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 467,
+     "breach_windows": 15,
+     "episodes": 8,
+     "eligible": 3
+    },
+    "cal_b": {
+     "days": 6,
+     "determined": 762,
+     "breach_windows": 83,
+     "episodes": 33,
+     "eligible": 15
+    }
+   },
+   "w900": {
+    "slo_s": 55.873,
+    "train": {
+     "days": 10,
+     "determined": 489,
+     "breach_windows": 49,
+     "episodes": 26,
+     "eligible": 9
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 335,
+     "breach_windows": 9,
+     "episodes": 4,
+     "eligible": 3
+    },
+    "cal_b": {
+     "days": 6,
+     "determined": 380,
+     "breach_windows": 45,
+     "episodes": 17,
+     "eligible": 13
+    }
+   },
+   "train_ttft_s": {
+    "p50": 1.1435,
+    "p95": 22.403000000000056,
+    "p99": 88.49716999999984
+   },
+   "train_spearman_ttft_uncached_prompt": 0.29078386146819946,
+   "train_spearman_ttft_prompt": 0.5764047169166192
+  },
+  {
+   "model": "glm-5.2",
+   "provider": "B",
+   "requests": 87399,
+   "w300": {
+    "slo_s": 30.427,
+    "train": {
+     "days": 37,
+     "determined": 902,
+     "breach_windows": 91,
+     "episodes": 65,
+     "eligible": 4
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 218,
+     "breach_windows": 8,
+     "episodes": 8,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 6,
+     "determined": 275,
+     "breach_windows": 8,
+     "episodes": 8,
+     "eligible": 2
+    }
+   },
+   "w900": {
+    "slo_s": 37.473,
+    "train": {
+     "days": 39,
+     "determined": 1122,
+     "breach_windows": 113,
+     "episodes": 63,
+     "eligible": 8
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 285,
+     "breach_windows": 9,
+     "episodes": 6,
+     "eligible": 2
+    },
+    "cal_b": {
+     "days": 6,
+     "determined": 264,
+     "breach_windows": 10,
+     "episodes": 7,
+     "eligible": 3
+    }
+   },
+   "train_ttft_s": {
+    "p50": 8.082,
+    "p95": 25.185499999999998,
+    "p99": 51.69120000000001
+   },
+   "train_spearman_ttft_uncached_prompt": 0.04583929034929012,
+   "train_spearman_ttft_prompt": 0.4039528076436693
+  },
+  {
+   "model": "qwen3.6-35b",
+   "provider": "A",
+   "requests": 70416,
+   "w300": {
+    "slo_s": 10.466,
+    "train": {
+     "days": 36,
+     "determined": 760,
+     "breach_windows": 76,
+     "episodes": 20,
+     "eligible": 2
+    },
+    "cal_a": {
+     "days": 5,
+     "determined": 87,
+     "breach_windows": 2,
+     "episodes": 1,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 11,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 9.091,
+    "train": {
+     "days": 37,
+     "determined": 465,
+     "breach_windows": 47,
+     "episodes": 21,
+     "eligible": 1
+    },
+    "cal_a": {
+     "days": 5,
+     "determined": 63,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 5,
+     "determined": 10,
+     "breach_windows": 1,
+     "episodes": 1,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 0.655,
+    "p95": 5.871699999999983,
+    "p99": 14.941839999999967
+   },
+   "train_spearman_ttft_uncached_prompt": 0.35467308006186393,
+   "train_spearman_ttft_prompt": 0.42008567323480556
+  },
+  {
+   "model": "minimax-m3",
+   "provider": "C",
+   "requests": 52475,
+   "w300": {
+    "slo_s": 12.471,
+    "train": {
+     "days": 39,
+     "determined": 720,
+     "breach_windows": 72,
+     "episodes": 58,
+     "eligible": 6
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 108,
+     "breach_windows": 8,
+     "episodes": 7,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 6,
+     "determined": 61,
+     "breach_windows": 7,
+     "episodes": 6,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 16.124,
+    "train": {
+     "days": 39,
+     "determined": 702,
+     "breach_windows": 71,
+     "episodes": 39,
+     "eligible": 7
+    },
+    "cal_a": {
+     "days": 7,
+     "determined": 111,
+     "breach_windows": 13,
+     "episodes": 6,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 6,
+     "determined": 71,
+     "breach_windows": 7,
+     "episodes": 7,
+     "eligible": 1
+    }
+   },
+   "train_ttft_s": {
+    "p50": 2.493,
+    "p95": 9.165849999999999,
+    "p99": 24.060419999999997
+   },
+   "train_spearman_ttft_uncached_prompt": 0.014341352646648696,
+   "train_spearman_ttft_prompt": 0.477009501666452
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "provider": "E",
+   "requests": 34737,
+   "w300": {
+    "slo_s": 16.037,
+    "train": {
+     "days": 35,
+     "determined": 382,
+     "breach_windows": 39,
+     "episodes": 28,
+     "eligible": 3
+    },
+    "cal_a": {
+     "days": 4,
+     "determined": 57,
+     "breach_windows": 1,
+     "episodes": 1,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 2,
+     "determined": 5,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 20.112,
+    "train": {
+     "days": 37,
+     "determined": 649,
+     "breach_windows": 65,
+     "episodes": 45,
+     "eligible": 13
+    },
+    "cal_a": {
+     "days": 5,
+     "determined": 95,
+     "breach_windows": 5,
+     "episodes": 5,
+     "eligible": 2
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 17,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 4.183,
+    "p95": 12.229099999999947,
+    "p99": 28.677379999999996
+   },
+   "train_spearman_ttft_uncached_prompt": 0.0071137065378198,
+   "train_spearman_ttft_prompt": 0.5149749912731388
+  },
+  {
+   "model": "minimax-m2.7",
+   "provider": "C",
+   "requests": 18224,
+   "w300": {
+    "slo_s": 22.518,
+    "train": {
+     "days": 24,
+     "determined": 309,
+     "breach_windows": 31,
+     "episodes": 26,
+     "eligible": 1
+    },
+    "cal_a": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 27.478,
+    "train": {
+     "days": 29,
+     "determined": 318,
+     "breach_windows": 32,
+     "episodes": 21,
+     "eligible": 1
+    },
+    "cal_a": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 4.357,
+    "p95": 17.875349999999983,
+    "p99": 35.37056000000001
+   },
+   "train_spearman_ttft_uncached_prompt": 0.3421671661076518,
+   "train_spearman_ttft_prompt": 0.24843673204930697
+  },
+  {
+   "model": "glm-5-turbo",
+   "provider": "B",
+   "requests": 14187,
+   "w300": {
+    "slo_s": 23.988,
+    "train": {
+     "days": 35,
+     "determined": 187,
+     "breach_windows": 19,
+     "episodes": 18,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 32.389,
+    "train": {
+     "days": 43,
+     "determined": 254,
+     "breach_windows": 26,
+     "episodes": 22,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 4.681,
+    "p95": 22.412499999999994,
+    "p99": 52.12483999999996
+   },
+   "train_spearman_ttft_uncached_prompt": 0.13963438929086125,
+   "train_spearman_ttft_prompt": 0.33069901163996196
+  },
+  {
+   "model": "glm-5.1",
+   "provider": "D",
+   "requests": 10253,
+   "w300": {
+    "slo_s": 20.031,
+    "train": {
+     "days": 16,
+     "determined": 83,
+     "breach_windows": 9,
+     "episodes": 4,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 3,
+     "determined": 66,
+     "breach_windows": 5,
+     "episodes": 5,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 15,
+     "breach_windows": 6,
+     "episodes": 2,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 34.64,
+    "train": {
+     "days": 20,
+     "determined": 99,
+     "breach_windows": 10,
+     "episodes": 8,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 4,
+     "determined": 60,
+     "breach_windows": 1,
+     "episodes": 1,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 16,
+     "breach_windows": 3,
+     "episodes": 1,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 5.4385,
+    "p95": 19.7977,
+    "p99": 40.00356999999997
+   },
+   "train_spearman_ttft_uncached_prompt": -0.5260820069695429,
+   "train_spearman_ttft_prompt": 0.5197275427543064
+  },
+  {
+   "model": "glm-5.2",
+   "provider": "D",
+   "requests": 9097,
+   "w300": {
+    "slo_s": 22.76,
+    "train": {
+     "days": 15,
+     "determined": 71,
+     "breach_windows": 7,
+     "episodes": 7,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 4,
+     "determined": 48,
+     "breach_windows": 3,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 22,
+     "breach_windows": 5,
+     "episodes": 2,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 27.995,
+    "train": {
+     "days": 18,
+     "determined": 92,
+     "breach_windows": 10,
+     "episodes": 7,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 6,
+     "determined": 53,
+     "breach_windows": 4,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 4,
+     "determined": 23,
+     "breach_windows": 7,
+     "episodes": 3,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 6.519,
+    "p95": 22.6048,
+    "p99": 47.8776
+   },
+   "train_spearman_ttft_uncached_prompt": -0.44118457523845434,
+   "train_spearman_ttft_prompt": 0.5196550735639633
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "provider": "D",
+   "requests": 5796,
+   "w300": {
+    "slo_s": 13.397,
+    "train": {
+     "days": 5,
+     "determined": 29,
+     "breach_windows": 3,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 6,
+     "determined": 44,
+     "breach_windows": 4,
+     "episodes": 4,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 21.097,
+    "train": {
+     "days": 9,
+     "determined": 47,
+     "breach_windows": 5,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_a": {
+     "days": 6,
+     "determined": 69,
+     "breach_windows": 4,
+     "episodes": 3,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 4.289,
+    "p95": 14.884799999999998,
+    "p99": 36.04171999999997
+   },
+   "train_spearman_ttft_uncached_prompt": -0.05305491505158954,
+   "train_spearman_ttft_prompt": 0.5381673696961125
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "provider": "F",
+   "requests": 5404,
+   "w300": {
+    "slo_s": 17.987,
+    "train": {
+     "days": 7,
+     "determined": 73,
+     "breach_windows": 8,
+     "episodes": 7,
+     "eligible": 1
+    },
+    "cal_a": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "w900": {
+    "slo_s": 29.048,
+    "train": {
+     "days": 7,
+     "determined": 113,
+     "breach_windows": 12,
+     "episodes": 7,
+     "eligible": 3
+    },
+    "cal_a": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    },
+    "cal_b": {
+     "days": 0,
+     "determined": 0,
+     "breach_windows": 0,
+     "episodes": 0,
+     "eligible": 0
+    }
+   },
+   "train_ttft_s": {
+    "p50": 4.7925,
+    "p95": 17.065849999999976,
+    "p99": 35.05543000000003
+   },
+   "train_spearman_ttft_uncached_prompt": 0.11902935514177589,
+   "train_spearman_ttft_prompt": 0.47465620848034434
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+# scripts/verify_all.py at 8bbe576
+# 2026-11-06T14:11:32-0700 to 2026-11-06T14:12:18-0700; Python 3.13.18 on x86_64; reproduction level bytes
+# packages: numpy 2.5.3, pandas 3.0.5, scipy 1.18.1, scikit-learn 1.9.1, pyarrow 26.0.1
+# summary: {'passed': 4, 'failed': 0, 'unavailable': 0, 'not run': 0}
+
+passed       anonymous-supplement                   publication              9.4 s
+passed       supplement-size                        publication              0.0 s
+passed       anonymity-scan                         publication              36.4 s
+passed       git-clean                              repository               0.0 s

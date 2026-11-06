@@ -1,0 +1,326 @@
+{
+ "campaign_dir": "data/testbed/campaign-2026-11b",
+ "slo_quantile": null,
+ "alphas": [
+  0.05
+ ],
+ "slo_conv_s": 1.0849213063716887,
+ "train_windows_at_timeout_share": 0.0,
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 100.0,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-spread": {
+   "ewma": 0.1,
+   "p_lo": 0.75
+  },
+  "static": {},
+  "zscore": {
+   "window": 16
+  },
+  "ewma": {
+   "lam": 0.1
+  },
+  "cusum": {
+   "k": 0.25
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.95
+  },
+  "holt": {
+   "a": 0.5,
+   "b": 0.4
+  },
+  "gbt": {
+   "max_depth": 3,
+   "learning_rate": 0.05,
+   "max_iter": 100
+  }
+ },
+ "splits": {
+  "train": [
+   "b-01",
+   "b-02",
+   "b-03",
+   "b-04"
+  ],
+  "cal_a": [
+   "b-05",
+   "b-06",
+   "b-07"
+  ],
+  "cal_b": [
+   "b-08",
+   "b-09"
+  ],
+  "test": [
+   "b-10",
+   "b-11",
+   "b-12",
+   "b-13",
+   "b-14",
+   "b-15",
+   "b-16",
+   "b-17",
+   "b-18",
+   "b-19",
+   "b-20",
+   "b-21",
+   "b-22",
+   "b-23"
+  ]
+ },
+ "sensitivity_slo_conv_s": {
+  "0.8": 1.4456335783004772,
+  "0.95": 5.1573337197303815
+ },
+ "slo_source": "3 x median p95 of TRAIN windows away from any disturbance (PROTOCOL_B section 5 sensitivity)",
+ "run_summary": [
+  {
+   "run_id": "b-pilot",
+   "split": "pilot",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-01",
+   "split": "train",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 1,
+   "injected_episodes": 6
+  },
+  {
+   "run_id": "b-02",
+   "split": "train",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-03",
+   "split": "train",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "b-05",
+   "split": "cal_a",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-06",
+   "split": "cal_a",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "b-07",
+   "split": "cal_a",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 6
+  },
+  {
+   "run_id": "b-08",
+   "split": "cal_b",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-09",
+   "split": "cal_b",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 6
+  },
+  {
+   "run_id": "b-10",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "b-11",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "b-12",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-13",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-14",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-15",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-16",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-17",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  },
+  {
+   "run_id": "b-18",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-19",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-04",
+   "split": "train",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-20",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 6
+  },
+  {
+   "run_id": "b-21",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 5
+  },
+  {
+   "run_id": "b-22",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 6
+  },
+  {
+   "run_id": "b-23",
+   "split": "test",
+   "workload": "conv",
+   "windows": 70,
+   "requests": 3000,
+   "timeouts": 0,
+   "errors": 0,
+   "injected_episodes": 4
+  }
+ ]
+}

@@ -1,0 +1,177 @@
+{
+ "dataset": "chutes",
+ "revision": "85722e694bf7bb8a5a5ccdf70424fa5998372467",
+ "stratum": {
+  "chute_id": "8f3bb827-b9e6-5487-88bc-ee8f0c6f5810",
+  "model": "openai/gpt-oss-120b-TEE",
+  "endpoint": "chat_stream"
+ },
+ "latency": "time to first token as recorded by the platform; normalized trace days",
+ "width_s": 300.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "q0.8 of determined TRAIN-window p95",
+ "slo_s": 1.849910020828247,
+ "sensitivity_slo_s": {
+  "0.8": 1.849910020828247,
+  "0.95": 3.4194000673294074
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 0.1,
+   "ewma": 0.6
+  },
+  "sit-level": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-spread": {
+   "ewma": 1.0,
+   "p_lo": 0.75
+  },
+  "static": {},
+  "zscore": {
+   "window": 4
+  },
+  "ewma": {
+   "lam": 0.1
+  },
+  "cusum": {
+   "k": 1.5
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.99
+  },
+  "holt": {
+   "a": 0.5,
+   "b": 0.2
+  },
+  "gbt": {
+   "max_depth": 5,
+   "learning_rate": 0.05,
+   "max_iter": 300
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 28,
+   "windows": 8064,
+   "determined": 7862,
+   "requests": 4746163
+  },
+  "cal_a": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 2014,
+   "requests": 1495208
+  },
+  "cal_b": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 1977,
+   "requests": 1471764
+  },
+  "test": {
+   "days": 43,
+   "windows": 12384,
+   "determined": 12059,
+   "requests": 14013240
+  }
+ },
+ "splits": {
+  "train": [
+   "cu-gpt-oss-120b-tee/day282",
+   "cu-gpt-oss-120b-tee/day283",
+   "cu-gpt-oss-120b-tee/day284",
+   "cu-gpt-oss-120b-tee/day285",
+   "cu-gpt-oss-120b-tee/day286",
+   "cu-gpt-oss-120b-tee/day287",
+   "cu-gpt-oss-120b-tee/day288",
+   "cu-gpt-oss-120b-tee/day289",
+   "cu-gpt-oss-120b-tee/day290",
+   "cu-gpt-oss-120b-tee/day291",
+   "cu-gpt-oss-120b-tee/day292",
+   "cu-gpt-oss-120b-tee/day293",
+   "cu-gpt-oss-120b-tee/day294",
+   "cu-gpt-oss-120b-tee/day295",
+   "cu-gpt-oss-120b-tee/day296",
+   "cu-gpt-oss-120b-tee/day297",
+   "cu-gpt-oss-120b-tee/day298",
+   "cu-gpt-oss-120b-tee/day299",
+   "cu-gpt-oss-120b-tee/day300",
+   "cu-gpt-oss-120b-tee/day301",
+   "cu-gpt-oss-120b-tee/day302",
+   "cu-gpt-oss-120b-tee/day303",
+   "cu-gpt-oss-120b-tee/day304",
+   "cu-gpt-oss-120b-tee/day305",
+   "cu-gpt-oss-120b-tee/day306",
+   "cu-gpt-oss-120b-tee/day307",
+   "cu-gpt-oss-120b-tee/day308",
+   "cu-gpt-oss-120b-tee/day309"
+  ],
+  "cal_a": [
+   "cu-gpt-oss-120b-tee/day310",
+   "cu-gpt-oss-120b-tee/day311",
+   "cu-gpt-oss-120b-tee/day312",
+   "cu-gpt-oss-120b-tee/day313",
+   "cu-gpt-oss-120b-tee/day314",
+   "cu-gpt-oss-120b-tee/day315",
+   "cu-gpt-oss-120b-tee/day316"
+  ],
+  "cal_b": [
+   "cu-gpt-oss-120b-tee/day317",
+   "cu-gpt-oss-120b-tee/day318",
+   "cu-gpt-oss-120b-tee/day319",
+   "cu-gpt-oss-120b-tee/day320",
+   "cu-gpt-oss-120b-tee/day321",
+   "cu-gpt-oss-120b-tee/day322",
+   "cu-gpt-oss-120b-tee/day323"
+  ],
+  "test": [
+   "cu-gpt-oss-120b-tee/day324",
+   "cu-gpt-oss-120b-tee/day325",
+   "cu-gpt-oss-120b-tee/day326",
+   "cu-gpt-oss-120b-tee/day327",
+   "cu-gpt-oss-120b-tee/day328",
+   "cu-gpt-oss-120b-tee/day329",
+   "cu-gpt-oss-120b-tee/day330",
+   "cu-gpt-oss-120b-tee/day331",
+   "cu-gpt-oss-120b-tee/day332",
+   "cu-gpt-oss-120b-tee/day333",
+   "cu-gpt-oss-120b-tee/day334",
+   "cu-gpt-oss-120b-tee/day335",
+   "cu-gpt-oss-120b-tee/day336",
+   "cu-gpt-oss-120b-tee/day337",
+   "cu-gpt-oss-120b-tee/day338",
+   "cu-gpt-oss-120b-tee/day339",
+   "cu-gpt-oss-120b-tee/day340",
+   "cu-gpt-oss-120b-tee/day341",
+   "cu-gpt-oss-120b-tee/day342",
+   "cu-gpt-oss-120b-tee/day343",
+   "cu-gpt-oss-120b-tee/day344",
+   "cu-gpt-oss-120b-tee/day345",
+   "cu-gpt-oss-120b-tee/day346",
+   "cu-gpt-oss-120b-tee/day347",
+   "cu-gpt-oss-120b-tee/day348",
+   "cu-gpt-oss-120b-tee/day349",
+   "cu-gpt-oss-120b-tee/day350",
+   "cu-gpt-oss-120b-tee/day351",
+   "cu-gpt-oss-120b-tee/day352",
+   "cu-gpt-oss-120b-tee/day353",
+   "cu-gpt-oss-120b-tee/day354",
+   "cu-gpt-oss-120b-tee/day355",
+   "cu-gpt-oss-120b-tee/day356",
+   "cu-gpt-oss-120b-tee/day357",
+   "cu-gpt-oss-120b-tee/day358",
+   "cu-gpt-oss-120b-tee/day359",
+   "cu-gpt-oss-120b-tee/day360",
+   "cu-gpt-oss-120b-tee/day361",
+   "cu-gpt-oss-120b-tee/day362",
+   "cu-gpt-oss-120b-tee/day363",
+   "cu-gpt-oss-120b-tee/day364",
+   "cu-gpt-oss-120b-tee/day365",
+   "cu-gpt-oss-120b-tee/day366"
+  ]
+ }
+}

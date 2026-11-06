@@ -10,8 +10,8 @@ readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 authors = [
-  { name = "Ayaan Khan" },
-  { name = "Sreenishanth Yeturu" },
+  { name = "Ayaan Khan", email = "askhan21@asu.edu" },
+  { name = "Sreenishanth Yeturu", email = "nyeturu2@illinois.edu" },
 ]
 keywords = [
   "tail latency", "SLO", "early warning", "conformal prediction",
@@ -73,6 +73,7 @@ testpaths = ["tests"]
 addopts = "-q --strict-markers"
 markers = [
   "slow: long-running statistical tests (deselect with -m 'not slow')",
+  "e2e: the GPU harness's fake-engine campaign end to end, about four minutes (make test-e2e)",
 ]
 
 [tool.coverage.run]

@@ -1,0 +1,141 @@
+{
+ "dataset": "chutes",
+ "revision": "85722e694bf7bb8a5a5ccdf70424fa5998372467",
+ "stratum": {
+  "chute_id": "0df3133d-c477-56d2-b4db-f2093bb150a1",
+  "model": "deepseek-ai/DeepSeek-V3-0324-TEE",
+  "endpoint": "chat_stream"
+ },
+ "latency": "time to first token as recorded by the platform; normalized trace days",
+ "width_s": 300.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "q0.9 of determined TRAIN-window p95",
+ "slo_s": 10.732799720764156,
+ "sensitivity_slo_s": {
+  "0.8": 8.29395992279052,
+  "0.95": 13.906789722442596
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-spread": {
+   "ewma": 1.0,
+   "p_lo": 0.5
+  },
+  "static": {},
+  "zscore": {
+   "window": 4
+  },
+  "ewma": {
+   "lam": 0.5
+  },
+  "cusum": {
+   "k": 1.5
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.95
+  },
+  "holt": {
+   "a": 0.5,
+   "b": 0.4
+  },
+  "gbt": {
+   "max_depth": 3,
+   "learning_rate": 0.05,
+   "max_iter": 100
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 28,
+   "windows": 8064,
+   "determined": 8064,
+   "requests": 25063273
+  },
+  "cal_a": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 2016,
+   "requests": 6379121
+  },
+  "cal_b": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 2016,
+   "requests": 6609781
+  },
+  "test": {
+   "days": 0,
+   "windows": 0,
+   "determined": 0,
+   "requests": 0
+  }
+ },
+ "splits": {
+  "train": [
+   "cu-deepseek-v3-0324-tee/day282",
+   "cu-deepseek-v3-0324-tee/day283",
+   "cu-deepseek-v3-0324-tee/day284",
+   "cu-deepseek-v3-0324-tee/day285",
+   "cu-deepseek-v3-0324-tee/day286",
+   "cu-deepseek-v3-0324-tee/day287",
+   "cu-deepseek-v3-0324-tee/day288",
+   "cu-deepseek-v3-0324-tee/day289",
+   "cu-deepseek-v3-0324-tee/day290",
+   "cu-deepseek-v3-0324-tee/day291",
+   "cu-deepseek-v3-0324-tee/day292",
+   "cu-deepseek-v3-0324-tee/day293",
+   "cu-deepseek-v3-0324-tee/day294",
+   "cu-deepseek-v3-0324-tee/day295",
+   "cu-deepseek-v3-0324-tee/day296",
+   "cu-deepseek-v3-0324-tee/day297",
+   "cu-deepseek-v3-0324-tee/day298",
+   "cu-deepseek-v3-0324-tee/day299",
+   "cu-deepseek-v3-0324-tee/day300",
+   "cu-deepseek-v3-0324-tee/day301",
+   "cu-deepseek-v3-0324-tee/day302",
+   "cu-deepseek-v3-0324-tee/day303",
+   "cu-deepseek-v3-0324-tee/day304",
+   "cu-deepseek-v3-0324-tee/day305",
+   "cu-deepseek-v3-0324-tee/day306",
+   "cu-deepseek-v3-0324-tee/day307",
+   "cu-deepseek-v3-0324-tee/day308",
+   "cu-deepseek-v3-0324-tee/day309"
+  ],
+  "cal_a": [
+   "cu-deepseek-v3-0324-tee/day310",
+   "cu-deepseek-v3-0324-tee/day311",
+   "cu-deepseek-v3-0324-tee/day312",
+   "cu-deepseek-v3-0324-tee/day313",
+   "cu-deepseek-v3-0324-tee/day314",
+   "cu-deepseek-v3-0324-tee/day315",
+   "cu-deepseek-v3-0324-tee/day316"
+  ],
+  "cal_b": [
+   "cu-deepseek-v3-0324-tee/day317",
+   "cu-deepseek-v3-0324-tee/day318",
+   "cu-deepseek-v3-0324-tee/day319",
+   "cu-deepseek-v3-0324-tee/day320",
+   "cu-deepseek-v3-0324-tee/day321",
+   "cu-deepseek-v3-0324-tee/day322",
+   "cu-deepseek-v3-0324-tee/day323"
+  ],
+  "test": [
+   "cu-deepseek-v3-0324-tee/day317",
+   "cu-deepseek-v3-0324-tee/day318",
+   "cu-deepseek-v3-0324-tee/day319",
+   "cu-deepseek-v3-0324-tee/day320",
+   "cu-deepseek-v3-0324-tee/day321",
+   "cu-deepseek-v3-0324-tee/day322",
+   "cu-deepseek-v3-0324-tee/day323"
+  ]
+ }
+}

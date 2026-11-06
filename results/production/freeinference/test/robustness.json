@@ -1,0 +1,99 @@
+{
+ "post_hoc": true,
+ "cluster_stratum_day": {
+  "clusters": 22,
+  "icc": 0.10867973634458224,
+  "design_effect": 1.7759936314697273,
+  "n_eff": 60.247963789966924,
+  "bootstrap_upper95": 0.0975609756097561,
+  "design_effect_upper95": 0.1195643820456162,
+  "largest_cluster_only_forecast": 3
+ },
+ "cluster_calendar_day": {
+  "clusters": 19,
+  "icc": 0.10496877258332697,
+  "design_effect": 1.8201298493426292,
+  "n_eff": 58.787014585055495,
+  "bootstrap_upper95": 0.10656931402196385,
+  "design_effect_upper95": 0.12084414598332606,
+  "largest_cluster_only_forecast": 4
+ },
+ "fragility": {
+  "only_forecast": 5,
+  "n": 107,
+  "upper95": 0.09573863058152823,
+  "upper95_with_one_more_only_forecast": 0.10767195607675922
+ },
+ "chained_tracking": {
+  "n": 107,
+  "only_forecast": 1,
+  "only_level": 3,
+  "both": 22,
+  "neither": 81,
+  "mcnemar_p": 0.625,
+  "recall_forecast": 0.21495327102803738,
+  "recall_level": 0.2336448598130841,
+  "upper95_p_only_forecast": 0.043567053938272766,
+  "margin": 0.1,
+  "equivalence_shown": true,
+  "equivalence_p": 0.0001637434700801336
+ },
+ "chained_tracking_per_stratum": {
+  "fi-deepseek-v4-flash-A": {
+   "n": 102,
+   "only_forecast": 0,
+   "only_level": 3,
+   "both": 20,
+   "neither": 79,
+   "mcnemar_p": 0.25,
+   "recall_forecast": 0.19607843137254902,
+   "recall_level": 0.22549019607843138,
+   "upper95_p_only_forecast": 0.028942819582926292,
+   "margin": 0.1,
+   "equivalence_shown": true,
+   "equivalence_p": 2.1514733098945835e-05
+  },
+  "fi-glm-5.1-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 2,
+   "neither": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 1.0,
+   "recall_level": 1.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.8099999999999999
+  },
+  "fi-glm-5.2-B": {
+   "n": 2,
+   "only_forecast": 0,
+   "only_level": 0,
+   "both": 0,
+   "neither": 2,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 0.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 0.776393202250021,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 0.8099999999999999
+  },
+  "fi-minimax-m3-C": {
+   "n": 1,
+   "only_forecast": 1,
+   "only_level": 0,
+   "both": 0,
+   "neither": 0,
+   "mcnemar_p": 1.0,
+   "recall_forecast": 1.0,
+   "recall_level": 0.0,
+   "upper95_p_only_forecast": 1.0,
+   "margin": 0.1,
+   "equivalence_shown": false,
+   "equivalence_p": 1.0
+  }
+ }
+}

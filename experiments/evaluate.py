@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from experiments.data import HORIZON, N_MIN, WIDTH_S, Run
+from experiments.data import HORIZON, N_MIN, Run
 from experiments.registry import (
     ETA_FRAC,
     GBT_SEEDS,
@@ -140,7 +140,9 @@ def normal_scores(
     for r in runs:
         sc = _score(model, r.series, cache)
         lab = labels(r.series, slo)
-        out.append(sc[(lab.classes == WindowClass.NORMAL) & np.isfinite(sc)])
+        # NaN (no score) is dropped; an infinite score is kept and ranks at the top (review A8;
+        # no committed result has one).
+        out.append(sc[(lab.classes == WindowClass.NORMAL) & ~np.isnan(sc)])
     return np.concatenate(out) if out else np.zeros(0)
 
 
@@ -151,9 +153,9 @@ def _static_eval(
     leads: list[int] = []
     for r in runs:
         sc = model.score_series(r.series)
-        alarms = np.isfinite(sc) & (sc > tau)
+        alarms = ~np.isnan(sc) & (sc > tau)  # +inf alarms, as in Calibrator.decide
         lab = labels(r.series, slo)
-        m, res = evaluate_alarms(alarms, lab.classes, lab.episodes, HORIZON, WIDTH_S)
+        m, res = evaluate_alarms(alarms, lab.classes, lab.episodes, HORIZON, r.series.width)
         detected += m.early_detected
         eligible += m.n_eligible
         fa += m.fa_count
@@ -164,7 +166,14 @@ def _static_eval(
 def select(
     method: Method, splits: Splits, slo: float, alpha: float = PRIMARY_ALPHA
 ) -> tuple[dict[str, Any], pd.DataFrame]:
-    """Pick the configuration with the best early recall on CAL-A (protocol section 4)."""
+    """Pick the configuration with the best early recall on CAL-A (protocol section 4).
+
+    Without CAL-A runs every configuration would score zero recall, lead and false alarms, and
+    the "selection" would silently be the grid's first entry; that is refused. (CAL-A runs without
+    eligible episodes are allowed: the registered tie-breaks then decide, as in Campaign A.)
+    """
+    if not splits.cal_a:
+        raise ValueError(f"{method.name}: no CAL-A runs, so configuration selection is undefined")
     rows = []
     for cfg in method.grid:
         model = fit(method, cfg, splits.train, slo, seed=0)
@@ -238,9 +247,10 @@ class Results:
 
 def _attribute(ep: Episode, run: Run) -> str:
     """'injected' if the onset falls inside an injected episode (or 30 s after it)."""
-    t = ep.onset * WIDTH_S
+    width = run.series.width
+    t = ep.onset * width
     for e in run.episodes:
-        if e["start"] - WIDTH_S <= t <= e["end"] + 30.0:
+        if e["start"] - width <= t <= e["end"] + 30.0:
             return "injected"
     return "other"
 
@@ -270,7 +280,7 @@ def run_test(
         carried = det.calibrator
         alarms = np.array([d.alarm for d in decisions], dtype=bool)
         lab = labels(r.series, slo)
-        m, eps = evaluate_alarms(alarms, lab.classes, lab.episodes, HORIZON, WIDTH_S)
+        m, eps = evaluate_alarms(alarms, lab.classes, lab.episodes, HORIZON, r.series.width)
         key = {
             "dataset": tag,
             "method": method.name,
@@ -298,9 +308,9 @@ def run_test(
                     "end": ep.end,
                     "eligible": ep.eligible,
                     "early": er.early,
-                    "lead_s": er.lead_windows * WIDTH_S,
+                    "lead_s": er.lead_windows * r.series.width,
                     "late": er.late,
-                    "late_delay_s": er.late_delay_windows * WIDTH_S,
+                    "late_delay_s": er.late_delay_windows * r.series.width,
                     "cause": _attribute(ep, r),
                 }
             )
@@ -328,7 +338,10 @@ def evaluate(
     rules: Sequence[str],
     tag: str,
     cache_scores: bool = True,
+    keep_methods: Sequence[str] | None = None,
 ) -> Results:
+    """Select, fit, calibrate and test every method; per-window decisions are kept for seed 0 at
+    the primary alpha, for every method or only for ``keep_methods``."""
     res = Results()
     for method in methods:
         cfg, table = select(method, splits, slo)
@@ -344,6 +357,7 @@ def evaluate(
                     if rule == "native" and alpha != PRIMARY_ALPHA:
                         continue  # the native threshold does not depend on alpha
                     keep = seed == 0 and alpha == PRIMARY_ALPHA
+                    keep = keep and (keep_methods is None or method.name in keep_methods)
                     run_test(
                         method, model, rule, alpha, splits, slo, res, seed, keep, tag, cache=cache
                     )

@@ -1,0 +1,9 @@
+{
+ "post_hoc": true,
+ "diagnostic": "statistic chosen after the concentration was seen",
+ "episodes": 107,
+ "forecast_only": 5,
+ "max_on_one_day": 4,
+ "permutations": 20000,
+ "p_value_within_strata": 0.0039998000099995
+}

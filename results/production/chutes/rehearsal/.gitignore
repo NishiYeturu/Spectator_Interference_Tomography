@@ -1,0 +1,4 @@
+# The rehearsal (CAL-B standing in for TEST) is a pipeline check, not a result: only its
+# metadata is kept.
+*.csv
+*.parquet

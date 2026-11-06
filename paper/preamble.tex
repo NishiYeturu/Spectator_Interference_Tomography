@@ -21,6 +21,10 @@
 % \res{Name} prints a generated number (experiments/make_tables.py -> generated/numbers.tex) and
 % flags any number whose experiment has not been run, so the paper never shows an invented value.
 \newcommand{\res}[1]{\ifcsname #1\endcsname\csname #1\endcsname\else\textbf{[NOT YET RUN: #1]}\fi}
+% "p = value", or "p < 0.001" when the generated p value is below 0.001 (use in math mode).
+\def\respsmall{<0.001}
+\newcommand{\resp}[1]{\ifcsname #1\endcsname\edef\resptmp{\csname #1\endcsname}%
+  \ifx\resptmp\respsmall p < 0.001\else p = \resptmp\fi\else\textbf{[NOT YET RUN: #1]}\fi}
 
 % \resfig{name}{width}: a generated figure (experiments/make_figures.py -> figures/name.pdf), or a
 % visible NOT YET RUN box if the experiment behind it has not been run.

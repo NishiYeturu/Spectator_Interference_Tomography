@@ -1,0 +1,98 @@
+{
+ "dataset": "ghcp",
+ "release": "Azure Public Dataset, ghcp-coding-agent-2026",
+ "latency": "end-to-end LLM call duration, observed at the call's end; not TTFT",
+ "stratum": {
+  "model": "Model G"
+ },
+ "error_calls": 3986,
+ "width_s": 60.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "q0.9 of determined TRAIN-window p95",
+ "slo_s": 43.426455225000005,
+ "sensitivity_slo_s": {
+  "0.8": 36.98630975999997,
+  "0.95": 48.80084324875001
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 10.0,
+   "ewma": 0.6
+  },
+  "sit-spread": {
+   "ewma": 0.3,
+   "p_lo": 0.75
+  },
+  "static": {},
+  "zscore": {
+   "window": 4
+  },
+  "ewma": {
+   "lam": 0.1
+  },
+  "cusum": {
+   "k": 1.0
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.99
+  },
+  "holt": {
+   "a": 0.5,
+   "b": 0.4
+  },
+  "gbt": {
+   "max_depth": 3,
+   "learning_rate": 0.1,
+   "max_iter": 300
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 2,
+   "windows": 2880,
+   "determined": 2536,
+   "requests": 143642
+  },
+  "cal_a": {
+   "days": 1,
+   "windows": 1440,
+   "determined": 1185,
+   "requests": 74355
+  },
+  "cal_b": {
+   "days": 1,
+   "windows": 1440,
+   "determined": 1205,
+   "requests": 71901
+  },
+  "test": {
+   "days": 3,
+   "windows": 4320,
+   "determined": 1362,
+   "requests": 96848
+  }
+ },
+ "splits": {
+  "train": [
+   "Model G/2026-06-01",
+   "Model G/2026-06-02"
+  ],
+  "cal_a": [
+   "Model G/2026-06-03"
+  ],
+  "cal_b": [
+   "Model G/2026-06-04"
+  ],
+  "test": [
+   "Model G/2026-06-05",
+   "Model G/2026-06-06",
+   "Model G/2026-06-07"
+  ]
+ }
+}

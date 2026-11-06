@@ -1,0 +1,11 @@
+signal,onsets,exceeded_before_onset,median_lead_windows_if_exceeded,normal_windows
+e2e_p95,14,8,3.5,120
+e2e_spread,14,8,3.0,120
+inference_p95,14,0,,118
+queue_rt_p95,14,0,,120
+queue_size_mean,14,0,,120
+load_n,14,0,,120
+gpu_duty_mean,14,0,,120
+gpu_mem,14,10,4.0,120
+pod_mem_mean,14,0,,120
+qps_mean,14,0,,120

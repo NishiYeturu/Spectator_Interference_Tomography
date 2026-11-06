@@ -1,0 +1,14 @@
+{
+ "rows": 5344021,
+ "failures": 387963,
+ "days": 110,
+ "zero_elapsed_share_of_successes": 0.5639235860435855,
+ "models": {
+  "ChatGPT": 4553782,
+  "GPT-4": 790239
+ },
+ "log_types": {
+  "API log": 5110404,
+  "Conversation log": 233617
+ }
+}

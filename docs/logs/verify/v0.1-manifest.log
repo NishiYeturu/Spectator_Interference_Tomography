@@ -1,0 +1,179 @@
+[run ] theory: python -m experiments.theory
+                               model  snr_level  snr_spread  ratio  sample_ratio  mc_level_n50  mc_spread_n50  gain_level_plus_spread  corr_level_spread  spread_weight_sign  gain_level_plus_spread_p50
+       Normal (scale about the mean)      0.778       0.420  1.853         3.435         0.807          0.427                   0.012              0.439                 1.0                       0.252
+Shifted exponential (queueing delay)      0.687       0.374  1.837         3.375         0.722          0.370                   0.000              0.562                -1.0                       0.055
+                      Gamma, shape 2      0.899       0.388  2.317         5.368         0.948          0.392                   0.015              0.535                -1.0                       0.007
+             Log-normal, sigma = 0.5      0.946       0.375  2.523         6.366         1.013          0.377                   0.037              0.556                -1.0                       0.000
+             Log-normal, sigma = 1.0      0.473       0.321  1.474         2.171         0.484          0.317                   0.005              0.622                 1.0                       0.128
+[done] theory in 1s
+[run ] synthetic: python -m experiments.run_synthetic
+   n  alpha  split_fa  split_lower  pac_delta  pac_violation  reps
+  50   0.01    0.0000       0.0000        0.1            NaN 20000
+  50   0.05    0.0400       0.0304        0.1         0.0740 20000
+  50   0.10    0.1024       0.0804        0.1         0.0347 20000
+ 200   0.01    0.0103       0.0050        0.1            NaN 20000
+ 200   0.05    0.0494       0.0450        0.1         0.0635 20000
+ 200   0.10    0.0974       0.0950        0.1         0.0889 20000
+1000   0.01    0.0096       0.0090        0.1         0.0666 20000
+1000   0.05    0.0474       0.0490        0.1         0.0816 20000
+1000   0.10    0.0976       0.0990        0.1         0.0880 20000
+       fa_rate   bound
+rule                  
+split   0.0505     NaN
+track   0.0529  0.1511
+[done] synthetic in 6s
+[run ] testbed: python -m experiments.run_eval testbed
+{"slo_conv_s": 13.491557133197807, "elapsed_s": 17}
+[done] testbed in 19s
+[run ] slo80: python -m experiments.run_eval testbed --slo-q 0.8 --primary-alpha-only
+{"slo_conv_s": 2.422097978591921, "elapsed_s": 8}
+[done] slo80 in 9s
+[run ] slo95: python -m experiments.run_eval testbed --slo-q 0.95 --primary-alpha-only
+{"slo_conv_s": 32.38362079143523, "elapsed_s": 7}
+[done] slo95 in 9s
+[run ] rcaeval: python -m experiments.run_eval rcaeval
+{"ob": 2.06195744, "tt": 1.8541914849999992}
+[done] rcaeval in 183s
+[run ] harness: python -m experiments.harness_sensitivity
+ run_id  windows  determined  marked  marked_in_injected  max_p95_marked_s  max_p95_unmarked_s  slo_all_s  slo_unmarked_s  slo_unmarked_outside_s  margin_s
+conv-01       70          69      31                  17            32.976              33.433     13.492           5.697                  12.681      60.0
+conv-02       70          69      15                  13           120.000              16.142     13.492           5.697                  12.681      60.0
+conv-03       70          70       0                   0               NaN              36.323     13.492           5.697                  12.681      60.0
+conv-04       70          65       0                   0               NaN               4.121     13.492           5.697                  12.681      60.0
+            dataset       method        rule  fa_all  fa_excl  recall_all  recall_excl  overlap_windows  test_windows  overlap_episodes  intervals  margin_s
+       testbed-conv sit-forecast       split   0.058    0.058       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv    sit-level       split   0.055    0.055       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv   sit-spread       split   0.166    0.166       0.167        0.167                0           560                 0         68      60.0
+       testbed-conv       static       split   0.067    0.067       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv       zscore       split   0.062    0.062       0.667        0.667                0           560                 0         68      60.0
+       testbed-conv         ewma       split   0.198    0.198       0.333        0.333                0           560                 0         68      60.0
+       testbed-conv        cusum       split   0.401    0.401       0.333        0.333                0           560                 0         68      60.0
+       testbed-conv page-hinkley       split   0.161    0.161       0.667        0.667                0           560                 0         68      60.0
+       testbed-conv         holt       split   0.111    0.111       0.500        0.500                0           560                 0         68      60.0
+       testbed-conv          gbt       split   0.030    0.030       0.833        0.833                0           560                 0         68      60.0
+       testbed-conv sit-forecast       track   0.053    0.053       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv    sit-level       track   0.055    0.055       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv   sit-spread       track   0.111    0.111       0.167        0.167                0           560                 0         68      60.0
+       testbed-conv       static       track   0.055    0.055       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv       zscore       track   0.060    0.060       0.500        0.500                0           560                 0         68      60.0
+       testbed-conv         ewma       track   0.145    0.145       0.333        0.333                0           560                 0         68      60.0
+       testbed-conv        cusum       track   0.290    0.290       0.333        0.333                0           560                 0         68      60.0
+       testbed-conv page-hinkley       track   0.141    0.141       0.500        0.500                0           560                 0         68      60.0
+       testbed-conv         holt       track   0.092    0.092       0.500        0.500                0           560                 0         68      60.0
+       testbed-conv          gbt       track   0.032    0.032       0.833        0.833                0           560                 0         68      60.0
+       testbed-conv sit-forecast track-chain   0.060    0.060       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv    sit-level track-chain   0.060    0.060       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv   sit-spread track-chain   0.062    0.062       0.000        0.000                0           560                 0         68      60.0
+       testbed-conv       static track-chain   0.060    0.060       1.000        1.000                0           560                 0         68      60.0
+       testbed-conv       zscore track-chain   0.051    0.051       0.500        0.500                0           560                 0         68      60.0
+       testbed-conv         ewma track-chain   0.067    0.067       0.167        0.167                0           560                 0         68      60.0
+       testbed-conv        cusum track-chain   0.076    0.076       0.167        0.167                0           560                 0         68      60.0
+       testbed-conv page-hinkley track-chain   0.071    0.071       0.333        0.333                0           560                 0         68      60.0
+       testbed-conv         holt track-chain   0.067    0.067       0.333        0.333                0           560                 0         68      60.0
+       testbed-conv          gbt track-chain   0.058    0.058       1.000        1.000                0           560                 0         68      60.0
+testbed-replication sit-forecast       split   0.030    0.030       1.000        1.000                0           560                 0         68      60.0
+testbed-replication    sit-level       split   0.034    0.034       1.000        1.000                0           560                 0         68      60.0
+testbed-replication   sit-spread       split   0.078    0.078       0.000        0.000                0           560                 0         68      60.0
+testbed-replication       static       split   0.034    0.034       1.000        1.000                0           560                 0         68      60.0
+testbed-replication       zscore       split   0.058    0.058       0.000        0.000                0           560                 0         68      60.0
+testbed-replication         ewma       split   0.070    0.070       1.000        1.000                0           560                 0         68      60.0
+testbed-replication        cusum       split   0.068    0.068       0.000        0.000                0           560                 0         68      60.0
+testbed-replication page-hinkley       split   0.074    0.074       1.000        1.000                0           560                 0         68      60.0
+testbed-replication         holt       split   0.042    0.042       1.000        1.000                0           560                 0         68      60.0
+testbed-replication          gbt       split   0.022    0.022       1.000        1.000                0           560                 0         68      60.0
+testbed-replication sit-forecast       track   0.036    0.036       1.000        1.000                0           560                 0         68      60.0
+testbed-replication    sit-level       track   0.048    0.048       1.000        1.000                0           560                 0         68      60.0
+testbed-replication   sit-spread       track   0.052    0.052       1.000        1.000                0           560                 0         68      60.0
+testbed-replication       static       track   0.038    0.038       1.000        1.000                0           560                 0         68      60.0
+testbed-replication       zscore       track   0.066    0.066       0.000        0.000                0           560                 0         68      60.0
+testbed-replication         ewma       track   0.048    0.048       1.000        1.000                0           560                 0         68      60.0
+testbed-replication        cusum       track   0.058    0.058       0.000        0.000                0           560                 0         68      60.0
+testbed-replication page-hinkley       track   0.076    0.076       1.000        1.000                0           560                 0         68      60.0
+testbed-replication         holt       track   0.046    0.046       1.000        1.000                0           560                 0         68      60.0
+testbed-replication          gbt       track   0.032    0.032       1.000        1.000                0           560                 0         68      60.0
+testbed-replication sit-forecast track-chain   0.046    0.046       1.000        1.000                0           560                 0         68      60.0
+testbed-replication    sit-level track-chain   0.046    0.046       1.000        1.000                0           560                 0         68      60.0
+testbed-replication   sit-spread track-chain   0.050    0.050       1.000        1.000                0           560                 0         68      60.0
+testbed-replication       static track-chain   0.044    0.044       1.000        1.000                0           560                 0         68      60.0
+testbed-replication       zscore track-chain   0.050    0.050       0.000        0.000                0           560                 0         68      60.0
+testbed-replication         ewma track-chain   0.044    0.044       1.000        1.000                0           560                 0         68      60.0
+testbed-replication        cusum track-chain   0.062    0.062       0.000        0.000                0           560                 0         68      60.0
+testbed-replication page-hinkley track-chain   0.056    0.056       1.000        1.000                0           560                 0         68      60.0
+testbed-replication         holt track-chain   0.048    0.048       1.000        1.000                0           560                 0         68      60.0
+testbed-replication          gbt track-chain   0.042    0.042       1.000        1.000                0           560                 0         68      60.0
+      testbed-shift sit-forecast       split   0.336    0.336         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift    sit-level       split   0.353    0.353         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift   sit-spread       split   0.000    0.000         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift       static       split   0.353    0.353         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift       zscore       split   0.112    0.112         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift         ewma       split   0.276    0.276         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift        cusum       split   0.198    0.198         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift page-hinkley       split   0.138    0.138         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift         holt       split   0.276    0.276         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift          gbt       split   0.284    0.284         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift sit-forecast       track   0.147    0.147         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift    sit-level       track   0.103    0.103         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift   sit-spread       track   0.000    0.000         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift       static       track   0.112    0.112         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift       zscore       track   0.103    0.103         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift         ewma       track   0.267    0.267         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift        cusum       track   0.190    0.190         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift page-hinkley       track   0.147    0.147         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift         holt       track   0.198    0.198         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift          gbt       track   0.147    0.147         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift sit-forecast track-chain   0.078    0.078         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift    sit-level track-chain   0.069    0.069         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift   sit-spread track-chain   0.000    0.000         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift       static track-chain   0.060    0.060         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift       zscore track-chain   0.086    0.086         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift         ewma track-chain   0.129    0.129         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift        cusum track-chain   0.129    0.129         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift page-hinkley track-chain   0.147    0.147         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift         holt track-chain   0.095    0.095         NaN          NaN                0           210                 0         68      60.0
+      testbed-shift          gbt track-chain   0.095    0.095         NaN          NaN                0           210                 0         68      60.0
+[done] harness in 1s
+[run ] harnessfree: python -m experiments.run_eval testbed --slo-harness-free --primary-alpha-only
+{"slo_conv_s": 5.697041070461277, "elapsed_s": 3}
+[done] harnessfree in 4s
+[run ] event: python -m experiments.event_study
+       dataset  k  episodes  q95_median  spread_median  spread_gt_p95_share
+  testbed-conv -4         6       0.286         -0.085                0.167
+  testbed-conv -3         6       1.479          1.671                0.500
+  testbed-conv -2         6       2.398          1.497                0.000
+  testbed-conv -1         6       2.870          1.619                0.000
+  testbed-conv  0         6       3.364          1.494                0.000
+testbed-pooled -4         7       0.784          0.483                0.143
+testbed-pooled -3         7       1.606          1.635                0.429
+testbed-pooled -2         7       2.402          1.327                0.000
+testbed-pooled -1         7       2.758          1.637                0.000
+testbed-pooled  0         7       3.303          1.222                0.000
+    rcaeval-ob -4        21       1.824          1.487                0.619
+    rcaeval-ob -3        21       1.650          1.419                0.667
+    rcaeval-ob -2        21       1.864          1.817                0.476
+    rcaeval-ob -1        21       1.820          1.979                0.476
+    rcaeval-ob  0        21       2.666          2.821                0.571
+    rcaeval-tt -4        35       0.275          0.135                0.543
+    rcaeval-tt -3        35       0.389          0.324                0.486
+    rcaeval-tt -2        35       0.471          0.274                0.457
+    rcaeval-tt -1        35       0.392          0.429                0.543
+    rcaeval-tt  0        35       1.051          0.982                0.514
+       dataset  injections  spread_first  p95_first  same_window  neither  sign_test_p  median_first_q95  median_first_spread  both  both_spread_first  both_p95_first  both_same  both_sign_test_p  median_paired_lag  spread_first_p95_never  breach  breach_spread_first  breach_p95_first  breach_same  breach_p95_before_onset  breach_p95_lead_min  breach_p95_lead_max
+  testbed-conv          21            10          5            1        5        0.302               3.0                  2.0    12                  7               4          1             0.549                1.0                       3       6                    4                 1            1                        6                  2.0                  3.0
+testbed-pooled          47            17         10            3       17        0.248               3.0                  3.0    22                 11               8          3             0.648                0.5                       6       7                    4                 2            1                        7                  2.0                  3.0
+    rcaeval-ob          30             3          6           11       10        0.508               2.0                  2.0    17                  2               4         11             0.688                0.0                       1       7                    1                 3            3                        7                  0.0                  5.0
+    rcaeval-tt          30             4          9           11        6        0.267               3.0                  3.0    18                  2               5         11             0.453                0.0                       2       9                    0                 4            5                        9                  0.0                  4.0
+[done] event in 5s
+[run ] weights: python -m experiments.forecast_weights
+              spread_share_sq  corr_level_spread  fit_rows
+dataset                                                   
+rcaeval-ob              0.467              0.926      2693
+rcaeval-tt              0.013              0.655      2589
+testbed-conv            0.131              0.786       275
+[done] weights in 5s
+[run ] tables: python -m experiments.make_tables
+wrote 4796 numbers and the tables to /home/claude/sit-2/paper/generated
+[done] tables in 145s
+[run ] figures: python -m experiments.make_figures
+figures: fig_timeline, fig_event_study, fig_tradeoff, fig_tradeoff_chain, fig_calibration, fig_calibration_shift, fig_calibration_ob, fig_calibration_tt, fig_rolling_fa, fig_efficiency, fig_synthetic_drift
+[done] figures in 5s
+all 84 manifest entries reproduced exactly
