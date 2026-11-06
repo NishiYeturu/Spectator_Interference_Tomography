@@ -3,7 +3,8 @@
 A second production-trace study under the same design as `docs/PROTOCOL_P.md`, registered
 separately and later. The commit that adds this file is its registration. Before that commit the
 schema and the traffic of all 110 days (submission times) were inspected, and latency only for
-the development days 0-76; the TEST days (77-109) were not read for latency.
+the development days 0-76; the TEST days (77-109) were not read for latency. [Correction, 2026-11-05:
+not literally true; see deviation Q2.]
 
 ## 1. Questions
 
@@ -68,3 +69,20 @@ TEST episodes are pooled, the result is reported as underpowered.
   equivalence bounds, as registered, and the post-hoc robustness outputs (`robustness.json`,
   `gbt_seeds.csv`). The BurstGPT result was already reported as underpowered (24 eligible
   episodes, below the 29 that the margin needs); none of this changes that.
+- **Q2 (2026-11-05, disclosure found in the remediation of the external audit, finding F10; after
+  the TEST run).** The header says the TEST days were not read for latency before this
+  registration. That is true of every window quantile, SLO, breach and episode, but not of the
+  `Elapsed time` column itself: `experiments/production/bg_dev.py`, run at about 15:20-15:23,
+  before the registration at 15:49, computed the share of successful requests with an elapsed time
+  of 0 s over all 110 days, TEST days included (`zero_elapsed_share_of_successes` in
+  `results/production/burstgpt/counts.json`). The descriptive statistics in section 2 (never
+  missing or negative; 2,794,838 of 4,956,058 successful requests at 0 s, with median responses of
+  10 and 88 tokens; a median of 58 output tokens per second) count every successful request of
+  all 110 days, so they were computed over the TEST days too. The code that produced the last
+  two figures was not kept; `experiments/production/bg_q2_check.py` recomputes all of them
+  (`results/production/burstgpt/q2_check.json`): all 110 days give 2,794,838 of 4,956,058, medians
+  of 10 and 88 tokens and 58.5 tokens per second, as section 2 says; days 0-76 alone give
+  1,976,788 of 3,509,875, 7 and 85 tokens and 47.5 tokens per second. These figures describe the
+  column's resolution and quality. No registered choice depends on them: the window widths,
+  splits, strata and SLO rule are those of `PROTOCOL_P.md` and the development-day traffic rule.
+  The header now carries a pointer to this entry; section 2 is left as registered.

@@ -13,11 +13,11 @@ Every result in v0.2 names its dataset and that dataset's **evidence class**:
 | Dataset | Evidence class | Latency measured | Measurement point | Used in | Status |
 |---|---|---|---|---|---|
 | CPU testbed, Campaign A (v0.1) | Controlled testbed with Azure 2023 arrivals replayed | TTFT | Client on the server host | v0.1 H1-H5 (pre-registered) | Done, unchanged |
-| CPU testbed, Campaign B | Controlled testbed with Azure 2023 arrivals replayed | TTFT | Client on the server host | HB1-HB5 (`PROTOCOL_B.md`) | Registered, running |
+| CPU testbed, Campaign B | Controlled testbed with Azure 2023 arrivals replayed | TTFT | Client on the server host | HB1-HB5 (`PROTOCOL_B.md`) | Evaluated (registered analysis run once, 2026-11-05) |
 | RCAEval RE2 OB/TT (v0.1) | Benchmark fault injection on microservice testbeds | End-to-end request latency | Entry spans | v0.1 addendum A (exploratory) | Done, unchanged |
 | FreeInference Agentic Trace | **Production-measured** | TTFT | Inference gateway | `PROTOCOL_P.md` (registered) | Evaluated |
 | BurstGPT v2.0 (file 3) | **Production-measured** | End-to-end, whole seconds; *not* TTFT | Service logs | `PROTOCOL_P2.md` (registered) | Evaluated |
-| GitHub Copilot coding-agent trace | **Production-measured** | End-to-end LLM call duration; *not* TTFT | Agent service (call end time) | `PROTOCOL_P3.md` (registered) | Registered; TEST pending |
+| GitHub Copilot coding-agent trace | **Production-measured** | End-to-end LLM call duration; *not* TTFT | Agent service (timestamp read as the call's end; see below) | `PROTOCOL_P3.md` (registered) | Evaluated |
 | GenTD26 (diffusion serving) | **Production-measured**, anonymized; image generation, not LLM | End-to-end, inference, queue, loading (separate) | Containers, gateway, user side | `experiments/production/gentd26.py` (exploratory) | Evaluated (exploratory) |
 | Synthetic scenarios | Synthetic | -- | -- | Theory checks, property tests | Done (v0.1), extended |
 
@@ -83,16 +83,37 @@ Azure 2023 is the arrival trace of both CPU campaigns; v0.2 does not count it as
 - **Verified schema and timing** (`scripts/data/ghcp_probe.py` on one development day; the field
   list is the publisher's `schema.json`). Each LLM call has `timestamp`, `duration_ms`
   ("end-to-end LLM call duration"), `model` (anonymized, 37 labels), `result`, `status_code`,
-  `initiator_type` and token counts. The timestamp marks the call's **end**: 99.95% of 154,841
-  consecutive call pairs in a turn are consistent with that, 71% with a start time. Tool batches
-  name the call that consumes their results, not the one that requested them. 99.5% of an
-  archive's calls fall on its date; the rest are placed by their own end time.
+  `initiator_type` and token counts. **The timestamp is read as the call's end, an inference the
+  publisher has not confirmed**: neither `schema.json` nor the trace's paper says whether it is a
+  start, an end or a logging time. 99.95% of 154,841 consecutive call pairs in a turn are
+  consistent with ends, 71% with starts. Read as starts (post hoc, audit F11,
+  `results/production/ghcp/test-tsstart/`), 45% of calls change 15 s window and early recall
+  roughly halves (18.0% to 8.1% for SIT-forecast), while the forecaster-only bound stays below
+  10 points (3.8). The trace's absolute recall levels therefore depend on this reading; the
+  no-gain conclusion does not. Tool batches name the call that consumes their results, not the
+  one that requested them. 99.5% of an archive's calls fall on its date; the rest are placed by
+  their own timestamp.
 - **Development data** (four days, `results/production/ghcp/dev.json`). 7.04 million calls, 1.4%
   errors or cancellations; the two busiest models hold 87-98% determined 15 s windows on
   weekdays, so the original SIT window width is feasible there. Durations rise with output
   length (Spearman 0.69-0.89 against completion tokens).
 - **Use.** `PROTOCOL_P3.md`: TRAIN Monday-Tuesday, CAL-A Wednesday, CAL-B Thursday, TEST
   Friday-Sunday; 15 s primary on two models, 60 s secondary on nine.
+
+## Provenance and integrity (what each check can and cannot show; audit F13)
+
+A digest computed here detects any later change to our copy but cannot show that our copy equals
+what the publisher released; only a checksum published by the source, or an immutable revision
+pin, can. No dataset was downloaded twice and compared.
+
+| Dataset | Pin | Checksum published by the source | SHA-256 computed here (committed) | What is established |
+|---|---|---|---|---|
+| Azure LLM traces 2023 (testbed arrivals) | URL on the repository's `master` branch (moves) | None | `scripts/data/download_all.py` (`TRACES`) | Our copy is unchanged since first download |
+| RCAEval RE2 (v0.1) | Hugging Face `main` (moves) | Not checked | `data/rcaeval_sha256.txt` | Our copy is unchanged |
+| FreeInference | Hugging Face revision `bb26cf7` (immutable) | Hugging Face LFS SHA-256 per file: checked for the files downloaded whole (manifests, sessions, table descriptions); **not** for the request tables, whose fifteen columns were read by HTTP range requests and rewritten here, so the whole-file digest could not be compared | `data/production/freeinference/files.sha256` (the rewritten column subsets) | Whole files equal the publisher's at that revision; the request columns come from that immutable revision but were not checksum-verified |
+| BurstGPT | Release tag `v2.0` (a maintainer can replace release assets) | None used | `data/production/burstgpt/files.sha256` | Our copy is unchanged; equality with the original release is not shown |
+| GenTD26 | Repository commit `3858992` (git hashes pin content) | Git object hashes | Derived tables only | The analysed files are those of that commit |
+| Coding agent | Release `ghcp-coding-agent-2026` | None published | `data/production/ghcp/files.sha256`, pushed 83 s before the TEST archives were first opened | The analysed TEST archives are the ones present before they were read; equality with the release is not shown |
 
 ## Candidate datasets checked and not used
 

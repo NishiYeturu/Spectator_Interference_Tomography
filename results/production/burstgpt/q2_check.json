@@ -1,0 +1,23 @@
+{
+ "all_days": {
+  "requests": 5344021,
+  "successful": 4956058,
+  "elapsed_missing": 0,
+  "elapsed_negative": 0,
+  "elapsed_zero": 2794838,
+  "median_response_tokens_zero_elapsed": 10.0,
+  "median_response_tokens_positive_elapsed": 88.0,
+  "median_tokens_per_second_positive_elapsed": 58.5
+ },
+ "development_days_0_76": {
+  "requests": 3846025,
+  "successful": 3509875,
+  "elapsed_missing": 0,
+  "elapsed_negative": 0,
+  "elapsed_zero": 1976788,
+  "median_response_tokens_zero_elapsed": 7.0,
+  "median_response_tokens_positive_elapsed": 85.0,
+  "median_tokens_per_second_positive_elapsed": 47.5
+ },
+ "note": "Deviation Q2 of docs/PROTOCOL_P2.md; descriptive column statistics only."
+}
