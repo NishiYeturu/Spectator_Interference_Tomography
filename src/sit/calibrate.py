@@ -32,8 +32,11 @@ __all__ = [
 
 
 def _clean(scores: ArrayLike) -> NDArray[np.float64]:
+    """Sorted calibration scores without NaN (a window without a score). Infinite scores are
+    kept and rank at the ends: dropping a +inf calibration score while a +inf test score alarms
+    would break the split-conformal guarantee (remediation review A8)."""
     s: NDArray[np.float64] = np.asarray(scores, dtype=float).ravel()
-    s = s[np.isfinite(s)]
+    s = s[~np.isnan(s)]
     return np.sort(s)
 
 
@@ -83,8 +86,9 @@ def conformal_pvalue(score: float, calibration_scores: ArrayLike) -> float:
 
 
 def tracking_bound(score_range: float, eta: float, horizon: int, num_normal: int) -> float:
-    """Theorem 3 bound ``(B/eta + H + 1) / K`` on ``|false-alarm frequency - alpha|``."""
-    if num_normal <= 0:
+    """Theorem 3 bound ``(B/eta + H + 1) / K`` on ``|false-alarm frequency - alpha|``
+    (``inf`` when there is no normal window or no step to take)."""
+    if num_normal <= 0 or not eta > 0.0:
         return math.inf
     return (score_range / eta + horizon + 1) / num_normal
 
@@ -199,10 +203,14 @@ class DelayedQuantileTracker(Calibrator):
 
     def fit(self, normal_scores: ArrayLike) -> None:
         s = _clean(normal_scores)
-        if len(s) == 0:
-            raise ValueError("need at least one calibration score")
-        lo, hi = float(s[0]), float(s[-1])
-        span = max(hi - lo, 1e-9)
+        fin = s[np.isfinite(s)]
+        if len(fin) == 0:
+            raise ValueError("need at least one finite calibration score")
+        lo, hi = float(fin[0]), float(fin[-1])
+        # A floor relative to the scores' magnitude: with an absolute floor, equal calibration
+        # scores of size 1e4 or more leave steps of eta * alpha near one ulp of tau, and the
+        # tracker stalls (remediation review A3). For scores below 1 in size it is 1e-9 as before.
+        span = max(hi - lo, 1e-9 * max(1.0, abs(lo), abs(hi)))
         self.lo = lo - self.margin * span
         self.hi = hi + self.margin * span
         start = split_conformal_threshold(s, self.alpha)

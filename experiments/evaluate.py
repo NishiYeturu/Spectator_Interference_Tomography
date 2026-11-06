@@ -140,7 +140,9 @@ def normal_scores(
     for r in runs:
         sc = _score(model, r.series, cache)
         lab = labels(r.series, slo)
-        out.append(sc[(lab.classes == WindowClass.NORMAL) & np.isfinite(sc)])
+        # NaN (no score) is dropped; an infinite score is kept and ranks at the top (review A8;
+        # no committed result has one).
+        out.append(sc[(lab.classes == WindowClass.NORMAL) & ~np.isnan(sc)])
     return np.concatenate(out) if out else np.zeros(0)
 
 
@@ -151,7 +153,7 @@ def _static_eval(
     leads: list[int] = []
     for r in runs:
         sc = model.score_series(r.series)
-        alarms = np.isfinite(sc) & (sc > tau)
+        alarms = ~np.isnan(sc) & (sc > tau)  # +inf alarms, as in Calibrator.decide
         lab = labels(r.series, slo)
         m, res = evaluate_alarms(alarms, lab.classes, lab.episodes, HORIZON, r.series.width)
         detected += m.early_detected

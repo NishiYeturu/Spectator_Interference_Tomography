@@ -173,11 +173,18 @@ def main() -> None:
         i0 = 200
         storm = _Shifted(model, i0, i0 + 80, shift=10 * tr.score_range)
         a7 = _run(storm, tr, slo, base)
+        # Proposition speed bounds runs of false alarms: consecutive normal windows that all
+        # alarm (other windows give no feedback and are skipped), by H + ceil(x) (the first
+        # statement, H + 1 + floor(x), was one window too large at integer x).
+        b7, d7 = breach_indicator(base.quantile(0.95), base.n, slo, NMIN)
+        cls7 = window_classes(b7, d7, H)
         longest = run_len = 0
-        for x in a7[i0 : i0 + 80]:
+        for x, c in zip(a7[i0 : i0 + 80], cls7[i0 : i0 + 80], strict=True):
+            if c != WindowClass.NORMAL:
+                continue
             run_len = run_len + 1 if x else 0
             longest = max(longest, run_len)
-        bound = H + 1 + math.floor((1 / 0.02 + ALPHA * (H + 1)) / (1 - ALPHA))
+        bound = H + math.ceil(round((1 / 0.02 + ALPHA * (H + 1)) / (1 - ALPHA), 9))
         rows.append({"scenario": "storm", "seed": seed, "longest_alarm_run": float(longest),
                      "prop6_bound": float(bound)})  # fmt: skip
 
