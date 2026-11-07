@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Applying creates billable resources.
+project_id         = "your-project-id"
+region             = "us-central1"
+environment        = "dev"
+owner              = "sit-oncall"
+billing_account    = "012345-6789AB-CDEF01"
+monthly_budget_usd = 150
+master_authorized_cidrs = [
+  { cidr = "203.0.113.10/32", name = "operator workstation" },
+]
+deletion_protection = false

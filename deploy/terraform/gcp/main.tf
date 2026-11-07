@@ -1,0 +1,235 @@
+# The SIT platform on Google Cloud: a GKE Autopilot cluster (Workload Identity and Dataplane V2,
+# so NetworkPolicies are enforced), an Artifact Registry repository for the images, a bucket for
+# monitor state backups, least-privilege identities (the monitor's backup job; GitHub Actions
+# through Workload Identity Federation, push-only), and a budget alert.
+# Status: validated with `terraform validate` and static checks; NOT applied (no authorized
+# account or budget). See docs/operations/COSTS.md and README.md here.
+
+locals {
+  labels = {
+    project     = "sit"
+    environment = var.environment
+    owner       = var.owner
+    managed-by  = "terraform"
+  }
+  services = [
+    "container.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "iam.googleapis.com",
+    "iamcredentials.googleapis.com",
+    "sts.googleapis.com",
+    "logging.googleapis.com",
+    "monitoring.googleapis.com",
+    "storage.googleapis.com",
+    "billingbudgets.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
+  ]
+}
+
+data "google_project" "this" {
+  project_id = var.project_id
+}
+
+resource "google_project_service" "apis" {
+  for_each           = toset(local.services)
+  project            = var.project_id
+  service            = each.value
+  disable_on_destroy = false
+}
+
+# --------------------------------------------------------------------------- container images
+
+resource "google_artifact_registry_repository" "images" {
+  project       = var.project_id
+  location      = var.region
+  repository_id = "sit"
+  format        = "DOCKER"
+  description   = "SIT platform images (monitor, gateway, model)"
+
+  docker_config {
+    immutable_tags = true
+  }
+
+  cleanup_policies {
+    id     = "keep-recent"
+    action = "KEEP"
+    most_recent_versions {
+      keep_count = 20
+    }
+  }
+  cleanup_policies {
+    id     = "delete-untagged"
+    action = "DELETE"
+    condition {
+      tag_state  = "UNTAGGED"
+      older_than = "604800s"
+    }
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+# ----------------------------------------------------------------------------------- the cluster
+
+resource "google_container_cluster" "autopilot" {
+  project             = var.project_id
+  name                = var.cluster_name
+  location            = var.region
+  enable_autopilot    = true
+  deletion_protection = var.deletion_protection
+
+  release_channel {
+    channel = var.release_channel
+  }
+
+  # private nodes; the control plane is public but restricted to the listed CIDRs
+  private_cluster_config {
+    enable_private_nodes    = true
+    enable_private_endpoint = false
+  }
+
+  master_authorized_networks_config {
+    dynamic "cidr_blocks" {
+      for_each = var.master_authorized_cidrs
+      content {
+        cidr_block   = cidr_blocks.value.cidr
+        display_name = cidr_blocks.value.name
+      }
+    }
+  }
+
+  ip_allocation_policy {}
+
+  secret_manager_config {
+    enabled = false
+  }
+
+  resource_labels = local.labels
+
+  depends_on = [google_project_service.apis]
+}
+
+# ------------------------------------------------------------------------------- state backups
+
+resource "google_storage_bucket" "backups" {
+  project                     = var.project_id
+  name                        = "${var.project_id}-sit-backups"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+
+  versioning {
+    enabled = true
+  }
+
+  lifecycle_rule {
+    condition {
+      age = 30
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  depends_on = [google_project_service.apis]
+}
+
+# The monitor's Kubernetes service account (sit/monitor) may write backups, nothing else.
+resource "google_service_account" "backup" {
+  project      = var.project_id
+  account_id   = "sit-backup"
+  display_name = "SIT monitor state backups"
+}
+
+resource "google_storage_bucket_iam_member" "backup_writer" {
+  bucket = google_storage_bucket.backups.name
+  role   = "roles/storage.objectCreator"
+  member = "serviceAccount:${google_service_account.backup.email}"
+}
+
+resource "google_service_account_iam_member" "backup_workload_identity" {
+  service_account_id = google_service_account.backup.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[sit/monitor]"
+  depends_on         = [google_container_cluster.autopilot]
+}
+
+# ------------------------------------------------- GitHub Actions: keyless, push-only, one ref
+
+resource "google_iam_workload_identity_pool" "github" {
+  project                   = var.project_id
+  workload_identity_pool_id = "github"
+  display_name              = "GitHub Actions"
+  depends_on                = [google_project_service.apis]
+}
+
+resource "google_iam_workload_identity_pool_provider" "github" {
+  project                            = var.project_id
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github-oidc"
+  display_name                       = "GitHub OIDC"
+  attribute_mapping = {
+    "google.subject"       = "assertion.sub"
+    "attribute.repository" = "assertion.repository"
+    "attribute.ref"        = "assertion.ref"
+  }
+  # only this repository's default-branch workflows, never pull requests from forks
+  attribute_condition = "assertion.repository == \"${var.github_repository}\" && assertion.ref == \"${var.github_ref}\""
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+}
+
+resource "google_service_account" "ci" {
+  project      = var.project_id
+  account_id   = "sit-ci"
+  display_name = "SIT CI image pushes"
+}
+
+resource "google_artifact_registry_repository_iam_member" "ci_push" {
+  project    = var.project_id
+  location   = google_artifact_registry_repository.images.location
+  repository = google_artifact_registry_repository.images.name
+  role       = "roles/artifactregistry.writer"
+  member     = "serviceAccount:${google_service_account.ci.email}"
+}
+
+resource "google_service_account_iam_member" "ci_workload_identity" {
+  service_account_id = google_service_account.ci.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+}
+
+# ------------------------------------------------------------------------------------- budget
+
+resource "google_billing_budget" "monthly" {
+  count           = var.billing_account == "" ? 0 : 1
+  billing_account = var.billing_account
+  display_name    = "sit-${var.environment}-monthly"
+
+  budget_filter {
+    projects = ["projects/${data.google_project.this.number}"]
+  }
+
+  amount {
+    specified_amount {
+      currency_code = "USD"
+      units         = tostring(var.monthly_budget_usd)
+    }
+  }
+
+  threshold_rules {
+    threshold_percent = 0.5
+  }
+  threshold_rules {
+    threshold_percent = 0.9
+  }
+  threshold_rules {
+    threshold_percent = 1.0
+  }
+  threshold_rules {
+    threshold_percent = 1.0
+    spend_basis       = "FORECASTED_SPEND"
+  }
+}
