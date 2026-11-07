@@ -489,18 +489,23 @@ class KubernetesScaleExecutor:
             return int((body.get("spec") or {}).get("replicas", 0))
 
     async def observed(self) -> int:
-        """Pods that exist for the deployment now (``status.replicas`` of the scale subresource):
-        after a scale-down they are gone, after a scale-up they have been created."""
+        """The replicas the Deployment really has now: pods that exist (``status.replicas``) and
+        are available (``status.availableReplicas``), whichever is fewer. After a scale-down the
+        old pods are gone; after a scale-up the new ones exist *and* pass their readiness
+        checks: created pods that never become ready do not verify (review 09, R1). Both fields
+        are omitted when zero. Needs ``get`` on the Deployment itself (the monitor's Role)."""
         import aiohttp
 
+        url = self._url().removesuffix("/scale")
         async with (
             aiohttp.ClientSession() as s,
-            s.get(self._url(), headers=self._headers(), ssl=self._ssl()) as r,
+            s.get(url, headers=self._headers(), ssl=self._ssl()) as r,
         ):
             if r.status != 200:
-                raise RuntimeError(f"GET scale returned HTTP {r.status}: {(await r.text())[:200]}")
-            body = await r.json()
-            return int((body.get("status") or {}).get("replicas", 0))
+                raise RuntimeError(f"GET deployment returned HTTP {r.status}: "
+                                   f"{(await r.text())[:200]}")  # fmt: skip
+            st = (await r.json()).get("status") or {}
+            return min(int(st.get("replicas", 0)), int(st.get("availableReplicas", 0)))
 
     async def write(self, value: Any) -> None:
         import aiohttp

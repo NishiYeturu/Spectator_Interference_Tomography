@@ -43,7 +43,7 @@ project's own analysis; no professional security audit or penetration test has b
 | monitor `/metrics`, `/healthz`, `/readyz` | Prometheus, kubelet | none | read-only |
 | llama.cpp `:8080` | gateway and Prometheus only | none | NetworkPolicy is the control |
 | Grafana `:3000` | operators (port-forward) | anonymous viewer; admin password | dashboards are read-only provisioned |
-| Kubernetes API (from the monitor) | in-cluster | ServiceAccount token | Role: `get`/`patch` on `deployments/scale` of `llm-canary` and `batch-cpu` only |
+| Kubernetes API (from the monitor) | in-cluster | ServiceAccount token | Role: `get`/`patch` on `deployments/scale` and `get` on `deployments` (to verify a change by the pods that exist and are available) of `llm-canary` and `batch-cpu` only |
 | GitHub Actions to GCP | internet | GitHub OIDC token, workload identity federation | repository name, owner's numeric id and ref must match; environments with required reviewers |
 
 The authorization matrix of both HTTP APIs is a test (`tests/test_ops_authz.py`: every protected
