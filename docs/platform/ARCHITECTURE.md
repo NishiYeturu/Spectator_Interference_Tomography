@@ -91,14 +91,14 @@ reason, not by default.
 | Decision | Why | Rejected alternative |
 |---|---|---|
 | The gateway is the measurement point | it sees every request's lifecycle, including requests the model server never saw (rejected, timed out in the queue); llama.cpp's own metrics cannot | sidecar or eBPF capture: more moving parts for the same events |
-| HTTP push with a durable acknowledgement and a write-ahead journal | gives at-least-once delivery and crash recovery with one process and one volume | a message broker (Kafka, NATS): another stateful system to operate for a stream rate one process handles (benchmarks: [BENCHMARKS.md](BENCHMARKS.md)) |
-| One engine process per shard; streams sharded by jump consistent hash | the engine's state is per stream, so streams partition cleanly; adding a shard moves about 1/(n+1) of the streams | a distributed stream processor: needed only beyond the measured per-process capacity |
+| HTTP push with a durable acknowledgement and a write-ahead journal | gives at-least-once delivery and crash recovery with one process and one volume | a message broker (Kafka, NATS): another stateful system to operate, for request rates (under one per second here) far below the rate at which one monitor's memory bounds start refusing (about 1,350 requests/s at a 4:1 split; [../operations/CAPACITY.md](../operations/CAPACITY.md), measured in [BENCHMARKS.md](BENCHMARKS.md)) |
+| Partition by stream (designed, not deployed) | the engine's state is per stream, so streams partition cleanly: the gateway routes each stream to a monitor by jump consistent hash (adding a shard moves about 1/(n+1) of the streams) and a monitor refuses streams it does not own (`sharding.py`). The manifests run one monitor; a sharded deployment still needs a per-pod shard index, per-shard monitor URLs in the gateways, a single action controller and a resharding procedure | a distributed stream processor: needed only beyond one monitor's bounds |
 | Event-time windows with a watermark and allowed lateness | latency windows must not depend on network delay; closed windows never change, so replays and alerts are deterministic | processing-time windows: simpler but wrong under delay and replay |
 | Alertmanager is the single router | Prometheus's alerts and the engine's land in one grouping, inhibition and notification policy, and the conventional path keeps working without the monitor | the monitor routing its own alerts: two policies to keep consistent |
 | Actions are a separate controller with `dry_run` as the committed mode | the detector stays observe-only (the paper's setting); every change is bounded, audited and reversible; enabling changes needs a dated authorization | acting directly from the detector |
 | Kubernetes scale subresource with RBAC on named deployments | the smallest permission that can roll back a canary or pause a batch tier | a cluster-wide service account, an operator with CRDs |
 | Rules and dashboards generated from the SLO file | one source of truth; promtool tests check the generated rules | hand-written rules that drift from the SLOs |
-| Python only | the measured per-process throughput is far above the platform's event rate (BENCHMARKS.md); no profile shows a hot spot a compiled language would remove | C++/Rust components: no measured need |
+| Python only | the monitor's limits are its memory bounds and the pauses of work done on one event loop, which grow with streams and with requests per window ([../operations/CAPACITY.md](../operations/CAPACITY.md)); the profile is flat and interpreter-bound, so a compiled language would shrink the constants, not the growth. Known unexploited batching: the close inserts sketch values one at a time (`DDSketch.add_many` exists) | C++/Rust components: no measured need |
 | No service mesh, no custom operator, no second cloud | nothing the platform needs depends on them | |
 
 ## 5. Failure modes
@@ -129,7 +129,8 @@ findings are in [../security/THREAT_MODEL.md](../security/THREAT_MODEL.md).
 
 ## 7. Not built
 
-Multi-replica monitor high availability (one replica per shard, recovered from its volume: an
-outage loses monitoring for the restart, not data the gateway still buffers); multi-region;
+Multi-replica monitor high availability (one replica, recovered from its volume: an outage
+loses monitoring for the restart, not data the gateway still buffers); a sharded monitor
+deployment (the routing exists, the deployment does not: section 4); multi-region;
 GPU serving (the GPU study is an executable protocol, not a result: [../GPU_EXPERIMENT.md](../GPU_EXPERIMENT.md));
 a live cloud deployment.

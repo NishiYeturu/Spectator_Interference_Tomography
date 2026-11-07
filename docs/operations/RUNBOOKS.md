@@ -171,8 +171,10 @@ record it in the incident.
 Ingestion will start answering 429 (the gateway retries).
 **Check.** `sit_engine_apply_seconds`, `sit_ingest_batch_seconds`, CPU of `monitor-0`, number
 of streams.
-**Mitigate.** Give the monitor more CPU, or add a shard (`shard` in the configuration; streams
-are split by jump consistent hash).
+**Mitigate.** Give the monitor more CPU, or move streams off it. Splitting streams across
+monitors is designed but not deployable as shipped (the gateway's jump-hash routing and the
+monitor's `shard` refusal exist; a per-pod shard index, per-shard URLs, one action controller and
+a resharding procedure do not: [CAPACITY.md](CAPACITY.md)).
 
 ## WatermarkStalled
 
@@ -182,8 +184,8 @@ can fire, although the process answers. Clock ticks are dropped when the ingest 
 and a stuck engine loop stops them too.
 **Check.** `sit_queue_depth / sit_queue_capacity` (a full queue drops ticks),
 `sit_heartbeat_age_seconds` (a stuck loop), the monitor's log, and whether `MonitorBacklog` fires.
-**Mitigate.** Relieve the backlog (it drains on its own once ingestion slows; shard if it does
-not), or restart the monitor if the loop is stuck (`k delete pod monitor-0`: it recovers from
+**Mitigate.** Relieve the backlog (it drains on its own once ingestion slows; if it does not,
+see MonitorBacklog), or restart the monitor if the loop is stuck (`k delete pod monitor-0`: it recovers from
 its checkpoint and journal). Prometheus's burn-rate alerts on the gateway's counters keep
 working meanwhile.
 
@@ -268,8 +270,56 @@ memory limit.
 
 `ContainerMemoryNearLimit` (working set above 90% of the limit) and `VolumeNearFull` (a PVC above
 90%). **Check.** `k top pods`, `k exec monitor-0 -- du -sh /var/lib/sit/*`. **Mitigate.** Raise
-the limit or the volume; for the monitor, older journal segments are compacted after each
-checkpoint and only `keep_checkpoints` checkpoints are kept.
+the limit or the volume. The monitor's volume holds the journal (only whole inactive 64 MiB
+segments are compacted, after each checkpoint), `keep_checkpoints` checkpoints, the window outputs
+(`outputs/windows.ndjson` and up to `storage.outputs_keep` rotated files of
+`storage.outputs_max_bytes` each) and any `pre-restore-*` directory a forced restore moved aside;
+delete a `pre-restore-*` directory only after the restored state has been verified
+([CAPACITY.md](CAPACITY.md), disk budget).
+
+## StateVolumeFillingUp
+
+**Meaning.** A linear projection of the monitor's free space over the last 6 hours
+(`sit_state_volume_free_bytes`, reported by the monitor itself) reaches zero within 12 hours, and
+has for an hour. **Check.** What grows: `sit_journal_bytes`, `sit_checkpoint_bytes` (times
+`keep_checkpoints`), `sit_outputs_bytes`, `k exec monitor-0 -- du -sh /var/lib/sit/*`; the number of
+streams (`sit_streams`), which sets the checkpoint size. **Mitigate.** Remove verified
+`pre-restore-*` directories; lower `storage.outputs_max_bytes` or `outputs_keep` (a reload is not
+enough: restart the monitor); expand the PVC; if streams grow without bound, find the client
+creating them (`engine.streams` patterns limit who can).
+
+## MonitorAtCapacity
+
+**Meaning.** The monitor refuses lifecycle events at a memory bound: `inflight_full` (held request
+records per stream or in total, or the deduplication map, `engine.max_dedup_total`) or
+`stream_limit` (`engine.max_streams`). Ingest is journal-first, so the gateways got HTTP 200 for
+these events; the requests are missing from every SLO and from the detector, not counted as bad.
+**Check.** `sit_open_request_records`, `sit_dedup_entries`, `sit_streams` against the configured
+bounds; the request rate per stream. The bounds and the rates they allow are in
+[CAPACITY.md](CAPACITY.md). **Mitigate.** If a client floods a stream (a retry loop, a load test
+pointed at production), stop it. Otherwise raise the bound together with the memory limit (the
+CAPACITY.md formula), or move streams to another monitor. Do not raise a bound alone: the bounds
+exist so that the monitor is not killed for memory, which loses more.
+
+## MonitorLoopStalled
+
+**Meaning.** The monitor's event loop ran a 100 ms timer over a second late, repeatedly, for 10
+minutes (`sit_event_loop_lag_max_seconds`). One loop runs ingest, window closes, checkpoints,
+backups' snapshots and the probes, so while it stalls nothing else runs; at 8 s the readiness probe
+fails. **Check.** `sit_engine_apply_seconds{kind="tick"}` (window closes),
+`sit_checkpoint_seconds`, `sit_gc_pause_seconds`, `sit_streams`, the batch rate. **Mitigate.**
+Fewer streams per monitor (CAPACITY.md), a longer `checkpoint_interval`, or more CPU for the
+monitor.
+
+## GatewayLoopLag
+
+**Meaning.** A gateway's event loop runs its timers over 100 ms late for 10 minutes
+(`sit_gateway_event_loop_lag_max_seconds`). The gateway timestamps arrival, first token and
+completion in that loop, so every TTFT and latency it reports may be off by up to the lag: alerts
+on TTFT can fire on the gateway's own delay. **Check.** The gateway's CPU use against its request
+(`k top pods -l app.kubernetes.io/name=gateway`), CPU throttling, node load (`node_load1`).
+**Mitigate.** Give the gateway more CPU or replicas; move noisy work off its node. Treat TTFT
+alerts during the lag with suspicion and say so in the incident.
 
 ## FaultInjectionActive
 
@@ -287,9 +337,9 @@ platform otherwise healthy points at the gateway or a backend; a failed readines
 
 ## BackupStale
 
-**Meaning.** No successful run of the `monitor-backup` CronJob for 2 hours: the newest backup of
-the monitor's state is older than the recovery-point objective
-([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
+**Meaning.** No successful run of the hourly `monitor-backup` CronJob for 75 minutes: one backup
+was missed, so the newest backup of the monitor's state is older than the one-hour recovery-point
+objective ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
 **Check.** `k get jobs -l app.kubernetes.io/name=monitor-backup`, `k logs job/<name>`; the volume
 (`k describe pvc monitor-backups`); the monitor's `sit_backups_total{result}`.
 **Mitigate.** Fix the cause (volume full: lower `--keep`; monitor unreachable: see MonitorDown) and

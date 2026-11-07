@@ -32,6 +32,16 @@ The operations platform, and a revision of the manuscript's summaries.
   Kubernetes API that undid every scale-to-zero action, inputs that could make the monitor
   unrecoverable, llama.cpp's prompt cache growing into its memory limit, and others listed in
   `docs/AUDIT_V3.md`.
+- After internal reviews 02 and 04 (capacity, low latency): the 40,000 requests/s ingest figure
+  withdrawn; a deduplication bound (`engine.max_dedup_total`); `max_streams` 10,000 to 2,000;
+  checkpoints read and authenticated with one payload copy; backups streamed from a worker
+  thread in bounded memory, and restores staged so that a failure leaves the state untouched;
+  rotation of the window outputs; event-loop lag, GC pauses and the state volume's free space as
+  metrics, with alerts (`MonitorLoopStalled`, `GatewayLoopLag`, `StateVolumeFillingUp`,
+  `MonitorAtCapacity`; `BackupStale` at 75 minutes); 429 before parsing when the ingest queue is
+  full, each batch parsed once, and a consumer that yields between inputs; CR-only SSE framing
+  and an unbounded upstream pool in the gateway; a third benchmark harness that refuses
+  uncommitted trees; a restore drill into a new volume; an inference-knee measurement.
 
 ## Unreleased: v0.2 (November 2026)
 

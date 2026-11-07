@@ -86,7 +86,10 @@ Prometheus's first and last firing samples (15 s resolution).
 | 07:22:44-07:32:49 | E1's check repeated at 0.8 requests per second: two windows above 2 s (3.29 s, 2.08 s), nine bad requests | `check-k4-rate0.8.json` |
 | 07:39:32-08:04:47 | E1 training episode T1 (no action; fault at K = 4 for 10 minutes, then a quiet period); host load average up to 8.5 during the fault | `results/experiments/e1/episodes.jsonl` |
 | 08:05:07-08:30:22 | E1 training episode T2, the same | same |
-| 08:32:35 | E1 training episode T3 begins | same |
+| 08:32:55-08:58:09 | E1 training episode T3, the same as T1 and T2 (host load average up to 6.9) | same |
+| 08:58-09:05 | the detector, fitted on T1-T3, deployed to a monitor started from an empty state (the state before it was backed up and exported first); the backup step needed a second attempt (PROTOCOL_E1 deviation 1: a new job pod's first connection was refused, I27) | `results/experiments/e1/`, `results/operations/kind-2026-11-07/before-e1-reset/` |
+| 09:06:59-09:32:41 | E1 evaluation episode B1-A2 (the SIT early warning alone as the trigger): fault 09:06:59-09:17:02, no mitigation was triggered; host load average up to 8.7 | `episodes.jsonl` |
+| 09:32:41 | E1 evaluation episode B1-A0 (no action) begins | same |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the

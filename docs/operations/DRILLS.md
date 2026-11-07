@@ -39,6 +39,13 @@ those streams (both from Prometheus `increase()`, so rounded estimates). The err
 drill consumed is not reported as a share of a 30-day budget: the platform has not run for 30
 days, so that denominator does not exist yet.
 
+**Drills 14 and 15 kill the monitor's process from the node** (`kill -9` of its host PID, found
+with `crictl inspect`): no shutdown handler runs and no final checkpoint is written, so recovery
+must replay the journal. Their first version force-deleted the pod, which still let the kubelet
+send SIGTERM first; the monitor then shut down gracefully and wrote a checkpoint, so recovery
+replayed nothing and drill 15's corrupted checkpoint could be superseded before it was read
+(review 02).
+
 **Drill 6, GPU memory pressure, is not run:** the platform has no GPU (blocked by the
 environment). The GPU study's harness (`scripts/gpu_experiment/`) is where it would go.
 

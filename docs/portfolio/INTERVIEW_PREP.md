@@ -35,7 +35,7 @@ or a batch tier through the Kubernetes scale subresource. Everything is dry-run 
 | Why one router for alerts? | Engine alerts and Prometheus alerts both go to Alertmanager, whose webhook opens incidents in the monitor. One grouping, inhibition and silencing policy, one incident per group, instead of two incident flows that disagree. |
 | What happens when the monitor is down? | The gateways keep serving (emission never blocks a request; buffers are bounded and drop oldest with a counter). Prometheus still scrapes the gateways, so burn-rate pages still fire; `MonitorDown` pages. On restart the monitor restores its newest authenticated checkpoint and replays the journal; a start-up grace keeps outage windows open for buffered telemetry. |
 | Why is automation dry-run by default? | Mitigations act on production capacity. An action needs `enforce` plus an authorization that names its targets and expires within 7 days; it is bounded, rate-limited, idempotent per incident, verified against the observed state, rolled back on failed verification, stoppable by a durable kill switch, and audited in a hash chain (13 safety properties, each with a test: `docs/platform/ACTIONS.md`). |
-| What would you change at 100x? | The engine is single-threaded: window closes and checkpoints pause ingestion (2.3 s and 4.9 s every 60 s at 10,000 streams, `docs/platform/BENCHMARKS.md`). Shard streams across monitors (jump hash, already implemented: `src/sit/ops/sharding.py`), make window closes incremental, and checkpoint from a forked snapshot. |
+| What would you change at 100x? | Depends on 100x of what. At 100x the request rate the model servers saturate first (one CPU-bound llama.cpp per version on the development cluster); the monitor's memory bounds start refusing at about 1,350 requests/s at a 4:1 split, far above that (derived from the configuration in `docs/operations/CAPACITY.md`, checked by the sustained benchmark). At 100x the streams, the monitor's disk and the memory for checkpoint copies run out before CPU, and window closes and checkpoints, which run on its single event loop, pause everything else for longer. Changes: more model replicas or GPUs; for the monitor, partition streams across monitors (the gateway's jump-hash routing and the monitor's refusal of streams it does not own exist in `src/sit/ops/sharding.py`, but a sharded deployment does not: it needs a per-pod shard index, per-shard URLs in the gateways, one action controller and a resharding procedure), incremental window closes, and checkpoints from a forked snapshot. |
 
 **Follow-up that exposes a weak answer:** "What exactly is in a window when a request is still
 in flight at the window's end?" It is not in the window's latency quantiles; it counts in
@@ -77,9 +77,9 @@ OOM-killed it twice (05:30:48 and 05:51:08 UTC, anon RSS 1.57 GB).
 | How did you know it was the kernel and not the process? | The kernel log (OOM-killer lines naming `llama-server`, its anon RSS and the cgroup), the container's restart reason, and `ContainerMemoryNearLimit` firing beforehand (working set over 90% of the limit for 5 minutes). Evidence is kept in `results/operations/kind-2026-11-07/2026-11-07T0540-oom-llm-stable/`. |
 | Why did memory grow? | llama.cpp's host prompt cache defaults to 8 GiB; with a 1.5 GiB cgroup limit the cache could grow into the limit. Fixed with `--cache-ram 128`; measured peak afterwards 908 MiB (`docs/operations/CAPACITY.md`). |
 | Working set versus RSS? | `container_memory_working_set_bytes` is usage minus inactive file pages, the number the kubelet uses for eviction; the OOM killer acts on the cgroup's charged memory. Page cache can be reclaimed, anonymous memory cannot without swap (none here). |
-| How do you benchmark on a noisy two-vCPU box? | Pause the cluster (`docker pause`), interleave the versions being compared over repetitions so slow drift does not favour one, report medians and the spread, and record the hardware and time (`experiments/bench_ops_versions.sh`, `docs/platform/BENCHMARKS.md`). |
-| What did profiling change? | cProfile of the window close showed 7.9% of the time in formatting a rule's name into a string for every rule of every SLO of every stream at every close (192,000 calls for 4,000 stream-windows), plus a second classification of every finished request. Caching the name and classifying once cut the close from 232 to 193 µs per stream at 1,000 streams. Separately, a memory fix (not from the profile) narrowed the burn-rate buffers to uint16, widening on overflow: state 244 to 64 KB per stream, checkpoint of 1,000 streams 1.12 s to 0.32 s, same exact results. |
-| fsync? | The journal can fsync always, on an interval, or never; measured HTTP ingest with durable acknowledgements: 39,291 requests/s (always) against 41,531 (never), with p99 acknowledgement 173-276 ms dominated by batching, not the disk. |
+| How do you benchmark on a noisy two-vCPU box? | Pause the cluster (`docker pause`), interleave or rotate what is compared over repetitions so slow drift does not favour one, report medians with min-max ranges, record the hardware, the load and the commit, and refuse to run on a tree with uncommitted changes (`experiments/bench_ops_v3.py`). The first harness reported medians only and measured an uncommitted tree; two internal reviews caught both, and its figures are labelled accordingly in `docs/platform/BENCHMARKS.md`. |
+| What did profiling change? | cProfile of ingest and window close showed a rule's name being formatted into a string for every rule of every SLO of every stream at every close (192,000 calls for 4,000 stream-windows; 7.9% of the profiled ingest and close, 12.7% of the close alone), plus a second classification of every finished request. Caching the name and classifying once cut the close from 232 to 193 µs per stream at 1,000 streams (medians of three interleaved repetitions in one session; ranges 225-234 and 190-199 µs). cProfile inflates these paths three to four times, so shares, not absolute times, are what it shows. Separately, a memory fix (not from the profile) narrowed the burn-rate buffers to uint16, widening on overflow: state 244 to 64 KB per stream, checkpoint of 1,000 streams 1.12 s to 0.32 s, same exact results. |
+| fsync? | The journal can fsync always, on an interval (200 ms, the default), or never. The first harness's HTTP figures (about 40,000 requests/s in every mode) are withdrawn as a capacity figure: a 20 s burst in which no window closed and no checkpoint ran, counting HTTP acknowledgements rather than applied records, on an uncommitted tree. The sandbox's virtual disk may not honour fsync as a physical disk would, so the fsync cost there says little about production disks. |
 
 ## 4. Kubernetes troubleshooting walkthrough
 
@@ -162,32 +162,37 @@ put one replica back.
 
 ## 8. Low-latency optimization exercise
 
-**Question: ingestion stalls for 4.9 s every minute at 10,000 streams. Fix it.**
-Measured (`docs/platform/BENCHMARKS.md`): ingest about 1.1-1.5 µs per event (0.67-0.94 million
-events per second inside the engine from 10 streams up), window close about 0.2 ms per stream
-(2.3 s for all 10,000), checkpoint 4.9 s at 10,000 streams. Both stalls come from doing O(streams) work on the single event loop.
+**Question: ingestion stalls for several seconds every minute at 10,000 streams. Fix it.**
+From the first harness (`docs/platform/BENCHMARKS.md`; single runs at 10,000 streams, on an
+uncommitted tree, engine only): window close about 0.2 ms per stream (2.3 s for all 10,000),
+checkpoint 4.9 s. Both stalls come from doing O(streams) work on the single event loop, and the
+close also does per-request work (classification and three sketch insertions per finished
+request), so it grows with traffic per stream too. The deployed configuration now caps a monitor at
+2,000 streams, and `sit_event_loop_lag_seconds` measures the loop's real stalls (GC included).
 
 1. **Checkpoints off the loop.** Fork and pickle in the child (copy-on-write snapshot), or keep
    per-stream dirty flags and write incremental checkpoints. Measure: pause time per checkpoint.
 2. **Incremental window close.** Close streams in slices between batches instead of all at once
    (the window's outputs only need to be complete before the next close).
-3. **Shard.** Streams are independent; the jump-hash sharding already routes each stream to one
-   monitor.
+3. **Partition.** Streams are independent: the gateway's jump-hash routing and the monitor's
+   refusal of foreign streams exist, but a sharded deployment (per-pod index, per-shard URLs, one
+   action controller, resharding) still has to be built.
 4. **Memory.** State was already cut from 244 to 64 KB per stream by narrowing integer buffers
-   that widen on overflow; the next large item is the deduplication map (finished request ids
-   kept for 600 s; a reviewer estimated about 200 bytes each, not yet measured).
+   that widen on overflow. The deduplication map (finished request ids, kept 10 minutes after
+   their window closes; about 200 bytes each, an estimate) is now bounded
+   (`engine.max_dedup_total`) and exported (`sit_dedup_entries`).
 
 | Question | Answer |
 |---|---|
 | Why not rewrite the engine in C++ or Rust? | The measured bottleneck is algorithmic (O(streams) pauses on one thread), not per-event cost; a rewrite would not remove the pause. No component was rewritten for keywords. |
 | How do you know an optimization is real? | Interleaved repetitions against the previous version on the same machine with the cluster paused, medians and spread reported; equal-results checks (property tests) for every representation change. |
-| Tail latency of acknowledgements? | Measured p50 41-45 ms, p95 54-63 ms and p99 173-276 ms with four clients posting 500-request batches; the fsync mode barely moves it (p99 173 ms with fsync on every batch, 254 ms with none), so the tail is not the disk. |
+| Tail latency of acknowledgements? | In the first harness's 20 s bursts (four closed-loop clients, 500-summary batches): p50 41-45 ms, p99 173-276 ms, and the fsync mode barely moved it. What the tail is (event-loop scheduling, garbage collection, batching) was not tested; the monitor now exports its event-loop lag and GC pauses, which is how the next measurement can tell. |
 
 ## 9. Design trade-off interview
 
 | Choice | Alternative | Why this one |
 |---|---|---|
-| Python, one process per monitor | Go or Rust service | The detector and the research pipeline are Python; one implementation means the platform runs the paper's detector, not a port. The measured limit is shardable. |
+| Python, one process per monitor | Go or Rust service | The detector and the research pipeline are Python; one implementation means the platform runs the paper's detector, not a port. The limits are memory bounds and pauses on one event loop that grow with streams; a faster language shrinks the constants, partitioning by stream removes the growth (designed, not deployed). |
 | Sketch quantiles (relative error 1%) | Exact order statistics | Constant memory per window; the decision differences are measured, not assumed (the paper reports them). The platform's window p95 is the sketch's estimate, and SEMANTICS says where that differs from the paper's exact definition. |
 | Kubernetes scale subresource for actions | Patching Deployments | Least privilege: the Role can patch only the scale of two named Deployments and read their status. |
 | Dry run, explicit authorization, kill switch | Auto-remediation on | An action that is wrong at 3 a.m. costs more than a page. Automation is enabled per drill or experiment, with a written authorization that expires. |

@@ -68,7 +68,7 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 | Job | Schedule | What | Alert if it stops |
 |---|---|---|---|
 | `health-check` | every 5 min | `sit probe`: a completion through the gateway, monitor readiness and status | `ScheduledCheckFailing` (15 min) |
-| `monitor-backup` | hourly at :17 | `sit backup`: consistent backup of the monitor's state, 48 kept | `BackupStale` (2 h) |
+| `monitor-backup` | hourly at :17 | `sit backup`: consistent backup of the monitor's state, 48 kept | `BackupStale` (75 min) |
 | checkpoints | every 60 s, in the monitor | engine state; journal compacted behind the oldest kept | `CheckpointStale` (10 min) |
 
 ## Operating rules
