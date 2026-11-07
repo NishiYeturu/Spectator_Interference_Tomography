@@ -19,7 +19,7 @@ spec:
         prometheus.io/port: "8000"
     spec:
       automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 130   # longer than the total request timeout (120 s)
+      terminationGracePeriodSeconds: 135   # preStop 5 s + drain of 125 s (the 120 s request budget)
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -52,12 +52,21 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 128Mi}
             limits: {memory: 512Mi}
+          # probe timeouts of 3 s, not the default 1 s: on a busy node a 1 s timeout restarted
+          # both gateways at once (05:05, review 09)
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 30
           readinessProbe:
             httpGet: {path: /readyz, port: http}
             periodSeconds: 5
+            timeoutSeconds: 3
           livenessProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 3
           lifecycle:
             preStop: {sleep: {seconds: 5}}

@@ -34,6 +34,8 @@ spec:
         prometheus.io/scrape: 'true'
         prometheus.io/port: '8080'
     spec:
+      # a stopping server first leaves the endpoints and finishes its requests (review 09)
+      terminationGracePeriodSeconds: 135
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -99,18 +101,23 @@ spec:
             path: /health
             port: http
           periodSeconds: 2
+          timeoutSeconds: 3
           failureThreshold: 90
         readinessProbe:
           httpGet:
             path: /health
             port: http
           periodSeconds: 5
+          timeoutSeconds: 3
         livenessProbe:
           httpGet:
             path: /health
             port: http
           periodSeconds: 10
+          timeoutSeconds: 3
           failureThreshold: 3
+        lifecycle:
+          preStop: {sleep: {seconds: 20}}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -154,6 +161,8 @@ spec:
         prometheus.io/scrape: 'true'
         prometheus.io/port: '8080'
     spec:
+      # a stopping server first leaves the endpoints and finishes its requests (review 09)
+      terminationGracePeriodSeconds: 135
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -219,18 +228,23 @@ spec:
             path: /health
             port: http
           periodSeconds: 2
+          timeoutSeconds: 3
           failureThreshold: 90
         readinessProbe:
           httpGet:
             path: /health
             port: http
           periodSeconds: 5
+          timeoutSeconds: 3
         livenessProbe:
           httpGet:
             path: /health
             port: http
           periodSeconds: 10
+          timeoutSeconds: 3
           failureThreshold: 3
+        lifecycle:
+          preStop: {sleep: {seconds: 20}}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

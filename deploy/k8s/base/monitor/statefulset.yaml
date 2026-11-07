@@ -20,7 +20,7 @@ spec:
         prometheus.io/port: "8080"
     spec:
       serviceAccountName: monitor
-      terminationGracePeriodSeconds: 45   # drain (20 s) + final checkpoint
+      terminationGracePeriodSeconds: 60   # preStop 3 s + drain 20 s + actions 20 s + final checkpoint
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -42,14 +42,17 @@ spec:
           startupProbe:   # recovery replays the journal; allow it up to 5 minutes
             httpGet: {path: /readyz, port: http}
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 60
           readinessProbe:
             httpGet: {path: /readyz, port: http}
             periodSeconds: 5
+            timeoutSeconds: 3
             failureThreshold: 2
           livenessProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 10
+            timeoutSeconds: 3
             failureThreshold: 3
           lifecycle:
             preStop: {sleep: {seconds: 3}}   # let endpoints update before draining

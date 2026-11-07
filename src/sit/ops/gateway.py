@@ -562,6 +562,9 @@ def main(listen: str, backends: list[str], weights: list[str], **kw: Any) -> int
     host, _, port = listen.rpartition(":")
     # all interfaces: a container service; NetworkPolicies limit clients
     bind = host or "0.0.0.0"  # nosec B104
-    web.run_app(gw.app(), host=bind, port=int(port), access_log=None,
-                print=None)  # fmt: skip
+    # on SIGTERM, wait for in-flight streams for the whole request budget (aiohttp's default is
+    # 60 s, which cut 60-120 s streams on every rollout although the pod's grace is 130 s:
+    # review 09); the pod's terminationGracePeriodSeconds must stay above this
+    web.run_app(gw.app(), host=bind, port=int(port), access_log=None, print=None,
+                shutdown_timeout=gw.cfg.total_timeout_s + 5.0)  # fmt: skip
     return 0
