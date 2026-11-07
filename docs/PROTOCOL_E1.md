@@ -151,3 +151,10 @@ follows from a problem found while preparing the experiment.
    failure recorded as AUDIT_V3 I27). The runner now tries the backup job up to three times and
    never deletes the state without a completed backup. Nothing about the training episodes, the
    fitted detector or the evaluation changes.
+2. **Episode B1-A1 was started twice (10:00:17 and 10:00:51 UTC).** The second evaluation call
+   was first started as a detached process, which the session's tooling can stop without notice;
+   it was stopped at 10:00:36, 19 s after the episode's start, during its steady-state check (the
+   batch tier was still at zero replicas: no fault had been injected, and no record was written),
+   and started again as a tracked job at 10:00:51. The first start had already applied arm A1's
+   action policy and closed open incidents, which the second start did again. B1-A1's record is
+   the second start's.
