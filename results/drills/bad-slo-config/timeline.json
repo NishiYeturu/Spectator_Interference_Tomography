@@ -1,0 +1,232 @@
+[
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "prom_alerts",
+  "value": []
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "engine_alerts",
+  "value": []
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "incidents",
+  "value": []
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "audit",
+  "value": []
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "backup-restore-drill-0-1794062913-trwm2|Succeeded|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901170-rmxpm|Succeeded|probe:N:0",
+   "health-check-29901175-9d5tq|Succeeded|probe:N:0",
+   "health-check-29901180-7f9dk|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "monitor_up",
+  "value": true
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "prom_up",
+  "value": true
+ },
+ {
+  "t": 1794070935.0911968,
+  "at": "2026-11-07T17:02:15Z",
+  "what": "kill_switch",
+  "value": false
+ },
+ {
+  "t": 1794070964.814792,
+  "at": "2026-11-07T17:02:44Z",
+  "what": "fault_start",
+  "value": "an invalid SLO file is pushed and a reload requested"
+ },
+ {
+  "t": 1794071000.6797206,
+  "at": "2026-11-07T17:03:20Z",
+  "what": "prom_alerts",
+  "value": [
+   "ConfigReloadFailed|"
+  ]
+ },
+ {
+  "t": 1794071030.4057362,
+  "at": "2026-11-07T17:03:50Z",
+  "what": "fault_end_recovery_started",
+  "value": "restore the committed SLO file"
+ },
+ {
+  "t": 1794071063.8376231,
+  "at": "2026-11-07T17:04:23Z",
+  "what": "incidents",
+  "value": [
+   "INC-00016|open|ticket|{}"
+  ]
+ },
+ {
+  "t": 1794071063.8376231,
+  "at": "2026-11-07T17:04:23Z",
+  "what": "audit",
+  "value": [
+   "32|policy_reloaded|"
+  ]
+ },
+ {
+  "t": 1794071101.4452214,
+  "at": "2026-11-07T17:05:01Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "backup-restore-drill-0-1794062913-trwm2|Succeeded|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901170-rmxpm|Succeeded|probe:N:0",
+   "health-check-29901175-9d5tq|Succeeded|probe:N:0",
+   "health-check-29901180-7f9dk|Succeeded|probe:N:0",
+   "health-check-29901185-8pfp5|Pending|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794071107.6947026,
+  "at": "2026-11-07T17:05:07Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "backup-restore-drill-0-1794062913-trwm2|Succeeded|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901170-rmxpm|Succeeded|probe:N:0",
+   "health-check-29901175-9d5tq|Succeeded|probe:N:0",
+   "health-check-29901180-7f9dk|Succeeded|probe:N:0",
+   "health-check-29901185-8pfp5|Running|probe:R:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794071115.205664,
+  "at": "2026-11-07T17:05:15Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "backup-restore-drill-0-1794062913-trwm2|Succeeded|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901175-9d5tq|Succeeded|probe:N:0",
+   "health-check-29901180-7f9dk|Succeeded|probe:N:0",
+   "health-check-29901185-8pfp5|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794071190.8831294,
+  "at": "2026-11-07T17:06:30Z",
+  "what": "silence",
+  "value": "chat/stable 1d-2h eb28c518-fe22-42b4-8d63-a658a826175b"
+ },
+ {
+  "t": 1794071190.892679,
+  "at": "2026-11-07T17:06:30Z",
+  "what": "silence",
+  "value": "chat/stable 3d-6h 03e2ec4a-33a1-4e74-b861-f475e8971259"
+ },
+ {
+  "t": 1794071190.9018893,
+  "at": "2026-11-07T17:06:30Z",
+  "what": "incident_resolved",
+  "value": "INC-00016"
+ }
+]
