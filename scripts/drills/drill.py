@@ -275,15 +275,17 @@ def scenario(**kw: Any) -> None:
 
 scenario(
     name="cpu-saturation", number="1", title="Sudden CPU saturation (noisy neighbour)",
-    scope="node CPU and memory bandwidth: two batch-cpu pods (sit noise, memory-bandwidth mode, "
-          "ramping to full duty cycle over 4 minutes) next to the inference servers",
+    scope="node CPU and memory bandwidth: four batch-cpu pods (sit noise, memory-bandwidth "
+          "mode, ramping to full duty cycle over 4 minutes) next to the inference servers, at "
+          "0.8 requests/s: E1's fault (two pods at 0.5 requests/s did not breach the SLO, "
+          "results/drills/superseded/cpu-saturation-0652-k2)",
     duration_s=600, expected_failure="TTFT and end-to-end latency of chat/stable rise",
     expected_monitoring="latency burn-rate alerts on chat/stable; the pause-batch-tier action "
                         "(enforce, drill authorization) scales batch-cpu to 0",
-    safety_limits="batch-cpu <= 2 replicas, at most 10 minutes",
+    safety_limits="batch-cpu <= 4 replicas, at most 10 minutes",
     stop_conditions="the action scaled batch-cpu to 0, or the duration elapsed",
     recovery="scale deployment/batch-cpu to 0",
-    inject=lambda: scale("deployment", "batch-cpu", 2),
+    inject=lambda: scale("deployment", "batch-cpu", 4),
     recover=lambda: scale("deployment", "batch-cpu", 0),
     enforce_actions=("pause-batch-tier",),
 )  # fmt: skip
