@@ -145,4 +145,9 @@ follows from a problem found while preparing the experiment.
 
 ## Deviations
 
-(none yet)
+1. **The detector's deployment needed a second attempt (08:58-09:05 UTC).** The step that backs
+   up the monitor and restarts it from an empty state stopped before deleting anything: both pods
+   of its backup job were refused a connection to the monitor one second after they started (the
+   failure recorded as AUDIT_V3 I27). The runner now tries the backup job up to three times and
+   never deletes the state without a completed backup. Nothing about the training episodes, the
+   fitted detector or the evaluation changes.

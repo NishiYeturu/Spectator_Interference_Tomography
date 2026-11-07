@@ -224,6 +224,16 @@ def fit() -> int:
     return rc
 
 
+def job_state(job: str) -> str:
+    """``complete``, ``failed`` or ``running`` for a Kubernetes Job."""
+    got = d.kubectl("get", "job", job, "-o",
+                    "jsonpath={.status.succeeded}|{.status.conditions[*].type}", check=False)  # fmt: skip
+    succeeded, _, conditions = got.partition("|")
+    if succeeded.strip() == "1":
+        return "complete"
+    return "failed" if "Failed" in conditions else "running"
+
+
 def deploy_detector() -> int:
     """Back up the monitor's state, then start it from an empty state with the detector."""
     if not (OUT / "detector.bundle").exists():
@@ -244,10 +254,25 @@ def deploy_detector() -> int:
         (keep / "monitor-status.json").write_text(json.dumps(d.monitor("/v1/status"), indent=1))
     finally:
         fw.close()
-    job = f"backup-before-e1-{int(now())}"
-    d.kubectl("create", "job", "--from=cronjob/monitor-backup", job)
-    d.kubectl("wait", "--for=condition=complete", f"job/{job}", "--timeout=300s", timeout=320)
-    print(d.kubectl("logs", f"job/{job}"), flush=True)
+    # A new job pod's first connection to the monitor can be refused for a few seconds (the
+    # network policy for the new pod is not programmed yet: OPERATING_RECORD, AUDIT_V3 I27); the
+    # first run of this step failed that way (08:58 UTC), so the backup job is tried up to three
+    # times before the state may be deleted. No state is deleted without a completed backup.
+    for attempt in range(3):
+        job = f"backup-before-e1-{int(now())}"
+        d.kubectl("create", "job", "--from=cronjob/monitor-backup", job)
+        t_end, state = now() + 300, "running"
+        while now() < t_end and state == "running":
+            time.sleep(3)
+            state = job_state(job)
+        print(f"[e1] backup attempt {attempt + 1}: {job} {state}", flush=True)
+        if state == "complete":
+            print(d.kubectl("logs", f"job/{job}"), flush=True)
+            break
+        time.sleep(15)
+    else:
+        print("no backup completed: the monitor's state is not deleted", file=sys.stderr)
+        return 1
     d.kubectl("scale", "statefulset/monitor", "--replicas=0")
     d.kubectl("wait", "--for=delete", "pod/monitor-0", "--timeout=180s", timeout=200, check=False)
     d.kubectl("delete", "pvc", "state-monitor-0", "--wait=true", timeout=200)
