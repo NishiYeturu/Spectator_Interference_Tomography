@@ -1,0 +1,80 @@
+{
+ "scenario": "missing-telemetry",
+ "number": "8",
+ "title": "Missing request-completion events",
+ "scope": "the gateway drops 50% of terminal events for chat/stable (fault hook)",
+ "duration_s": 360,
+ "expected_failure": "half the requests never reach a terminal state at the monitor",
+ "expected_monitoring": "TelemetryLoss on chat/stable once requests expire (request_timeout 180 s); availability unaffected under missing: exclude",
+ "safety_limits": "telemetry only; no user impact",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "clear the fault hook",
+ "fault_start": "2026-11-07T16:01:22Z",
+ "fault_end": "2026-11-07T16:07:27Z",
+ "seconds_from_fault_start": {
+  "degradation": 113.4,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 378.3
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 558.0272727272727,
+   "error": 0.0,
+   "timeout": null,
+   "rejected": null,
+   "cancelled": 0.0,
+   "client_error": null
+  },
+  "ttft_over_2s": 6.054545454545405
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 4.036363636363636
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.034264176803152274,
+  "ttft|chat/stable": 0.2604970008568978,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.6070826306913991,
+  "ttft|chat/canary": 0.3721244925575098,
+  "latency|chat/canary": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.7,
+ "pre_existing_alerts": [
+  "PodCrashLooping|"
+ ],
+ "alerts_seen": [
+  "FaultInjectionActive|stable",
+  "TelemetryLoss|chat/stable"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 112,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.05767776400025468,
+  "monitor_loop_lag_max_s": 0.029943493004248006
+ },
+ "build": {
+  "commit": "3eb46e54ff6efcaf1d2016b5df4c56816b85272b",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-7689dff776-kldbb/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ }
+}
