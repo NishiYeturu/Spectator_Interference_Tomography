@@ -3,7 +3,7 @@
 An AI coding agent wrote most of this repository under your direction. Before you present any
 part of it as work you can stand behind in an interview, you should be able to explain it
 without notes, change it, and predict what the tests and the platform will do. This plan gets you
-there in six weeks of evenings (about 6-8 hours a week). Each step ends with a check you can pass
+there in seven weeks of evenings (about 6-8 hours a week). Each step ends with a check you can pass
 or fail on your own; do not move on until you pass it.
 
 Set up once: clone the repository, `make install`, `make test` (the fast suite must pass on your
@@ -33,8 +33,12 @@ machine), and read `README.md` and `docs/STATE.md`.
 
 - Read `docs/platform/ALERTS.md` (the burn-rate arithmetic), `deploy/config/slo.yaml`,
   `src/sit/ops/promgen.py` and `deploy/prometheus/tests/sit-rules.test.yaml`.
-- Exercise: compute by hand when the fastest availability burn-rate rule (its windows and
-  threshold are in ALERTS.md) fires for a 10% error rate, then check it against promtool scenario 1 (`bash scripts/ci/check-prometheus.sh`).
+- Exercise: promtool scenario 1 sends 50% errors on the canary from minute 60 and asserts that
+  no availability burn alert fires at 59 minutes and that four do at 75. Compute by hand the
+  minute at which the fastest rule (1h and 5m windows, 14.4 times the budget; ALERTS.md) starts
+  to hold, add an `eval_time` just before and just after it to the scenario, and check your
+  answer (`bash scripts/ci/check-prometheus.sh`). Then do the same for a 10% error rate in a copy
+  of the scenario.
   Change one SLO objective, regenerate the rules (`sit gen prometheus-rules`) and predict which
   scenarios break.
 - Check: explain why a 95% latency SLO cannot page in under 43 minutes, and which alerts page
@@ -74,9 +78,42 @@ machine), and read `README.md` and `docs/STATE.md`.
 - Check: state the main result and its limits in two minutes, including the negative results,
   the power of each study, and what the closed-loop pilot E1 shows and does not show.
 
+## Week 7: the claims you are most likely to be asked about
+
+- Gateway timestamp error: rerun the gateway part of the third harness
+  (`python3 -m experiments.bench_ops_v3 --only gateway --allow-dirty --out /tmp/g`), explain why the
+  backend is a stand-in that sleeps, and why single repetitions at 64 concurrent requests reach
+  tens of milliseconds while the medians stay near 1 ms.
+- Every row of the safety-requirements table (`docs/platform/ACTIONS.md`): run its test, then
+  break the property it names (for example, make `Trigger.matches` always true, or remove the
+  `wait_for` bound) and watch the test fail.
+- The serving knee: rerun `scripts/ops/inference_knee.py` on the local cluster with nothing else
+  running and compare the first failing rate with `docs/operations/CAPACITY.md`.
+- E1: from `results/experiments/e1/`, recompute the bad requests per arm and explain why no
+  trigger acted.
+- The calibration proof: re-derive the long-run false-alarm bound of the tracking rule
+  (`docs/PROOFS_V2.md`) on paper, and run its exhaustive and property tests.
+
+## Which check unlocks which résumé bullet
+
+| Résumé bullet (`RESUME.md`) | Pass these first |
+|---|---|
+| A1 (monitor, alerting, durability) | weeks 1-3 |
+| A2 (operation, drills) | week 4 |
+| A3 (automatic mitigation) | week 4 and the safety-requirements item of week 7 |
+| B1 (gateway) | the gateway item of week 7 |
+| B2 (knee, E1) | the knee and E1 items of week 7 |
+| B3 (manuscript) | week 6 and the proof item of week 7 |
+| C1-C3 (performance) | week 5 |
+
+Record each pass as a commit of your own (your exercise test or notes, without the AI
+co-author trailer), dated, and ask another person to review it; list it in
+`docs/CONTRIBUTION_RECORD.md`. Until then the bullet keeps its "directed" verb.
+
 ## Until you have passed a week's check
 
-- Describe that part as "directed" and "AI-assisted", never as "built" or "implemented" by you.
+- Describe that part as directed by you and written by an AI coding agent, never as "built" or
+  "implemented" by you.
 - Do not quote its numbers in an interview: you will be asked how they were measured.
 - Keep `docs/CONTRIBUTION_RECORD.md` accurate: when you rewrite or substantially change a part
   yourself, record it there, with the commit.
