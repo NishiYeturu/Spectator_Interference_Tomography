@@ -1,0 +1,837 @@
+"""The monitoring service: HTTP ingestion, the engine loop, checkpoints, metrics and operations.
+
+    sit serve --config deploy/config/sit.yaml
+
+Data flow (``docs/platform/ARCHITECTURE.md``)::
+
+    producers --POST /v1/events--> bounded queue --> [journal append] --> engine.ingest
+    ticker (every server.tick) ------> queue ------> [journal append] --> engine.advance
+    engine outputs --> metrics, outputs file, Alertmanager push, incidents --> action controller
+
+Everything that changes the engine passes through **one queue and one consumer task**, in the
+order it was journaled, which is what makes recovery and replay exact. A full queue answers
+``429 Too Many Requests`` with ``Retry-After`` (backpressure: producers buffer and retry; the
+gateway drops telemetry rather than slowing user requests). With ``server.ack: durable`` (the
+default) a batch is acknowledged only after its journal record is written.
+
+Endpoints: ``POST /v1/events`` (ingest token), ``POST /v1/alertmanager`` (webhook, ingest token),
+``GET /metrics`` (Prometheus), ``GET /healthz`` (liveness: the loop is alive), ``GET /readyz``
+(readiness: recovered, queue below 90%, not draining), ``GET /v1/status``, ``GET /v1/streams``,
+``GET /v1/incidents``, ``GET /v1/incidents/{id}``, and with the operator token
+``POST /v1/incidents/{id}/{ack|note|resolve|classify}``, ``POST /v1/actions/kill-switch``,
+``POST /v1/actions/approve``, ``POST /v1/config/reload``, ``GET /v1/audit``.
+
+Shutdown on SIGTERM: readiness turns false, ingestion answers 503, the queue drains (at most
+``server.drain_timeout``), a final checkpoint is written, the journal and audit log are closed.
+SIGHUP reloads the configuration (validated first; an invalid file changes nothing).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import hmac
+import json
+import logging
+import math
+import os
+import signal
+import time
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from aiohttp import ClientSession, ClientTimeout, web
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
+from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily
+
+from sit.ops.actions import (
+    ActionController,
+    ActionSpec,
+    AuditLog,
+    Executor,
+    HttpJsonExecutor,
+    KillSwitch,
+    KubernetesScaleExecutor,
+    MemoryExecutor,
+    load_action_specs,
+)
+from sit.ops.alerting import AlertTransition, Notification
+from sit.ops.config import ServiceConfig, ServiceConfigError, load_service_config
+from sit.ops.engine import Engine, LabelRecord, WindowRecord
+from sit.ops.events import EventError, parse_record
+from sit.ops.journal import Journal, JournalRecord
+from sit.ops.replay import apply_record
+from sit.ops.sharding import shard_of
+from sit.ops.state import recover, save_state
+
+__all__ = ["MonitorService", "main"]
+
+log = logging.getLogger("sit.ops.service")
+
+
+class _JsonFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        d = {"ts": round(record.created, 3), "level": record.levelname, "logger": record.name,
+             "msg": record.getMessage()}  # fmt: skip
+        extra = getattr(record, "fields", None)
+        if isinstance(extra, Mapping):
+            d.update(extra)
+        if record.exc_info:
+            d["exc"] = self.formatException(record.exc_info)
+        return json.dumps(d, default=str)
+
+
+def setup_logging(level: str = "INFO") -> None:
+    h = logging.StreamHandler()
+    h.setFormatter(_JsonFormatter())
+    root = logging.getLogger()
+    root.handlers[:] = [h]
+    root.setLevel(level)
+
+
+def _read_secret(path: Path | None) -> bytes | None:
+    if path is None:
+        return None
+    data = path.read_bytes().strip()
+    if len(data) < 16:
+        raise ServiceConfigError([f"secret {path} must hold at least 16 bytes"])
+    return data
+
+
+def load_detectors(cfg: ServiceConfig) -> dict[str, Any]:
+    from sit.detector import Detector
+    from sit.io import load_bundle
+
+    out: dict[str, Any] = {}
+    for ref in cfg.detectors:
+        model, calib, n_min = load_bundle(str(ref.bundle))
+        det = Detector(model, calib, slo=model.features.slo, n_min=n_min, horizon=model.horizon)
+        for pattern in ref.streams:
+            out[pattern] = det
+    return out
+
+
+def build_executors(specs: list[ActionSpec]) -> dict[str, Executor]:
+    ex: dict[str, Executor] = {}
+    for s in specs:
+        if s.kind == "k8s_scale":
+            ex[s.name] = KubernetesScaleExecutor(str(s.target["namespace"]),
+                                                 str(s.target["deployment"]))  # fmt: skip
+        elif s.kind == "http_json":
+            ex[s.name] = HttpJsonExecutor(str(s.target["url"]), s.target.get("token_file"))
+        else:
+            ex[s.name] = MemoryExecutor(s.target.get("initial", 1))
+    return ex
+
+
+class _EngineCollector:
+    """Exports the engine's latest per-stream state at scrape time (bounded cardinality)."""
+
+    def __init__(self, svc: MonitorService) -> None:
+        self.svc = svc
+
+    def collect(self) -> Any:
+        svc = self.svc
+        eng = svc.engine
+        if eng is None:
+            return
+        g_lat = GaugeMetricFamily("sit_window_latency_seconds",
+                                  "Latency quantile of the last closed window (successful requests)",
+                                  labels=["stream", "metric", "quantile"])  # fmt: skip
+        g_n = GaugeMetricFamily("sit_window_requests", "Finished requests in the last closed window",
+                                labels=["stream", "outcome"])  # fmt: skip
+        c_req = CounterMetricFamily("sit_stream_requests", "Finished requests by outcome",
+                                    labels=["stream", "outcome"])  # fmt: skip
+        c_slo = CounterMetricFamily("sit_slo_events", "Requests classified by an SLO",
+                                    labels=["stream", "slo", "result"])  # fmt: skip
+        g_burn = GaugeMetricFamily("sit_slo_burn_rate", "Burn rate over a lookback",
+                                   labels=["stream", "slo", "window"])  # fmt: skip
+        g_budget = GaugeMetricFamily("sit_slo_budget_consumed_ratio",
+                                     "Share of the period's error budget consumed",
+                                     labels=["stream", "slo"])  # fmt: skip
+        g_inf = GaugeMetricFamily("sit_stream_inflight", "Requests in flight at the window end",
+                                  labels=["stream"])  # fmt: skip
+        g_q = GaugeMetricFamily("sit_stream_queued", "Requests waiting at the window end",
+                                labels=["stream"])  # fmt: skip
+        g_score = GaugeMetricFamily("sit_detector_score", "SIT detector score of the last window",
+                                    labels=["stream"])  # fmt: skip
+        g_thr = GaugeMetricFamily("sit_detector_threshold", "SIT detector threshold",
+                                  labels=["stream"])  # fmt: skip
+        g_alarm = GaugeMetricFamily("sit_detector_alarm", "1 if the last window alarmed",
+                                    labels=["stream"])  # fmt: skip
+        g_miss = GaugeMetricFamily("sit_window_telemetry_missing",
+                                   "Finished requests without complete telemetry (last window)",
+                                   labels=["stream", "kind"])  # fmt: skip
+        g_good = GaugeMetricFamily("sit_window_goodput_tokens",
+                                   "Output tokens of requests meeting every latency SLO (last window)",
+                                   labels=["stream"])  # fmt: skip
+        for name in sorted(svc.last_windows)[: svc.cfg.metrics_max_streams]:
+            w = svc.last_windows[name]
+            for m, (_, q) in w.latency.items():
+                for p, v in zip(w.probs, q, strict=True):
+                    if math.isfinite(v):
+                        g_lat.add_metric([name, m, f"{p:g}"], v)
+            for o, c in w.counts.items():
+                g_n.add_metric([name, o], c)
+            g_inf.add_metric([name], w.inflight)
+            g_q.add_metric([name], w.queued)
+            g_miss.add_metric([name, "terminal"], w.counts.get("missing", 0))
+            g_miss.add_metric([name, "ttft"], w.ttft_missing)
+            g_good.add_metric([name], w.goodput_tokens)
+            for slo, burns in w.burn.items():
+                for win, b in burns.items():
+                    if b is not None:
+                        g_burn.add_metric([name, slo, win], b)
+            for slo, c in w.budget_consumed.items():
+                if c is not None:
+                    g_budget.add_metric([name, slo], c)
+            if w.score is not None:
+                if math.isfinite(w.score):
+                    g_score.add_metric([name], w.score)
+                if w.threshold is not None and math.isfinite(w.threshold):
+                    g_thr.add_metric([name], w.threshold)
+                g_alarm.add_metric([name], float(bool(w.alarm)))
+        for name in sorted(svc.cum_requests)[: svc.cfg.metrics_max_streams]:
+            for o, c in svc.cum_requests[name].items():
+                c_req.add_metric([name, o], c)
+        for (name, slo, res), c in sorted(svc.cum_slo.items()):
+            c_slo.add_metric([name, slo, res], c)
+        g_alerts = GaugeMetricFamily("sit_alerts_firing", "Firing alerts",
+                                     labels=["alertname", "severity", "suppressed"])  # fmt: skip
+        agg: dict[tuple[str, str, str], int] = {}
+        for a in eng.alerts.firing():
+            k = (a.name, a.severity, str(a.suppressed).lower())
+            agg[k] = agg.get(k, 0) + 1
+        for k, v in sorted(agg.items()):
+            g_alerts.add_metric(list(k), v)
+        g_inc = GaugeMetricFamily("sit_incidents_open", "Open incidents", labels=["severity"])
+        sev: dict[str, int] = {}
+        for i in eng.incidents.open_incidents():
+            sev[i.severity] = sev.get(i.severity, 0) + 1
+        for s, v in sorted(sev.items()):
+            g_inc.add_metric([s], v)
+        g_streams = GaugeMetricFamily("sit_streams", "Monitored streams")
+        g_streams.add_metric([], len(eng.streams))
+        g_rec = GaugeMetricFamily("sit_open_request_records", "Request records held in memory")
+        g_rec.add_metric([], sum(len(s.records) for s in eng.streams.values()))
+        g_dedup = GaugeMetricFamily("sit_dedup_entries", "Request ids kept for deduplication")
+        g_dedup.add_metric([], sum(len(s.retired) for s in eng.streams.values()))
+        g_wm = GaugeMetricFamily("sit_watermark_seconds", "Engine watermark (event time)")
+        if math.isfinite(eng.watermark):
+            g_wm.add_metric([], eng.watermark)
+        yield from (g_lat, g_n, c_req, c_slo, g_burn, g_budget, g_inf, g_q, g_score, g_thr,
+                    g_alarm, g_miss, g_good, g_alerts, g_inc, g_streams, g_rec, g_dedup, g_wm)  # fmt: skip
+
+
+class MonitorService:
+    def __init__(self, config_path: str | Path) -> None:
+        self.config_path = Path(config_path)
+        self.cfg = load_service_config(self.config_path)
+        self.engine: Engine | None = None
+        self.journal: Journal | None = None
+        self.queue: asyncio.Queue[tuple[str, Any, asyncio.Future[Any] | None]] = asyncio.Queue(
+            self.cfg.queue_batches
+        )
+        self.ready = False
+        self.draining = False
+        self.last_windows: dict[str, WindowRecord] = {}
+        self.cum_requests: dict[str, dict[str, int]] = {}
+        self.cum_slo: dict[tuple[str, str, str], int] = {}
+        self.heartbeat = time.monotonic()
+        self.last_checkpoint_seq = 0
+        self.ingest_token = _read_secret(self.cfg.ingest_token_file)
+        self.operator_token = _read_secret(self.cfg.operator_token_file)
+        self.checkpoint_key = _read_secret(self.cfg.checkpoint_key_file)
+        self._tasks: list[asyncio.Task[Any]] = []
+        self._side_tasks: set[asyncio.Task[Any]] = set()
+        self._outputs: Any = None
+        self._am_session: ClientSession | None = None
+        self._resolved_to_push: list[AlertTransition] = []
+        self.controller: ActionController | None = None
+        self._init_metrics()
+
+    # -- metrics ----------------------------------------------------------------------------------
+
+    def _init_metrics(self) -> None:
+        r = self.registry = CollectorRegistry()
+        self.m_records = Counter("sit_ingest_records", "Ingested records by status", ["status"],
+                                 registry=r)  # fmt: skip
+        self.m_batches = Counter("sit_ingest_batches", "Ingest requests by result", ["result"],
+                                 registry=r)  # fmt: skip
+        self.m_batch_s = Histogram("sit_ingest_batch_seconds", "Ingest request handling time",
+                                   registry=r, buckets=(0.0005, 0.001, 0.002, 0.005, 0.01, 0.025,
+                                                        0.05, 0.1, 0.25, 0.5, 1, 2.5))  # fmt: skip
+        self.m_apply_s = Histogram("sit_engine_apply_seconds", "Engine time per input",
+                                   ["kind"], registry=r,
+                                   buckets=(1e-5, 5e-5, 1e-4, 5e-4, 1e-3, 5e-3, 0.01, 0.05, 0.1,
+                                            0.5, 1, 5))  # fmt: skip
+        self.m_queue = Gauge("sit_queue_depth", "Batches waiting for the engine", registry=r)
+        self.m_queue_cap = Gauge("sit_queue_capacity", "Queue capacity in batches", registry=r)
+        self.m_queue_cap.set(self.cfg.queue_batches)
+        self.m_journal_bytes = Gauge("sit_journal_bytes", "Journal size on disk", registry=r)
+        self.m_journal_seq = Gauge("sit_journal_last_seq", "Last journal sequence number",
+                                   registry=r)  # fmt: skip
+        self.m_ckpt_s = Histogram("sit_checkpoint_seconds", "Checkpoint duration", registry=r,
+                                  buckets=(0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30))  # fmt: skip
+        self.m_ckpt_ts = Gauge("sit_checkpoint_last_success_timestamp_seconds",
+                               "Wall time of the last good checkpoint", registry=r)  # fmt: skip
+        self.m_ckpt_fail = Counter("sit_checkpoint_failures", "Failed checkpoints", registry=r)
+        self.m_ckpt_bytes = Gauge("sit_checkpoint_bytes", "Size of the last checkpoint",
+                                  registry=r)  # fmt: skip
+        self.m_recovered = Gauge("sit_recovery_replayed_records",
+                                 "Journal records replayed at start-up", registry=r)  # fmt: skip
+        self.m_recovery_s = Gauge("sit_recovery_seconds", "Start-up recovery time", registry=r)
+        self.m_reload = Counter("sit_config_reloads", "Configuration reloads", ["result"],
+                                registry=r)  # fmt: skip
+        self.m_info = Gauge("sit_config_info", "Active configuration revisions",
+                            ["revision", "slo_revision"], registry=r)  # fmt: skip
+        self.m_lag = Gauge("sit_event_lag_seconds",
+                           "Processing clock minus the newest event time seen", registry=r)  # fmt: skip
+        self.m_actions = Counter("sit_actions", "Action controller outcomes", ["action", "result"],
+                                 registry=r)  # fmt: skip
+        self.m_kill = Gauge("sit_kill_switch_engaged", "1 when the kill switch is engaged",
+                            registry=r)  # fmt: skip
+        self.m_am = Counter("sit_alertmanager_pushes", "Alert pushes to Alertmanager", ["result"],
+                            registry=r)  # fmt: skip
+        self.m_build = Gauge("sit_build_info", "Build information", ["version"], registry=r)
+        from sit import __version__
+
+        self.m_build.labels(__version__).set(1)
+        self.m_tick_age = Gauge("sit_heartbeat_age_seconds", "Seconds since the engine loop ran",
+                                registry=r)  # fmt: skip
+        r.register(_EngineCollector(self))
+
+    # -- start-up ------------------------------------------------------------------------------------
+
+    def _fresh_engine(self) -> Engine:
+        return Engine(self.cfg.engine, self.cfg.slos, load_detectors(self.cfg))
+
+    def recover(self) -> None:
+        t0 = time.monotonic()
+        d = self.cfg.storage_dir
+        self.journal = Journal(d / "journal", fsync=self.cfg.fsync,
+                               interval_ms=self.cfg.fsync_interval_ms).open()  # fmt: skip
+        rec = recover(d / "checkpoints", self.journal, self._fresh_engine, self._replay_apply,
+                      key=self.checkpoint_key)  # fmt: skip
+        self.engine = rec.engine
+        self.last_checkpoint_seq = rec.checkpoint_seq
+        self.m_recovered.set(rec.replayed)
+        self.m_recovery_s.set(time.monotonic() - t0)
+        if (self.engine.cfg != self.cfg.engine
+                or (self.engine.slos.digest if self.engine.slos else None)
+                != (self.cfg.slos.digest if self.cfg.slos else None)):  # fmt: skip
+            changes = self.engine.reconfigure(self.cfg.engine, self.cfg.slos)
+            self.journal.append("config", {"revision": self.cfg.revision,
+                                           "changes": changes})  # fmt: skip
+            log.info("configuration changed since the checkpoint",
+                     extra={"fields": {"changes": changes}})  # fmt: skip
+        self.m_info.labels(self.cfg.revision,
+                           self.cfg.slos.revision if self.cfg.slos else "").set(1)  # fmt: skip
+        log.info("recovered", extra={"fields": {
+            "checkpoint": str(rec.checkpoint), "checkpoint_seq": rec.checkpoint_seq,
+            "replayed": rec.replayed, "skipped": rec.skipped_checkpoints,
+            "torn_bytes": self.journal.repaired_bytes, "seconds": time.monotonic() - t0}})  # fmt: skip
+        self._init_controller()
+        if self.cfg.outputs_file is not None:
+            self.cfg.outputs_file.parent.mkdir(parents=True, exist_ok=True)
+            self._outputs = open(self.cfg.outputs_file, "a")  # noqa: SIM115
+        self.ready = True
+
+    def _replay_apply(self, engine: Engine, rec: JournalRecord) -> None:
+        outs = apply_record(engine, rec)
+        for o in outs:
+            self._observe(o, live=False)
+
+    def _init_controller(self) -> None:
+        if self.cfg.actions_file is None:
+            return
+        import yaml
+
+        specs = load_action_specs(yaml.safe_load(self.cfg.actions_file.read_text()))
+        audit = AuditLog(self.cfg.storage_dir / "audit" / "actions.jsonl")
+        self.controller = ActionController(specs, build_executors(specs), audit,
+                                           KillSwitch(self.cfg.kill_switch_file),
+                                           report=self._action_report)  # fmt: skip
+
+    def _action_report(self, incident: str, phase: str, detail: Mapping[str, Any]) -> None:
+        self.m_actions.labels(str(detail.get("action", "?")), phase).inc()
+        data = {"op": "action_event", "incident": incident, "phase": phase,
+                "detail": dict(detail), "t": self._now()}  # fmt: skip
+        with contextlib.suppress(asyncio.QueueFull):
+            self.queue.put_nowait(("op", data, None))
+
+    # -- the engine loop ---------------------------------------------------------------------------
+
+    @staticmethod
+    def _now() -> float:
+        return time.time()
+
+    async def _consumer(self) -> None:
+        assert self.engine is not None and self.journal is not None
+        while True:
+            kind, data, fut = await self.queue.get()
+            self.heartbeat = time.monotonic()
+            try:
+                if kind == "checkpoint":
+                    await self._checkpoint()
+                    result: Any = None
+                else:
+                    seq = self.journal.append(kind, data)
+                    t0 = time.perf_counter()
+                    outs = apply_record(self.engine, JournalRecord(seq, kind, data))
+                    self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
+                    for o in outs:
+                        self._observe(o, live=True)
+                    result = seq
+                if fut is not None and not fut.done():
+                    fut.set_result(result)
+            except Exception as e:
+                log.exception("engine input failed", extra={"fields": {"kind": kind}})
+                if fut is not None and not fut.done():
+                    fut.set_exception(e)
+            finally:
+                self.queue.task_done()
+                self.m_queue.set(self.queue.qsize())
+
+    def _observe(self, o: Any, live: bool) -> None:
+        if isinstance(o, WindowRecord):
+            self.last_windows[o.stream] = o
+            cum = self.cum_requests.setdefault(o.stream, dict.fromkeys(o.counts, 0))
+            for k, v in o.counts.items():
+                cum[k] = cum.get(k, 0) + v
+            for slo, (good, bad, missing, _) in o.slo.items():
+                for res, v in (("good", good), ("bad", bad), ("missing", missing)):
+                    key = (o.stream, slo, res)
+                    self.cum_slo[key] = self.cum_slo.get(key, 0) + v
+        elif isinstance(o, AlertTransition) and o.to == "resolved":
+            self._resolved_to_push.append(o)
+        if not live:
+            return
+        if self._outputs is not None and isinstance(o, (WindowRecord, LabelRecord,
+                                                         AlertTransition, Notification)):  # fmt: skip
+            d = o.as_dict() if hasattr(o, "as_dict") else dict(o.__dict__)
+            self._outputs.write(json.dumps({"type": type(o).__name__, **d}, default=str) + "\n")
+        if isinstance(o, Notification) and self.cfg.incident_source == "internal":
+            self._schedule_actions(o)
+
+    def _schedule_actions(self, n: Notification) -> None:
+        if self.controller is None or n.kind == "resolved" or self.engine is None:
+            return
+        inc = self.engine.incidents.current(tuple((k, v) for k, v in n.group if k != "severity"))
+        if inc is None:
+            return
+        stream = dict(inc.key).get("stream", "")
+        names = [a for a, _ in inc.alerts]
+        self._spawn(self.controller.handle(inc.id, stream, inc.severity, names))
+
+    def _spawn(self, coro: Any) -> None:
+        task = asyncio.get_running_loop().create_task(coro)
+        self._side_tasks.add(task)
+        task.add_done_callback(self._side_tasks.discard)
+
+    async def _ticker(self) -> None:
+        while True:
+            await asyncio.sleep(self.cfg.tick_s)
+            if self.draining:
+                continue
+            with contextlib.suppress(asyncio.QueueFull):
+                self.queue.put_nowait(("tick", self._now(), None))
+            self.m_tick_age.set(time.monotonic() - self.heartbeat)
+            if self.engine is not None:
+                newest = max((s.last_event_t for s in self.engine.streams.values()),
+                             default=-math.inf)  # fmt: skip
+                if math.isfinite(newest):
+                    self.m_lag.set(self._now() - newest)
+            if self.controller is not None:
+                self.m_kill.set(float(self.controller.kill.engaged()[0]))
+
+    async def _checkpointer(self) -> None:
+        while True:
+            await asyncio.sleep(self.cfg.checkpoint_interval_s)
+            fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+            await self.queue.put(("checkpoint", None, fut))
+            with contextlib.suppress(Exception):
+                await fut
+
+    async def _checkpoint(self) -> None:
+        assert self.engine is not None and self.journal is not None
+        t0 = time.perf_counter()
+        seq = self.journal.last_seq
+        self.journal.sync()
+        try:
+            # pickling happens here, in the loop, so the state is consistent with ``seq``
+            path = save_state(self.engine, self.cfg.storage_dir / "checkpoints", seq,
+                              key=self.checkpoint_key, keep=self.cfg.keep_checkpoints)  # fmt: skip
+        except Exception:
+            self.m_ckpt_fail.inc()
+            log.exception("checkpoint failed; the previous one is kept")
+            return
+        self.m_ckpt_s.observe(time.perf_counter() - t0)
+        self.m_ckpt_ts.set(time.time())
+        self.m_ckpt_bytes.set(path.stat().st_size)
+        self.last_checkpoint_seq = seq
+        from sit.ops.state import list_checkpoints, read_header
+
+        oldest = list_checkpoints(self.cfg.storage_dir / "checkpoints")[0]
+        removed = self.journal.compact(int(read_header(oldest)["seq"]))
+        self.m_journal_bytes.set(self.journal.size_bytes())
+        self.m_journal_seq.set(seq)
+        log.info("checkpoint", extra={"fields": {"seq": seq, "path": path.name,
+                                                 "seconds": time.perf_counter() - t0,
+                                                 "segments_removed": removed}})  # fmt: skip
+
+    async def _alert_pusher(self) -> None:
+        if not self.cfg.alertmanager_url:
+            return
+        self._am_session = ClientSession(timeout=ClientTimeout(total=5))
+        url = self.cfg.alertmanager_url.rstrip("/") + "/api/v2/alerts"
+        while True:
+            await asyncio.sleep(self.cfg.alertmanager_push_s)
+            if self.engine is None:
+                continue
+            now = self._now()
+            iso = _iso
+            ends = iso(now + 4 * self.cfg.alertmanager_push_s)
+            body = []
+            for a in self.engine.alerts.firing():
+                body.append({"labels": {"alertname": a.name, "severity": a.severity,
+                                        "source": "sit-engine", **dict(a.labels)},
+                             "annotations": {"summary": a.summary,
+                                             "value": "" if a.value is None else f"{a.value:.6g}"},
+                             "startsAt": iso(a.firing_since or now), "endsAt": ends})  # fmt: skip
+            resolved, self._resolved_to_push = self._resolved_to_push, []
+            for tr in resolved:
+                body.append({"labels": {"alertname": tr.name, "severity": tr.severity,
+                                        "source": "sit-engine", **dict(tr.labels)},
+                             "endsAt": iso(now)})  # fmt: skip
+            if not body:
+                continue
+            try:
+                async with self._am_session.post(url, json=body) as r:
+                    self.m_am.labels("ok" if r.status == 200 else f"http_{r.status}").inc()
+            except Exception as e:
+                self.m_am.labels("error").inc()
+                log.warning("alertmanager push failed: %s", e)
+
+    # -- HTTP --------------------------------------------------------------------------------------
+
+    def _authorized(self, request: web.Request, token: bytes | None) -> bool:
+        if token is None:
+            return True
+        got = request.headers.get("Authorization", "")
+        if not got.startswith("Bearer "):
+            return False
+        return hmac.compare_digest(got[7:].strip().encode(), token)
+
+    def _deny(self) -> web.Response:
+        return web.json_response({"error": "unauthorized"}, status=401)
+
+    async def h_events(self, request: web.Request) -> web.Response:
+        t0 = time.perf_counter()
+        if not self._authorized(request, self.ingest_token):
+            self.m_batches.labels("unauthorized").inc()
+            return self._deny()
+        if self.draining or not self.ready:
+            self.m_batches.labels("unavailable").inc()
+            return web.json_response({"error": "not ready"}, status=503,
+                                     headers={"Retry-After": "2"})  # fmt: skip
+        try:
+            text = await request.text()
+            if request.content_type == "application/x-ndjson":
+                objs = [json.loads(line) for line in text.splitlines() if line.strip()]
+            else:
+                parsed = json.loads(text)
+                objs = parsed if isinstance(parsed, list) else [parsed]
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            self.m_batches.labels("bad_json").inc()
+            return web.json_response({"error": f"invalid JSON: {e}"}, status=400)
+        if len(objs) > self.cfg.max_records_per_batch:
+            self.m_batches.labels("too_large").inc()
+            return web.json_response(
+                {"error": f"at most {self.cfg.max_records_per_batch} records per batch"},
+                status=413)  # fmt: skip
+        accepted: list[Any] = []
+        errors: list[dict[str, Any]] = []
+        wrong_shard = 0
+        for i, obj in enumerate(objs):
+            try:
+                evs = parse_record(obj)
+            except EventError as e:
+                errors.append({"index": i, "code": e.code, "detail": e.detail})
+                self.m_records.labels(f"invalid_{e.code}").inc()
+                continue
+            if self.cfg.shard_count > 1 and shard_of(evs[0].stream,
+                                                     self.cfg.shard_count) != self.cfg.shard_index:  # fmt: skip
+                wrong_shard += 1
+                self.m_records.labels("wrong_shard").inc()
+                continue
+            accepted.extend(ev.to_wire() for ev in evs)
+        if accepted:
+            fut: asyncio.Future[Any] | None = None
+            if self.cfg.ack == "durable":
+                fut = asyncio.get_running_loop().create_future()
+            try:
+                self.queue.put_nowait(("events", accepted, fut))
+            except asyncio.QueueFull:
+                self.m_batches.labels("backpressure").inc()
+                return web.json_response({"error": "queue full, retry later"}, status=429,
+                                         headers={"Retry-After": "1"})  # fmt: skip
+            self.m_queue.set(self.queue.qsize())
+            if fut is not None:
+                try:
+                    await fut
+                except Exception as e:
+                    self.m_batches.labels("error").inc()
+                    return web.json_response({"error": str(e)}, status=500)
+        self.m_batches.labels("ok").inc()
+        self.m_records.labels("accepted").inc(len(accepted))
+        self.m_batch_s.observe(time.perf_counter() - t0)
+        return web.json_response({"accepted": len(accepted), "rejected": len(errors),
+                                  "wrong_shard": wrong_shard, "errors": errors[:50]},
+                                 status=202 if self.cfg.ack == "queued" else 200)  # fmt: skip
+
+    async def h_alertmanager(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.ingest_token):
+            return self._deny()
+        try:
+            payload = await request.json()
+        except json.JSONDecodeError:
+            return web.json_response({"error": "invalid JSON"}, status=400)
+        if not isinstance(payload, dict):
+            return web.json_response({"error": "expected an object"}, status=400)
+        fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+        try:
+            self.queue.put_nowait(("am", {"payload": payload, "t": self._now()}, fut))
+        except asyncio.QueueFull:
+            return web.json_response({"error": "queue full"}, status=429)
+        await fut
+        if self.cfg.incident_source == "alertmanager" and payload.get("status") == "firing":
+            await self._actions_from_am(payload)
+        return web.json_response({"ok": True})
+
+    async def _actions_from_am(self, payload: Mapping[str, Any]) -> None:
+        if self.controller is None or self.engine is None:
+            return
+        group = {k: v for k, v in (payload.get("groupLabels") or {}).items() if k != "severity"}
+        inc = self.engine.incidents.current(tuple(sorted(group.items())))
+        if inc is not None:
+            names = [a for a, _ in inc.alerts]
+            self._spawn(self.controller.handle(inc.id, dict(inc.key).get("stream", ""),
+                                               inc.severity, names))  # fmt: skip
+
+    async def h_metrics(self, request: web.Request) -> web.Response:
+        if self.journal is not None:
+            self.m_journal_bytes.set(self.journal.size_bytes())
+        return web.Response(body=generate_latest(self.registry),
+                            headers={"Content-Type": "text/plain; version=0.0.4; charset=utf-8"})  # fmt: skip
+
+    async def h_healthz(self, request: web.Request) -> web.Response:
+        age = time.monotonic() - self.heartbeat
+        ok = age < max(10.0, 5 * self.cfg.tick_s)
+        return web.json_response({"ok": ok, "heartbeat_age_s": round(age, 3)},
+                                 status=200 if ok else 503)  # fmt: skip
+
+    async def h_readyz(self, request: web.Request) -> web.Response:
+        full = self.queue.qsize() >= 0.9 * self.cfg.queue_batches
+        ok = self.ready and not self.draining and not full
+        return web.json_response({"ready": ok, "recovered": self.ready, "draining": self.draining,
+                                  "queue": self.queue.qsize()}, status=200 if ok else 503)  # fmt: skip
+
+    async def h_status(self, request: web.Request) -> web.Response:
+        assert self.engine is not None
+        st = self.engine.stats()
+        st["config_revision"] = self.cfg.revision
+        st["slo_revision"] = self.cfg.slos.revision if self.cfg.slos else None
+        st["journal_last_seq"] = self.journal.last_seq if self.journal else None
+        st["last_checkpoint_seq"] = self.last_checkpoint_seq
+        st["alerts"] = [a.as_dict() for a in self.engine.alerts.firing()]
+        st["actions"] = self.controller.status() if self.controller else None
+        return web.json_response(st, dumps=lambda o: json.dumps(o, default=str))
+
+    async def h_streams(self, request: web.Request) -> web.Response:
+        out = {name: w.as_dict() for name, w in sorted(self.last_windows.items())}
+        return web.json_response(out, dumps=lambda o: json.dumps(o, default=str))
+
+    async def h_incidents(self, request: web.Request) -> web.Response:
+        assert self.engine is not None
+        return web.json_response([i.summary() for i in self.engine.incidents.incidents.values()],
+                                 dumps=lambda o: json.dumps(o, default=str))  # fmt: skip
+
+    async def h_incident(self, request: web.Request) -> web.Response:
+        assert self.engine is not None
+        inc = self.engine.incidents.incidents.get(request.match_info["id"])
+        if inc is None:
+            return web.json_response({"error": "not found"}, status=404)
+        return web.json_response(inc.full(), dumps=lambda o: json.dumps(o, default=str))
+
+    async def h_incident_op(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token) or self.operator_token is None:
+            return self._deny()
+        op = request.match_info["op"]
+        if op not in ("ack", "note", "resolve", "classify"):
+            return web.json_response({"error": "unknown operation"}, status=404)
+        body = await request.json() if request.can_read_body else {}
+        data = {"op": op, "incident": request.match_info["id"], "t": self._now(),
+                "actor": str(body.get("actor", "operator"))[:64]}  # fmt: skip
+        if op == "note":
+            data["text"] = str(body.get("text", ""))
+        if op == "resolve":
+            data["reason"] = str(body.get("reason", ""))
+        if op == "classify":
+            data["classification"] = str(body.get("classification", ""))
+        fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+        await self.queue.put(("op", data, fut))
+        try:
+            await fut
+        except Exception as e:
+            return web.json_response({"error": str(e)}, status=400)
+        return web.json_response({"ok": True})
+
+    async def h_kill(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token) or self.operator_token is None:
+            return self._deny()
+        if self.controller is None:
+            return web.json_response({"error": "no action controller configured"}, status=404)
+        body = await request.json()
+        engage = bool(body.get("engaged", True))
+        reason = str(body.get("reason", ""))[:200]
+        self.controller.kill.api_engaged, self.controller.kill.api_reason = engage, reason
+        self.controller.audit.append({"event": "kill_switch", "engaged": engage, "reason": reason,
+                                      "actor": str(body.get("actor", "operator"))[:64]})  # fmt: skip
+        return web.json_response(self.controller.status())
+
+    async def h_approve(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token) or self.operator_token is None:
+            return self._deny()
+        if self.controller is None:
+            return web.json_response({"error": "no action controller configured"}, status=404)
+        body = await request.json()
+        self.controller.approve(str(body["key"]), str(body.get("actor", "operator"))[:64])
+        return web.json_response({"ok": True})
+
+    async def h_audit(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token):
+            return self._deny()
+        if self.controller is None:
+            return web.json_response([])
+        n = min(int(request.query.get("n", "100")), 1000)
+        return web.json_response(self.controller.audit.records()[-n:])
+
+    async def h_reload(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token) or self.operator_token is None:
+            return self._deny()
+        ok, detail = await self.reload()
+        return web.json_response(detail, status=200 if ok else 422)
+
+    async def reload(self) -> tuple[bool, dict[str, Any]]:
+        try:
+            new = load_service_config(self.config_path)
+        except ServiceConfigError as e:
+            self.m_reload.labels("invalid").inc()
+            log.error("configuration reload refused", extra={"fields": {"problems": e.problems}})
+            return False, {"error": "invalid configuration", "problems": e.problems}
+        assert self.engine is not None and self.journal is not None
+        try:
+            changes = self.engine.reconfigure(new.engine, new.slos)
+        except Exception as e:
+            self.m_reload.labels("refused").inc()
+            return False, {"error": str(e)}
+        self.journal.append("config", {"revision": new.revision, "changes": changes})
+        self.cfg = new
+        self.m_info.clear()
+        self.m_info.labels(new.revision, new.slos.revision if new.slos else "").set(1)
+        self.m_reload.labels("ok").inc()
+        log.info("configuration reloaded", extra={"fields": {"changes": changes}})
+        return True, {"ok": True, "changes": changes}
+
+    def app(self) -> web.Application:
+        a = web.Application(client_max_size=self.cfg.max_body_bytes)
+        a.add_routes([
+            web.post("/v1/events", self.h_events),
+            web.post("/v1/alertmanager", self.h_alertmanager),
+            web.get("/metrics", self.h_metrics),
+            web.get("/healthz", self.h_healthz),
+            web.get("/readyz", self.h_readyz),
+            web.get("/v1/status", self.h_status),
+            web.get("/v1/streams", self.h_streams),
+            web.get("/v1/incidents", self.h_incidents),
+            web.get("/v1/incidents/{id}", self.h_incident),
+            web.post("/v1/incidents/{id}/{op}", self.h_incident_op),
+            web.post("/v1/actions/kill-switch", self.h_kill),
+            web.post("/v1/actions/approve", self.h_approve),
+            web.get("/v1/audit", self.h_audit),
+            web.post("/v1/config/reload", self.h_reload),
+        ])  # fmt: skip
+        return a
+
+    # -- lifecycle ---------------------------------------------------------------------------------
+
+    async def start_background(self) -> None:
+        loop = asyncio.get_running_loop()
+        self._tasks += [loop.create_task(self._consumer()), loop.create_task(self._ticker()),
+                        loop.create_task(self._checkpointer()),
+                        loop.create_task(self._alert_pusher())]  # fmt: skip
+
+    async def shutdown(self) -> None:
+        self.draining = True
+        log.info("draining")
+        try:
+            await asyncio.wait_for(self.queue.join(), self.cfg.drain_timeout_s)
+        except TimeoutError:
+            log.error("drain timed out with %d batches queued", self.queue.qsize())
+        if self._side_tasks:  # let running actions finish (they are bounded by their timeouts)
+            await asyncio.wait(self._side_tasks, timeout=self.cfg.drain_timeout_s)
+        for t in self._tasks:
+            t.cancel()
+        with contextlib.suppress(Exception):
+            await asyncio.gather(*self._tasks, return_exceptions=True)
+        if self.engine is not None and self.journal is not None:
+            with contextlib.suppress(Exception):
+                await self._checkpoint()
+            self.journal.close()
+        if self._outputs is not None:
+            self._outputs.close()
+        if self._am_session is not None:
+            await self._am_session.close()
+        log.info("stopped")
+
+
+def _iso(t: float) -> str:
+    from datetime import UTC, datetime
+
+    return datetime.fromtimestamp(t, UTC).isoformat().replace("+00:00", "Z")
+
+
+async def _serve(config: str) -> int:
+    svc = MonitorService(config)
+    svc.recover()
+    runner = web.AppRunner(svc.app(), access_log=None)
+    await runner.setup()
+    site = web.TCPSite(runner, svc.cfg.listen_host, svc.cfg.listen_port)
+    await site.start()
+    await svc.start_background()
+    log.info("serving", extra={"fields": {"listen": f"{svc.cfg.listen_host}:{svc.cfg.listen_port}",
+                                          "revision": svc.cfg.revision, "pid": os.getpid()}})  # fmt: skip
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    loop.add_signal_handler(signal.SIGTERM, stop.set)
+    loop.add_signal_handler(signal.SIGINT, stop.set)
+
+    pending: set[asyncio.Task[Any]] = set()
+
+    def _hup() -> None:
+        task = loop.create_task(svc.reload())
+        pending.add(task)
+        task.add_done_callback(pending.discard)
+
+    loop.add_signal_handler(signal.SIGHUP, _hup)
+    await stop.wait()
+    await svc.shutdown()
+    await runner.cleanup()
+    return 0
+
+
+def main(config: str, log_level: str = "INFO") -> int:
+    setup_logging(log_level)
+    return asyncio.run(_serve(config))

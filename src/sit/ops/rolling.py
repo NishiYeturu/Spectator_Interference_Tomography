@@ -1,0 +1,181 @@
+"""Exact rolling counts over fixed lookbacks, burn rates, and error-budget accounting.
+
+Counts are integers kept in a ring buffer of per-window entries, so every running sum is exact
+(no floating-point drift however long the monitor runs) and each window costs O(number of
+lookbacks). A lookback of ``L`` windows covers the last ``L`` closed windows; while fewer have
+closed it covers what there is, as Prometheus's ``rate`` does over a young series.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+import numpy as np
+
+from sit.ops.slo import BurnRule, SLOSpec
+
+__all__ = ["BudgetTracker", "BurnEvaluation", "RollingCounts", "SLOState"]
+
+
+class RollingCounts:
+    """Per-window ``(valid, bad)`` counts with running sums over several lookbacks (in windows)."""
+
+    __slots__ = ("_bad", "_cap", "_lookbacks", "_pos", "_sum_bad", "_sum_valid", "_valid", "pushed")
+
+    def __init__(self, lookbacks: Sequence[int]) -> None:
+        lbs = sorted({int(x) for x in lookbacks})
+        if not lbs or lbs[0] < 1:
+            raise ValueError("lookbacks must be positive window counts")
+        self._lookbacks = tuple(lbs)
+        self._cap = lbs[-1]
+        self._valid = np.zeros(self._cap, dtype=np.int64)
+        self._bad = np.zeros(self._cap, dtype=np.int64)
+        self._pos = 0
+        self.pushed = 0
+        self._sum_valid = dict.fromkeys(lbs, 0)
+        self._sum_bad = dict.fromkeys(lbs, 0)
+
+    @property
+    def lookbacks(self) -> tuple[int, ...]:
+        return self._lookbacks
+
+    def push(self, valid: int, bad: int) -> None:
+        if valid < 0 or bad < 0 or bad > valid:
+            raise ValueError(f"need 0 <= bad <= valid, got valid={valid}, bad={bad}")
+        for lb in self._lookbacks:
+            if self.pushed >= lb:  # the entry pushed lb windows ago leaves this lookback
+                j = (self._pos - lb) % self._cap
+                self._sum_valid[lb] -= int(self._valid[j])
+                self._sum_bad[lb] -= int(self._bad[j])
+            self._sum_valid[lb] += valid
+            self._sum_bad[lb] += bad
+        self._valid[self._pos] = valid
+        self._bad[self._pos] = bad
+        self._pos = (self._pos + 1) % self._cap
+        self.pushed += 1
+
+    def totals(self, lookback: int) -> tuple[int, int]:
+        """``(valid, bad)`` over the last ``lookback`` windows (one of the configured ones)."""
+        return self._sum_valid[lookback], self._sum_bad[lookback]
+
+    def nbytes(self) -> int:
+        return int(self._valid.nbytes + self._bad.nbytes)
+
+
+class BudgetTracker:
+    """Error budget over the SLO period, in buckets of ``bucket_windows`` windows.
+
+    The period's start moves in whole buckets, so the budget is computed over between
+    ``period`` and ``period + 1 bucket`` of history (documented approximation; the default
+    bucket is one hour, against a 28-day period)."""
+
+    __slots__ = ("_bucket", "_counts", "_fill_bad", "_fill_valid", "_fill_windows")
+
+    def __init__(self, period_windows: int, bucket_windows: int) -> None:
+        nb = max(1, math.ceil(period_windows / max(1, bucket_windows)))
+        self._bucket = max(1, int(bucket_windows))
+        self._counts = RollingCounts([nb])
+        self._fill_valid = self._fill_bad = self._fill_windows = 0
+
+    def push(self, valid: int, bad: int) -> None:
+        self._fill_valid += valid
+        self._fill_bad += bad
+        self._fill_windows += 1
+        if self._fill_windows == self._bucket:
+            self._counts.push(self._fill_valid, self._fill_bad)
+            self._fill_valid = self._fill_bad = self._fill_windows = 0
+
+    def totals(self) -> tuple[int, int]:
+        v, b = self._counts.totals(self._counts.lookbacks[0])
+        return v + self._fill_valid, b + self._fill_bad
+
+    def consumed(self, budget: float) -> float | None:
+        """Share of the period's error budget spent (1.0 = all of it), or None without data."""
+        v, b = self.totals()
+        if v == 0:
+            return None
+        return (b / v) / budget
+
+    def nbytes(self) -> int:
+        return self._counts.nbytes()
+
+
+class BurnEvaluation:
+    """The outcome of evaluating one burn-rate rule at one window."""
+
+    __slots__ = ("burn_long", "burn_short", "firing", "rule", "valid_long", "valid_short")
+
+    def __init__(self, rule: BurnRule, burn_long: float | None, burn_short: float | None,
+                 valid_long: int, valid_short: int, firing: bool) -> None:  # fmt: skip
+        self.rule = rule
+        self.burn_long = burn_long
+        self.burn_short = burn_short
+        self.valid_long = valid_long
+        self.valid_short = valid_short
+        self.firing = firing
+
+
+class SLOState:
+    """Everything one stream keeps for one SLO: rolling counts for every burn-rate lookback and
+    the period's budget. ``push`` takes one closed window's counts."""
+
+    __slots__ = ("_lb", "budget", "counts", "last", "missing_total", "spec", "width_s")
+
+    def __init__(self, spec: SLOSpec, width_s: float, budget_bucket_s: float = 3600.0) -> None:
+        self.spec = spec
+        self.width_s = float(width_s)
+        lbs: dict[float, int] = {}
+        for r in spec.rules:
+            for secs in (r.long_s, r.short_s):
+                n = secs / width_s
+                if abs(n - round(n)) > 1e-9 or round(n) < 1:
+                    raise ValueError(
+                        f"SLO {spec.name!r}: burn-rate window {secs:g}s is not a whole number of "
+                        f"{width_s:g}s monitoring windows"
+                    )
+                lbs[secs] = round(n)
+        self._lb = lbs
+        self.counts = RollingCounts(sorted(set(lbs.values())))
+        self.budget = BudgetTracker(
+            max(1, round(spec.period_s / width_s)), max(1, round(budget_bucket_s / width_s))
+        )
+        self.last: tuple[int, int, int] = (0, 0, 0)  #: last window's (valid, bad, missing)
+        self.missing_total = 0
+
+    def push(self, good: int, bad: int, missing: int) -> None:
+        """One closed window: ``missing`` requests are counted as bad when the SLO says so."""
+        if self.spec.counts_missing_as_bad():
+            bad += missing
+        valid = good + bad
+        self.counts.push(valid, bad)
+        self.budget.push(valid, bad)
+        self.last = (valid, bad, missing)
+        self.missing_total += missing
+
+    def burn(self, seconds: float) -> tuple[float | None, int]:
+        valid, bad = self.counts.totals(self._lb[seconds])
+        if valid == 0:
+            return None, 0
+        return (bad / valid) / self.spec.budget, valid
+
+    def evaluate(self) -> list[BurnEvaluation]:
+        out = []
+        for r in self.spec.rules:
+            bl, vl = self.burn(r.long_s)
+            bs, vs = self.burn(r.short_s)
+            firing = (
+                bl is not None
+                and bs is not None
+                and vl >= self.spec.min_events
+                and bl > r.burn_rate
+                and bs > r.burn_rate
+            )
+            out.append(BurnEvaluation(r, bl, bs, vl, vs, firing))
+        return out
+
+    def budget_consumed(self) -> float | None:
+        return self.budget.consumed(self.spec.budget)
+
+    def nbytes(self) -> int:
+        return self.counts.nbytes() + self.budget.nbytes()

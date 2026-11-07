@@ -1,0 +1,695 @@
+"""Bounded, auditable mitigation: the action controller.
+
+Automation that changes a running service is the most dangerous part of a monitoring system, so
+every rule here errs toward doing nothing (``docs/platform/ACTIONS.md``):
+
+* **Modes.** ``observe`` records which incidents *would* trigger an action; ``dry_run`` (the
+  default) also reads the target's current state and records the exact change it would make;
+  only ``enforce`` changes anything, and only with an ``authorization`` block (who authorized it,
+  when, for which scope, until when). An expired or missing authorization downgrades the action
+  to ``dry_run`` and says so in the audit log.
+* **Kill switch.** A file (for example a ConfigMap key) or an API toggle stops every change at
+  once. It is checked immediately before each change, including rollbacks.
+* **Bounds.** A scale action never leaves ``[min, max]`` and never moves more than ``max_step``;
+  an HTTP action may only send one of the bodies its specification lists.
+* **Rate.** At most ``max_per_hour`` executions per action, and ``cooldown`` between two
+  executions on the same target; both are recomputed from the audit log at start-up, so a
+  restart does not reset them.
+* **Idempotency.** An execution is identified by a key derived from the incident, the action and
+  its parameters; a key is executed at most once. An execution interrupted by a crash is never
+  retried automatically: it is recorded as ``interrupted`` for an operator to review.
+* **Verification and rollback.** After a change the controller reads the target back until it
+  reaches the desired state or ``verify_timeout`` expires; on failure it restores the previous
+  state (when ``rollback`` is set) and records the outcome.
+* **Audit.** Every decision (blocked, observed, dry run, intent, applied, verified, failed,
+  rolled back) is appended, before the next step, to a hash-chained log
+  (:class:`AuditLog`): each record carries the hash of its predecessor, so an edit, deletion or
+  reordering anywhere but the very end is detected by ``sit audit verify``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import fnmatch
+import hashlib
+import json
+import logging
+import math
+import os
+import ssl
+import time
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Protocol
+
+__all__ = [
+    "ActionController",
+    "ActionSpec",
+    "AuditLog",
+    "Authorization",
+    "Executor",
+    "HttpJsonExecutor",
+    "KillSwitch",
+    "KubernetesScaleExecutor",
+    "MemoryExecutor",
+    "load_action_specs",
+    "verify_audit_log",
+]
+
+log = logging.getLogger("sit.ops.actions")
+MODES = ("observe", "dry_run", "enforce")
+_RANK = {"info": 0, "ticket": 1, "page": 2}
+
+
+# --------------------------------------------------------------------------------------------- audit
+
+
+def _canon(obj: Any) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode()
+
+
+class AuditLog:
+    """Append-only, hash-chained JSON-lines log. Each record is ``fsync``-ed before returning."""
+
+    GENESIS = "0" * 64
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        ok, n, last_hash, problem = verify_audit_log(self.path)
+        if not ok:
+            raise RuntimeError(f"audit log {self.path} fails verification: {problem}")
+        self.seq = n
+        self.last_hash = last_hash
+
+    def append(self, record: Mapping[str, Any]) -> dict[str, Any]:
+        rec = {"seq": self.seq + 1, "wall": time.time(), "prev": self.last_hash, **record}
+        rec["hash"] = hashlib.sha256(self.last_hash.encode() + _canon(rec)).hexdigest()
+        with open(self.path, "ab") as f:
+            f.write(_canon(rec) + b"\n")
+            f.flush()
+            os.fsync(f.fileno())
+        self.seq += 1
+        self.last_hash = rec["hash"]
+        return rec
+
+    def records(self) -> list[dict[str, Any]]:
+        if not self.path.exists():
+            return []
+        return [json.loads(line) for line in self.path.read_text().splitlines() if line]
+
+
+def verify_audit_log(path: str | Path) -> tuple[bool, int, str, str]:
+    """``(ok, records, last hash, problem)``: recompute the whole chain."""
+    p = Path(path)
+    prev = AuditLog.GENESIS
+    if not p.exists():
+        return True, 0, prev, ""
+    n = 0
+    for i, line in enumerate(p.read_text().splitlines(), 1):
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            return False, n, prev, f"line {i} is not JSON"
+        h = rec.pop("hash", None)
+        if rec.get("prev") != prev:
+            return False, n, prev, f"line {i}: chain broken (record removed, reordered or edited)"
+        if rec.get("seq") != i:
+            return False, n, prev, f"line {i}: sequence number {rec.get('seq')} != {i}"
+        if hashlib.sha256(prev.encode() + _canon(rec)).hexdigest() != h:
+            return False, n, prev, f"line {i}: hash mismatch (record edited)"
+        prev, n = str(h), i
+    return True, n, prev, ""
+
+
+# ------------------------------------------------------------------------------------------ switches
+
+
+class KillSwitch:
+    """Engaged when the file exists and does not read ``off``, or when set through the API."""
+
+    def __init__(self, path: str | Path | None = None) -> None:
+        self.path = Path(path) if path else None
+        self.api_engaged = False
+        self.api_reason = ""
+
+    def engaged(self) -> tuple[bool, str]:
+        if self.api_engaged:
+            return True, f"engaged through the API: {self.api_reason}"
+        if self.path is not None and self.path.exists():
+            with contextlib.suppress(OSError):
+                if self.path.read_text().strip().lower() in ("off", "false", "0", "disengaged"):
+                    return False, ""
+            return True, f"kill-switch file {self.path} present"
+        return False, ""
+
+
+@dataclass(frozen=True)
+class Authorization:
+    by: str
+    at: str  #: ISO-8601 date-time
+    scope: str
+    expires: str  #: ISO-8601 date-time
+
+    def valid_at(self, now: float) -> tuple[bool, str]:
+        try:
+            exp = datetime.fromisoformat(self.expires).timestamp()
+            datetime.fromisoformat(self.at)
+        except ValueError as e:
+            return False, f"authorization dates unreadable: {e}"
+        if not self.by or not self.scope:
+            return False, "authorization lacks 'by' or 'scope'"
+        if now > exp:
+            return False, f"authorization expired at {self.expires}"
+        return True, ""
+
+
+# ------------------------------------------------------------------------------------------- specs
+
+
+@dataclass(frozen=True)
+class Trigger:
+    alerts: tuple[str, ...]  #: alert names; any of them firing in the incident triggers
+    streams: tuple[str, ...] = ("*",)
+    min_severity: str = "page"
+
+    def matches(self, stream: str, severity: str, alert_names: Iterable[str]) -> bool:
+        if _RANK.get(severity, -1) < _RANK[self.min_severity]:
+            return False
+        if not any(fnmatch.fnmatchcase(stream, p) for p in self.streams):
+            return False
+        names = set(alert_names)
+        return any(fnmatch.fnmatchcase(n, pat) for n in names for pat in self.alerts)
+
+
+@dataclass(frozen=True)
+class ActionSpec:
+    name: str
+    kind: str  #: "k8s_scale" | "http_json" | "memory"
+    target: Mapping[str, Any]
+    trigger: Trigger
+    desired: Any  #: k8s_scale: absolute replicas; http_json: the body to send
+    mode: str = "dry_run"
+    min_value: int = 0
+    max_value: int = 10
+    max_step: int = 1
+    max_per_hour: int = 2
+    cooldown_s: float = 600.0
+    timeout_s: float = 15.0
+    verify_timeout_s: float = 120.0
+    rollback: bool = True
+    requires_approval: bool = False
+    authorization: Authorization | None = None
+    description: str = ""
+
+
+def _problems_of(raw: Mapping[str, Any], i: int) -> tuple[ActionSpec | None, list[str]]:
+    w = f"actions[{i}]"
+    p: list[str] = []
+    allowed = {"name", "kind", "target", "trigger", "desired", "mode", "bounds", "max_per_hour",
+               "cooldown", "timeout", "verify_timeout", "rollback", "requires_approval",
+               "authorization", "description"}  # fmt: skip
+    unknown = set(raw) - allowed
+    if unknown:
+        p.append(f"{w}: unknown key(s) {sorted(unknown)}")
+    from sit.ops.slo import parse_duration
+
+    name = raw.get("name")
+    if not isinstance(name, str) or not name or len(name) > 63:
+        p.append(f"{w}.name must be a short non-empty string")
+        name = f"action{i}"
+    kind = raw.get("kind")
+    if kind not in ("k8s_scale", "http_json", "memory"):
+        p.append(f"{w}.kind must be k8s_scale, http_json or memory")
+    mode = raw.get("mode", "dry_run")
+    if mode not in MODES:
+        p.append(f"{w}.mode must be one of {MODES}")
+    target = raw.get("target", {})
+    if not isinstance(target, Mapping):
+        p.append(f"{w}.target must be a mapping")
+        target = {}
+    if kind == "k8s_scale" and not (isinstance(target.get("namespace"), str)
+                                    and isinstance(target.get("deployment"), str)):  # fmt: skip
+        p.append(f"{w}.target needs namespace and deployment")
+    if kind == "http_json" and not str(target.get("url", "")).startswith(("http://", "https://")):
+        p.append(f"{w}.target.url must be an http(s) URL")
+    trig = raw.get("trigger", {})
+    if not isinstance(trig, Mapping) or not trig.get("alerts"):
+        p.append(f"{w}.trigger needs a non-empty 'alerts' list")
+        trig = {"alerts": ["-"]}
+    sev = trig.get("min_severity", "page")
+    if sev not in _RANK:
+        p.append(f"{w}.trigger.min_severity must be info, ticket or page")
+        sev = "page"
+    trigger = Trigger(tuple(trig.get("alerts", ())), tuple(trig.get("streams", ["*"])), str(sev))
+    bounds = raw.get("bounds", {}) or {}
+    lo, hi, step = bounds.get("min", 0), bounds.get("max", 10), bounds.get("max_step", 1)
+    if not all(isinstance(v, int) and not isinstance(v, bool) for v in (lo, hi, step)) or not (
+        0 <= lo <= hi and step >= 1
+    ):
+        p.append(f"{w}.bounds needs integers 0 <= min <= max and max_step >= 1")
+        lo, hi, step = 0, 10, 1
+    desired = raw.get("desired")
+    if kind == "k8s_scale" and not (isinstance(desired, int) and lo <= desired <= hi):
+        p.append(f"{w}.desired must be an integer replica count within the bounds")
+    if kind == "http_json" and not isinstance(desired, Mapping):
+        p.append(f"{w}.desired must be the JSON object to send")
+    try:
+        cooldown = parse_duration(raw.get("cooldown", "10m"))
+        timeout = parse_duration(raw.get("timeout", "15s"))
+        vtimeout = parse_duration(raw.get("verify_timeout", "2m"))
+    except ValueError as e:
+        p.append(f"{w}: {e}")
+        cooldown, timeout, vtimeout = 600.0, 15.0, 120.0
+    mph = raw.get("max_per_hour", 2)
+    if not isinstance(mph, int) or isinstance(mph, bool) or not 1 <= mph <= 60:
+        p.append(f"{w}.max_per_hour must be an integer in [1, 60]")
+        mph = 2
+    auth = None
+    a = raw.get("authorization")
+    if a is not None:
+        if not isinstance(a, Mapping) or not all(isinstance(a.get(k), str) and a.get(k)
+                                                 for k in ("by", "at", "scope", "expires")):  # fmt: skip
+            p.append(f"{w}.authorization needs by, at, scope and expires (strings)")
+        else:
+            auth = Authorization(a["by"], a["at"], a["scope"], a["expires"])
+            ok, why = auth.valid_at(0.0)
+            if not ok and "expired" not in why:
+                p.append(f"{w}.authorization: {why}")
+    if mode == "enforce" and auth is None:
+        p.append(f"{w}: mode 'enforce' needs an authorization block (who, when, scope, expiry)")
+    if p:
+        return None, p
+    spec = ActionSpec(
+        name=str(name), kind=str(kind), target=dict(target), trigger=trigger, desired=desired,
+        mode=str(mode), min_value=lo, max_value=hi, max_step=step, max_per_hour=mph,
+        cooldown_s=cooldown, timeout_s=timeout, verify_timeout_s=vtimeout,
+        rollback=bool(raw.get("rollback", True)),
+        requires_approval=bool(raw.get("requires_approval", False)), authorization=auth,
+        description=str(raw.get("description", "")),
+    )  # fmt: skip
+    return spec, []
+
+
+def load_action_specs(doc: Any) -> list[ActionSpec]:
+    """Validate an actions document (``{"apiVersion": "sit/v1", "kind": "ActionPolicy",
+    "actions": [...]}``); raise ``ValueError`` listing every problem."""
+    if (
+        not isinstance(doc, Mapping)
+        or doc.get("kind") != "ActionPolicy"
+        or doc.get("apiVersion") != "sit/v1"
+    ):
+        raise ValueError("an action policy needs apiVersion 'sit/v1' and kind 'ActionPolicy'")
+    raw = doc.get("actions", [])
+    if not isinstance(raw, list):
+        raise ValueError("actions must be a list")
+    specs, problems = [], []
+    for i, r in enumerate(raw):
+        if not isinstance(r, Mapping):
+            problems.append(f"actions[{i}] must be a mapping")
+            continue
+        s, p = _problems_of(r, i)
+        problems.extend(p)
+        if s is not None:
+            specs.append(s)
+    names = [s.name for s in specs]
+    if len(set(names)) != len(names):
+        problems.append("action names must be unique")
+    if problems:
+        raise ValueError("; ".join(problems))
+    return specs
+
+
+# --------------------------------------------------------------------------------------- executors
+
+
+class Executor(Protocol):
+    def describe(self) -> str: ...
+    async def read(self) -> Any: ...
+    async def write(self, value: Any) -> None: ...
+
+
+class MemoryExecutor:
+    """An in-memory target (tests and the local demo). ``fail_writes`` simulates a refusal."""
+
+    def __init__(self, value: Any = 1, fail_writes: bool = False, lag_reads: int = 0) -> None:
+        self.value = value
+        self.fail_writes = fail_writes
+        self.lag_reads = lag_reads  #: reads that still return the old value after a write
+        self._lag = 0
+        self._old: Any = value
+        self.writes: list[Any] = []
+
+    def describe(self) -> str:
+        return "memory"
+
+    async def read(self) -> Any:
+        if self._lag > 0:
+            self._lag -= 1
+            return self._old
+        return self.value
+
+    async def write(self, value: Any) -> None:
+        if self.fail_writes:
+            raise RuntimeError("target refused the change")
+        self._old, self.value = self.value, value
+        self._lag = self.lag_reads
+        self.writes.append(value)
+
+
+class KubernetesScaleExecutor:
+    """Reads and patches ``deployments/<name>/scale`` with the pod's service-account token.
+
+    RBAC can and should restrict the service account to ``get`` and ``patch`` on exactly these
+    deployments' ``scale`` subresource (``deploy/k8s/base/rbac.yaml``)."""
+
+    SA = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+
+    def __init__(self, namespace: str, deployment: str, api: str | None = None,
+                 token_path: Path | None = None, ca_path: Path | None = None) -> None:  # fmt: skip
+        host = os.environ.get("KUBERNETES_SERVICE_HOST")
+        port = os.environ.get("KUBERNETES_SERVICE_PORT", "443")
+        self.api = api or (f"https://{host}:{port}" if host else "")
+        self.namespace, self.deployment = namespace, deployment
+        self.token_path = token_path or self.SA / "token"
+        self.ca_path = ca_path or self.SA / "ca.crt"
+
+    def describe(self) -> str:
+        return f"deployment {self.namespace}/{self.deployment}"
+
+    def _url(self) -> str:
+        return (f"{self.api}/apis/apps/v1/namespaces/{self.namespace}/deployments/"
+                f"{self.deployment}/scale")  # fmt: skip
+
+    def _headers(self, patch: bool = False) -> dict[str, str]:
+        token = self.token_path.read_text().strip()  # re-read: tokens are rotated
+        h = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        if patch:
+            h["Content-Type"] = "application/merge-patch+json"
+        return h
+
+    def _ssl(self) -> ssl.SSLContext:
+        return ssl.create_default_context(cafile=str(self.ca_path))
+
+    async def read(self) -> int:
+        import aiohttp
+
+        async with (
+            aiohttp.ClientSession() as s,
+            s.get(self._url(), headers=self._headers(), ssl=self._ssl()) as r,
+        ):
+            if r.status != 200:
+                raise RuntimeError(f"GET scale returned HTTP {r.status}: {(await r.text())[:200]}")
+            body = await r.json()
+            return int(body["spec"]["replicas"])
+
+    async def write(self, value: Any) -> None:
+        import aiohttp
+
+        data = json.dumps({"spec": {"replicas": int(value)}})
+        async with (
+            aiohttp.ClientSession() as s,
+            s.patch(
+                self._url(), headers=self._headers(patch=True), data=data, ssl=self._ssl()
+            ) as r,
+        ):
+            if r.status not in (200, 201):
+                raise RuntimeError(
+                    f"PATCH scale returned HTTP {r.status}: {(await r.text())[:200]}"
+                )
+
+
+class HttpJsonExecutor:
+    """GETs and PUTs a JSON document at ``url`` (an admin endpoint, e.g. the gateway's routing
+    weights), with a bearer token read from ``token_file``."""
+
+    def __init__(self, url: str, token_file: str | None = None) -> None:
+        self.url = url
+        self.token_file = token_file
+
+    def describe(self) -> str:
+        return self.url
+
+    def _headers(self) -> dict[str, str]:
+        h = {"Content-Type": "application/json"}
+        if self.token_file:
+            h["Authorization"] = f"Bearer {Path(self.token_file).read_text().strip()}"
+        return h
+
+    async def read(self) -> Any:
+        import aiohttp
+
+        async with aiohttp.ClientSession() as s, s.get(self.url, headers=self._headers()) as r:
+            if r.status != 200:
+                raise RuntimeError(f"GET {self.url} returned HTTP {r.status}")
+            return await r.json()
+
+    async def write(self, value: Any) -> None:
+        import aiohttp
+
+        async with (
+            aiohttp.ClientSession() as s,
+            s.put(self.url, headers=self._headers(), data=json.dumps(value)) as r,
+        ):
+            if r.status not in (200, 204):
+                raise RuntimeError(f"PUT {self.url} returned HTTP {r.status}")
+
+
+def _deep_merge(base: Mapping[str, Any], patch: Mapping[str, Any]) -> dict[str, Any]:
+    """``patch`` applied to ``base`` key by key (nested mappings merge; other values replace)."""
+    out = dict(base)
+    for k, v in patch.items():
+        if isinstance(v, Mapping) and isinstance(out.get(k), Mapping):
+            out[k] = _deep_merge(out[k], v)
+        else:
+            out[k] = v
+    return out
+
+
+# -------------------------------------------------------------------------------------- controller
+
+
+@dataclass
+class Execution:
+    key: str
+    action: str
+    incident: str
+    target: str
+    status: str
+    started_wall: float
+    previous: Any = None
+    desired: Any = None
+    detail: list[dict[str, Any]] = field(default_factory=list)
+
+
+Reporter = Callable[[str, str, Mapping[str, Any]], None]  #: (incident id, phase, detail)
+
+
+class ActionController:
+    """Decides and runs actions for incidents. One action runs at a time (the safest choice)."""
+
+    def __init__(self, specs: Sequence[ActionSpec], executors: Mapping[str, Executor],
+                 audit: AuditLog, kill: KillSwitch, report: Reporter | None = None,
+                 clock: Callable[[], float] = time.time,
+                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:  # fmt: skip
+        self.specs = {s.name: s for s in specs}
+        self.executors = dict(executors)
+        missing = sorted(set(self.specs) - set(self.executors))
+        if missing:
+            raise ValueError(f"no executor for action(s) {missing}")
+        self.audit = audit
+        self.kill = kill
+        self.report = report or (lambda *_: None)
+        self.clock = clock
+        self.sleep = sleep
+        self._lock = asyncio.Lock()
+        self.approvals: set[str] = set()
+        self.awaiting: set[str] = set()
+        self.counts = {m: 0 for m in ("observed", "dry_run", "blocked", "succeeded", "failed",
+                                      "rolled_back", "interrupted", "noop")}  # fmt: skip
+        self.done_keys: set[str] = set()
+        self.history: list[tuple[float, str, str]] = []  #: (wall, action, target) of changes
+        self._recover()
+
+    # -- recovery from the audit log ------------------------------------------------------------
+
+    def _recover(self) -> None:
+        open_intents: dict[str, dict[str, Any]] = {}
+        for rec in self.audit.records():
+            key = rec.get("key")
+            ev = rec.get("event")
+            if not key:
+                continue
+            if ev in ("observed", "dry_run", "blocked", "noop", "succeeded", "failed",
+                      "rolled_back", "rollback_failed", "interrupted"):  # fmt: skip
+                self.done_keys.add(key)
+                open_intents.pop(key, None)
+            if ev == "intent":
+                open_intents[key] = rec
+            if ev == "applied":
+                self.history.append((float(rec["wall"]), str(rec["action"]), str(rec["target"])))
+        for key, rec in open_intents.items():
+            self.audit.append({"event": "interrupted", "key": key, "action": rec.get("action"),
+                               "incident": rec.get("incident"),
+                               "reason": "the controller stopped during this execution; not "
+                                         "retried automatically, review the target"})  # fmt: skip
+            self.done_keys.add(key)
+            self.counts["interrupted"] += 1
+
+    # -- decisions ------------------------------------------------------------------------------
+
+    @staticmethod
+    def key_of(incident: str, spec: ActionSpec) -> str:
+        return hashlib.sha256(_canon([incident, spec.name, spec.kind, dict(spec.target),
+                                      spec.desired])).hexdigest()[:32]  # fmt: skip
+
+    def candidates(self, incident: str, stream: str, severity: str,
+                   alert_names: Iterable[str]) -> list[ActionSpec]:  # fmt: skip
+        names = list(alert_names)
+        return [s for s in self.specs.values() if s.trigger.matches(stream, severity, names)]
+
+    def _rate_ok(self, spec: ActionSpec, target: str, now: float) -> tuple[bool, str]:
+        recent = [w for w, a, _ in self.history if a == spec.name and now - w < 3600]
+        if len(recent) >= spec.max_per_hour:
+            return False, f"rate limit: {len(recent)} executions in the last hour"
+        last = max((w for w, _, t in self.history if t == target), default=-math.inf)
+        if now - last < spec.cooldown_s:
+            return False, f"cooldown: last change to {target} {now - last:.0f}s ago"
+        return True, ""
+
+    async def handle(self, incident: str, stream: str, severity: str,
+                     alert_names: Iterable[str]) -> list[str]:  # fmt: skip
+        """Consider every matching action for an incident; return the final status of each."""
+        out = []
+        for spec in self.candidates(incident, stream, severity, alert_names):
+            out.append(await self.run(spec, incident))
+        return out
+
+    async def run(self, spec: ActionSpec, incident: str) -> str:
+        key = self.key_of(incident, spec)
+        if key in self.done_keys:
+            return "already_done"
+        async with self._lock:
+            if key in self.done_keys:
+                return "already_done"
+            ex = self.executors[spec.name]
+            base = {"key": key, "action": spec.name, "incident": incident,
+                    "target": ex.describe(), "mode": spec.mode}  # fmt: skip
+            now = self.clock()
+            mode = spec.mode
+            if mode == "enforce":
+                auth = spec.authorization
+                ok, why = auth.valid_at(now) if auth else (False, "no authorization")
+                if not ok:
+                    self.audit.append({**base, "event": "downgraded", "reason": why})
+                    mode = "dry_run"
+            if mode == "observe":
+                return self._finish(base, key, "observed", incident, {})
+            try:
+                current = await asyncio.wait_for(ex.read(), spec.timeout_s)
+            except Exception as e:
+                return self._finish(base, key, "failed", incident,
+                                    {"step": "read", "error": f"{type(e).__name__}: {e}"})  # fmt: skip
+            desired = self._bounded(spec, current)
+            if desired == current:
+                return self._finish(base, key, "noop", incident,
+                                    {"current": current, "reason": "already in the desired state"})  # fmt: skip
+            if mode == "dry_run":
+                return self._finish(base, key, "dry_run", incident,
+                                    {"current": current, "would_set": desired})  # fmt: skip
+            engaged, why = self.kill.engaged()
+            if engaged:
+                return self._finish(base, key, "blocked", incident, {"reason": why})
+            ok, why = self._rate_ok(spec, ex.describe(), now)
+            if not ok:
+                return self._finish(base, key, "blocked", incident, {"reason": why})
+            if spec.requires_approval and key not in self.approvals:
+                if key not in self.awaiting:
+                    self.awaiting.add(key)
+                    self.audit.append({**base, "event": "awaiting_approval", "current": current,
+                                       "would_set": desired})  # fmt: skip
+                    self.report(incident, "awaiting_approval", {"action": spec.name, "key": key})
+                return "awaiting_approval"
+            return await self._execute(spec, ex, base, key, incident, current, desired)
+
+    def _bounded(self, spec: ActionSpec, current: Any) -> Any:
+        if spec.kind == "k8s_scale":
+            cur = int(current)
+            want = min(max(int(spec.desired), spec.min_value), spec.max_value)
+            step = max(-spec.max_step, min(spec.max_step, want - cur))
+            return min(max(cur + step, spec.min_value), spec.max_value)
+        if isinstance(current, Mapping) and isinstance(spec.desired, Mapping):
+            return _deep_merge(current, spec.desired)
+        return spec.desired
+
+    def _finish(self, base: Mapping[str, Any], key: str, event: str, incident: str,
+                detail: Mapping[str, Any]) -> str:  # fmt: skip
+        self.audit.append({**base, "event": event, **detail})
+        self.done_keys.add(key)
+        self.counts[event if event in self.counts else "failed"] += 1
+        phase = {"observed": "observed", "dry_run": "dry_run", "blocked": "blocked",
+                 "noop": "noop"}.get(event, event)  # fmt: skip
+        self.report(incident, phase, {"action": base["action"], **detail})
+        return event
+
+    async def _execute(self, spec: ActionSpec, ex: Executor, base: Mapping[str, Any], key: str,
+                       incident: str, current: Any, desired: Any) -> str:  # fmt: skip
+        self.audit.append({**base, "event": "intent", "previous": current, "desired": desired})
+        self.report(incident, "started", {"action": spec.name, "previous": current,
+                                          "desired": desired})  # fmt: skip
+        engaged, why = self.kill.engaged()  # checked again immediately before the change
+        if engaged:
+            return self._finish(base, key, "blocked", incident, {"reason": why})
+        try:
+            await asyncio.wait_for(ex.write(desired), spec.timeout_s)
+        except Exception as e:
+            return self._finish(base, key, "failed", incident,
+                                {"step": "write", "error": f"{type(e).__name__}: {e}"})  # fmt: skip
+        self.history.append((self.clock(), spec.name, ex.describe()))
+        self.audit.append({**base, "event": "applied", "desired": desired})
+        if await self._verify(spec, ex, desired):
+            return self._finish(base, key, "succeeded", incident,
+                                {"previous": current, "now": desired})  # fmt: skip
+        if not spec.rollback:
+            return self._finish(base, key, "failed", incident,
+                                {"step": "verify", "error": "target did not reach the state"})  # fmt: skip
+        engaged, why = self.kill.engaged()
+        if engaged:
+            return self._finish(base, key, "failed", incident,
+                                {"step": "verify", "rollback": f"skipped: {why}"})  # fmt: skip
+        try:
+            await asyncio.wait_for(ex.write(current), spec.timeout_s)
+        except Exception as e:
+            return self._finish(base, key, "rollback_failed", incident,
+                                {"error": f"{type(e).__name__}: {e}"})  # fmt: skip
+        return self._finish(base, key, "rolled_back", incident,
+                            {"restored": current, "reason": "verification failed"})  # fmt: skip
+
+    async def _verify(self, spec: ActionSpec, ex: Executor, desired: Any) -> bool:
+        deadline = self.clock() + spec.verify_timeout_s
+        delay = 0.5
+        while True:
+            try:
+                got = await asyncio.wait_for(ex.read(), spec.timeout_s)
+                if got == desired:
+                    return True
+            except Exception as e:
+                log.warning("verification read failed: %s", e)
+            if self.clock() >= deadline:
+                return False
+            await self.sleep(delay)
+            delay = min(delay * 2, 5.0)
+
+    def approve(self, key: str, actor: str) -> None:
+        self.approvals.add(key)
+        self.audit.append({"event": "approved", "key": key, "actor": actor})
+        self.done_keys.discard(key)
+
+    def status(self) -> dict[str, Any]:
+        engaged, why = self.kill.engaged()
+        return {"kill_switch": engaged, "kill_reason": why, "counts": dict(self.counts),
+                "actions": {n: s.mode for n, s in self.specs.items()},
+                "audit_records": self.audit.seq}  # fmt: skip

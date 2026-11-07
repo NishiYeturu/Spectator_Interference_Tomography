@@ -1,0 +1,684 @@
+"""The streaming monitoring engine: lifecycle events in; windows, SLIs, alerts and incidents out.
+
+The engine is a deterministic state machine with two inputs::
+
+    engine.ingest(events)   # validated lifecycle events, in arrival order
+    engine.advance(now)     # the processing clock, on the same clock as event times
+
+and one rule for time (``docs/platform/SEMANTICS.md`` section 4). Windows are tumbling,
+``[t0 + k*width, t0 + (k+1)*width)``, shared by all streams. The **watermark** is
+``now - allowed_lateness``; window ``k`` closes, for every stream at once and in order, when the
+watermark passes its end. A request belongs to the window of its **terminal** event (what a
+metrics pipeline sees when the request finishes). A terminal event for a closed window is
+**late**: counted and dropped, never applied to history. Requests with no terminal event within
+``request_timeout`` of their arrival are finalised as **missing** in the window where the timeout
+expires. Nothing is aggregated until a window closes, so duplicates and reordering inside the
+lateness bound cannot distort a window.
+
+Because the output is a pure function of the input sequence (events and clock ticks), the
+service journals both and a replay reproduces every decision exactly (``tests/test_ops_engine.py``
+checks this property, prefix-closure and checkpoint equivalence with Hypothesis).
+
+Per stream, at each window close: outcome counts; DDSketch quantiles of end-to-end latency, TTFT
+and queueing time of successful requests; per-SLO good/bad/missing counts, burn rates and error
+budget; concurrency and queue depth at the window end; telemetry integrity; an optional SIT
+detector decision (the paper's detector, unchanged) and its delayed label; and the alert signals
+listed in ``docs/platform/ALERTS.md``.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import math
+from collections import deque
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from sit.detector import Detector
+from sit.ops.alerting import AlertPolicy, AlertTracker, AlertTransition, Notification, Signal
+from sit.ops.events import Event, Outcome
+from sit.ops.incidents import IncidentManager, IncidentPolicy
+from sit.ops.request import APPLIED, CONFLICT, DUPLICATE, ORDER, RequestRecord
+from sit.ops.rolling import RollingCounts, SLOState
+from sit.ops.slo import Classification, SLOConfig, SLOSpec
+from sit.sketch import DDSketch
+from sit.windows import DEFAULT_PROBS, WindowSummary
+
+__all__ = [
+    "AlertThresholds",
+    "Engine",
+    "EngineConfig",
+    "EngineError",
+    "LabelRecord",
+    "WindowRecord",
+]
+
+#: ingest statuses (metric label values)
+STATUSES = ("applied", "duplicate", "conflict", "order", "late", "late_after_expiry", "future",
+            "unknown_stream", "stream_limit", "inflight_full")  # fmt: skip
+_OUTCOMES = tuple(o for o in Outcome)
+
+
+class EngineError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class AlertThresholds:
+    """Thresholds of the non-SLO alert conditions (``docs/platform/ALERTS.md``)."""
+
+    latency_metric: str = "ttft"  #: the metric of windows, the detector and TailLatencyBreach
+    window_slo_s: float | None = None  #: TailLatencyBreach threshold on the window quantile
+    window_quantile: float = 0.95
+    n_min: int = 20  #: a window with fewer requests is undetermined
+    error_rate_window_s: float = 300.0
+    error_rate_threshold: float = 0.05
+    error_rate_min_events: int = 20
+    unavailable_window_s: float = 180.0
+    unavailable_min_events: int = 10
+    unavailable_max_success: float = 0.0
+    max_inflight: int | None = None
+    max_queue: int | None = None
+    max_missing_share: float = 0.05
+    missing_min_events: int = 20
+    silent_windows: int = 5
+    sit_severity: str = "ticket"
+
+
+def _default_policy() -> AlertPolicy:
+    return AlertPolicy(
+        for_s={"TailLatencyBreach": 60.0, "HighConcurrency": 120.0, "QueueBuildup": 120.0,
+               "TelemetryLoss": 120.0, "HighErrorRate": 120.0},
+        keep_firing_for_s={"SITEarlyWarning": 0.0},
+    )  # fmt: skip
+
+
+@dataclass(frozen=True)
+class EngineConfig:
+    width_s: float = 60.0
+    allowed_lateness_s: float = 30.0
+    request_timeout_s: float = 300.0
+    dedup_retention_s: float = 600.0
+    max_future_s: float = 120.0
+    max_streams: int = 10_000
+    max_inflight_per_stream: int = 100_000
+    max_close_per_advance: int = 100_000
+    stream_patterns: tuple[str, ...] = ("*",)
+    stream_idle_ttl_s: float = 86_400.0
+    sketch_eps: float = 0.01
+    probs: tuple[float, ...] = DEFAULT_PROBS
+    t0: float = 0.0
+    budget_bucket_s: float = 3600.0
+    alerts: AlertThresholds = field(default_factory=AlertThresholds)
+    policy: AlertPolicy = field(default_factory=_default_policy)
+    incidents: IncidentPolicy = field(default_factory=IncidentPolicy)
+    revision: str = "default"
+
+    def problems(self) -> list[str]:
+        out = []
+        for name in ("width_s", "allowed_lateness_s", "request_timeout_s", "dedup_retention_s",
+                     "max_future_s", "stream_idle_ttl_s", "budget_bucket_s"):  # fmt: skip
+            v = getattr(self, name)
+            if not (isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+                    and v >= 0):  # fmt: skip
+                out.append(f"{name} must be a non-negative finite number")
+        if not self.width_s > 0:
+            out.append("width_s must be positive")
+        if self.dedup_retention_s < max(self.allowed_lateness_s, self.request_timeout_s):
+            out.append(
+                "dedup_retention_s must be at least allowed_lateness_s and "
+                "request_timeout_s (otherwise a late duplicate can create a phantom request)"
+            )
+        for name in ("max_streams", "max_inflight_per_stream", "max_close_per_advance"):
+            v = getattr(self, name)
+            if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+                out.append(f"{name} must be a positive integer")
+        if not 0 < self.sketch_eps < 0.2:
+            out.append("sketch_eps must be in (0, 0.2)")
+        a = self.alerts
+        if a.latency_metric not in ("e2e", "ttft", "queue"):
+            out.append("alerts.latency_metric must be e2e, ttft or queue")
+        if a.window_quantile not in self.probs:
+            out.append(f"alerts.window_quantile {a.window_quantile} is not a tracked level")
+        for name in ("error_rate_window_s", "unavailable_window_s"):
+            if not self.width_s > 0:
+                break
+            n = getattr(a, name) / self.width_s
+            if abs(n - round(n)) > 1e-9 or round(n) < 1:
+                out.append(f"alerts.{name} must be a whole number of windows")
+        if a.sit_severity not in ("info", "ticket", "page"):
+            out.append("alerts.sit_severity must be info, ticket or page")
+        return out
+
+    def validate(self) -> EngineConfig:
+        p = self.problems()
+        if p:
+            raise EngineError("; ".join(p))
+        return self
+
+
+@dataclass(frozen=True)
+class LabelRecord:
+    """A window's delayed early-warning label became available (the horizon has passed)."""
+
+    stream: str
+    index: int  #: the labelled window
+    available_at: int  #: the window whose close made it known
+    label: str  #: "normal" | "in_breach" | "breach_ahead" | "undetermined"
+
+
+@dataclass(frozen=True)
+class WindowRecord:
+    stream: str
+    index: int
+    t_start: float
+    t_end: float
+    counts: Mapping[str, int]  #: per outcome
+    latency: Mapping[str, tuple[int, tuple[float, ...]]]  #: metric -> (n, quantiles at probs)
+    probs: tuple[float, ...]
+    slo: Mapping[str, tuple[int, int, int, int]]  #: name -> (good, bad, missing, excluded)
+    burn: Mapping[str, Mapping[str, float | None]]  #: slo -> lookback name -> burn rate
+    budget_consumed: Mapping[str, float | None]
+    output_tokens: int
+    goodput_requests: int
+    goodput_tokens: int
+    ttft_missing: int
+    arrival_missing: int
+    inflight: int
+    queued: int
+    determined: bool
+    breach: bool
+    score: float | None = None
+    threshold: float | None = None
+    alarm: bool | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        d = {k: getattr(self, k) for k in self.__dataclass_fields__}
+        d["latency"] = {m: {"n": n, "q": dict(zip(self.probs, q, strict=True))}
+                        for m, (n, q) in self.latency.items()}  # fmt: skip
+        d.pop("probs")
+        d["counts"] = dict(self.counts)
+        d["slo"] = {k: dict(zip(("good", "bad", "missing", "excluded"), v, strict=True))
+                    for k, v in self.slo.items()}  # fmt: skip
+        d["burn"] = {k: dict(v) for k, v in self.burn.items()}
+        d["budget_consumed"] = dict(self.budget_consumed)
+        return d
+
+
+class _Stream:
+    """All state of one monitored stream."""
+
+    def __init__(self, name: str, first_k: int, slos: Sequence[SLOSpec], cfg: EngineConfig,
+                 detector: Detector | None) -> None:  # fmt: skip
+        self.name = name
+        self.first_k = first_k
+        self.records: dict[str, RequestRecord] = {}
+        self.term_index: dict[int, list[str]] = {}
+        self.expiry_index: dict[int, list[str]] = {}
+        self.retired: dict[str, tuple[int, bool]] = {}  #: id -> (forget at window, expired?)
+        self.retire_index: dict[int, list[str]] = {}
+        self.slo_states = [SLOState(s, cfg.width_s, cfg.budget_bucket_s) for s in slos]
+        w = cfg.width_s
+        a = cfg.alerts
+        self.err_win = round(a.error_rate_window_s / w)
+        self.una_win = round(a.unavailable_window_s / w)
+        self.errors = RollingCounts([self.err_win, self.una_win])  #: (valid, failed)
+        self.detector = detector
+        self.pending_labels: deque[tuple[int, bool, bool]] = deque()
+        self.last_event_t = -math.inf
+        self.empty_run = 0  #: consecutive windows without a finished request
+        self.had_traffic = False
+        self.windows = 0
+        self.totals = dict.fromkeys(STATUSES, 0)
+        self.last_evals: list[list[Any]] = []
+        self.detector_error: str | None = None
+
+
+class Engine:
+    """See the module documentation. Not thread-safe: the service calls it from one task."""
+
+    def __init__(self, cfg: EngineConfig, slos: SLOConfig | None = None,
+                 detectors: Mapping[str, Detector] | None = None) -> None:  # fmt: skip
+        self.cfg = cfg.validate()
+        self.slos = slos
+        self._detector_templates: dict[str, Detector] = dict(detectors or {})
+        self.streams: dict[str, _Stream] = {}
+        self.next_k: int | None = None
+        self.clock = -math.inf
+        self.alerts = AlertTracker(cfg.policy)
+        self.incidents = IncidentManager(cfg.incidents)
+        self.counts = dict.fromkeys(STATUSES, 0)
+        self.windows_closed = 0
+        self.retired_streams = 0
+        self.detector_failures = 0
+
+    # -- helpers -----------------------------------------------------------------------------------
+
+    def window_of(self, t: float) -> int:
+        return math.floor((t - self.cfg.t0) / self.cfg.width_s)
+
+    def window_start(self, k: int) -> float:
+        return self.cfg.t0 + k * self.cfg.width_s
+
+    @property
+    def watermark(self) -> float:
+        return self.clock - self.cfg.allowed_lateness_s
+
+    def _admit_stream(self, name: str) -> _Stream | str:
+        st = self.streams.get(name)
+        if st is not None:
+            return st
+        if not any(fnmatch.fnmatchcase(name, p) for p in self.cfg.stream_patterns):
+            return "unknown_stream"
+        if len(self.streams) >= self.cfg.max_streams:
+            return "stream_limit"
+        assert self.next_k is not None
+        det = None
+        for pattern, tmpl in self._detector_templates.items():
+            if fnmatch.fnmatchcase(name, pattern):
+                det = _clone_detector(tmpl)
+                break
+        specs = self.slos.for_stream(name) if self.slos is not None else ()
+        st = _Stream(name, self.next_k, specs, self.cfg, det)
+        self.streams[name] = st
+        return st
+
+    def _init_clock(self, t: float) -> None:
+        if self.next_k is None:
+            self.next_k = self.window_of(t - self.cfg.allowed_lateness_s)
+
+    # -- input -------------------------------------------------------------------------------------
+
+    def ingest(self, events: Iterable[Event]) -> dict[str, int]:
+        """Apply events in order; return how many ended in each status (see ``STATUSES``)."""
+        out = dict.fromkeys(STATUSES, 0)
+        cfg = self.cfg
+        timeout = cfg.request_timeout_s
+        for ev in events:
+            if self.next_k is None:
+                self._init_clock(ev.t if math.isinf(self.clock) else min(ev.t, self.clock))
+            assert self.next_k is not None
+            if not math.isinf(self.clock) and ev.t > self.clock + cfg.max_future_s:
+                status = "future"
+            else:
+                got = self._admit_stream(ev.stream)
+                if isinstance(got, str):
+                    status = got
+                else:
+                    status = self._apply(got, ev, timeout)
+                    got.totals[status] += 1
+            out[status] += 1
+        for k, v in out.items():
+            self.counts[k] += v
+        return out
+
+    def _apply(self, st: _Stream, ev: Event, timeout: float) -> str:
+        assert self.next_k is not None
+        rid = ev.request_id
+        rec = st.records.get(rid)
+        if rec is None:
+            retired = st.retired.get(rid)
+            if retired is not None:
+                return "late_after_expiry" if retired[1] else "duplicate"
+            if ev.phase.terminal and self.window_of(ev.t) < self.next_k:
+                return "late"
+            if self.window_of(ev.t + timeout) < self.next_k:
+                # an unknown request whose timeout has already passed: tracking it could only
+                # produce a phantom "missing" request (e.g. a duplicate delivered after its id was
+                # forgotten), so it is late. With dedup_retention >= request_timeout this is the
+                # only way such an event can arrive.
+                return "late"
+            if len(st.records) >= self.cfg.max_inflight_per_stream:
+                return "inflight_full"
+            rec = st.records[rid] = RequestRecord(ev.t)
+            k_exp = max(self.window_of(ev.t + timeout), self.next_k)
+            st.expiry_index.setdefault(k_exp, []).append(rid)
+        elif ev.phase.terminal and rec.terminal is None and self.window_of(ev.t) < self.next_k:
+            return "late"
+        res = rec.apply(ev)
+        if res == APPLIED:
+            if ev.phase.terminal:
+                st.term_index.setdefault(self.window_of(ev.t), []).append(rid)
+            if ev.t > st.last_event_t:
+                st.last_event_t = ev.t
+            return "applied"
+        if res == DUPLICATE:
+            return "duplicate"
+        if res == CONFLICT:
+            return "conflict"
+        assert res == ORDER
+        return "order"
+
+    def advance(self, now: float) -> list[Any]:
+        """Move the processing clock to ``now`` and close every window the watermark passed.
+
+        Returns the outputs in order: :class:`WindowRecord`, :class:`LabelRecord`,
+        :class:`~sit.ops.alerting.AlertTransition`, :class:`~sit.ops.alerting.Notification`."""
+        if not math.isfinite(now):
+            raise EngineError(f"now must be finite, got {now!r}")
+        if now < self.clock:
+            return []  # the clock never moves back (a stepped-back clock waits for itself)
+        if self.next_k is None:
+            self._init_clock(now)
+        assert self.next_k is not None
+        target = self.window_of(now - self.cfg.allowed_lateness_s)  # windows < target close
+        n = target - self.next_k
+        if n > self.cfg.max_close_per_advance:
+            raise EngineError(
+                f"advancing to {now} would close {n} windows (max_close_per_advance="
+                f"{self.cfg.max_close_per_advance}): is the clock in the right unit? Nothing changed"
+            )
+        self.clock = now
+        out: list[Any] = []
+        while self.next_k < target:
+            out.extend(self._close(self.next_k))
+            self.next_k += 1
+        return out
+
+    # -- window close ------------------------------------------------------------------------------
+
+    def _close(self, k: int) -> list[Any]:
+        t_start = self.window_start(k)
+        t_end = t_start + self.cfg.width_s
+        out: list[Any] = []
+        signals: list[Signal] = []
+        for name in sorted(self.streams):
+            st = self.streams[name]
+            rec, labels = self._close_stream(st, k, t_start, t_end)
+            out.append(rec)
+            out.extend(labels)
+            signals.extend(self._signals(st, rec))
+        self.windows_closed += 1
+        transitions: list[AlertTransition] = self.alerts.update(t_end, signals)
+        notes: list[Notification] = self.alerts.notify(t_end)
+        out.extend(transitions)
+        out.extend(notes)
+        for n in notes:
+            self.incidents.on_notification(n, at=self.clock)
+        self.incidents.tick(t_end, at=self.clock)
+        self._retire_idle(t_end)
+        return out
+
+    def _close_stream(self, st: _Stream, k: int, t_start: float,
+                      t_end: float) -> tuple[WindowRecord, list[LabelRecord]]:  # fmt: skip
+        cfg = self.cfg
+        retain = k + max(1, math.ceil(cfg.dedup_retention_s / cfg.width_s))
+        finished: list[RequestRecord] = []
+        for rid in st.expiry_index.pop(k, ()):  # in-flight requests whose timeout expired
+            r = st.records.get(rid)
+            if r is None or r.terminal is not None:
+                continue
+            r.outcome = Outcome.MISSING
+            finished.append(r)
+            del st.records[rid]
+            st.retired[rid] = (retain, True)
+            st.retire_index.setdefault(retain, []).append(rid)
+        for rid in st.term_index.pop(k, ()):
+            r = st.records.pop(rid, None)
+            if r is None:
+                continue
+            finished.append(r)
+            st.retired[rid] = (retain, False)
+            st.retire_index.setdefault(retain, []).append(rid)
+        for rid in st.retire_index.pop(k, ()):
+            got = st.retired.get(rid)
+            if got is not None and got[0] == k:
+                del st.retired[rid]
+
+        counts = dict.fromkeys((o.value for o in _OUTCOMES), 0)
+        sk = {m: DDSketch(cfg.sketch_eps) for m in ("e2e", "ttft", "queue")}
+        sums = dict.fromkeys(("e2e", "ttft", "queue"), 0.0)
+        slo_counts = [[0, 0, 0, 0] for _ in st.slo_states]
+        latency_slos = [i for i, s in enumerate(st.slo_states) if s.spec.sli_type == "latency"]
+        out_tokens = good_req = good_tok = ttft_missing = arrival_missing = 0
+        for r in finished:
+            o = r.outcome
+            assert o is not None
+            counts[o.value] += 1
+            e2e, ttft, queue = r.e2e(), r.ttft(), r.queue()
+            applicable = r.ttft_applicable()
+            if o is Outcome.OK:
+                if r.t_arrival is None:
+                    arrival_missing += 1
+                if applicable and ttft is None:
+                    ttft_missing += 1
+                for m, v in (("e2e", e2e), ("ttft", ttft), ("queue", queue)):
+                    if v is not None and v >= 0:
+                        sk[m].add(v)
+                        sums[m] += v
+                out_tokens += r.output_tokens or 0
+            for i, s in enumerate(st.slo_states):
+                slo_counts[i][s.spec.classify(o, e2e, ttft, queue, applicable)] += 1
+            if o is Outcome.OK and all(
+                st.slo_states[i].spec.classify(o, e2e, ttft, queue, applicable)
+                != Classification.BAD
+                for i in latency_slos
+            ):
+                good_req += 1
+                good_tok += r.output_tokens or 0
+
+        inflight = queued = 0
+        for r in st.records.values():
+            if r.open_at(t_end):
+                inflight += 1
+                if not r.started_by(t_end):
+                    queued += 1
+
+        probs = cfg.probs
+        nan_q = tuple(math.nan for _ in probs)
+        latency: dict[str, tuple[int, tuple[float, ...]]] = {}
+        for m, s in sk.items():
+            latency[m] = (s.count, tuple(s.quantiles(probs)) if s.count else nan_q)
+        a = cfg.alerts
+        n_metric, q_metric = latency[a.latency_metric]
+        q_level = q_metric[probs.index(a.window_quantile)]
+        determined = n_metric >= a.n_min and math.isfinite(q_level)
+        breach = bool(determined and a.window_slo_s is not None and q_level > a.window_slo_s)
+
+        burn: dict[str, dict[str, float | None]] = {}
+        consumed: dict[str, float | None] = {}
+        slo_out: dict[str, tuple[int, int, int, int]] = {}
+        st.last_evals = []
+        for s, c in zip(st.slo_states, slo_counts, strict=True):
+            good, bad, excluded, missing = c[0], c[1], c[2], c[3]
+            s.push(good, bad, missing)
+            slo_out[s.spec.name] = (good, bad, missing, excluded)
+            evals = s.evaluate()
+            st.last_evals.append(evals)
+            st_burn: dict[str, float | None] = {}
+            for ev in evals:
+                st_burn[f"{ev.rule.name}:long"] = ev.burn_long
+                st_burn[f"{ev.rule.name}:short"] = ev.burn_short
+            burn[s.spec.name] = st_burn
+            consumed[s.spec.name] = s.budget_consumed()
+
+        failed = counts["error"] + counts["timeout"] + counts["rejected"]
+        valid = failed + counts["ok"]
+        st.errors.push(valid, failed)
+
+        score = threshold = None
+        alarm: bool | None = None
+        labels: list[LabelRecord] = []
+        d = None
+        if st.detector is not None:
+            mean = sums[a.latency_metric] / n_metric if n_metric else math.nan
+            ws = WindowSummary(index=k - st.first_k, t_start=t_start, n=n_metric, probs=probs,
+                               q=q_metric, mean=mean)  # fmt: skip
+            det = st.detector
+            try:
+                d = det.update(ws)
+            except Exception as e:
+                # The detector refuses every later window once an update failed (its state is
+                # undefined), so it is dropped; DetectorFailed stays firing until the operator
+                # restores it from a checkpoint or restarts the stream's state.
+                st.detector = None
+                st.detector_error = f"{type(e).__name__}: {e}"
+                self.detector_failures += 1
+                d = None
+        if st.detector is not None and d is not None:
+            score, threshold, alarm = d.score, d.threshold, d.alarm
+            # the label rule of the detector itself (its own SLO, n_min and p-level)
+            p_det = q_metric[probs.index(det.p_level)] if det.p_level in probs else math.nan
+            det_determined = n_metric >= det.n_min and math.isfinite(p_det)
+            st.pending_labels.append((k, det_determined, bool(d.in_breach)))
+            h = st.detector.horizon
+            if len(st.pending_labels) > h:
+                # window k0's label is known now that its horizon (the next h windows) closed:
+                # the same rule the detector applies to its calibrator (sit.detector)
+                k0, d0, b0 = st.pending_labels.popleft()
+                if b0:
+                    lab = "in_breach"
+                elif any(bb for _, _, bb in st.pending_labels):
+                    lab = "breach_ahead"
+                elif d0 and all(dd for _, dd, _ in st.pending_labels):
+                    lab = "normal"
+                else:
+                    lab = "undetermined"
+                labels.append(LabelRecord(st.name, k0, k, lab))
+
+        st.windows += 1
+        n_finished = len(finished)
+        if n_finished == 0:
+            st.empty_run += 1
+        else:
+            st.empty_run = 0
+            st.had_traffic = True
+        rec = WindowRecord(
+            stream=st.name, index=k, t_start=t_start, t_end=t_end, counts=counts,
+            latency=latency, probs=probs, slo=slo_out, burn=burn, budget_consumed=consumed,
+            output_tokens=out_tokens, goodput_requests=good_req, goodput_tokens=good_tok,
+            ttft_missing=ttft_missing, arrival_missing=arrival_missing, inflight=inflight,
+            queued=queued, determined=determined, breach=breach, score=score,
+            threshold=threshold, alarm=alarm,
+        )  # fmt: skip
+        return rec, labels
+
+    # -- alert conditions --------------------------------------------------------------------------
+
+    def _signals(self, st: _Stream, rec: WindowRecord) -> list[Signal]:
+        a = self.cfg.alerts
+        out: list[Signal] = []
+        base = (("stream", st.name),)
+        for s, evals in zip(st.slo_states, st.last_evals, strict=True):
+            spec = s.spec
+            name = ("AvailabilityBurnRate" if spec.sli_type == "availability"
+                    else "TTFTBurnRate" if spec.metric == "ttft" else "LatencyBurnRate")  # fmt: skip
+            for ev in evals:
+                lb = (*base, ("slo", spec.name), ("window", ev.rule.name))
+                out.append(Signal(name, tuple(sorted(lb)), ev.rule.severity, ev.firing,
+                                  ev.burn_long,
+                                  f"{spec.name}: burn {ev.burn_long or 0:.1f}x over "
+                                  f"{ev.rule.name.split('-')[0]} (threshold {ev.rule.burn_rate}x)"))  # fmt: skip
+        v_err, f_err = st.errors.totals(st.err_win)
+        ratio = f_err / v_err if v_err else 0.0
+        out.append(Signal("HighErrorRate", base, "ticket",
+                          v_err >= a.error_rate_min_events and ratio > a.error_rate_threshold,
+                          ratio, f"error ratio {ratio:.1%} over {a.error_rate_window_s:g}s"))  # fmt: skip
+        v_una, f_una = st.errors.totals(st.una_win)
+        success = (v_una - f_una) / v_una if v_una else 1.0
+        out.append(Signal("ServiceUnavailable", base, "page",
+                          v_una >= a.unavailable_min_events
+                          and success <= a.unavailable_max_success,
+                          success, f"success ratio {success:.1%} over {a.unavailable_window_s:g}s"))  # fmt: skip
+        if a.window_slo_s is not None:
+            n, q = rec.latency[a.latency_metric]
+            qv = q[rec.probs.index(a.window_quantile)]
+            out.append(Signal("TailLatencyBreach", base, "ticket", rec.breach,
+                              qv if math.isfinite(qv) else None,
+                              f"window p{round(a.window_quantile * 100)} {a.latency_metric} "
+                              f"{qv:.3g}s > {a.window_slo_s:g}s (n={n})"))  # fmt: skip
+        if st.detector_error is not None:
+            out.append(Signal("DetectorFailed", base, "ticket", True, None,
+                              f"SIT detector disabled after an error: {st.detector_error}"[:300]))  # fmt: skip
+        if rec.alarm is not None:
+            out.append(Signal("SITEarlyWarning", base, a.sit_severity, bool(rec.alarm),
+                              rec.score, f"SIT score {rec.score:.3g} > {rec.threshold:.3g}"))  # fmt: skip
+        if a.max_inflight is not None:
+            out.append(Signal("HighConcurrency", base, "ticket", rec.inflight > a.max_inflight,
+                              float(rec.inflight), f"{rec.inflight} requests in flight"))  # fmt: skip
+        if a.max_queue is not None:
+            out.append(Signal("QueueBuildup", base, "ticket", rec.queued > a.max_queue,
+                              float(rec.queued), f"{rec.queued} requests queued"))  # fmt: skip
+        n_fin = sum(rec.counts.values())
+        missing = rec.counts["missing"] + rec.ttft_missing
+        share = missing / n_fin if n_fin else 0.0
+        out.append(Signal("TelemetryLoss", base, "ticket",
+                          n_fin >= a.missing_min_events and share > a.max_missing_share, share,
+                          f"{share:.1%} of finished requests lack telemetry"))  # fmt: skip
+        out.append(Signal("StreamSilent", base, "ticket",
+                          st.had_traffic and st.empty_run >= a.silent_windows,
+                          float(st.empty_run),
+                          f"no finished requests for {st.empty_run} windows"))  # fmt: skip
+        return out
+
+    def _retire_idle(self, t_end: float) -> None:
+        ttl = self.cfg.stream_idle_ttl_s
+        for name in [n for n, s in self.streams.items()
+                     if not s.records and s.last_event_t < t_end - ttl and s.windows > 0]:  # fmt: skip
+            del self.streams[name]
+            self.retired_streams += 1
+
+    # -- configuration changes ---------------------------------------------------------------------
+
+    IMMUTABLE = ("width_s", "t0", "probs", "sketch_eps")
+
+    def reconfigure(self, cfg: EngineConfig, slos: SLOConfig | None) -> list[str]:
+        """Apply a validated new configuration between inputs; return what changed.
+
+        The window grid and the sketch accuracy cannot change in place (windows would stop being
+        comparable): those fields raise :class:`EngineError` and nothing changes. An SLO whose
+        definition is unchanged keeps its rolling counts and budget; a new or changed SLO starts
+        empty (its burn rates warm up again), which the returned summary says."""
+        cfg.validate()
+        bad = [f for f in self.IMMUTABLE if getattr(cfg, f) != getattr(self.cfg, f)]
+        if bad:
+            raise EngineError(f"cannot change {bad} on a running engine: start a new state")
+        changes = [f"engine revision {self.cfg.revision} -> {cfg.revision}"]
+        old_specs = {s.name: s for s in (self.slos.slos if self.slos else ())}
+        new_specs = {s.name: s for s in (slos.slos if slos else ())}
+        for name in sorted(set(old_specs) | set(new_specs)):
+            o, n = old_specs.get(name), new_specs.get(name)
+            if o != n:
+                changes.append(f"slo {name}: " + ("added" if o is None else "removed" if n is None
+                                                  else "changed, history reset"))  # fmt: skip
+        new_windows = (cfg.alerts.error_rate_window_s, cfg.alerts.unavailable_window_s)
+        old_windows = (self.cfg.alerts.error_rate_window_s, self.cfg.alerts.unavailable_window_s)
+        for st in self.streams.values():
+            if new_windows != old_windows:
+                st.err_win = round(new_windows[0] / cfg.width_s)
+                st.una_win = round(new_windows[1] / cfg.width_s)
+                st.errors = RollingCounts([st.err_win, st.una_win])
+            keep = {s.spec.name: s for s in st.slo_states}
+            specs = slos.for_stream(st.name) if slos is not None else ()
+            st.slo_states = [keep[s.name] if s.name in keep and keep[s.name].spec == s
+                             else SLOState(s, cfg.width_s, cfg.budget_bucket_s) for s in specs]  # fmt: skip
+            st.last_evals = []
+        self.cfg = cfg
+        self.slos = slos
+        self.alerts.policy = cfg.policy
+        self.incidents.policy = cfg.incidents
+        return changes
+
+    # -- introspection -----------------------------------------------------------------------------
+
+    def stats(self) -> dict[str, Any]:
+        return {
+            "streams": len(self.streams),
+            "windows_closed": self.windows_closed,
+            "next_window": self.next_k,
+            "clock": self.clock,
+            "watermark": self.watermark,
+            "records": sum(len(s.records) for s in self.streams.values()),
+            "dedup_entries": sum(len(s.retired) for s in self.streams.values()),
+            "counts": dict(self.counts),
+            "alerts_firing": len(self.alerts.firing()),
+            "incidents_open": len(self.incidents.open_incidents()),
+            "retired_streams": self.retired_streams,
+        }
+
+
+def _clone_detector(tmpl: Detector) -> Detector:
+    """A fresh detector with the template's fitted model and calibrator (state not shared)."""
+    return Detector(tmpl.model, tmpl.calibrator, slo=tmpl.slo, n_min=tmpl.n_min,
+                    horizon=tmpl.horizon, p_level=tmpl.p_level)  # fmt: skip
