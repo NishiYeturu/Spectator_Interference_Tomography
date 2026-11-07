@@ -1,6 +1,6 @@
 # SIT: early warning of LLM latency-SLO breaches, tested honestly and run as a service
 
-[![CI](https://github.com/ayaan-kk/SIT-2/actions/workflows/ci.yml/badge.svg)](https://github.com/ayaan-kk/SIT-2/actions/workflows/ci.yml)
+[![CI: run locally, not yet on GitHub](https://img.shields.io/badge/CI-run%20locally%2C%20not%20yet%20on%20GitHub-lightgrey)](docs/operations/CI_LOCAL_RUN.md)
 ![Python 3.10-3.13](https://img.shields.io/badge/python-3.10--3.13-blue)
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)
 
@@ -23,7 +23,7 @@ Two things live here.
 |---|---|
 | Registered studies | complete; v0.3 of the manuscript (`paper/v3/`) rescopes their summaries after an internal review ([REVISION.md](paper/v3/REVISION.md)); v0.2 (`paper/v2/`) is kept unchanged; not peer reviewed |
 | GPU study | implemented and dry-run tested on a stand-in engine; **not executed** (no GPU was available) |
-| Platform on a local kind cluster | running since 2026-11-07 04:18 UTC on one two-vCPU sandbox; synthetic traffic and injected faults only, no users ([operating record](docs/operations/OPERATING_RECORD.md)) |
+| Platform on a local kind cluster | operated from 2026-11-07 04:18 UTC on one two-vCPU sandbox, with a sandbox restart at 05:02 and a pause from 12:54 to 14:13; synthetic traffic and injected faults only, no users ([operating record](docs/operations/OPERATING_RECORD.md)) |
 | Incident drills | [docs/operations/DRILLS.md](docs/operations/DRILLS.md) |
 | Closed-loop experiment E1 | an engineering pilot, not a registered study, complete: in eight episodes no trigger acted, because neither fired where it could ([protocol and outcome](docs/PROTOCOL_E1.md), [report](results/experiments/e1/report.md)) |
 | Cloud (GKE Autopilot) | Terraform and the overlay are validated; **never deployed** (that needs the owner's authorization and a budget) |
@@ -93,8 +93,8 @@ What it guarantees and what it does not is written down first:
 recovery, and where the platform's window p95 differs from the paper's),
 [ALERTS.md](docs/platform/ALERTS.md) (every rule, its arithmetic, and why a 95% latency objective
 cannot page in under 43 minutes), [ACTIONS.md](docs/platform/ACTIONS.md) (13 safety requirements of
-automatic mitigation: 11 with unit or property tests, scope checked by a drill, the affected
-service by the audit record), [ARCHITECTURE.md](docs/platform/ARCHITECTURE.md)
+automatic mitigation, each with a unit, property or manifest test; the controller's permissions
+also checked on the cluster), [ARCHITECTURE.md](docs/platform/ARCHITECTURE.md)
 (components, failure modes, alternatives rejected).
 
 What running it found is recorded as it happened:
@@ -102,11 +102,16 @@ What running it found is recorded as it happened:
 [DRILLS.md](docs/operations/DRILLS.md), [BENCHMARKS.md](docs/platform/BENCHMARKS.md),
 [CAPACITY.md](docs/operations/CAPACITY.md), the threat model and scans
 ([docs/security/](docs/security/THREAT_MODEL.md)) and the issue register
-([AUDIT_V3.md](docs/AUDIT_V3.md)). Some of what it found: llama.cpp's default 8 GiB prompt cache
-let a model server grow into its memory limit and be OOM-killed twice; every automatic mitigation
-undid itself after 60 seconds because the Kubernetes API omits a zero replica count; a single
-malformed webhook could have made the monitor unrecoverable. Each is fixed with a test. The
-operator's guide is [OWNER_MANUAL.md](docs/operations/OWNER_MANUAL.md).
+([AUDIT_V3.md](docs/AUDIT_V3.md)). Some of what running it found: llama.cpp's default 8 GiB
+prompt cache let a model server grow into its memory limit and be OOM-killed twice; every
+automatic mitigation undid itself after 60 seconds because the Kubernetes API omits a zero
+replica count; the first failure of each kind (a bad reload, a timeout) was invisible to the
+alert rules because its counter series did not exist yet; and the drills themselves had defects
+(a recovery step that rolled a deployment back too far, load that the cluster's pod security
+refused). The platform fixes have regression tests or a manifest check; the drill-harness fixes
+were checked by running the drills again. An internal review found that a single malformed
+webhook could have made the monitor unrecoverable (fixed, with a test). The operator's guide is
+[OWNER_MANUAL.md](docs/operations/OWNER_MANUAL.md).
 
 ## Quick start
 
