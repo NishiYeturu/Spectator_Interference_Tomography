@@ -258,10 +258,7 @@
           "custom": {
             "fillOpacity": 8,
             "lineWidth": 2,
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal"
-            }
+            "spanNulls": false
           },
           "unit": "reqps"
         },

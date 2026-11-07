@@ -15,7 +15,10 @@ actions:
     target: {namespace: sit, deployment: llm-canary}
     desired: 0
     bounds: {min: 0, max: 2, max_step: 2}
-    trigger: {alerts: ["*BurnRate", "ServiceUnavailable"], streams: ["chat/canary"], min_severity: page}
+    # A canary is low-risk to roll back, so tickets trigger it too: a 95% latency objective can
+    # burn at most 20x, so its burn-rate pages take tens of minutes (docs/platform/ALERTS.md).
+    trigger: {alerts: ["*BurnRate", "ServiceUnavailable", "TailLatencyBreach", "HighErrorRate"],
+              streams: ["chat/canary"], min_severity: ticket}
     mode: dry_run
     max_per_hour: 2
     cooldown: 30m
@@ -30,7 +33,10 @@ actions:
     target: {namespace: sit, deployment: batch-cpu}
     desired: 0
     bounds: {min: 0, max: 4, max_step: 4}
-    trigger: {alerts: ["TTFTBurnRate", "LatencyBurnRate"], streams: ["chat/stable"], min_severity: page}
+    # Pausing best-effort batch work is reversible and cheap, so a sustained tail-latency breach
+    # (two windows) triggers it as well as a latency burn.
+    trigger: {alerts: ["TTFTBurnRate", "LatencyBurnRate", "TailLatencyBreach"],
+              streams: ["chat/stable"], min_severity: ticket}
     mode: dry_run
     max_per_hour: 2
     cooldown: 20m

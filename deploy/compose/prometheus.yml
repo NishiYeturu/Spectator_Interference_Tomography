@@ -15,6 +15,8 @@ scrape_configs:
     static_configs:
       - {targets: ["llm-stable:8080"], labels: {pod: llm-stable, backend: stable}}
       - {targets: ["llm-canary:8080"], labels: {pod: llm-canary, backend: canary}}
+  - job_name: otel-collector
+    static_configs: [{targets: ["otel-collector:8888"]}]
   - job_name: alertmanager
     static_configs: [{targets: ["alertmanager:9093"]}]
   - job_name: prometheus

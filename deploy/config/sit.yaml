@@ -2,7 +2,7 @@
 # /etc/sit). Validate with: sit validate deploy/config/sit.yaml
 apiVersion: sit/v1
 kind: ServiceConfig
-revision: "2026-11-07.1"
+revision: "2026-11-07.2"
 engine:
   window: 60s               # tumbling windows, shared by every stream
   allowed_lateness: 30s     # a window closes 30 s after its end; later terminal events are late
@@ -43,4 +43,7 @@ auth:
   checkpoint_key_file: /etc/sit/secrets/checkpoint-key
 alertmanager: {url: "http://alertmanager:9093", push_interval: 15s}
 kill_switch_file: /etc/sit/kill-switch/state
+# Every closed window and delayed label as JSON lines, on the state volume: the platform's own
+# windows become training data for a detector (`sit export-windows`, then `sit fit`).
+outputs_file: /var/lib/sit/outputs/windows.ndjson
 metrics: {max_streams: 200}

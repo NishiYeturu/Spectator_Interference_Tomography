@@ -172,6 +172,34 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "annotations": {"summary": "{{ $labels.namespace }}/{{ $labels.pod }} {{ $labels.container }} "
                                     "uses over 90% of its memory limit",
                          "runbook_url": "docs/operations/RUNBOOKS.md#resourceexhaustion"}},
+        {"alert": "Watchdog", "expr": "vector(1)",
+         "labels": {"severity": "info", "source": "prometheus"},
+         "annotations": {"summary": "always firing: proves the alerting pipeline works end to end; "
+                                    "route it to an external dead man's switch",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#watchdog"}},
+        {"alert": "ConfigReloadFailed",
+         "expr": 'increase(sit_config_reloads_total{result!="ok"}[15m]) > 0',
+         "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "a monitor configuration reload was refused; the old one "
+                                    "stays active", "runbook_url": "docs/operations/RUNBOOKS.md#configreloadfailed"}},
+        {"alert": "DeploymentRolloutStuck",
+         "expr": 'kube_deployment_status_condition{namespace="sit",condition="Progressing",status="false"} == 1',
+         "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "rollout of {{ $labels.deployment }} is not progressing",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#deploymentrolloutstuck"}},
+        {"alert": "PodCrashLooping",
+         "expr": 'increase(kube_pod_container_status_restarts_total{namespace="sit"}[10m]) > 2',
+         "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "{{ $labels.pod }}/{{ $labels.container }} restarted more "
+                                    "than twice in 10 minutes", "runbook_url": "docs/operations/RUNBOOKS.md#podcrashlooping"}},
+        {"alert": "BackendEjected", "expr": "sit_gateway_backend_healthy == 0", "for": "1m",
+         "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the gateway ejected backend {{ $labels.backend }} after "
+                                    "failed health checks", "runbook_url": "docs/operations/RUNBOOKS.md#backendejected"}},
+        {"alert": "FaultInjectionActive", "expr": "sit_gateway_fault_injection != 0",
+         "labels": {"severity": "info", "source": "prometheus"},
+         "annotations": {"summary": "a drill is injecting {{ $labels.kind }} on {{ $labels.backend }}",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#faultinjectionactive"}},
         {"alert": "VolumeNearFull",
          "expr": "kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.1",
          "for": "5m", "labels": {"severity": "ticket", "source": "prometheus"},
@@ -333,7 +361,6 @@ def dashboards() -> dict[str, dict[str, Any]]:
         "Requests by outcome",
         [(f"sum by (outcome) (rate({req}[1m]))", "{{outcome}}")],
         "reqps",
-        stack=True,
     )
     b.ts("TTFT quantiles", [(f"histogram_quantile({q}, sum by (le) "
                              f"(rate(sit_gateway_ttft_seconds_bucket[2m])))", f"p{int(q * 100)}")
