@@ -3,9 +3,9 @@
 useDefault = true
 
 [[allowlists]]
-description = """Action audit records exported as evidence: "key" is the controller's idempotency key \
+description = """Action audit records (JSON and JSON lines) exported as evidence: "key" is the controller's idempotency key \
 (the first 32 hex digits of a SHA-256 of the incident and the action), not a credential."""
 condition = "AND"
-paths = ['''^results/(operations|drills)/.*\.json$''']
+paths = ['''^results/(operations|drills)/.*\.jsonl?$''']  # the audit log is JSON lines
 regexTarget = "line"
 regexes = ['''"key": ?"[0-9a-f]{32}"''']

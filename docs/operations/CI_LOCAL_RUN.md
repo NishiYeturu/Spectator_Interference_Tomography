@@ -48,3 +48,29 @@ Same tools as run 1; the local cluster paused. The `test` job's first three step
 | `sit validate deploy/config/*.yaml deploy/compose/actions/actions.yaml` | passed (four files) |
 | `python3 scripts/ci/check_links.py` | 5 broken links of 116 files: four point to `OWNERSHIP_REPORT.md` and `reviews/2026-11-07.md`, which are generated after the drills; one wrong path in RELEASE_PROCESS.md, fixed |
 | promtool, kubeconform, terraform, container, security jobs | not run in this pass |
+
+### Run 3: `530d1c4` (and the gitleaks fix in the commit after it), 2026-11-07 16:33-16:49 UTC
+
+Python 3.13.18, ruff 0.17.3, mypy 2.4.1, pytest 9.1.1, coverage 7.17.1, actionlint 1.7.7,
+Terraform 1.16.7, kubeconform (a development build), promtool and amtool from the digest-pinned
+`prom/prometheus:v3.5.0` and `prom/alertmanager:v0.28.1` images, gitleaks (a build without a
+version string), bandit 1.9.4 and pip-audit 2.10.1 (installed for this run in a scratch
+environment). The local cluster kept running its synthetic load during the run.
+
+| Step | Result |
+|---|---|
+| `make lint` | passed (232 files) |
+| `make typecheck` | passed (mypy strict, 47 source files) |
+| `make test` | first attempt at `adfa57b`: 643 passed, **2 failed**, both tests written against old behaviour: a CR-only SSE test whose fake server never finished its generation (since review 03, V1, the gateway reports such a stream as incomplete) and a start-up grace test that asserted the late-input series were absent (since I50 they exist at zero). Both tests updated (`530d1c4`); second attempt: **645 passed, none failed**, 55 deselected (slow and end-to-end), coverage 91.89%, gate 90% passed |
+| `scripts/ci/check-generated.sh` | passed |
+| `sit validate deploy/config/*.yaml deploy/compose/actions/actions.yaml` | passed (four files) |
+| `scripts/ci/check-prometheus.sh` | passed: 86 rules; the 14 rule unit-test scenarios; the Alertmanager configuration |
+| `scripts/ci/check-k8s.sh` | passed: 53 of 53 resources valid in each overlay, 14 add-on resources |
+| `actionlint` | passed |
+| `terraform fmt -check -recursive`, `init -backend=false -lockfile=readonly`, `validate` | passed |
+| `gitleaks git --redact .` | **failed first**: 23 findings over 454 commits, all in the action audit logs saved as evidence (`results/operations/kind-2026-11-07/*/actions.jsonl`): the `key` field, the controller's 32-hex-digit idempotency key, matched the generic API-key rule. The allowlist written for exactly this covered `.json` files only. Every flagged value was checked to be 32 hex digits; the allowlist now covers `.jsonl` too, and the rescan found no leaks. The CI security job would have failed on these commits |
+| `bandit -q -r src -ll` | passed (no medium or high findings) |
+| `pip-audit --strict --require-hashes -r deploy/docker/requirements-service.lock` | passed: no known vulnerabilities |
+| `python3 scripts/ci/check_links.py` | 4 broken links of 119 files, all to `OWNERSHIP_REPORT.md` and `reviews/2026-11-07.md`, which are written after the drills |
+| container job | CONTAINER_RESULT |
+| `reproduce-smoke`, `test-slow`, `test-e2e`, dependency floors, authoring reproduction, trivy, SBOM | not run in this pass |
