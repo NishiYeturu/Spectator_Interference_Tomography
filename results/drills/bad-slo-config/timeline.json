@@ -1,0 +1,109 @@
+[
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "prom_alerts",
+  "value": []
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "engine_alerts",
+  "value": []
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "incidents",
+  "value": []
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "audit",
+  "value": []
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "backup-restore-drill-0-1794062913-trwm2|Succeeded|backup:N:0",
+   "gateway-7bff47d845-6f6vc|Running|gateway:R:0",
+   "gateway-7bff47d845-g4crp|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901130-xxcl6|Succeeded|probe:N:0",
+   "health-check-29901135-264hz|Succeeded|probe:N:0",
+   "health-check-29901140-4m6dg|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-7689dff776-rj787|Running|llm:R:0",
+   "llm-stable-5b67cc4cd9-drnrk|Running|llm:R:0",
+   "loadgen-5bcd94bc89-rq6j2|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "monitor_up",
+  "value": true
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "prom_up",
+  "value": true
+ },
+ {
+  "t": 1794068406.4142506,
+  "at": "2026-11-07T16:20:06Z",
+  "what": "kill_switch",
+  "value": false
+ },
+ {
+  "t": 1794068448.3604832,
+  "at": "2026-11-07T16:20:48Z",
+  "what": "fault_start",
+  "value": "an invalid SLO file is pushed and a reload requested"
+ },
+ {
+  "t": 1794068514.9855192,
+  "at": "2026-11-07T16:21:54Z",
+  "what": "fault_end_recovery_started",
+  "value": "restore the committed SLO file"
+ },
+ {
+  "t": 1794068579.0652199,
+  "at": "2026-11-07T16:22:59Z",
+  "what": "audit",
+  "value": [
+   "32|policy_reloaded|"
+  ]
+ },
+ {
+  "t": 1794068701.1578248,
+  "at": "2026-11-07T16:25:01Z",
+  "what": "silence",
+  "value": "chat/stable 1d-2h 6be267ab-7db3-4051-ba8b-b360de68a74d"
+ },
+ {
+  "t": 1794068701.1614037,
+  "at": "2026-11-07T16:25:01Z",
+  "what": "silence",
+  "value": "chat/stable 3d-6h a0371434-b9d1-44bc-a177-f25ab29bb707"
+ }
+]
