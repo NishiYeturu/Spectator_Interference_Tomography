@@ -16,10 +16,10 @@ A request moves through phases; the last five are terminal:
 | `admitted` | admission control let it in (it may still wait for a slot) |
 | `started` | the gateway handed it to an inference backend |
 | `first_token` | the gateway received from the model server the first streamed event carrying generated output (text, content, reasoning or a tool call); it is forwarded to the client at once |
-| `completed` | the response finished successfully (`output_tokens` attached) |
-| `failed` | an error: `error_class: server` (5xx, broken connection) or `client` (4xx) |
-| `timed_out` | the first-token deadline (`--first-token-timeout`, 30 s from arrival, queueing included; chunks without generated output do not extend it) or the total deadline (120 s from arrival) expired |
-| `cancelled` | the client went away before the response finished |
+| `completed` | the response finished successfully (`output_tokens` attached): for a stream, it ended with a finish reason or `[DONE]` and carried no error event |
+| `failed` | an error: `error_class: server` (5xx, a broken connection, a stream that ended without a finish reason or `[DONE]`, or one that carried the server's error event; the client's stream then ends with an error event) or `client` (4xx) |
+| `timed_out` | the first-token deadline (`--first-token-timeout`, 30 s from arrival, the admission wait and the wait for the server's response headers included; chunks without generated output do not extend it) or the total deadline (120 s from arrival) expired; with nothing sent yet the client gets HTTP 504, otherwise its stream ends with an error event |
+| `cancelled` | the client went away before the response finished (also while it waited for admission: the request is then never forwarded) |
 | `rejected` | admission control refused it (HTTP 429, load shedding) |
 
 Every time of a request after its arrival is the arrival's wall-clock time plus the elapsed
