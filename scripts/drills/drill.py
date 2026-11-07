@@ -179,10 +179,13 @@ def set_actions(enforce: bool | tuple[str, ...], minutes: float = 45.0) -> None:
         for a in doc["actions"]:
             if a["name"] in names:
                 a["mode"] = "enforce"
+                tg = a.get("target") or {}
                 a["authorization"] = {"by": "drill harness (scripts/drills/drill.py)",
                                       "at": t.isoformat(),
                                       "scope": "local kind cluster kind-sit, namespace sit, drills only",
-                                      "expires": (t + timedelta(minutes=minutes)).isoformat()}  # fmt: skip
+                                      "expires": (t + timedelta(minutes=minutes)).isoformat(),
+                                      "targets": [f"{tg.get('namespace')}/{tg.get('deployment')}"
+                                                  if "deployment" in tg else str(tg.get("url"))]}  # fmt: skip
         text = (
             "# drill authorization: "
             + ", ".join(names)

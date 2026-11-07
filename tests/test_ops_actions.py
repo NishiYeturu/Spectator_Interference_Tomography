@@ -423,3 +423,29 @@ def test_an_unfinished_last_audit_record_is_dropped_not_fatal(tmp_path) -> None:
     path.write_bytes(whole.replace(b'"succeeded"', b'"failed"'))  # damage inside: still refused
     with pytest.raises(RuntimeError, match="fails verification"):
         AuditLog(path)
+
+
+def test_authorization_names_its_targets_and_lasts_at_most_a_week(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Review 10, R6: an authorization that lists targets covers only those, and enforce is
+    granted for a bounded purpose (at most 7 days), not left on."""
+    from sit.ops.actions import Authorization
+
+    clock = Clock()
+    other = _controller(tmp_path / "a", _policy(authorization={**_auth(), "targets": ["sit/batch-cpu"]}),
+                        ex := MemoryExecutor(2), clock)  # fmt: skip
+    assert _run(other, "INC-1") == "dry_run" and ex.writes == []
+    rec = other.audit.records()[0]
+    assert rec["event"] == "downgraded" and "sit/batch-cpu" in rec["reason"]
+    mine = _controller(tmp_path / "b", _policy(authorization={**_auth(), "targets": ["memory"]}),
+                       ex2 := MemoryExecutor(2), clock)  # fmt: skip
+    assert _run(mine, "INC-1") == "succeeded" and ex2.value == 4
+    scoped = Authorization("t", NOW.isoformat(), "tests", (NOW + timedelta(hours=1)).isoformat(),
+                           ("sit/batch-cpu",))  # fmt: skip
+    assert scoped.covers("deployment sit/batch-cpu") and not scoped.covers(
+        "deployment sit/llm-canary"
+    )
+    assert Authorization("t", NOW.isoformat(), "tests", NOW.isoformat()).covers("anything")
+    with pytest.raises(ValueError, match="longer than 7 days"):
+        _policy(authorization=_auth(hours=8 * 24))
+    with pytest.raises(ValueError, match="targets must be a list"):
+        _policy(authorization={**_auth(), "targets": "sit/batch-cpu"})

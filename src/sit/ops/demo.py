@@ -136,6 +136,8 @@ slo_file: slo.yaml
 actions_file: actions.yaml
 storage: {dir: ../state, fsync: interval, checkpoint_interval: 30s}
 server: {listen: "127.0.0.1:%PORT%", tick: 1s}
+# loopback only, synthetic traffic, deleted afterwards: no tokens on purpose
+auth: {allow_unauthenticated: true}
 outputs_file: ../outputs.jsonl
 """)
     return cfg_dir

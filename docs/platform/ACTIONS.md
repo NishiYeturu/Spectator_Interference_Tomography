@@ -7,10 +7,12 @@ changes. Its policy is a file (`deploy/config/actions.yaml` on Kubernetes,
 
 **The committed mode of every action is `dry_run`**: the controller reads the target, computes
 what it would do, writes that to the audit log and changes nothing. `enforce` requires an
-`authorization` block (who, when, scope, expiry). In this repository `enforce` has been used
-only by the drill harness on the local kind cluster, with an authorization the harness writes
-for three hours and removes afterwards (`scripts/drills/drill.py`, `set_actions`); every change
-it made is in the drill records and the audit log.
+`authorization` block (who, when, scope, expiry, and optionally the `targets` it covers) that
+lasts at most 7 days. In this repository `enforce` has been used only by the drill harness and
+experiment E1 on the local kind cluster, with an authorization they write for the one drill or
+episode (its targets named) and remove afterwards (`scripts/drills/drill.py`, `set_actions`;
+`scripts/experiments/e1.py`, `policy_text`); every change they made is in their records and the
+audit log.
 
 ## The two actions of the reference policy
 
@@ -33,8 +35,8 @@ For each action whose trigger matches the incident's stream, severity and alert 
    incident, a new incident may act again; a reopened one does not (an operator-resolved incident
    is never reopened, SEMANTICS.md section 9).
 2. **Mode and authorization.** `observe` records only that it would consider the action.
-   `enforce` with a missing or expired authorization is downgraded to `dry_run`, and the
-   downgrade is audited.
+   `enforce` with a missing or expired authorization, or one whose `targets` do not include
+   the action's target, is downgraded to `dry_run`, and the downgrade is audited.
 3. **Read** the target's current state (bounded by `timeout`); a failed read is recorded.
 4. **Bound** the desired value: clamp to `[min, max]` and move at most `max_step` from the
    current value. If that equals the current value, record `noop`.
@@ -62,7 +64,7 @@ records it as `interrupted` and never retries it automatically.
 |---|---|---|
 | Preconditions | trigger (stream patterns, alert names, minimum severity); a read of the current state; `noop` if nothing would change | `test_enforce_respects_bounds_steps_and_verifies` |
 | Scope | one named target per action (namespace + Deployment, or one URL); RBAC allows `get`/`patch` on the scale of exactly `llm-canary` and `batch-cpu` (`deploy/k8s/base/monitor/rbac.yaml`) | drill C4 (RBAC removed) |
-| Authorization | `mode: enforce` only with a valid, unexpired `authorization`; otherwise downgraded to `dry_run` and audited | `test_enforce_needs_a_valid_authorization` |
+| Authorization | `mode: enforce` only with a valid, unexpired `authorization` with time zones, lasting at most 7 days and, when it lists `targets`, naming this action's target; otherwise downgraded to `dry_run` and audited. Who granted it (`by`) is self-asserted text (THREAT_MODEL R1) | `test_enforce_needs_a_valid_authorization`, `test_authorization_times_need_a_time_zone`, `test_authorization_names_its_targets_and_lasts_at_most_a_week` |
 | Affected service | the action's `target` and its trigger's `streams`; both in every audit record | audit log |
 | Maximum action frequency | `max_per_hour`, `cooldown`, recomputed from the audit log after a restart | `test_rate_limit_cooldown_and_idempotency`, state machine invariant `at_most_two_changes_per_hour` |
 | Maximum resource change | `bounds: {min, max, max_step}`; HTTP actions may only send their declared body | `test_enforce_respects_bounds_steps_and_verifies`, invariant `stays_within_bounds_and_steps` |
@@ -89,6 +91,7 @@ curl -X POST -H "Authorization: Bearer $OP" -d '{"engaged": true, "reason": "...
 ```
 
 To enable `enforce` for an action: run its drill in `dry_run` and check the audit record says
-what you expect; add an `authorization` block with your name, the date, the scope and an
-expiry; reload (`POST /v1/config/reload`); watch the next drill. Remove the authorization or
-let it expire to go back to `dry_run`.
+what you expect; add an `authorization` block with your name, the date, the scope, the
+`targets` it covers (`namespace/deployment` or the URL) and an expiry at most 7 days later;
+reload (`POST /v1/config/reload`); watch the next drill. Remove the authorization or let it
+expire to go back to `dry_run`.

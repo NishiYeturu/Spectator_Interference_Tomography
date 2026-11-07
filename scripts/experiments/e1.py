@@ -84,7 +84,8 @@ def policy_text(arm: str, minutes: float) -> str:
         a["authorization"] = {"by": "experiment E1 (scripts/experiments/e1.py)",
                               "at": t.isoformat(),
                               "scope": "local kind cluster kind-sit, namespace sit, experiment E1 only",
-                              "expires": (t + timedelta(minutes=minutes)).isoformat()}  # fmt: skip
+                              "expires": (t + timedelta(minutes=minutes)).isoformat(),
+                              "targets": ["sit/batch-cpu"]}  # fmt: skip
     return "# experiment E1, arm " + arm + "\n" + yaml.safe_dump(doc, sort_keys=False)
 
 

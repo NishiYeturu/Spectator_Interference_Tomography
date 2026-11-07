@@ -64,6 +64,8 @@ class ServiceConfig:
     ingest_token_file: Path | None = None
     operator_token_file: Path | None = None
     checkpoint_key_file: Path | None = None
+    #: serve without an ingest or operator token (refused otherwise: review 10, R11)
+    allow_unauthenticated: bool = False
     alertmanager_url: str | None = None
     alertmanager_push_s: float = 15.0
     shard_index: int = 0
@@ -162,7 +164,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
                                    "queue_batches", "tick", "ack", "drain_timeout",
                                    "startup_grace"}, p)  # fmt: skip
     auth = _section(doc, "auth", {"ingest_token_file", "operator_token_file",
-                                  "checkpoint_key_file"}, p)  # fmt: skip
+                                  "checkpoint_key_file", "allow_unauthenticated"}, p)  # fmt: skip
     am = _section(doc, "alertmanager", {"url", "push_interval"}, p)
     sh = _section(doc, "shard", {"index", "count"}, p)
     met = _section(doc, "metrics", {"max_streams"}, p)
@@ -340,6 +342,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         ingest_token_file=_path(base, auth.get("ingest_token_file")),
         operator_token_file=_path(base, auth.get("operator_token_file")),
         checkpoint_key_file=_path(base, auth.get("checkpoint_key_file")),
+        allow_unauthenticated=bool(auth.get("allow_unauthenticated", False)),
         alertmanager_url=str(am_url) if am_url else None,
         alertmanager_push_s=_dur(am, "push_interval", 15.0, "alertmanager", p),
         shard_index=shard_index, shard_count=shard_count,

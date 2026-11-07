@@ -197,12 +197,20 @@ class KillSwitch:
         return False, ""
 
 
+#: the longest an authorization may last: enforce is granted for a drill, an experiment or an
+#: incident, not left on (review 10, R6)
+MAX_AUTHORIZATION_S = 7 * 86400.0
+
+
 @dataclass(frozen=True)
 class Authorization:
     by: str
     at: str  #: ISO-8601 date-time
-    scope: str
+    scope: str  #: who and what it covers, in words (for the audit log and the reader)
     expires: str  #: ISO-8601 date-time
+    #: the targets it covers (``namespace/deployment`` or a URL); when given, an action whose
+    #: target is not among them is not authorized. Empty: the free-text scope only.
+    targets: tuple[str, ...] = ()
 
     def valid_at(self, now: float) -> tuple[bool, str]:
         try:
@@ -216,9 +224,17 @@ class Authorization:
         exp = exp_dt.timestamp()
         if not self.by or not self.scope:
             return False, "authorization lacks 'by' or 'scope'"
+        if exp - at_dt.timestamp() > MAX_AUTHORIZATION_S:
+            return False, (f"authorization lasts longer than {MAX_AUTHORIZATION_S / 86400:g} days "
+                           "(grant enforce for a bounded purpose, then renew it)")  # fmt: skip
         if now > exp:
             return False, f"authorization expired at {self.expires}"
         return True, ""
+
+    def covers(self, target: str) -> bool:
+        """``target`` as an executor describes it (``deployment sit/llm-canary`` or a URL)."""
+        return not self.targets or target in self.targets or \
+            target.removeprefix("deployment ") in self.targets  # fmt: skip
 
 
 # ------------------------------------------------------------------------------------------- specs
@@ -328,8 +344,13 @@ def _problems_of(raw: Mapping[str, Any], i: int) -> tuple[ActionSpec | None, lis
         if not isinstance(a, Mapping) or not all(isinstance(a.get(k), str) and a.get(k)
                                                  for k in ("by", "at", "scope", "expires")):  # fmt: skip
             p.append(f"{w}.authorization needs by, at, scope and expires (strings)")
+        elif a.get("targets") is not None and not (
+            isinstance(a["targets"], list) and all(isinstance(t, str) and t for t in a["targets"])
+        ):
+            p.append(f"{w}.authorization.targets must be a list of target names")
         else:
-            auth = Authorization(a["by"], a["at"], a["scope"], a["expires"])
+            auth = Authorization(a["by"], a["at"], a["scope"], a["expires"],
+                                 tuple(a.get("targets") or ()))  # fmt: skip
             ok, why = auth.valid_at(0.0)
             if not ok and "expired" not in why:
                 p.append(f"{w}.authorization: {why}")
@@ -669,6 +690,9 @@ class ActionController:
             if mode == "enforce":
                 auth = spec.authorization
                 ok, why = auth.valid_at(now) if auth else (False, "no authorization")
+                if ok and auth is not None and not auth.covers(ex.describe()):
+                    ok, why = False, (f"authorization covers {list(auth.targets)}, not "
+                                      f"{ex.describe()}")  # fmt: skip
                 if not ok:
                     self.audit.append({**base, "event": "downgraded", "reason": why})
                     mode = "dry_run"

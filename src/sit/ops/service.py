@@ -252,6 +252,20 @@ class MonitorService:
         self.ingest_token = _read_secret(self.cfg.ingest_token_file)
         self.operator_token = _read_secret(self.cfg.operator_token_file)
         self.checkpoint_key = _read_secret(self.cfg.checkpoint_key_file)
+        tokens = {"ingest": self.ingest_token, "operator": self.operator_token}
+        missing = [n for n, t in tokens.items() if t is None]
+        if missing and not self.cfg.allow_unauthenticated:
+            raise ServiceConfigError(
+                [
+                    f"no {' or '.join(missing)} token: auth.ingest_token_file and "
+                    "auth.operator_token_file are required unless auth.allow_unauthenticated is true"
+                ]
+            )
+        if missing:
+            log.warning("serving without the %s token%s (auth.allow_unauthenticated): anyone "
+                        "who can reach %s:%d can use those endpoints", " and ".join(missing),
+                        "s" if len(missing) > 1 else "", self.cfg.listen_host,
+                        self.cfg.listen_port)  # fmt: skip
         self._tasks: list[asyncio.Task[Any]] = []
         self._side_tasks: set[asyncio.Task[Any]] = set()
         self._outputs: Any = None

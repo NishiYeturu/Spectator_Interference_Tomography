@@ -1,6 +1,7 @@
 # Mitigation policy of the SIT reference deployment on Kubernetes. Every action is in dry_run:
 # the controller records what it would do and changes nothing. Enabling `enforce` requires an
-# `authorization` block (who, when, scope, expiry) and should follow a successful drill
+# `authorization` block (who, when, scope, the targets it covers, an expiry at most 7 days
+# later) and should follow a successful drill
 # (docs/platform/ACTIONS.md). RBAC lets the monitor's service account read and patch the scale
 # of exactly these two deployments (deploy/k8s/base/monitor/rbac.yaml).
 apiVersion: sit/v1

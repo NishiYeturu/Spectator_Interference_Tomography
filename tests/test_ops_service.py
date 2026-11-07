@@ -580,3 +580,22 @@ def test_gateway_bounds_request_bodies(tmp_path: Path) -> None:
             await srv.close()
 
     arun(go())
+
+
+def test_monitor_refuses_to_serve_without_tokens_unless_told(tmp_path: Path) -> None:
+    """Review 10, R11: no ingest or operator token is a configuration error, not an open API,
+    unless the config says auth.allow_unauthenticated: true (the local demo does)."""
+    import pytest
+
+    from sit.ops.config import ServiceConfigError
+
+    path = _write_config(tmp_path)
+    text = path.read_text()
+    path.write_text(text.replace("auth: {ingest_token_file: ingest, operator_token_file: oper}\n",
+                                 "auth: {ingest_token_file: ingest}\n"))  # fmt: skip
+    with pytest.raises(ServiceConfigError, match="no operator token"):
+        MonitorService(path)
+    path.write_text(text.replace("auth: {ingest_token_file: ingest, operator_token_file: oper}\n",
+                                 "auth: {allow_unauthenticated: true}\n"))  # fmt: skip
+    svc = MonitorService(path)
+    assert svc.ingest_token is None and svc.operator_token is None

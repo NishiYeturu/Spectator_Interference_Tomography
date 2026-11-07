@@ -58,7 +58,7 @@ endpoint refuses no token, a wrong token and the other role's token).
 | T1 | Tampering with the audit log to hide an action | hash chain, verified by `sit audit verify`; append-only writes | the chain is not keyed: anyone who can write the volume can rewrite the whole log consistently, not only truncate it; only a copy kept elsewhere (a backup outside the namespace, not yet set up) would show it (review 10, M6) |
 | T2 | A malicious checkpoint executes code when unpickled | checkpoints carry an HMAC under a separate key (refused if it does not verify) and are unpickled with an allowlisting unpickler (`sit.checkpoint._Unpickler`); backups are refused unless every member matches the manifest | an attacker with both the volume and the checkpoint key |
 | T3 | Path traversal or links in a restored backup | only named members, regular files, written by name (`tests/test_ops_backup.py`) | |
-| R1 | An automated change nobody can attribute | every decision audited with the incident, action, mode, target and authorization | `by` and operator `actor` names are self-asserted text behind one shared operator token; the authorization's `scope` is checked only for being present, never against the target (review 10, M4) |
+| R1 | An automated change nobody can attribute | every decision audited with the incident, action, mode, target and authorization | `by` and operator `actor` names are self-asserted text behind one shared operator token (binding each actor to a credential is open). An authorization may list its `targets`, and then covers nothing else; one without `targets` still covers every target in its policy, and its free-text `scope` is checked only for being present. Every authorization lasts at most 7 days (review 10, M4 and R6) |
 | I1 | Telemetry leaks user data | no prompt or completion text is stored, logged, traced or exported; only timings, counts and ids | stream names are configuration |
 | I2 | Operational data (incidents, notes, routing, drill state) readable by any pod | operator and admin tokens on every read endpoint (found and fixed by the authorization matrix: reads were open) | `/metrics` stays open by design |
 | D1 | Request flood exhausts the model servers or the gateway | bulkheads (per-backend concurrency and queue), queue timeout, 429 with `Retry-After`; bodies at most 256 KiB and 32 MiB held in total, the parsed copy dropped before queueing (`1fd13e2`); HPA within bounds | admission bounds concurrency, and the body caps bound the gateway's memory; there is no per-client rate limiting (no client identity) |
@@ -85,8 +85,11 @@ endpoint refuses no token, a wrong token and the other role's token).
 ## Failure modes with security impact
 
 The action controller fails closed: an unreadable target, a failed write, an expired
-authorization or an engaged kill switch means no change. The gateway's admin API with no token
-configured is closed, not open. The monitor refuses to start rather than skip journal damage.
+authorization, an authorization that does not list the action's target, or an engaged kill
+switch means no change. The gateway's admin API with no token configured is closed, not open. The
+monitor refuses to start without an ingest and an operator token unless its configuration says
+`auth.allow_unauthenticated: true` (only the loopback demo does), and refuses to start rather
+than skip journal damage.
 A configuration reload is all or nothing. Kubernetes API denial is recorded and leaves the
 incident to a human (drill C4).
 
