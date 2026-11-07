@@ -1,0 +1,11 @@
+# kubectl auth can-i as the monitor's service account, kind cluster, 2026-11-07T17:45:29Z (image of f06a3f1, rbac.yaml of the committed tree)
+patch deployments/llm-canary --subresource=scale        yes
+patch deployments/batch-cpu --subresource=scale         yes
+get deployments/llm-canary                              yes
+patch deployments/gateway --subresource=scale           no
+patch deployments/llm-stable --subresource=scale        no
+patch deployments/llm-canary                            no
+delete deployments/llm-canary                           no
+get secrets                                             no
+list pods                                               no
+create pods                                             no
