@@ -215,6 +215,14 @@ class WindowRecord:
         return d
 
 
+def _expiry_of(st: _Stream) -> dict[str, int]:
+    """The stream's expiry map (absent from streams restored from older checkpoints)."""
+    exp: dict[str, int] | None = getattr(st, "expiry_of", None)
+    if exp is None:
+        exp = st.expiry_of = {}
+    return exp
+
+
 class _Stream:
     """All state of one monitored stream."""
 
@@ -225,6 +233,9 @@ class _Stream:
         self.records: dict[str, RequestRecord] = {}
         self.term_index: dict[int, list[str]] = {}
         self.expiry_index: dict[int, list[str]] = {}
+        #: id -> its current expiry window (entries left at other windows in expiry_index are
+        #: stale: an earlier event of the request arrived later and moved its expiry earlier)
+        self.expiry_of: dict[str, int] = {}
         self.retired: dict[str, tuple[int, bool]] = {}  #: id -> (forget at window, expired?)
         self.retire_index: dict[int, list[str]] = {}
         self.slo_states = [SLOState(s, cfg.width_s, cfg.budget_bucket_s) for s in slos]
@@ -343,8 +354,19 @@ class Engine:
             rec = st.records[rid] = RequestRecord(ev.t)
             k_exp = max(self.window_of(ev.t + timeout), self.next_k)
             st.expiry_index.setdefault(k_exp, []).append(rid)
+            _expiry_of(st)[rid] = k_exp
         elif ev.phase.terminal and rec.terminal is None and self.window_of(ev.t) < self.next_k:
             return "late"
+        else:
+            # The request expires at its *earliest* event plus the timeout, whatever order its
+            # events arrive in: an earlier event delivered later moves the expiry earlier (keyed
+            # on the first event received, the window of a missing request depended on the
+            # delivery order: review 05, M8).
+            k_new = max(self.window_of(ev.t + timeout), self.next_k)
+            exp = _expiry_of(st)
+            if k_new < exp.get(rid, k_new + 1) and rec.terminal is None:
+                st.expiry_index.setdefault(k_new, []).append(rid)
+                exp[rid] = k_new
         res = rec.apply(ev)
         if res == APPLIED:
             if ev.phase.terminal:
@@ -434,10 +456,12 @@ class Engine:
         cfg = self.cfg
         retain = k + max(1, math.ceil(cfg.dedup_retention_s / cfg.width_s))
         finished: list[RequestRecord] = []
+        exp = _expiry_of(st)
         for rid in st.expiry_index.pop(k, ()):  # in-flight requests whose timeout expired
             r = st.records.get(rid)
-            if r is None or r.terminal is not None:
-                continue
+            if r is None or r.terminal is not None or exp.get(rid, k) != k:
+                continue  # finished, or its expiry moved to an earlier window
+            exp.pop(rid, None)
             r.outcome = Outcome.MISSING
             finished.append(r)
             del st.records[rid]
@@ -447,6 +471,7 @@ class Engine:
             r = st.records.pop(rid, None)
             if r is None:
                 continue
+            exp.pop(rid, None)
             finished.append(r)
             st.retired[rid] = (retain, False)
             st.retire_index.setdefault(retain, []).append(rid)

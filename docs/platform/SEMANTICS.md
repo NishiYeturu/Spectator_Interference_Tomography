@@ -76,8 +76,15 @@ is a property of one window. For a latency SLO with threshold `T` and objective 
 *exactly* the event "more than 5% of the window's requests were slower than `T`" when the p95
 is the order statistic of rank `ceil(0.95 n)`, i.e. a window burn rate above 1
 (`window_breach_is_burn_above_one`, property-tested for every sample in
-`tests/test_ops_units.py`). With the interpolated p95 the two can differ only when `T` falls
-between two adjacent order statistics. A request-based SLO aggregates the same good/bad
+`tests/test_ops_units.py`, both sides computed independently in exact fractions). **The engine
+does not compute that statistic**, so its window breach is not exactly a window burn above 1
+(reviews 06 and 07): its window p95 is the sketch's estimate, within 1% relative error, of the
+order statistic of rank `floor(0.95 (n - 1)) + 1` (lower than `ceil(0.95 n)` for most `n`), and
+it covers completed requests only, while the latency SLO also counts timeouts as bad. The two
+disagree near the threshold and in windows with timeouts; in overload, a window whose timeouts
+spend the budget can still be labelled normal, which raises the detector's threshold. Computing
+the breach from the exact count of the SLO's slow requests would remove the difference; it is
+not done yet, because the detector's labels follow the paper's sketch-based window p95. A request-based SLO aggregates the same good/bad
 classification over the whole period instead of thresholding each window: a few bad windows can
 spend little budget, and many slightly-bad windows can spend all of it.
 
@@ -102,10 +109,19 @@ spend little budget, and many slightly-bad windows can spend all of it.
   bound cannot change a window (`test_exact_duplicates_change_no_window`,
   `test_order_within_a_delivery_batch_does_not_matter`).
 * Requests with no terminal event are finalised as `missing` in the window in which
-  `first event + request_timeout` falls. Set `request_timeout` above the gateway's total timeout
+  `earliest event + request_timeout` falls (never a window that had already closed when that
+  event arrived). The earliest event, not the first one delivered: keyed on delivery, the
+  window depended on the order in which events arrived (review 05, M8;
+  `test_a_missing_request_expires_in_the_same_window_whatever_the_delivery_order`). Set `request_timeout` above the gateway's total timeout
   so that every request normally gets a real terminal event first.
 * The clock never moves back; an `advance` that would close more than
   `max_close_per_advance` windows (a clock in the wrong unit) is refused with nothing changed.
+  The service never journals such a tick: after a long outage it ticks to the latest time the
+  engine accepts (`advance_limit`) and catches up over successive ticks; a new state starts its
+  clock from wall time before any event arrives, so a first event cannot set the window grid.
+* After a restart the service holds its windows open for `server.startup_grace` (60 s): the
+  clock moves, so new events are not refused as future, but no window closes until telemetry
+  the gateways buffered during the outage has arrived.
 
 ## 4. Deduplication and delivery guarantees
 

@@ -14,8 +14,10 @@ quarter of the int64 size).
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Sequence
+from fractions import Fraction
 
 import numpy as np
 
@@ -130,6 +132,13 @@ class BurnEvaluation:
         self.firing = firing
 
 
+@functools.lru_cache(maxsize=1024)
+def _threshold(burn_rate: float, objective: float) -> tuple[int, int]:
+    """``burn_rate * (1 - objective)`` as an exact fraction of the configured decimals."""
+    f = Fraction(repr(burn_rate)) * (1 - Fraction(repr(objective)))
+    return f.numerator, f.denominator
+
+
 class SLOState:
     """Everything one stream keeps for one SLO: rolling counts for every burn-rate lookback and
     the period's budget. ``push`` takes one closed window's counts."""
@@ -173,17 +182,26 @@ class SLOState:
             return None, 0
         return (bad / valid) / self.spec.budget, valid
 
+    def _over(self, seconds: float, num: int, den: int) -> bool:
+        """Exactly whether the burn over ``seconds`` exceeds the rule's rate: bad/valid/(1-o) > t
+        is bad * den > num * valid with num/den = t * (1 - o) as exact fractions of the decimal
+        configuration values (float division fired a rate-1 rule at exactly the budget, e.g.
+        10% bad against a 90% objective gave 1.0000000000000002: review 05)."""
+        valid, bad = self.counts.totals(self._lb[seconds])
+        return valid > 0 and bad * den > num * valid
+
     def evaluate(self) -> list[BurnEvaluation]:
         out = []
         for r in self.spec.rules:
             bl, vl = self.burn(r.long_s)
             bs, vs = self.burn(r.short_s)
+            num, den = _threshold(r.burn_rate, self.spec.objective)
             firing = (
                 bl is not None
                 and bs is not None
                 and vl >= self.spec.min_events
-                and bl > r.burn_rate
-                and bs > r.burn_rate
+                and self._over(r.long_s, num, den)
+                and self._over(r.short_s, num, den)
             )
             out.append(BurnEvaluation(r, bl, bs, vl, vs, firing))
         return out

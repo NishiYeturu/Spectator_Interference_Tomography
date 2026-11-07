@@ -41,8 +41,13 @@ finished request into ``good``, ``bad``, ``excluded`` or ``missing``:
 **Window p95 versus request SLOs.** The paper's breach ("a window whose p95 exceeds the SLO") is a
 window-level event. For a latency SLO with threshold ``T`` and objective 0.95 it is exactly the
 event "more than 5% of the window's requests were slower than ``T``" when the p95 is the order
-statistic of rank ``ceil(0.95 n)`` (:func:`window_breach_is_burn_above_one`), i.e. a window burn
-rate above 1. A request SLO aggregates over the period instead; the two are related, not equal.
+statistic of rank ``ceil(0.95 n)`` over the SLO's requests (:func:`window_breach_is_burn_above_one`),
+i.e. a window burn rate above 1. The engine's window p95 is **not** that statistic: it is the
+sketch's estimate (1% relative error) of the order statistic of rank ``floor(0.95 (n - 1)) + 1``,
+which is lower for most ``n``, over *completed* requests only, while the latency SLO also counts
+timeouts as bad. So ``TailLatencyBreach`` and the window burn rate can disagree near the
+threshold and in windows with timeouts (reviews 06 and 07; docs/platform/SEMANTICS.md, section 2).
+A request SLO aggregates over the period instead; the two are related, not equal.
 """
 
 from __future__ import annotations
@@ -54,6 +59,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from fractions import Fraction
 from functools import cached_property
 from pathlib import Path
 from typing import Any
@@ -432,9 +438,11 @@ def window_breach_is_burn_above_one(latencies: Sequence[float], threshold: float
     n = len(xs)
     if n == 0:
         return False, False
-    k = math.ceil(objective * n - 1e-12)
+    o = Fraction(repr(objective))
+    k = math.ceil(o * n)  # exact rank: no floating-point rounding
     left = xs[k - 1] > threshold
     slow = sum(1 for x in xs if x > threshold)
-    # slow/n > 1 - objective, computed exactly as slow > n - objective*n with the same rounding
-    right = slow > n - k
+    # computed independently of k (an earlier version reused k on this side, so the test of the
+    # identity could not fail: review 07): slow / n > 1 - objective, in exact fractions
+    right = Fraction(slow, n) > 1 - o
     return left, right

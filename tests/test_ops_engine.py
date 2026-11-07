@@ -285,3 +285,44 @@ def test_a_completion_without_output_tokens_has_no_ttft_to_miss() -> None:
     w = _at(eng.advance(T0 + 30), T0 + 1)
     assert w.ttft_missing == 1  # only "y", which produced tokens without a first-token event
     assert w.slo["ttft"] == (0, 0, 1, 1)  # good, bad, missing, excluded
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_a_missing_request_expires_in_the_same_window_whatever_the_delivery_order(
+    reverse: bool,
+) -> None:
+    """The expiry follows the request's earliest event, not the first one delivered: arrival
+    0.2 s before a window boundary and first token 0.3 s after it put the timeout on either side
+    of a later boundary (review 05, M8, the counterexample)."""
+    eng = Engine(EngineConfig(width_s=10.0, allowed_lateness_s=5.0, request_timeout_s=20.0,
+                              dedup_retention_s=60.0))  # fmt: skip
+    eng.advance(T0)
+    evs = [Event("chat/a", "r", Phase.ARRIVED, T0 + 9.8, streaming=True),
+           Event("chat/a", "r", Phase.FIRST_TOKEN, T0 + 10.3)]  # fmt: skip
+    if reverse:
+        evs.reverse()
+    eng.ingest(evs[:1])
+    eng.ingest(evs[1:])
+    out = windows(eng.advance(T0 + 60.0))
+    missing = {w.index - eng.window_of(T0): w.counts["missing"] for w in out if w.counts["missing"]}
+    assert missing == {2: 1}  # T0 + 9.8 + 20 s falls in [T0 + 20, T0 + 30)
+
+
+def test_burn_rate_rules_compare_exactly() -> None:
+    """10% bad against a 90% objective is a burn of exactly 1: a rule with burn_rate 1 must not
+    fire (in floating point it was 1.0000000000000002 and did: review 05)."""
+    from sit.ops.rolling import SLOState
+    from sit.ops.slo import BurnRule, SLOSpec
+
+    rule = BurnRule(600.0, 60.0, 1.0, "ticket")
+    spec = SLOSpec(name="a", streams=("*",), sli_type="availability", objective=0.9,
+                   rules=(rule,), min_events=1)  # fmt: skip
+    st = SLOState(spec, 60.0)
+    for _ in range(10):
+        st.push(90, 10, 0)
+    assert st.evaluate()[0].firing is False
+    st.push(89, 11, 0)
+    st2 = SLOState(spec, 60.0)
+    for _ in range(10):
+        st2.push(89, 11, 0)
+    assert st2.evaluate()[0].firing is True

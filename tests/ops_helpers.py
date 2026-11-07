@@ -105,8 +105,8 @@ def reference_counts(
 ) -> dict[tuple[str, int], dict[str, int]]:
     """Per (stream, window) outcome counts under the engine's rules, computed the obvious way:
     remember every terminal event that was not late when it arrived (first one per request wins),
-    expire requests without one at the window of (first event time + timeout), and assign each
-    request to one window."""
+    expire requests without one at the window of (earliest event time + timeout), never in a
+    window already closed when that event arrived, and assign each request to one window."""
     w, lat, timeout = cfg.width_s, cfg.allowed_lateness_s, cfg.request_timeout_s
 
     def win(t: float) -> int:
@@ -148,6 +148,10 @@ def reference_counts(
                 if win(e.t + timeout) < closed_before:
                     continue  # its timeout passed before it was first seen
                 first_seen[key] = (e.t, max(win(e.t + timeout), closed_before))
+            elif key not in terminal and e.t < first_seen[key][0]:
+                # an earlier event delivered later: the expiry follows the earliest event
+                k_new = max(win(e.t + timeout), closed_before)
+                first_seen[key] = (e.t, min(k_new, first_seen[key][1]))
             if e.phase.terminal and key not in terminal:
                 if win(e.t) < closed_before:
                     continue  # late
