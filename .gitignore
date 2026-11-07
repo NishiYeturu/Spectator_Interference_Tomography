@@ -44,6 +44,9 @@ paper/**/preprint.flag
 # v0.2 paper build outputs (copies live in paper/build/)
 paper/v2/*.pdf
 
+# v0.3 paper build outputs (copies live in paper/build/)
+paper/v3/*.pdf
+
 # Local secrets and state of the deployment tooling (never committed)
 deploy/**/.secrets/
 deploy/compose/kill-switch/
