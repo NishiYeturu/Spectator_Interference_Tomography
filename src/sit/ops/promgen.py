@@ -582,6 +582,35 @@ def dashboards() -> dict[str, dict[str, Any]]:
         "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"sit.*\",container!=\"\"}[2m]))"
         " / sum by (pod) (kube_pod_container_resource_requests{namespace=~\"sit.*\",resource=\"cpu\"})",
         "{{pod}}")], "percentunit")  # fmt: skip
+    # the monitor's own limits (reviews 02 and 04): its memory bounds, its event loop, its disk
+    b.row("The monitor's own limits")
+    b.ts("Held request records and deduplication ids", [
+        ("sit_open_request_records", "held records (bound 500k)"),
+        ("sit_dedup_entries", "deduplication ids (bound 1M)"),
+        ("sit_queue_events", "queued events (bound 200k)")], "short",
+        description="Each bound refuses new requests when reached (MonitorAtCapacity); "
+                    "docs/operations/CAPACITY.md gives the request rates at which they do.")  # fmt: skip
+    b.ts("Refused at a bound", [(
+        'sum by (status) (rate(sit_ingest_records_total{status=~"inflight_full|stream_limit"}[5m]))',
+        "{{status}}")], "short")  # fmt: skip
+    b.ts("Event-loop lag", [
+        ("histogram_quantile(0.99, sum by (le) (rate(sit_event_loop_lag_seconds_bucket[5m])))",
+         "monitor p99"),
+        ("sit_event_loop_lag_max_seconds", "monitor max (1-2 min)"),
+        ("sit_gateway_event_loop_lag_max_seconds", "gateway {{instance}} max")], "s",
+        description="How late each process's loop ran a 100 ms timer: the monitor stalls during "
+                    "closes and checkpoints; the gateway's lag is the error of its TTFT "
+                    "timestamps.")  # fmt: skip
+    b.ts("Garbage-collection pauses (p99)", [
+        ("histogram_quantile(0.99, sum by (le) (rate(sit_gc_pause_seconds_bucket[5m])))",
+         "monitor"),
+        ("histogram_quantile(0.99, sum by (le, instance) "
+         "(rate(sit_gateway_gc_pause_seconds_bucket[5m])))", "gateway {{instance}}")], "s")  # fmt: skip
+    b.ts("State volume", [("sit_state_volume_free_bytes", "free"),
+                          ("sit_journal_bytes", "journal"),
+                          ("sit_checkpoint_bytes", "last checkpoint"),
+                          ("sit_outputs_bytes", "window outputs")], "bytes",
+         description="StateVolumeFillingUp projects the free space 12 hours ahead.")  # fmt: skip
     out["capacity"] = b.json()
 
     b = _Board(
