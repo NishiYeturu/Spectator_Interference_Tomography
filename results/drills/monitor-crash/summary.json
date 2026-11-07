@@ -1,0 +1,79 @@
+{
+ "scenario": "monitor-crash",
+ "number": "14",
+ "title": "Monitor process crash",
+ "scope": "the monitor's process is killed with SIGKILL from the node (no shutdown handler, no final checkpoint); the container restarts in the same pod",
+ "duration_s": 60,
+ "expected_failure": "no monitoring for the restart; telemetry buffers in the gateway",
+ "expected_monitoring": "pod restarts; recovery replays the journal after the last checkpoint; no double counting; MonitorDown only if down > 2 minutes",
+ "safety_limits": "monitor only",
+ "stop_conditions": "monitor ready again",
+ "recovery_procedure": "automatic (StatefulSet)",
+ "fault_start": "2026-11-07T17:14:51Z",
+ "fault_end": "2026-11-07T17:15:52Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 75.0
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 215.59166666666667,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 5.1933333333333564
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 3.1578133333333334
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.043365134431916696,
+  "ttft|chat/stable": 0.4237165582067965,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.628571428571428,
+  "ttft|chat/canary": 0.3266475644699138,
+  "latency|chat/canary": 0.00573065902578796
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 469.0,
+ "pre_existing_alerts": [
+  "ConfigReloadFailed|"
+ ],
+ "alerts_seen": [
+  "TailLatencyBreach|chat/stable"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 113,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.033360100997379044,
+  "monitor_loop_lag_max_s": 0.020277383000939148
+ },
+ "build": {
+  "commit": "44137c9f3c33aaa2a611c807bfe56f86d9af5d0b",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bd47545c7-5cxwt/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "gateway-7bd47545c7-pskdd/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16"
+  }
+ }
+}

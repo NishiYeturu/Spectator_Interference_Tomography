@@ -1,0 +1,87 @@
+{
+ "what": "the monitor's own recovery gauges after drill 14's kill (process start 17:14:5x UTC), read from Prometheus by the operator after the drill",
+ "queried_at": "2026-11-07T17:19:20Z",
+ "results": {
+  "sit_recovery_seconds": [
+   {
+    "metric": {
+     "__name__": "sit_recovery_seconds",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794071960.895,
+     "0.4951528750025318"
+    ]
+   }
+  ],
+  "sit_recovery_replayed_records": [
+   {
+    "metric": {
+     "__name__": "sit_recovery_replayed_records",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794071961.005,
+     "162"
+    ]
+   }
+  ],
+  "sit_recovery_failed_records": [
+   {
+    "metric": {
+     "__name__": "sit_recovery_failed_records",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794071961.111,
+     "0"
+    ]
+   }
+  ],
+  "sit_checkpoint_last_success_timestamp_seconds": [
+   {
+    "metric": {
+     "__name__": "sit_checkpoint_last_success_timestamp_seconds",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794071961.233,
+     "1794071933.9621432"
+    ]
+   }
+  ],
+  "kube_pod_container_status_restarts_total{pod=\"monitor-0\"}": [
+   {
+    "metric": {
+     "__name__": "kube_pod_container_status_restarts_total",
+     "container": "monitor",
+     "instance": "kube-state-metrics:8080",
+     "job": "kube-state-metrics",
+     "namespace": "sit",
+     "pod": "monitor-0",
+     "uid": "01231bb5-d73c-4017-b97f-a9ba62da85dc"
+    },
+    "value": [
+     1794071961.357,
+     "1"
+    ]
+   }
+  ]
+ }
+}
