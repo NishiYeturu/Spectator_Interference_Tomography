@@ -645,8 +645,8 @@ scenario(
     # The first design kept verification waiting with a second actor; since verification holds
     # each change for 15 s (I55), that actor would make the action roll back within seconds and
     # race the kill, so the hold itself is the window the kill lands in.
-    scope="the monitor is killed while rollback-canary verifies its change (2-4 s after the "
-          "write, inside the 15 s verification hold)",
+    scope="the monitor's process is killed from the node while rollback-canary verifies its "
+          "change (2-4 s after the write, inside the 15 s verification hold)",
     duration_s=360, expected_failure="the action is interrupted mid-flight",
     expected_monitoring="after the restart the audit log records it as interrupted and it is "
                         "not retried automatically",
@@ -851,7 +851,9 @@ def _kill_monitor_when_action_starts() -> None:
             audit = monitor("/v1/audit?n=20") or []
             if any(a.get("event") == "applied" and a.get("wall", 0) > now() - 60 for a in audit):
                 time.sleep(2)
-                kubectl("delete", "pod", "monitor-0", "--grace-period=0", "--force", check=False)
+                # SIGKILL from the node, as in drills 14 and 15: a pod deletion, even forced,
+                # sends SIGTERM, and a graceful shutdown lets running actions finish
+                _kill_monitor_process()
                 return
             time.sleep(2)
 
