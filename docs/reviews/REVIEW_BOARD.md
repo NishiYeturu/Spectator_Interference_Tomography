@@ -136,16 +136,16 @@ report).
 | Requirement | Status |
 |---|---|
 | R1 bodies released before admission waits; in-flight body bytes capped | **fixed** `1fd13e2` (`test_gateway_bounds_request_bodies`) |
-| R2 separate ingest and webhook tokens | open |
-| R3 global caps (records, incidents, journal bytes, webhook size) with alerts | open |
+| R2 separate ingest and webhook tokens | **fixed** `de44471` (each refused on the other's endpoints; equal tokens refused at start; `test_monitor_endpoints_need_their_role`) |
+| R3 global caps (records, incidents, journal bytes, webhook size) with alerts | partial `de44471`: in-flight records over all streams, open incidents (paged as `IncidentsRefused`), timeline entries, webhook size, export priority and `sit_slo_events` bounded, retired streams forgotten; the journal's size and the deduplication map are not bounded |
 | R4 validate before journaling or quarantine on replay | **fixed** `c7ec2a9` |
 | R5 persist the API kill switch, fail to engaged | **fixed** `c7ec2a9` |
-| R6 enforce authorization scope, maximum validity, actor binding | open |
+| R6 enforce authorization scope, maximum validity, actor binding | partial `e6a4e1c`: an authorization may list its `targets` and then covers nothing else, and lasts at most 7 days; actor binding is open |
 | R7 separate port for metrics and admin; fault token with TTL; token length | open |
 | R8 keyed audit chain, signed backup manifests, backups outside the namespace | open |
 | R9 hash-locked installs in deploy and release; deploy identity in Terraform | open |
 | R10 kubelet scraping through `nodes/metrics`; namespace-scoped discovery; no `--web.enable-lifecycle` | open |
-| R11 refuse to start without tokens unless explicitly insecure | open |
+| R11 refuse to start without tokens unless explicitly insecure | **fixed** `e6a4e1c` (`auth.allow_unauthenticated`, set only by the loopback demo) |
 | R12 correct THREAT_MODEL D1, D2, S2, T1, E1, E4 and FINDINGS F9 | **fixed** `e6e7c3c` (each now states its residual risk as the review found it; D2 says "not met") |
 
 ## Disagreements
@@ -163,7 +163,7 @@ report).
   need (more arms, randomized blocks with a power calculation, 100 requests per window, 58
   calibration windows). E1 was registered as a small engineering pilot that shows the loop
   working and describes what each policy did; it cannot meet those requirements on one
-  two-vCPU machine at 0.5 requests per second, and it will be reported as a descriptive pilot
+  two-vCPU machine at under one request per second (0.8 after amendment 7), and it will be reported as a descriptive pilot
   with no claim of benefit, as the reviewer's R8 allows. The integrator agrees with the
   reviewer that E1 is not evidence that SIT helps.
 * **Severity of 09's reject.** The reviewer's reject rested mainly on defects 1-3 (actions that
