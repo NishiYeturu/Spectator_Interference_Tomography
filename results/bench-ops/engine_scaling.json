@@ -1,0 +1,67 @@
+[
+ {
+  "streams": 1,
+  "windows": 3,
+  "events": 300,
+  "ingest_us_per_event": 1.8877266696411727,
+  "ingest_events_per_s": 529737.7083675383,
+  "advance_s_median": 0.0001805160000003525,
+  "advance_us_per_stream": 180.5160000003525,
+  "state_bytes": 68842,
+  "state_bytes_per_stream": 68842.0,
+  "rss_added_mib": 1.20703125,
+  "rss_kib_per_stream": 1236.0
+ },
+ {
+  "streams": 10,
+  "windows": 3,
+  "events": 3000,
+  "ingest_us_per_event": 1.0935240003770257,
+  "ingest_events_per_s": 914474.670565273,
+  "advance_s_median": 0.0015517609999733395,
+  "advance_us_per_stream": 155.17609999733395,
+  "state_bytes": 647192,
+  "state_bytes_per_stream": 64719.2,
+  "rss_added_mib": 1.8984375,
+  "rss_kib_per_stream": 194.4
+ },
+ {
+  "streams": 100,
+  "windows": 3,
+  "events": 30000,
+  "ingest_us_per_event": 1.0647887000535168,
+  "ingest_events_per_s": 939153.4676783661,
+  "advance_s_median": 0.01691662100074609,
+  "advance_us_per_stream": 169.1662100074609,
+  "state_bytes": 6430808,
+  "state_bytes_per_stream": 64308.08,
+  "rss_added_mib": 19.29296875,
+  "rss_kib_per_stream": 197.56
+ },
+ {
+  "streams": 1000,
+  "windows": 3,
+  "events": 300000,
+  "ingest_us_per_event": 1.1516688400024577,
+  "ingest_events_per_s": 868305.1631386206,
+  "advance_s_median": 0.20853374599937524,
+  "advance_us_per_stream": 208.53374599937524,
+  "state_bytes": 64264873,
+  "state_bytes_per_stream": 64264.873,
+  "rss_added_mib": 215.51171875,
+  "rss_kib_per_stream": 220.684
+ },
+ {
+  "streams": 10000,
+  "windows": 3,
+  "events": 3000000,
+  "ingest_us_per_event": 1.4887084856666966,
+  "ingest_events_per_s": 671723.181286338,
+  "advance_s_median": 2.3326206969995837,
+  "advance_us_per_stream": 233.26206969995837,
+  "state_bytes": 642647491,
+  "state_bytes_per_stream": 64264.7491,
+  "rss_added_mib": 1605.4921875,
+  "rss_kib_per_stream": 164.4024
+ }
+]

@@ -1,0 +1,15 @@
+[
+ {
+  "streams": 10000,
+  "windows": 3,
+  "events": 3000000,
+  "ingest_us_per_event": 1.283123765999638,
+  "ingest_events_per_s": 779348.046149651,
+  "advance_s_median": 2.5992624549999164,
+  "advance_us_per_stream": 259.92624549999164,
+  "state_bytes": 642647426,
+  "state_bytes_per_stream": 64264.7426,
+  "rss_added_mib": 1775.328125,
+  "rss_kib_per_stream": 181.7936
+ }
+]

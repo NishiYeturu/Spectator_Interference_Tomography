@@ -21,7 +21,11 @@ Every number is reported with the hardware it came from (``results/bench-ops/met
    gateway (which also emits telemetry to a running monitor): the difference in time to first
    token and end-to-end latency.
 
-Output: ``results/bench-ops/*.json``.
+5. **Profile** (``--only profile``): cProfile of the engine's ingest and window close at 1,000
+   streams; the 25 functions with the most cumulative and own time.
+
+Output: ``results/bench-ops/*.json`` (``--out`` for another directory, e.g. to measure an older
+version of the library with the same harness: ``PYTHONPATH=<old checkout>/src``).
 """
 
 from __future__ import annotations
@@ -327,6 +331,30 @@ def gateway(n: int) -> dict[str, Any]:
 # --------------------------------------------------------------------------------------- main
 
 
+def profile_engine(streams: int, per_window: int) -> str:
+    """cProfile of three windows of ingest and window close at ``streams`` streams."""
+    import cProfile
+    import io
+    import pstats
+
+    eng = _engine(streams)
+    rng = random.Random(7)
+    batches = [_window_events(streams, k, per_window, rng) for k in range(3)]
+    prof = cProfile.Profile()
+    prof.enable()
+    for k, evs in enumerate(batches):
+        for i in range(0, len(evs), 500):
+            eng.ingest(evs[i : i + 500])
+        eng.advance(T0 + (k + 1) * 60.0 + 30.5)
+    prof.disable()
+    buf = io.StringIO()
+    buf.write(f"cProfile: {streams} streams, 3 windows, {per_window} requests per stream per "
+              f"window, five lifecycle events each ({sum(map(len, batches))} events)\n\n")  # fmt: skip
+    for key in ("cumulative", "tottime"):
+        pstats.Stats(prof, stream=buf).strip_dirs().sort_stats(key).print_stats(25)
+    return buf.getvalue()
+
+
 def meta() -> dict[str, Any]:
     cpu = ""
     with contextlib.suppress(OSError, StopIteration), open("/proc/cpuinfo") as f:
@@ -341,23 +369,35 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--only", default="engine,checkpoint,service,gateway")
+    ap.add_argument("--scales", default="", help="comma-separated stream counts")
+    ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
     only = set(a.only.split(","))
     scales = [1, 100, 1000] if a.quick else [1, 10, 100, 1000, 10000]
-    (OUT / "meta.json").write_text(json.dumps(meta(), indent=1))
+    if a.scales:
+        scales = [int(x) for x in a.scales.split(",")]
+    import sit
+
+    m = meta()
+    m["sit_package"] = str(Path(sit.__file__).resolve().parent)
+    m["scales"] = scales
+    (out / "meta.json").write_text(json.dumps(m, indent=1))
     if "engine" in only:
         rows = engine_scaling(scales, windows=2 if a.quick else 3, per_window=20)
-        (OUT / "engine_scaling.json").write_text(json.dumps(rows, indent=1))
+        (out / "engine_scaling.json").write_text(json.dumps(rows, indent=1))
     if "checkpoint" in only:
         rows = checkpoints(scales, per_window=20)
-        (OUT / "checkpoints.json").write_text(json.dumps(rows, indent=1))
+        (out / "checkpoints.json").write_text(json.dumps(rows, indent=1))
     if "service" in only:
         rows = service(seconds=5.0 if a.quick else 20.0)
-        (OUT / "service_ingest.json").write_text(json.dumps(rows, indent=1))
+        (out / "service_ingest.json").write_text(json.dumps(rows, indent=1))
     if "gateway" in only:
         res = gateway(n=100 if a.quick else 400)
-        (OUT / "gateway_overhead.json").write_text(json.dumps(res, indent=1))
+        (out / "gateway_overhead.json").write_text(json.dumps(res, indent=1))
+    if "profile" in only:
+        (out / "profile_engine.txt").write_text(profile_engine(streams=1000, per_window=20))
     return 0
 
 

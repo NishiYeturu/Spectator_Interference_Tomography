@@ -1,0 +1,6 @@
+{"streams": 1, "windows": 3, "events": 300, "ingest_us_per_event": 1.656600000690863, "ingest_events_per_s": 603646.0217209727, "advance_s_median": 0.00022903800072526792, "advance_us_per_stream": 229.03800072526792, "state_bytes": 68777, "state_bytes_per_stream": 68777.0, "rss_added_mib": 2.19140625, "rss_kib_per_stream": 2244.0}
+{"streams": 100, "windows": 3, "events": 30000, "ingest_us_per_event": 1.136536400008481, "ingest_events_per_s": 879866.232170424, "advance_s_median": 0.02033639899946138, "advance_us_per_stream": 203.3639899946138, "state_bytes": 6430743, "state_bytes_per_stream": 64307.43, "rss_added_mib": 19.92578125, "rss_kib_per_stream": 204.04}
+{"streams": 1000, "windows": 3, "events": 300000, "ingest_us_per_event": 1.1450218766670635, "ingest_events_per_s": 873345.7590441904, "advance_s_median": 0.2322042630003125, "advance_us_per_stream": 232.2042630003125, "state_bytes": 64264808, "state_bytes_per_stream": 64264.808, "rss_added_mib": 215.4609375, "rss_kib_per_stream": 220.632}
+{"streams": 1, "save_s_median": 0.0013948280002296087, "load_s_median": 0.0004611349995684577, "bytes": 68768}
+{"streams": 100, "save_s_median": 0.030532308999681845, "load_s_median": 0.01975345200025913, "bytes": 6386860}
+{"streams": 1000, "save_s_median": 0.34576729699983844, "load_s_median": 0.2955251560006218, "bytes": 63822026}

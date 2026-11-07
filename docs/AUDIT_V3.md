@@ -116,8 +116,8 @@ Status: **fixed** (commit), **open**, **owner** (needs the owner's decision or a
 
 | # | Severity | Area | Issue | Evidence | Status |
 |---|---|---|---|---|---|
-| I1 | critical | operations | No way to verify that SIT helps in operation: the paper is observe-only, with no service, incidents or mitigation around it | this audit | **fixed**: the platform; closed-loop experiment E1 ([../results/experiments/](../results/experiments/)) |
-| I2 | major | performance | Engine state about 240 KB per stream (exact 3-day burn-rate ring buffers in int64 for three SLOs): about 2.4 GB and multi-second checkpoints at 10,000 streams | BENCHMARKS.md | see BENCHMARKS.md for the measured change |
+| I1 | critical | operations | No way to verify that SIT helps in operation: the paper is observe-only, with no service, incidents or mitigation around it | this audit | **in progress**: the platform exists; the closed-loop experiment E1 ([PROTOCOL_E1.md](PROTOCOL_E1.md)) is being run; its results will be in `results/experiments/e1/` |
+| I2 | major | performance | Engine state 244 KB per stream (exact 3-day burn-rate ring buffers in int64 for three SLOs): a projected 2.4 GB at 10,000 streams, and 1.1 s checkpoints at 1,000 | [platform/BENCHMARKS.md](platform/BENCHMARKS.md) | **fixed** (`b1db73e`): 64 KB per stream, 0.32 s checkpoints at 1,000 streams, measured; at 10,000 streams a checkpoint still pauses ingestion for 4.9 s (shard past a few thousand streams) |
 | I3 | major | operations | Python 3.10 (supported by `pyproject.toml`) broke the platform: `asyncio.TimeoutError` is not the builtin before 3.11, so the gateway's telemetry emitter died on its first idle wait | `f41f434` | fixed; tests on 3.10 |
 | I4 | major | Kubernetes | Overlay Secret created in `default`; pods referenced the unhashed name and never started | `de82524` | fixed; `check_manifests.py` |
 | I5 | major | Kubernetes | Gateway pods could not read their secret files (no fsGroup); crash loop | `de82524` | fixed; checked |

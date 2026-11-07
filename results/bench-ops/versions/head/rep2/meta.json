@@ -1,0 +1,15 @@
+{
+ "date_utc": "2026-11-07T06:12:55Z",
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "cpus": 2,
+ "machine": "x86_64",
+ "python": "3.13.18",
+ "kernel": "6.18.44-fc-v310",
+ "note": "run with the local kind cluster paused (docker pause)",
+ "sit_package": "/home/claude/sit-2/src/sit",
+ "scales": [
+  1,
+  100,
+  1000
+ ]
+}
