@@ -6,6 +6,7 @@ metadata:
 spec:
   replicas: 2
   revisionHistoryLimit: 5
+  progressDeadlineSeconds: 120
   selector:
     matchLabels: {app.kubernetes.io/name: gateway}
   strategy:
@@ -24,6 +25,7 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001          # group-owns the secret files (mode 0440) so the process can read them
         seccompProfile: {type: RuntimeDefault}
       topologySpreadConstraints:
         - maxSkew: 1
@@ -43,6 +45,11 @@ spec:
                  "--admin-token-file", "/etc/sit/secrets/gateway-admin-token",
                  "--max-concurrency", "4", "--max-queue", "32", "--total-timeout", "120"]
           ports: [{name: http, containerPort: 8000}]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://otel-collector:4318"}
+            - {name: OTEL_RESOURCE_ATTRIBUTES, value: "deployment.environment.name=kind"}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
           resources:
             requests: {cpu: 100m, memory: 128Mi}
             limits: {memory: 512Mi}
@@ -62,4 +69,11 @@ spec:
           volumeMounts:
             - {name: secrets, mountPath: /etc/sit/secrets, readOnly: true}
       volumes:
-        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440}}
+        # only the two keys the gateway uses (least privilege)
+        - name: secrets
+          secret:
+            secretName: sit-secrets
+            defaultMode: 0440
+            items:
+              - {key: ingest-token, path: ingest-token}
+              - {key: gateway-admin-token, path: gateway-admin-token}

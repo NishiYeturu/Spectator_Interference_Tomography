@@ -47,3 +47,8 @@ paper/v2/*.pdf
 # Local secrets and state of the deployment tooling (never committed)
 deploy/**/.secrets/
 deploy/compose/kill-switch/
+
+# Terraform local state and variables (never committed)
+deploy/terraform/**/.terraform/
+deploy/terraform/**/*.tfstate*
+deploy/terraform/**/terraform.tfvars

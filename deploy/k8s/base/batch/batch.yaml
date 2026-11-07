@@ -1,6 +1,9 @@
-# A best-effort batch workload sharing the node's CPUs with the inference servers: the
-# "noisy neighbour" of the interference drills. Replicas 0 by default; drills scale it up, the
-# pause-batch-tier action scales it back to zero.
+# A best-effort batch workload sharing the node's CPUs and memory bandwidth with the inference
+# servers: the "noisy neighbour" of the interference drills and experiment E1. Each pod streams
+# copies of 64 MiB arrays with a duty cycle that ramps from 0 to 100% over four minutes after it
+# starts (`sit noise`, the paper's testbed interferer), so scaling the Deployment up starts a
+# gradual interference episode. Replicas 0 by default; drills scale it up, the pause-batch-tier
+# action scales it back to zero.
 apiVersion: scheduling.k8s.io/v1
 kind: PriorityClass
 metadata:
@@ -34,10 +37,10 @@ spec:
         - name: burn
           image: sit
           imagePullPolicy: IfNotPresent
-          command: ["python", "-c", "import hashlib\nb=bytes(65536)\nh=hashlib.sha256()\nwhile True: h.update(b)"]
+          args: ["noise", "--mode", "membw", "--ramp", "240", "--intensity", "1.0"]
           resources:
-            requests: {cpu: 10m, memory: 32Mi}
-            limits: {memory: 128Mi}
+            requests: {cpu: 10m, memory: 160Mi}
+            limits: {memory: 256Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,0 +1,39 @@
+# Synthetic baseline traffic for the local cluster: an open-loop Poisson load generator sending
+# short chat completions through the gateway. This is a test fixture, not part of the platform
+# (it is not in the base or any overlay), and its traffic is synthetic: nothing measured with it
+# is customer traffic. Drills and the dashboards in docs/platform/screenshots/kind/ run on it.
+#   kubectl --context kind-sit -n sit apply -f deploy/k8s/testing/loadgen.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: sit
+  labels: {app.kubernetes.io/name: loadgen, app.kubernetes.io/part-of: sit, app.kubernetes.io/component: testing}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: loadgen}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: loadgen, app.kubernetes.io/part-of: sit, app.kubernetes.io/component: testing}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: loadgen
+          image: sit:dev
+          imagePullPolicy: IfNotPresent
+          # 0.5 requests/s, 24 output tokens: about half of one CPU of SmolLM2-360M on this host.
+          # The generator exits after a week and the Deployment restarts it.
+          args: ["loadgen", "--target", "http://gateway:8000", "--rate", "0.5",
+                 "--duration", "604800", "--max-tokens", "24", "--seed", "7"]
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}

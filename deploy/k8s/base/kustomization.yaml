@@ -26,6 +26,7 @@ resources:
   - observability/alertmanager.yaml
   - observability/grafana.yaml
   - observability/kube-state-metrics.yaml
+  - observability/otel-collector.yaml
   - networkpolicies.yaml
 configMapGenerator:
   - name: sit-config
@@ -52,6 +53,8 @@ configMapGenerator:
       - ../../grafana/dashboards/incidents.json
       - ../../grafana/dashboards/capacity.json
       - ../../grafana/dashboards/efficiency.json
+  - name: otel-collector-config
+    files: [../../otel/collector-debug.yaml]
   - name: grafana-provisioning
     files:
       - datasources.yaml=../../grafana/provisioning/datasources/prometheus.yaml

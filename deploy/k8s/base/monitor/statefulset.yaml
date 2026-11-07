@@ -65,7 +65,15 @@ spec:
             - {name: tmp, mountPath: /tmp}
       volumes:
         - {name: config, configMap: {name: sit-config}}
-        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440}}
+        # only the keys the monitor uses (least privilege)
+        - name: secrets
+          secret:
+            secretName: sit-secrets
+            defaultMode: 0440
+            items:
+              - {key: ingest-token, path: ingest-token}
+              - {key: operator-token, path: operator-token}
+              - {key: checkpoint-key, path: checkpoint-key}
         - {name: kill-switch, configMap: {name: sit-kill-switch}}
         - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
   volumeClaimTemplates:
