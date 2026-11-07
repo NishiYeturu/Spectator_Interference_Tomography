@@ -13,10 +13,10 @@ measurements and drills that did not exist; each line now says which evidence it
 
 | | Target | How | Evidence |
 |---|---|---|---|
-| Recovery point (state volume lost) | at most 1 hour of input | hourly backup CronJob (`monitor-backup`, minute 17); `BackupStale` 75 minutes after the last success | the restore drill's `scheduled` mode records the point actually achieved (`results/drills/restore-scheduled/`); until that record exists, untested |
-| Recovery point (monitor crash, volume intact) | nothing acknowledged is lost | write-ahead journal; `ack: durable` acknowledges a batch only once it is journaled (`fsync: interval`, 200 ms: a machine crash can lose the last 200 ms) | unit tests (`tests/test_ops_storage.py`); drill 14 on the cluster, below |
-| Recovery time (monitor crash) | ready within 60 s of the restart | newest valid checkpoint + journal replay | **not measured on the cluster yet**: drills 14 and 15 (SIGKILL inside the container, replayed records above zero) are planned; the benchmarks time loading a checkpoint (0.3 s at 1,000 streams, first harness) but not the replay; the two restarts in the operating record replayed nothing |
-| Recovery time (state volume lost) | 15 minutes, by hand | restore the newest backup into a new volume (below) | the restore drill's `fresh` mode measures it from the loss to readiness |
+| Recovery point (state volume lost) | at most 1 hour of input | hourly backup CronJob (`monitor-backup`, minute 17); `BackupStale` 75 minutes after the last success | the `scheduled` restore drill restored the newest hourly backup: 10 minutes (1,747 journal records) of input lost (`results/drills/restore-scheduled/record.json`); the window outputs are not in the hourly backup, so they are lost with the volume (copied beforehand for the drills) |
+| Recovery point (monitor crash, volume intact) | nothing acknowledged is lost | write-ahead journal; `ack: durable` acknowledges a batch only once it is journaled (`fsync: interval`, 200 ms: a machine crash can lose the last 200 ms) | unit tests (`tests/test_ops_storage.py::test_recovery_equals_never_stopping`, `::test_sigkill_during_writes_never_corrupts_the_journal`); on the cluster, drill 14 killed the process and recovery replayed 162 journal records with none failed (`results/drills/monitor-crash/`). No drill compares what the gateway was told was accepted with what the monitor holds afterwards, so "nothing acknowledged is lost" rests on the unit tests |
+| Recovery time (monitor crash) | ready within 60 s of the restart | newest valid checkpoint + journal replay | measured on the cluster, with the low traffic of the local deployment: drill 14 (process killed from the node) was ready again within one 6 s sample, the recovery itself taking 0.50 s for 162 replayed records; drill 15 (newest checkpoint corrupted, then killed) 0.55 s for 228 records from the previous checkpoint (`results/drills/monitor-crash/recovery-gauges.json`, `results/drills/checkpoint-corruption/recovery-gauges.json`). At the stream bound a checkpoint takes 0.21 s to load (third harness, 1,000 streams); a long journal tail would add replay time not measured here |
+| Recovery time (state volume lost) | 15 minutes, by hand | restore the newest backup into a new volume (below) | measured: ready 15.1 s after the volume was lost, with the restored state equal to the backed-up state in every compared field (`results/drills/restore-fresh/record.json`); by hand, add the time to notice and to run the procedure |
 | Zone lost (GKE regional cluster, designed) | none set | the state and backup volumes are zonal persistent disks: losing their zone loses both | none; a regional persistent-disk StorageClass for both volumes, or the off-cluster copy below, would bound it |
 | Cluster lost | none set | manifests, configuration, rules and dashboards are in Git; the monitor's backups are on a volume of the same cluster | none: without an off-cluster copy (designed, not implemented), the monitor's state is lost with the cluster |
 
@@ -24,8 +24,8 @@ measurements and drills that did not exist; each line now says which evidence it
 
 | Failure | Protection | Evidence |
 |---|---|---|
-| monitor process crash | journal + checkpoints; StatefulSet restarts the pod | `tests/test_ops_storage.py::test_recovery_equals_never_stopping`, `::test_sigkill_during_writes_never_corrupts_the_journal`; drill 14 planned (its first version force-deleted the pod, which is not an ungraceful exit: it now kills the process inside the container) |
-| newest checkpoint corrupt | SHA-256 and HMAC checks; recovery falls back to an older checkpoint and replays more journal | `tests/test_ops_storage.py::test_damaged_newest_checkpoint_falls_back_to_the_previous`; drill 15 planned |
+| monitor process crash | journal + checkpoints; StatefulSet restarts the pod | `tests/test_ops_storage.py::test_recovery_equals_never_stopping`, `::test_sigkill_during_writes_never_corrupts_the_journal`; drill 14 passed (the process killed from the node, not a pod deletion, which would let it shut down gracefully) |
+| newest checkpoint corrupt | SHA-256 and HMAC checks; recovery falls back to an older checkpoint and replays more journal | `tests/test_ops_storage.py::test_damaged_newest_checkpoint_falls_back_to_the_previous`; drill 15 passed: the corrupted checkpoint failed its MAC check and recovery used the previous one (the monitor's log lines are in the drill's record) |
 | torn journal tail | truncated on open; damage elsewhere stops recovery instead of skipping inputs | `tests/test_ops_storage.py::test_torn_tail_is_truncated_and_middle_damage_refused` |
 | checkpoints not writable | the journal keeps accepting inputs; `CheckpointStale` | drill C8 planned |
 | state volume or node lost | hourly backups on a separate volume; restore into a new volume (below) | `tests/test_ops_backup.py` (round trip, tampering, a failed restore leaves the state untouched); the restore drill |
@@ -102,8 +102,11 @@ stops the load, backs up, loses the volume (the old PersistentVolume is set to `
 never deleted), restores into a new claim, and compares the recovered state with the backed-up
 one (journal sequence, windows closed, counts, incidents, held records, deduplication ids,
 streams, audit chain); `--mode scheduled` uses the newest hourly backup with traffic running and
-records the recovery point achieved. Records go to `results/drills/restore-*/`; until they exist,
-the procedure is untested on the cluster. The library round trip (backup, restore into an empty
+records the recovery point achieved. Both ran on 2026-11-07 and passed every check: `fresh` was
+ready 15.1 s after the loss with the state equal to the backup's, `scheduled` 15.5 s with 9.8
+minutes of input lost (`results/drills/restore-fresh/`, `results/drills/restore-scheduled/`; an
+earlier `scheduled` run is in `results/drills/superseded/`). These times are the procedure run by
+the script; by hand, add the time to notice and to type it. The library round trip (backup, restore into an empty
 directory, recover, compare the engine's state; refusal of tampered archives, path traversal and
 links; a failed restore that moves nothing) is in `tests/test_ops_backup.py` and
 `tests/test_ops_capacity.py`.
