@@ -10,7 +10,6 @@ committed result and says where.
 | [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | a one-page description of the project for a reader who has not seen it |
 | [INTERVIEW_PREP.md](INTERVIEW_PREP.md) | ten walkthroughs with the questions an interviewer would ask and answers grounded in the repository |
 | [VERIFICATION_PLAN.md](VERIFICATION_PLAN.md) | a six-week plan to understand and personally verify each part of the implementation, with a pass-or-fail check per week |
-| [../PORTFOLIO.md](../PORTFOLIO.md) | the earlier research-only portfolio (v0.2), kept as it was |
 
 **Rules for using them.**
 
@@ -24,3 +23,4 @@ committed result and says where.
 - The GPU study was not run; the cloud deployment was not made; GitHub Actions never ran. Say
   "designed", "validated" or "not run" exactly as the status table in the README does.
 - Nothing here implies experience in any industry beyond what the repository shows.
+- `docs/PORTFOLIO.md` and `docs/CAREER.md` are from an earlier phase and superseded: do not use them.
