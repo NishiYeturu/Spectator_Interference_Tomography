@@ -38,7 +38,9 @@ machine), and read `README.md` and `docs/STATE.md`.
   Change one SLO objective, regenerate the rules (`sit gen prometheus-rules`) and predict which
   scenarios break.
 - Check: explain why a 95% latency SLO cannot page in under 43 minutes, and which alerts page
-  versus ticket and why.
+  versus ticket and why. Then explain why ConfigReloadFailed never fired in the first run of
+  drill 12 (`docs/AUDIT_V3.md` I50: what `increase()` does with a series that first appears at
+  1) and which test now guards against it.
 
 ## Week 4: the platform on Kubernetes (operate it)
 
@@ -48,7 +50,9 @@ machine), and read `README.md` and `docs/STATE.md`.
   run the restore drill (`scripts/drills/restore_drill.py --mode fresh`) and compare its record
   with `docs/operations/DISASTER_RECOVERY.md`.
 - Check: explain every rule in `deploy/k8s/base/monitor/rbac.yaml`, what the kill switch does
-  and survives, and why the action controller verifies against available pods.
+  and survives, and why the action controller verifies against available pods. Explain, from the
+  ReplicaSet history, how a drill's bare `rollout undo` once put the canary on an older template
+  (I51), and how the harness now avoids it.
 
 ## Week 5: performance (where the time goes)
 
