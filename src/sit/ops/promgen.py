@@ -107,13 +107,14 @@ def prometheus_rules(
     common = [
         {"alert": "ServiceUnavailable",
          "expr": (f'sum by (backend) (rate({req}[3m])) > 0.05\n'
-                  f'and sum by (backend) (rate({req}{{outcome="ok"}}[3m])) == 0'),
+                  f'unless sum by (backend) (rate({req}{{outcome="ok"}}[3m])) > 0'),
          "for": "1m", "labels": {"severity": "page", "source": "prometheus"},
          "annotations": {"summary": "{{ $labels.backend }} has traffic but no successful requests",
                          "runbook_url": "docs/operations/RUNBOOKS.md#serviceunavailable"}},
         {"alert": "HighErrorRate",
-         "expr": (f'sum by (backend) (rate({req}{{outcome=~"error|timeout|rejected"}}[5m]))\n'
-                  f'/ sum by (backend) (rate({req}{{outcome!~"client_error|cancelled"}}[5m])) > 0.05'),
+         "expr": (f'(sum by (backend) (rate({req}{{outcome=~"error|timeout|rejected"}}[5m]))\n'
+                  f'/ sum by (backend) (rate({req}{{outcome!~"client_error|cancelled"}}[5m])) > 0.05)\n'
+                  f'and sum by (backend) (rate({req}{{outcome!~"client_error|cancelled"}}[5m])) > 0.05'),
          "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "{{ $labels.backend }}: {{ $value | humanizePercentage }} failed",
                          "runbook_url": "docs/operations/RUNBOOKS.md#higherrorrate"}},

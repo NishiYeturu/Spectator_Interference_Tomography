@@ -301,7 +301,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         p.append("server.ack must be 'durable' or 'queued'")
     listen = str(srv.get("listen", "0.0.0.0:8080"))
     host, _, port_s = listen.rpartition(":")
-    if not host or not port_s.isdigit() or not 0 < int(port_s) < 65536:
+    if not host or not port_s.isdigit() or not 0 <= int(port_s) < 65536:
         p.append("server.listen must be host:port")
         host, port_s = "0.0.0.0", "8080"
     shard_index = _int(sh, "index", 0, "shard", p)

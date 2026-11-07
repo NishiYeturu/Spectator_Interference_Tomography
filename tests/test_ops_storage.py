@@ -1,0 +1,165 @@
+"""Write-ahead journal and engine checkpoints: durability, damage handling, recovery equivalence."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import textwrap
+
+import pytest
+from ops_helpers import run, workload
+
+from sit.checkpoint import CheckpointError
+from sit.ops.engine import Engine, EngineConfig
+from sit.ops.journal import Journal, JournalCorrupt, JournalRecord
+from sit.ops.replay import apply_record, output_digest
+from sit.ops.state import list_checkpoints, load_state, recover, save_state
+
+CFG = EngineConfig(width_s=10.0, allowed_lateness_s=5.0, request_timeout_s=120.0,
+                   dedup_retention_s=150.0)  # fmt: skip
+
+
+def _records(inputs):  # type: ignore[no-untyped-def]
+    for kind, data in inputs:
+        yield (kind, [e.to_wire() for e in data] if kind == "events" else data)
+
+
+def test_append_read_rotate_and_compact(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    j = Journal(tmp_path, fsync="always", max_segment_bytes=400).open()
+    for i in range(50):
+        assert j.append("tick", 1000.0 + i) == i + 1
+    j.close()
+    segs = sorted(tmp_path.glob("journal-*.jsonl"))
+    assert len(segs) > 3
+    j2 = Journal(tmp_path).open()
+    assert j2.last_seq == 50
+    assert [r.data for r in j2.read(after_seq=45)] == [1045.0, 1046.0, 1047.0, 1048.0, 1049.0]
+    removed = j2.compact(30)
+    assert removed >= 1 and next(j2.read()).seq <= 31
+    assert j2.append("tick", 1.0) == 51
+    j2.close()
+
+
+def test_torn_tail_is_truncated_and_middle_damage_refused(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    j = Journal(tmp_path, fsync="always").open()
+    for i in range(10):
+        j.append("tick", float(i))
+    j.close()
+    seg = next(tmp_path.glob("journal-*.jsonl"))
+    data = seg.read_bytes()
+    seg.write_bytes(data + b'{"seq": 11, "kind": "tick", "da')  # a write torn by a crash
+    j2 = Journal(tmp_path).open()
+    assert j2.last_seq == 10 and j2.repaired_bytes > 0
+    j2.close()
+    lines = seg.read_bytes().split(b"\n")
+    lines[3] = lines[3].replace(b'"tick"', b'"tock"')  # damage in the middle: CRC mismatch
+    seg.write_bytes(b"\n".join(lines))
+    with pytest.raises(JournalCorrupt, match="refusing to skip"):
+        Journal(tmp_path).open()
+
+
+def test_out_of_sequence_records_are_refused(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    j = Journal(tmp_path).open()
+    for i in range(3):
+        j.append("tick", float(i))
+    j.close()
+    seg = next(tmp_path.glob("journal-*.jsonl"))
+    lines = seg.read_text().splitlines()
+    seg.write_text("\n".join([lines[0], lines[2], lines[1]]) + "\n")
+    with pytest.raises(JournalCorrupt):
+        Journal(tmp_path).open()
+
+
+def test_recovery_equals_never_stopping(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    inputs = workload(11, n=120)
+    recs = list(_records(inputs))
+    straight = Engine(CFG)
+    expected = output_digest(run(straight, inputs))
+    j = Journal(tmp_path / "j", fsync="never").open()
+    eng = Engine(CFG)
+    outs = []
+    for i, (kind, data) in enumerate(recs):
+        seq = j.append(kind, data)
+        outs += apply_record(eng, JournalRecord(seq, kind, data))
+        if i in (100, 300):
+            save_state(eng, tmp_path / "ck", seq, keep=2)
+        if i == 450:
+            break  # "crash": the engine is gone, the journal and checkpoints remain
+    j.close()
+    j2 = Journal(tmp_path / "j").open()
+    seen: list = []
+    rec = recover(tmp_path / "ck", j2, lambda: Engine(CFG),
+                  lambda e, r: seen.extend(apply_record(e, r)))  # fmt: skip
+    assert rec.checkpoint_seq == 301 and rec.replayed == 450 - 300
+    rest = []
+    for kind, data in recs[451:]:
+        rest += apply_record(rec.engine, JournalRecord(0, kind, data))
+    # the outputs produced before the crash, the ones replayed after the checkpoint (identical
+    # to those produced live after it), and the rest equal the uninterrupted run
+    live_before_ckpt = outs[: len(outs) - len(seen)]
+    assert output_digest(live_before_ckpt + seen + rest) == expected
+
+
+def test_damaged_newest_checkpoint_falls_back_to_the_previous(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    eng = Engine(CFG)
+    run(eng, workload(2, n=30))
+    save_state(eng, tmp_path, 10)
+    p2 = save_state(eng, tmp_path, 20)
+    raw = bytearray(p2.read_bytes())
+    raw[-10] ^= 0xFF
+    p2.write_bytes(bytes(raw))
+    j = Journal(tmp_path / "j").open()
+    rec = recover(tmp_path, j, lambda: Engine(CFG), lambda e, r: None)
+    assert rec.checkpoint_seq == 10 and rec.skipped_checkpoints
+    assert "SHA-256" in rec.skipped_checkpoints[0]
+
+
+def test_keyed_checkpoints_and_schema_versions(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    eng = Engine(CFG)
+    p = save_state(eng, tmp_path, 1, key=b"x" * 16)
+    load_state(p, key=b"x" * 16)
+    with pytest.raises(CheckpointError, match="MAC"):
+        load_state(p, key=b"y" * 16)
+    raw = p.read_bytes()
+    head, _, payload = raw.partition(b"\n")
+    h = json.loads(head)
+    h["schema"] = 99
+    p.write_bytes(json.dumps(h).encode() + b"\n" + payload)
+    with pytest.raises(CheckpointError, match="schema 99"):
+        load_state(p)
+
+
+def test_retention_keeps_the_newest(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    eng = Engine(CFG)
+    for s in range(1, 8):
+        save_state(eng, tmp_path, s, keep=3)
+    assert [p.name for p in list_checkpoints(tmp_path)] == [
+        "state-000000000005.ckpt", "state-000000000006.ckpt", "state-000000000007.ckpt"]  # fmt: skip
+
+
+def test_sigkill_during_writes_never_corrupts_the_journal(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A writer killed with SIGKILL mid-stream leaves a journal that opens (at most a torn tail
+    is dropped) and whose records are a prefix of what was written."""
+    script = textwrap.dedent(f"""
+        import sys
+        sys.path.insert(0, {str(os.getcwd() + '/src')!r})
+        from sit.ops.journal import Journal
+        j = Journal({str(tmp_path)!r}, fsync="never").open()
+        i = 0
+        while True:
+            i += 1
+            j.append("events", [{{"stream": "s", "id": str(i), "phase": "arrived", "t": i}}] * 20)
+    """)  # fmt: skip
+    for _ in range(3):
+        p = subprocess.Popen([sys.executable, "-c", script])
+        try:
+            p.wait(timeout=0.7)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+        j = Journal(tmp_path).open()
+        seqs = [r.seq for r in j.read()]
+        assert seqs == list(range(1, len(seqs) + 1)) and seqs
+        j.close()

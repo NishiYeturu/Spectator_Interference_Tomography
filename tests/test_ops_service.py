@@ -1,0 +1,301 @@
+"""The monitoring service and the gateway, end to end over HTTP (aiohttp test servers)."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+from aiohttp import web
+from aiohttp.test_utils import TestClient, TestServer
+
+from sit.ops.fakeengine import FakeEngine
+from sit.ops.gateway import Gateway, GatewayConfig
+from sit.ops.service import MonitorService
+
+TOKEN = "i" * 32
+OPER = "o" * 32
+
+
+def _write_config(d: Path, queue: int = 64, revision: str = "t1", **extra: str) -> Path:
+    (d / "ingest").write_text(TOKEN)
+    (d / "oper").write_text(OPER)
+    (d / "slo.yaml").write_text("""\
+apiVersion: sit/v1
+kind: SLOConfig
+revision: s1
+slos:
+  - name: avail
+    sli: {type: availability}
+    objective: 0.99
+    alerting: {min_events: 2, rules: [{long: 4s, short: 1s, burn_rate: 2, severity: page}]}
+""")
+    (d / "actions.yaml").write_text("""\
+apiVersion: sit/v1
+kind: ActionPolicy
+actions:
+  - name: memo
+    kind: memory
+    target: {initial: 1}
+    desired: 2
+    trigger: {alerts: ["*BurnRate"], streams: ["*"]}
+    mode: dry_run
+""")
+    cfg = f"""\
+apiVersion: sit/v1
+kind: ServiceConfig
+revision: {revision}
+engine: {{window: 1s, allowed_lateness: 0.5s, request_timeout: 5s, dedup_retention: 10s,
+         streams: ["chat/*"]}}
+alerts: {{error_rate_window: 2s, unavailable_window: 2s, n_min: 2}}
+policy: {{group_wait: 0s, group_interval: 1s}}
+slo_file: slo.yaml
+actions_file: actions.yaml
+storage: {{dir: state, fsync: always, checkpoint_interval: 1h}}
+server: {{listen: "127.0.0.1:0", tick: 0.1s, queue_batches: {queue}}}
+auth: {{ingest_token_file: ingest, operator_token_file: oper}}
+"""
+    for k, v in extra.items():
+        cfg += f"{k}: {v}\n"
+    (d / "sit.yaml").write_text(cfg)
+    return d / "sit.yaml"
+
+
+def _events(n: int, t0: float, fail: float = 0.0) -> list[dict[str, Any]]:
+    out = []
+    for i in range(n):
+        t = t0 + i * 0.01
+        out.append({"stream": "chat/a", "id": f"r{t0:.3f}-{i}",
+                    "outcome": "error" if i < fail * n else "ok", "t_arrival": t,
+                    "t_first_token": t + 0.05, "t_end": t + 0.2})  # fmt: skip
+    return out
+
+
+def arun(coro: Any) -> Any:
+    return asyncio.run(coro)
+
+
+async def _client(svc: MonitorService, background: bool = True) -> TestClient:
+    svc.recover()
+    client = TestClient(TestServer(svc.app()))
+    await client.start_server()
+    if background:
+        await svc.start_background()
+    return client
+
+
+def test_ingest_auth_validation_and_windows(tmp_path: Path) -> None:
+    async def go() -> None:
+        svc = MonitorService(_write_config(tmp_path))
+        c = await _client(svc)
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        r = await c.post("/v1/events", json=_events(3, time.time()))
+        assert r.status == 401
+        bad = [{"stream": "chat/a", "id": "x", "phase": "nope", "t": 1}, {"oops": 1}]
+        r = await c.post("/v1/events", json=_events(20, time.time()) + bad, headers=auth)
+        body = await r.json()
+        assert r.status == 200 and body["accepted"] == 60 and body["rejected"] == 2
+        assert {e["code"] for e in body["errors"]} == {"unknown_phase", "missing_field"}
+        nd = "\n".join(json.dumps(e) for e in _events(5, time.time()))
+        r = await c.post("/v1/events", data=nd, headers={**auth,
+                                                          "Content-Type": "application/x-ndjson"})  # fmt: skip
+        assert (await r.json())["accepted"] == 15
+        await asyncio.sleep(2.5)
+        streams = await (await c.get("/v1/streams")).json()
+        assert "chat/a" in streams
+        m = await (await c.get("/metrics")).text()
+        for name in ("sit_ingest_records_total", "sit_window_latency_seconds",
+                     "sit_slo_events_total", "sit_stream_requests_total", "sit_queue_depth"):  # fmt: skip
+            assert name in m, name
+        assert (await c.get("/healthz")).status == 200
+        assert (await c.get("/readyz")).status == 200
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())
+
+
+def test_backpressure_answers_429(tmp_path: Path) -> None:
+    async def go() -> None:
+        svc = MonitorService(_write_config(tmp_path, queue=1))
+        c = await _client(svc, background=False)  # nothing consumes the queue
+        svc.queue.put_nowait(("tick", time.time(), None))
+        r = await c.post("/v1/events", json=_events(1, time.time()),
+                         headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+        assert r.status == 429 and r.headers["Retry-After"] == "1"
+        assert (await c.get("/readyz")).status == 503  # queue full: not ready
+        await c.close()
+
+    arun(go())
+
+
+def test_incidents_operator_auth_kill_switch_and_restart(tmp_path: Path) -> None:
+    async def go() -> dict[str, Any]:
+        svc = MonitorService(_write_config(tmp_path))
+        c = await _client(svc)
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        for _ in range(4):  # failing traffic: the availability burn alert pages
+            await c.post("/v1/events", json=_events(20, time.time(), fail=0.5), headers=auth)
+            await asyncio.sleep(0.6)
+        await asyncio.sleep(2.0)
+        incs = await (await c.get("/v1/incidents")).json()
+        assert incs, "an incident should have opened"
+        iid = incs[0]["id"]
+        assert (await c.post(f"/v1/incidents/{iid}/ack", json={})).status == 401
+        oper = {"Authorization": f"Bearer {OPER}"}
+        r = await c.post(f"/v1/incidents/{iid}/ack", json={"actor": "alice"}, headers=oper)
+        assert r.status == 200
+        full = await (await c.get(f"/v1/incidents/{iid}")).json()
+        types = [e["type"] for e in full["timeline"]]
+        assert "opened" in types and "acknowledged" in types
+        assert any(t == "action_dry_run" for t in types)  # the dry-run action was recorded
+        r = await c.post("/v1/actions/kill-switch", json={"engaged": True, "reason": "test"},
+                         headers=oper)  # fmt: skip
+        assert (await r.json())["kill_switch"] is True
+        status = await (await c.get("/v1/status")).json()
+        await svc.shutdown()
+        await c.close()
+        return status
+
+    before = arun(go())
+
+    async def again() -> dict[str, Any]:
+        svc2 = MonitorService(tmp_path / "sit.yaml")
+        svc2.recover()
+        assert svc2.engine is not None
+        st = svc2.engine.stats()
+        assert svc2.m_recovered._value.get() == 0  # the final checkpoint covered everything
+        return st
+
+    after = arun(again())
+    assert after["windows_closed"] == before["windows_closed"]
+    assert after["incidents_open"] == before["incidents_open"]
+
+
+def test_config_reload_refuses_bad_files_and_applies_good_ones(tmp_path: Path) -> None:
+    async def go() -> None:
+        path = _write_config(tmp_path)
+        svc = MonitorService(path)
+        c = await _client(svc)
+        oper = {"Authorization": f"Bearer {OPER}"}
+        good = path.read_text()
+        path.write_text(good.replace("objective", "objectiv").replace("window: 1s", "window: -1s"))
+        r = await c.post("/v1/config/reload", headers=oper)
+        assert r.status == 422 and (await r.json())["problems"]
+        assert svc.cfg.revision == "t1"
+        path.write_text(good.replace("revision: t1", "revision: t2"))
+        r = await c.post("/v1/config/reload", headers=oper)
+        assert r.status == 200 and svc.cfg.revision == "t2"
+        path.write_text(good.replace("window: 1s", "window: 2s").replace("revision: t1",
+                                                                         "revision: t3"))  # fmt: skip
+        r = await c.post("/v1/config/reload", headers=oper)
+        assert r.status == 422 and svc.cfg.revision == "t2"  # a new window grid is refused
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_config_reloads_total{result="invalid"} 2.0' in m
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())
+
+
+# ------------------------------------------------------------------------------------------ gateway
+
+
+class Capture:
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+
+    async def h(self, request: web.Request) -> web.Response:
+        self.events.extend(await request.json())
+        return web.json_response({"accepted": 1, "rejected": 0})
+
+    def app(self) -> web.Application:
+        a = web.Application()
+        a.router.add_post("/v1/events", self.h)
+        return a
+
+
+async def _gateway(tmp_path: Path, engine: FakeEngine, **kw: Any) -> tuple[TestClient, Capture,
+                                                                           list[Any]]:  # fmt: skip
+    cap = Capture()
+    s_eng, s_cap = TestServer(engine.app()), TestServer(cap.app())
+    await s_eng.start_server()
+    await s_cap.start_server()
+    (tmp_path / "admin").write_text("a" * 32)
+    gw = Gateway(GatewayConfig({"stable": str(s_eng.make_url("")).rstrip("/")}, {"stable": 1},
+                               monitor_urls=[str(s_cap.make_url("")).rstrip("/")],
+                               admin_token_file=str(tmp_path / "admin"), **kw))  # fmt: skip
+    gw.emitter.flush_interval_s = 0.05  # type: ignore[union-attr]
+    c = TestClient(TestServer(gw.app()))
+    await c.start_server()
+    return c, cap, [s_eng, s_cap]
+
+
+def test_gateway_streams_and_emits_the_lifecycle(tmp_path: Path) -> None:
+    async def go() -> None:
+        eng = FakeEngine(prefill_ms=5, decode_ms=1, slots=2, iters_per_ms=50)
+        c, cap, servers = await _gateway(tmp_path, eng)
+        r = await c.post("/v1/completions", json={"prompt": "hi", "max_tokens": 5, "stream": True},
+                         headers={"X-Request-Id": "req-1"})  # fmt: skip
+        body = await r.read()
+        assert r.status == 200 and body.count(b'"text": "x"') == 5
+        await asyncio.sleep(0.4)
+        phases = [e["phase"] for e in cap.events if e["id"] == "req-1"]
+        assert phases == ["arrived", "admitted", "started", "first_token", "completed"]
+        done = next(e for e in cap.events if e["phase"] == "completed")
+        assert done["output_tokens"] == 5 and done["stream"] == "chat/stable"
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_gateway_requests_total{backend="stable",outcome="ok"} 1.0' in m
+        assert "sit_gateway_ttft_seconds_bucket" in m
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_gateway_sheds_load_and_classifies_failures(tmp_path: Path) -> None:
+    async def go() -> None:
+        eng = FakeEngine(prefill_ms=300, decode_ms=1, slots=1, iters_per_ms=50)
+        c, cap, servers = await _gateway(tmp_path, eng, max_concurrency=1, max_queue=0)
+        body = {"prompt": "x", "max_tokens": 2, "stream": True}
+        r1, r2 = await asyncio.gather(c.post("/v1/completions", json=body),
+                                      c.post("/v1/completions", json=body))  # fmt: skip
+        assert sorted([r1.status, r2.status]) == [200, 429]
+        await r1.read()
+        await r2.read()
+        eng.faults["error_rate"] = 1.0
+        r = await c.post("/v1/completions", json=body)
+        assert r.status == 500
+        r = await c.post("/v1/completions", json={"prompt": "x", "max_tokens": 0})
+        assert r.status == 400
+        await asyncio.sleep(0.4)
+        terminal = sorted(e["phase"] + ":" + e.get("error_class", "") for e in cap.events
+                          if e["phase"] in ("completed", "failed", "rejected"))  # fmt: skip
+        assert terminal == ["completed:", "failed:client", "failed:server", "rejected:"]
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_gateway_admin_api_requires_the_token(tmp_path: Path) -> None:
+    async def go() -> None:
+        eng = FakeEngine(iters_per_ms=50)
+        c, _, servers = await _gateway(tmp_path, eng)
+        r = await c.put("/admin/routing", json={"weights": {"stable": 0}})
+        assert r.status == 401
+        auth = {"Authorization": "Bearer " + "a" * 32}
+        r = await c.put("/admin/routing", json={"weights": {"stable": 0}}, headers=auth)
+        assert r.status == 400  # at least one positive weight
+        r = await c.put("/admin/admission", json={"max_concurrency": 3, "max_queue": 7},
+                        headers=auth)  # fmt: skip
+        assert (await r.json()) == {"max_concurrency": 3, "max_queue": 7}
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())

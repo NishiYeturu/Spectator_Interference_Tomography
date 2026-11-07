@@ -616,7 +616,8 @@ class ActionController:
             return await self._execute(spec, ex, base, key, incident, current, desired)
 
     def _bounded(self, spec: ActionSpec, current: Any) -> Any:
-        if spec.kind == "k8s_scale":
+        integer = isinstance(current, int) and not isinstance(current, bool)
+        if spec.kind == "k8s_scale" or (spec.kind == "memory" and integer):
             cur = int(current)
             want = min(max(int(spec.desired), spec.min_value), spec.max_value)
             step = max(-spec.max_step, min(spec.max_step, want - cur))

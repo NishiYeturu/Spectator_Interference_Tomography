@@ -83,6 +83,7 @@ class Alert:
     summary: str = ""
     suppressed: bool = False
     fired: int = 0  #: how many times this alert has fired
+    clear_since: float | None = None  #: first false evaluation while firing
 
     @property
     def key(self) -> tuple[str, Labels]:
@@ -162,17 +163,19 @@ class InhibitRule:
 
 
 #: Defaults: an unavailable service makes its latency alerts noise; a page-level burn of one SLO
-#: makes the ticket-level burn of the same SLO redundant.
+#: makes the ticket-level burn of the same SLO redundant. ``equal`` names both ``stream`` (the
+#: engine's label) and ``backend`` (the gateway's): Alertmanager treats a label missing on both
+#: alerts as equal, so naming both keeps one backend's alert from inhibiting another's.
 DEFAULT_INHIBIT = (
     InhibitRule(
         source=(("alertname", "ServiceUnavailable"),),
         target=(("alertname", "LatencyBurnRate|TTFTBurnRate|TailLatencyBreach|SITEarlyWarning"),),
-        equal=("stream",),
+        equal=("stream", "backend"),
     ),
     InhibitRule(
         source=(("severity", "page"), ("alertname", ".*BurnRate")),
         target=(("severity", "ticket"), ("alertname", ".*BurnRate")),
-        equal=("stream", "slo"),
+        equal=("stream", "backend", "slo"),
     ),
 )
 
@@ -284,13 +287,15 @@ class AlertTracker:
         p = self.policy
         if active:
             a.value, a.summary, a.last_active = value, summary, t
+            a.clear_since = None
             if a.state == "inactive":
                 a.state, a.pending_since = "pending", t
                 self.counts["pending"] += 1
                 out.append(
                     AlertTransition(t, a.name, a.labels, a.severity, "pending", value, summary)
                 )
-            if a.state == "pending" and t - (a.pending_since or t) >= p.for_of(a.name):
+            since = t if a.pending_since is None else a.pending_since
+            if a.state == "pending" and t - since >= p.for_of(a.name):
                 a.state, a.firing_since = "firing", t
                 a.fired += 1
                 self.counts["firing"] += 1
@@ -304,8 +309,14 @@ class AlertTracker:
             out.append(
                 AlertTransition(t, a.name, a.labels, a.severity, "cancelled", value, summary)
             )
-        elif a.state == "firing" and t - (a.last_active or t) >= p.keep_of(a.name):
-            a.state, a.firing_since = "inactive", None
+        elif a.state == "firing":
+            # Prometheus semantics: keep firing for keep_firing_for after the first evaluation
+            # at which the condition was false
+            if a.clear_since is None:
+                a.clear_since = t
+            if t - a.clear_since < p.keep_of(a.name):
+                return
+            a.state, a.firing_since, a.clear_since = "inactive", None, None
             a.suppressed = False
             self.counts["resolved"] += 1
             out.append(AlertTransition(t, a.name, a.labels, a.severity, "resolved", value, summary))

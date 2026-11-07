@@ -1,0 +1,157 @@
+# promtool unit tests of the generated rules (deploy/prometheus/rules/sit-rules.yaml):
+#   docker run --rm -v "$PWD/deploy/prometheus:/p" -w /p/tests --entrypoint promtool \
+#     prom/prometheus:v3.5.0 test rules sit-rules.test.yaml
+# Each scenario states the traffic, the expected alerts, and why (the SRE Workbook's
+# multiwindow, multi-burn-rate rules with a 99.5% availability objective, budget 0.005).
+rule_files:
+  - ../rules/sit-rules.yaml
+evaluation_interval: 30s
+tests:
+  # 1. Fast burn on the canary: 50% errors from minute 60 on. Five minutes later the 1-hour
+  #    error ratio passes 14.4 x 0.005 = 0.072, so every availability burn rule fires on the
+  #    canary; the healthy stable backend fires nothing. HighErrorRate (5 min > 5%, for 2 min)
+  #    fires too.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="canary",outcome="ok"}'
+        values: '0+20x400'
+      - series: 'sit_gateway_requests_total{backend="canary",outcome="error"}'
+        values: '0+0x120 0+20x280'
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="ok"}'
+        values: '0+80x400'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: AvailabilityBurnRate
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: AvailabilityBurnRate
+        exp_alerts:
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: page,
+                         slo: availability, window: 1h-5m, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 14.4x over 1h and 5m
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: page,
+                         slo: availability, window: 6h-30m, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 6.0x over 6h and 30m
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: ticket,
+                         slo: availability, window: 1d-2h, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 3.0x over 1d and 2h
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: ticket,
+                         slo: availability, window: 3d-6h, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 1.0x over 3d and 6h
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+      - eval_time: 75m
+        alertname: ServiceUnavailable
+        exp_alerts: []
+
+  # 2. Slow burn: 1 error in 101 requests (about 2x the budget rate) from the start. Only the
+  #    slowest rule (3d/6h at 1x) fires, and it is a ticket: no page for a slow burn.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="ok"}'
+        values: '0+100x900'
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="error"}'
+        values: '0+1x900'
+    alert_rule_test:
+      - eval_time: 7h
+        alertname: AvailabilityBurnRate
+        exp_alerts:
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: stable, severity: ticket,
+                         slo: availability, window: 3d-6h, source: prometheus}
+            exp_annotations:
+              summary: availability on stable burns its error budget faster than 1.0x over 3d and 6h
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+      - eval_time: 7h
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  # 3. Low traffic: one failed request, nothing else. Every error ratio is 100%, but no rule has
+  #    the 20 events its long window needs (min_events), so nothing pages or tickets.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="error"}'
+        values: '0x20 1x200'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AvailabilityBurnRate
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  # 4. TTFT: from minute 60 no request on the canary gets its first token within 2 s, so the
+  #    TTFT burn rules fire (budget 0.05; 14.4x = 0.72 over 1 h is passed after ~45 min).
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_ttft_seconds_count{backend="canary"}'
+        values: '0+20x400'
+      - series: 'sit_gateway_ttft_seconds_bucket{backend="canary",le="2.0"}'
+        values: '0+20x120 2400+0x280'
+      - series: 'sit_gateway_requests_total{backend="canary",outcome="ok"}'
+        values: '0+20x400'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: TTFTBurnRate
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: TTFTBurnRate
+        exp_alerts:
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: page, slo: ttft,
+                         window: 1h-5m, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 14.4x over 1h and 5m
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: page, slo: ttft,
+                         window: 6h-30m, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 6.0x over 6h and 30m
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: ticket, slo: ttft,
+                         window: 1d-2h, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 3.0x over 1d and 2h
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: ticket, slo: ttft,
+                         window: 3d-6h, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 1.0x over 3d and 6h
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+
+  # 5. A backend that never succeeds pages as unavailable, even though no "ok" series exists.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="b3",outcome="error"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ServiceUnavailable
+        exp_alerts:
+          - exp_labels: {alertname: ServiceUnavailable, backend: b3, severity: page,
+                         source: prometheus}
+            exp_annotations:
+              summary: b3 has traffic but no successful requests
+              runbook_url: docs/operations/RUNBOOKS.md#serviceunavailable
+
+  # 6. The monitor of the monitor: a target that stops answering pages after 2 minutes.
+  - interval: 30s
+    input_series:
+      - series: 'up{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '1x10 0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MonitorDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: MonitorDown
+        exp_alerts:
+          - exp_labels: {alertname: MonitorDown, job: sit-monitor, instance: sit-monitor-0,
+                         severity: page, source: prometheus}
+            exp_annotations:
+              summary: the SIT monitor is not scrapeable
+              runbook_url: docs/operations/RUNBOOKS.md#monitordown
