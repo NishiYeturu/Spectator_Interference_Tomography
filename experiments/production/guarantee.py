@@ -2,6 +2,11 @@
 
     python -m experiments.production.guarantee                     # both traces
     python -m experiments.production.guarantee --only freeinference
+    python -m experiments.production.guarantee --only chutes       # the one-year trace
+
+The one-year trace was added after final review 07 (2026-11-07), post hoc like the rest; it is
+never part of the default run and writes to ``results/production/guarantee-chutes/``, so the
+committed results of the other traces stay as they are.
 
 Written after the registered analyses (``docs/PROTOCOL_P.md`` section 5 announced it), so nothing
 here is confirmatory. For the registered reference detector (SIT-forecast) in every analysed
@@ -47,6 +52,7 @@ import pandas as pd
 from experiments.data import HORIZON, N_MIN, REPO, Run
 from experiments.evaluate import Labels, Splits, fit, labels, make_calibrator, slo_rule
 from experiments.production import burstgpt as bg
+from experiments.production import chutes as cu
 from experiments.production import freeinference as fi
 from experiments.production import ghcp
 from experiments.production.run import BG_STRATA, FI_STRATA, GHCP_STRATA, NAMES
@@ -59,6 +65,7 @@ from sit.metrics import evaluate_alarms
 from sit.models import ScoreModel
 
 OUT = REPO / "results" / "production" / "guarantee"
+OUT_CHUTES = REPO / "results" / "production" / "guarantee-chutes"
 RESULTS = REPO / "results" / "production"
 REF = "sit-forecast"
 ALPHA = PRIMARY_ALPHA
@@ -568,14 +575,21 @@ def streams(only: str | None) -> list[Stream]:
             st = build("ghcp", tag, ghcp.stratum_runs(rec, model, width=15.0))
             if st is not None:
                 out.append(st)
+    if only == "chutes":  # opt-in: see the module docstring
+        days = range(cu.DEV_DAYS[0], cu.TEST_DAYS[1])
+        for tag, *_ in cu.STRATA:
+            st = build("chutes", tag, cu.stratum_runs(tag, days))
+            if st is not None:
+                out.append(st)
     return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("--only", choices=["freeinference", "burstgpt", "ghcp"])
+    ap.add_argument("--only", choices=["freeinference", "burstgpt", "ghcp", "chutes"])
     a = ap.parse_args()
-    OUT.mkdir(parents=True, exist_ok=True)
+    out = OUT_CHUTES if a.only == "chutes" else OUT
+    out.mkdir(parents=True, exist_ok=True)
     rows: dict[str, list[dict[str, Any]]] = {
         k: [] for k in ("convergence", "blocks", "init", "restarts", "delays", "weekly_rules")
     }
@@ -594,7 +608,7 @@ def main() -> None:
         print(f"{st.tag}: {json.dumps(checks[st.tag])}", flush=True)
     tabs = {k: pd.DataFrame(v) for k, v in rows.items()}
     for k, t in tabs.items():
-        t.to_csv(OUT / f"{k}.csv", index=False)
+        t.to_csv(out / f"{k}.csv", index=False)
     summary = {
         "exploratory": "written after the registered analyses; not confirmatory",
         "detector": REF,
@@ -604,8 +618,8 @@ def main() -> None:
         "normal_windows_for": {f"{p}pts": math.ceil(C_THM / (p / 100)) for p in (5, 2, 1)},
         "strata": {t: summarize(t, tabs, w) for t, w in widths.items()},
     }
-    (OUT / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
-    (OUT / "replay_check.json").write_text(json.dumps(checks, indent=1))
+    (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
+    (out / "replay_check.json").write_text(json.dumps(checks, indent=1))
     bad = [(t, k) for t, c in checks.items() for k, v in c.items() if not v["alarms_equal"]]
     bad += [(t, k) for t, c in checks.items() for k, v in c.items() if not v["thresholds_equal"]]
     if bad:
