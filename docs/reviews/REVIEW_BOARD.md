@@ -73,7 +73,7 @@ report).
 | R4 approvals only for awaiting keys; ids unique across resets; done before the audit append | **fixed** `c7ec2a9` (three tests) |
 | R5 persist the kill switch and approvals | **fixed** `c7ec2a9` |
 | R6 export ingest statuses, alert on drops, clock before the first batch | **fixed** `c7ec2a9`, `c041b34` |
-| R7 re-attach detectors on reload or restart; clear `detector_error` | **fixed** (next commit after `b778323`; E1 itself still resets the state, as its protocol says): same bundle keeps its state, a missing, failed or changed one gets a fresh copy, and the runbook says so |
+| R7 re-attach detectors on reload or restart; clear `detector_error` | **fixed** `33fbf70` (E1 itself still resets the state, as its protocol says): same bundle keeps its state, a missing, failed or changed one gets a fresh copy, and the runbook says so |
 | R8 expiry independent of delivery order; independent reference model | **fixed** / partial `192c2b4` (the reference model states the rule itself but keeps the engine's structure) |
 | R9 exact burn-rate comparison | **fixed** `192c2b4` (`test_burn_rate_rules_compare_exactly`) |
 | Minor: torn audit tail blocks start-up; naive authorization times | **fixed** `c7ec2a9` |
