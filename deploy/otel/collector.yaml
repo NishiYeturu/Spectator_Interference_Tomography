@@ -3,6 +3,9 @@
 # collector's log) plus, when OTEL_TRACES_BACKEND is set, OTLP to a trace store (the Compose
 # "tracing" profile runs Jaeger). The collector's own metrics (accepted, refused, dropped spans)
 # are scraped by Prometheus on :8888.
+extensions:
+  health_check:            # liveness and readiness for Kubernetes probes
+    endpoint: 0.0.0.0:13133
 receivers:
   otlp:
     protocols:
@@ -24,6 +27,7 @@ exporters:
     retry_on_failure: {enabled: true, max_elapsed_time: 60s}
     sending_queue: {enabled: true, queue_size: 1000}
 service:
+  extensions: [health_check]
   telemetry:
     metrics:
       readers:

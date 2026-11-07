@@ -2,6 +2,9 @@
 # batches, and exports to the debug exporter (a sample of spans in the collector's log; no trace
 # store: collector.yaml adds one, used by the Compose "tracing" profile). The collector's own metrics (accepted, refused, dropped spans)
 # are scraped by Prometheus on :8888.
+extensions:
+  health_check:            # liveness and readiness for Kubernetes probes
+    endpoint: 0.0.0.0:13133
 receivers:
   otlp:
     protocols:
@@ -19,6 +22,7 @@ exporters:
     sampling_initial: 5
     sampling_thereafter: 200
 service:
+  extensions: [health_check]
   telemetry:
     metrics:
       readers:

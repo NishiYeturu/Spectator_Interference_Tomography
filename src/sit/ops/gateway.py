@@ -374,9 +374,9 @@ class Gateway:
                                                                  self._admin_token)  # fmt: skip
 
     async def h_routing(self, request: web.Request) -> web.Response:
+        if not self._admin_ok(request):  # reads too: they reveal routing and drill state
+            return web.json_response({"error": "unauthorized"}, status=401)
         if request.method == "PUT":
-            if not self._admin_ok(request):
-                return web.json_response({"error": "unauthorized"}, status=401)
             body = await request.json()
             w = body.get("weights", {})
             if (not isinstance(w, dict) or set(w) - set(self.cfg.backends)
@@ -394,9 +394,9 @@ class Gateway:
         return web.json_response({"weights": self.cfg.weights})
 
     async def h_admission(self, request: web.Request) -> web.Response:
+        if not self._admin_ok(request):  # reads too: they reveal routing and drill state
+            return web.json_response({"error": "unauthorized"}, status=401)
         if request.method == "PUT":
-            if not self._admin_ok(request):
-                return web.json_response({"error": "unauthorized"}, status=401)
             body = await request.json()
             targets = [body["backend"]] if "backend" in body else list(self.admission)
             if any(t not in self.admission for t in targets):
@@ -415,9 +415,9 @@ class Gateway:
                                   for b, a in self.admission.items()})  # fmt: skip
 
     async def h_faults(self, request: web.Request) -> web.Response:
+        if not self._admin_ok(request):  # reads too: they reveal routing and drill state
+            return web.json_response({"error": "unauthorized"}, status=401)
         if request.method == "PUT":
-            if not self._admin_ok(request):
-                return web.json_response({"error": "unauthorized"}, status=401)
             body = await request.json()
             b = body.get("backend")
             if b not in self.faults:
@@ -560,6 +560,8 @@ def main(listen: str, backends: list[str], weights: list[str], **kw: Any) -> int
     wt = {k: float(v) for k, v in (w.split("=", 1) for w in weights)}
     gw = Gateway(GatewayConfig(bk, wt, **kw))
     host, _, port = listen.rpartition(":")
-    web.run_app(gw.app(), host=host or "0.0.0.0", port=int(port), access_log=None,
+    # all interfaces: a container service; NetworkPolicies limit clients
+    bind = host or "0.0.0.0"  # nosec B104
+    web.run_app(gw.app(), host=bind, port=int(port), access_log=None,
                 print=None)  # fmt: skip
     return 0

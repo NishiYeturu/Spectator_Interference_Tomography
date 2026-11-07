@@ -30,10 +30,14 @@ LABEL org.opencontainers.image.title="sit" \
 RUN useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin sit \
     && mkdir -p /var/lib/sit /etc/sit && chown 10001:10001 /var/lib/sit
 COPY --from=build /wheels /wheels
+# pip is removed once the wheels are installed: nothing installs packages at run time, and pip's
+# vendored copies of urllib3, msgpack and pkg_resources were the image's only fixable HIGH
+# findings in the first scan (results/security/).
 RUN python -m pip install --no-cache-dir --no-index --find-links /wheels \
         "sit-early-warning[service,otel]" \
     && rm -rf /wheels \
-    && python -c "import sit.ops.service, sit.ops.gateway"
+    && python -c "import sit.ops.service, sit.ops.gateway" \
+    && python -m pip uninstall -y pip
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 10001:10001
 WORKDIR /var/lib/sit

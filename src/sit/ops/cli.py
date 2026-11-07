@@ -15,6 +15,8 @@ from typing import Any
 from urllib import error as urlerror
 from urllib import request as urlrequest
 
+from sit.ops.urls import http_url
+
 __all__ = ["add_commands"]
 
 
@@ -24,12 +26,12 @@ def _token(path: str | None) -> str | None:
 
 def _http(method: str, url: str, token: str | None = None, body: Any = None) -> Any:
     data = None if body is None else json.dumps(body).encode()
-    req = urlrequest.Request(url, data=data, method=method)
+    req = urlrequest.Request(http_url(url), data=data, method=method)
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     try:
-        with urlrequest.urlopen(req, timeout=15) as r:
+        with urlrequest.urlopen(req, timeout=15) as r:  # nosec B310
             return json.loads(r.read() or b"null")
     except urlerror.HTTPError as e:
         raise SystemExit(
@@ -86,10 +88,11 @@ def _noise(a: argparse.Namespace) -> int:
 def _backup(a: argparse.Namespace) -> int:
     from sit.ops.backup import BackupError, verify_backup, write_backup
 
-    req = urlrequest.Request(a.url.rstrip("/") + "/v1/backup" + ("?outputs=1" if a.outputs else ""))
+    req = urlrequest.Request(http_url(a.url.rstrip("/") + "/v1/backup"
+                                      + ("?outputs=1" if a.outputs else "")))  # fmt: skip
     req.add_header("Authorization", f"Bearer {_token(a.token_file)}")
     try:
-        with urlrequest.urlopen(req, timeout=300) as r:
+        with urlrequest.urlopen(req, timeout=300) as r:  # nosec B310
             data = r.read()
         path = write_backup(data, a.out, keep=a.keep)
         manifest = verify_backup(path)
@@ -129,10 +132,10 @@ def _probe(a: argparse.Namespace) -> int:
     t0 = _time.time()
     body = json.dumps({"model": "probe", "stream": True, "max_tokens": 4,
                        "messages": [{"role": "user", "content": "Say OK."}]}).encode()  # fmt: skip
-    req = urlrequest.Request(a.gateway.rstrip("/") + "/v1/chat/completions", data=body,
+    req = urlrequest.Request(http_url(a.gateway.rstrip("/") + "/v1/chat/completions"), data=body,
                              method="POST", headers={"Content-Type": "application/json"})  # fmt: skip
     try:
-        with urlrequest.urlopen(req, timeout=a.timeout) as r:
+        with urlrequest.urlopen(req, timeout=a.timeout) as r:  # nosec B310
             text = r.read().decode("utf-8", "replace")
         good = r.status == 200 and '"content"' in text
         out["checks"]["gateway_completion"] = {"ok": good, "seconds": round(_time.time() - t0, 3)}
@@ -141,7 +144,7 @@ def _probe(a: argparse.Namespace) -> int:
         out["checks"]["gateway_completion"] = {"ok": False, "error": str(e)}
         ok = False
     try:
-        with urlrequest.urlopen(a.monitor.rstrip("/") + "/readyz", timeout=10) as r:
+        with urlrequest.urlopen(http_url(a.monitor.rstrip("/") + "/readyz"), timeout=10) as r:  # nosec B310
             out["checks"]["monitor_ready"] = {"ok": r.status == 200}
             ok &= r.status == 200
     except (urlerror.URLError, OSError) as e:

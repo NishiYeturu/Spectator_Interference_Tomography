@@ -342,3 +342,13 @@ def test_noise_ramp_levels_and_a_short_run() -> None:
     assert run("membw", ramp_s=0.1, intensity=0.5, size_mib=1, duration_s=0.3) == 0
     with pytest.raises(ValueError):
         run("disk")
+
+
+def test_outbound_urls_must_be_http() -> None:
+    from sit.ops.urls import http_url
+
+    assert http_url("http://monitor:8080/v1/status") == "http://monitor:8080/v1/status"
+    assert http_url("https://example.org") == "https://example.org"
+    for bad in ("file:///etc/passwd", "ftp://x/y", "monitor:8080", "http:///nohost", ""):
+        with pytest.raises(ValueError):
+            http_url(bad)

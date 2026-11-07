@@ -1,0 +1,86 @@
+{
+ "image": "sit:dev (deploy/docker/Dockerfile)",
+ "scanner": "trivy 0.76.0 (aquasec/trivy@sha256:2416d1f7...)",
+ "date": "2026-11-07",
+ "os": {
+  "Family": "debian",
+  "Name": "12.15"
+ },
+ "first_scan": {
+  "by_severity": {
+   "LOW": 90,
+   "HIGH": 45,
+   "MEDIUM": 110,
+   "CRITICAL": 2
+  },
+  "fixable_by_severity": {
+   "HIGH": 5,
+   "MEDIUM": 2,
+   "LOW": 1
+  },
+  "fixable_high_critical": [
+   {
+    "severity": "HIGH",
+    "target": "Python",
+    "package": "msgpack",
+    "installed": "1.1.2",
+    "fixed": "1.2.1",
+    "id": "GHSA-6v7p-g79w-8964"
+   },
+   {
+    "severity": "HIGH",
+    "target": "Python",
+    "package": "msgpack",
+    "installed": "1.1.2",
+    "fixed": "1.2.3",
+    "id": "CVE-2026-114613"
+   },
+   {
+    "severity": "HIGH",
+    "target": "Python",
+    "package": "setuptools",
+    "installed": "70.3.0",
+    "fixed": "78.1.1",
+    "id": "CVE-2025-47273"
+   },
+   {
+    "severity": "HIGH",
+    "target": "Python",
+    "package": "urllib3",
+    "installed": "2.7.0",
+    "fixed": "2.8.0",
+    "id": "CVE-2026-97687"
+   },
+   {
+    "severity": "HIGH",
+    "target": "Python",
+    "package": "urllib3",
+    "installed": "2.7.0",
+    "fixed": "2.8.0",
+    "id": "CVE-2026-97689"
+   }
+  ]
+ },
+ "after_fix": {
+  "by_severity": {
+   "LOW": 89,
+   "HIGH": 40,
+   "MEDIUM": 108,
+   "CRITICAL": 2
+  },
+  "fixable_by_severity": {},
+  "fixable": [],
+  "critical": [
+   [
+    "libsqlite3-0",
+    "3.40.1-2+deb12u2",
+    "CVE-2025-7458"
+   ],
+   [
+    "zlib1g",
+    "1:1.2.13.dfsg-1",
+    "CVE-2023-45853"
+   ]
+  ]
+ }
+}

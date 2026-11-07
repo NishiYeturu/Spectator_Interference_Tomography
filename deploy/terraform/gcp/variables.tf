@@ -76,3 +76,13 @@ variable "deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "github_owner_id" {
+  description = "Numeric GitHub id of the repository owner (immutable; ayaan-kk is 164173557)."
+  type        = string
+  default     = "164173557"
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "github_owner_id must be the numeric account id."
+  }
+}

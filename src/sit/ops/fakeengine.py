@@ -202,5 +202,5 @@ def main(listen: str, **kw: Any) -> int:
     eng = FakeEngine(**kw)
     log.info("calibrated: %.1f hash iterations per ms", eng.iters_per_ms)
     host, _, port = listen.rpartition(":")
-    web.run_app(eng.app(), host=host or "0.0.0.0", port=int(port), access_log=None, print=None)
+    web.run_app(eng.app(), host=host or "0.0.0.0", port=int(port), access_log=None, print=None)  # nosec B104
     return 0

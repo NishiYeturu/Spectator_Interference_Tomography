@@ -100,6 +100,13 @@ resource "google_container_cluster" "autopilot" {
 
   ip_allocation_policy {}
 
+  # no legacy client certificates: access is through IAM only (Checkov CKV_GCP_13)
+  master_auth {
+    client_certificate_config {
+      issue_client_certificate = false
+    }
+  }
+
   secret_manager_config {
     enabled = false
   }
@@ -173,9 +180,14 @@ resource "google_iam_workload_identity_pool_provider" "github" {
     "google.subject"       = "assertion.sub"
     "attribute.repository" = "assertion.repository"
     "attribute.ref"        = "assertion.ref"
+    "attribute.owner_id"   = "assertion.repository_owner_id"
   }
   # only this repository's default-branch workflows, never pull requests from forks
-  attribute_condition = "assertion.repository == \"${var.github_repository}\" && assertion.ref == \"${var.github_ref}\""
+  # Only jobs of this repository's protected GitHub environments, on the protected ref: the
+  # repository by name and its owner by immutable numeric id (a renamed or re-registered account
+  # cannot inherit the trust), the ref, and the subject naming the environment (a job without
+  # an environment, such as a pull request's, gets no credentials).
+  attribute_condition = "(assertion.sub == \"repo:${var.github_repository}:environment:staging\" || assertion.sub == \"repo:${var.github_repository}:environment:production\") && assertion.repository == \"${var.github_repository}\" && assertion.repository_owner_id == \"${var.github_owner_id}\" && assertion.ref == \"${var.github_ref}\""
   oidc {
     issuer_uri = "https://token.actions.githubusercontent.com"
   }

@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib import request as urlrequest
 
+from sit.ops.urls import http_url
+
 __all__ = ["GateResult", "evaluate", "run_gate"]
 
 FAST_SIGNALS = ("ServiceUnavailable", "HighErrorRate", "TailLatencyBreach")
@@ -82,10 +84,10 @@ def evaluate(res: GateResult, streams: Iterable[str], status: dict[str, Any],
 
 
 def _get(url: str, token: str | None) -> Any:
-    req = urlrequest.Request(url)
+    req = urlrequest.Request(http_url(url))
     if token:
         req.add_header("Authorization", f"Bearer {token}")
-    with urlrequest.urlopen(req, timeout=10) as r:  # the operator's monitor URL
+    with urlrequest.urlopen(req, timeout=10) as r:  # nosec B310
         return json.loads(r.read())
 
 

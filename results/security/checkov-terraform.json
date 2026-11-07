@@ -1,0 +1,832 @@
+{
+    "check_type": "terraform",
+    "results": {
+        "failed_checks": [
+            {
+                "check_id": "CKV_GCP_84",
+                "bc_check_id": "BC_GCP_GENERAL_29",
+                "check_name": "Ensure Artifact Registry Repositories are encrypted with Customer Supplied Encryption Keys (CSEK)",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "kms_key_name"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    42,
+                    70
+                ],
+                "resource": "google_artifact_registry_repository.images",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.ArtifactRegsitryEncryptedWithCMK",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-general-policies/ensure-gcp-artifact-registry-repositories-are-encrypted-with-customer-supplied-encryption-keys-csek",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_artifact_registry_repository.images",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_12",
+                "bc_check_id": "BC_GCP_KUBERNETES_7",
+                "check_name": "Ensure Network Policy is enabled on Kubernetes Engine Clusters",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "network_policy/[0]/enabled"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    74,
+                    117
+                ],
+                "resource": "google_container_cluster.autopilot",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.GKENetworkPolicyEnabled",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-kubernetes-policies/bc-gcp-kubernetes-7",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "deletion_protection": [
+                        {
+                            "type": "variable",
+                            "name": "deletion_protection",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "cluster_name",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "release_channel.channel": [
+                        {
+                            "type": "variable",
+                            "name": "release_channel",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks.for_each": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.cidr_block": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.display_name": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_labels": [
+                        {
+                            "type": "locals",
+                            "name": "labels",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_66",
+                "bc_check_id": "BC_GCP_KUBERNETES_21",
+                "check_name": "Ensure use of Binary Authorization",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "binary_authorization",
+                        "enable_binary_authorization"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    74,
+                    117
+                ],
+                "resource": "google_container_cluster.autopilot",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.GKEBinaryAuthorization",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-kubernetes-policies/ensure-use-of-binary-authorization",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "deletion_protection": [
+                        {
+                            "type": "variable",
+                            "name": "deletion_protection",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "cluster_name",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "release_channel.channel": [
+                        {
+                            "type": "variable",
+                            "name": "release_channel",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks.for_each": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.cidr_block": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.display_name": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_labels": [
+                        {
+                            "type": "locals",
+                            "name": "labels",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_61",
+                "bc_check_id": "BC_GCP_KUBERNETES_18",
+                "check_name": "Enable VPC Flow Logs and Intranode Visibility",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "enable_intranode_visibility"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    74,
+                    117
+                ],
+                "resource": "google_container_cluster.autopilot",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.GKEEnableVPCFlowLogs",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-kubernetes-policies/enable-vpc-flow-logs-and-intranode-visibility",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "deletion_protection": [
+                        {
+                            "type": "variable",
+                            "name": "deletion_protection",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "cluster_name",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "release_channel.channel": [
+                        {
+                            "type": "variable",
+                            "name": "release_channel",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks.for_each": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.cidr_block": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.display_name": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_labels": [
+                        {
+                            "type": "locals",
+                            "name": "labels",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_69",
+                "bc_check_id": "BC_GCP_KUBERNETES_23",
+                "check_name": "Ensure the GKE Metadata Server is Enabled",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "node_config"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    74,
+                    117
+                ],
+                "resource": "google_container_cluster.autopilot",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.GKEMetadataServerIsEnabled",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-kubernetes-policies/ensure-the-gke-metadata-server-is-enabled",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "deletion_protection": [
+                        {
+                            "type": "variable",
+                            "name": "deletion_protection",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "cluster_name",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "release_channel.channel": [
+                        {
+                            "type": "variable",
+                            "name": "release_channel",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks.for_each": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.cidr_block": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.display_name": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_labels": [
+                        {
+                            "type": "locals",
+                            "name": "labels",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_65",
+                "bc_check_id": "BC_GCP_KUBERNETES_20",
+                "check_name": "Manage Kubernetes RBAC users with Google Groups for GKE",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "authenticator_groups_config/[0]/security_group"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    74,
+                    117
+                ],
+                "resource": "google_container_cluster.autopilot",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.GKEKubernetesRBACGoogleGroups",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-kubernetes-policies/manage-kubernetes-rbac-users-with-google-groups-for-gke",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "deletion_protection": [
+                        {
+                            "type": "variable",
+                            "name": "deletion_protection",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "cluster_name",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "google_container_cluster.autopilot",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "release_channel.channel": [
+                        {
+                            "type": "variable",
+                            "name": "release_channel",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks.for_each": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.cidr_block": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "cidr_blocks.display_name": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic.cidr_blocks": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "master_authorized_networks_config.dynamic": [
+                        {
+                            "type": "variable",
+                            "name": "master_authorized_cidrs",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_labels": [
+                        {
+                            "type": "locals",
+                            "name": "labels",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_62",
+                "bc_check_id": "BC_GCP_GCS_3",
+                "check_name": "Bucket should log access",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "logging/[0]/log_bucket"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    121,
+                    143
+                ],
+                "resource": "google_storage_bucket.backups",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.CloudStorageLogging",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-storage-gcs-policies/bc-gcp-logging-2",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "region",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_GCP_125",
+                "bc_check_id": "BC_GCP_IAM_18",
+                "check_name": "Ensure GCP GitHub Actions OIDC trust policy is configured securely",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": []
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "repo_file_path": "/deploy/terraform/gcp/main.tf",
+                "file_line_range": [
+                    174,
+                    194
+                ],
+                "resource": "google_iam_workload_identity_pool_provider.github",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.gcp.GithubActionsOIDCTrustPolicy",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/google-cloud-policies/google-cloud-iam-policies/gcp-iam-125",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                "breadcrumbs": {
+                    "attribute_condition": [
+                        {
+                            "type": "variable",
+                            "name": "github_owner_id",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "workload_identity_pool_id": [
+                        {
+                            "type": "resource",
+                            "name": "google_iam_workload_identity_pool.github",
+                            "path": "/home/claude/sit-2/deploy/terraform/gcp/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "summary": {
+        "passed": 20,
+        "failed": 8,
+        "skipped": 0,
+        "parsing_errors": 0,
+        "resource_count": 22,
+        "checkov_version": "3.4.3"
+    }
+}

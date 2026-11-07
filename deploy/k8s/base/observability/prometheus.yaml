@@ -100,7 +100,7 @@ spec:
         - name: prometheus
           image: prom/prometheus
           args: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
-                 "--storage.tsdb.retention.time=7d", "--web.enable-lifecycle", "--web.enable-admin-api"]
+                 "--storage.tsdb.retention.time=7d", "--web.enable-lifecycle"]
           ports: [{name: http, containerPort: 9090}]
           resources:
             requests: {cpu: 100m, memory: 256Mi}

@@ -31,6 +31,8 @@ from pathlib import Path
 from typing import Any
 from urllib import request as urlrequest
 
+from sit.ops.urls import http_url
+
 __all__ = ["main"]
 
 
@@ -41,12 +43,12 @@ def _port() -> int:
 
 
 def _get(url: str, token: str | None = None, method: str = "GET", body: Any = None) -> Any:
-    req = urlrequest.Request(url, method=method,
+    req = urlrequest.Request(http_url(url), method=method,
                              data=None if body is None else json.dumps(body).encode())  # fmt: skip
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
-    with urlrequest.urlopen(req, timeout=10) as r:
+    with urlrequest.urlopen(req, timeout=10) as r:  # nosec B310
         return json.loads(r.read() or b"null")
 
 
@@ -209,7 +211,7 @@ def main(out: Path, duration: float = 420.0, fault_at: float = 150.0, fault_for:
         status = _get(f"http://127.0.0.1:{p_mon}/v1/status")
         incidents = [_get(f"http://127.0.0.1:{p_mon}/v1/incidents/{i['id']}")
                      for i in _get(f"http://127.0.0.1:{p_mon}/v1/incidents")]  # fmt: skip
-        routing = _get(f"http://127.0.0.1:{p_gw}/admin/routing")
+        routing = _get(f"http://127.0.0.1:{p_gw}/admin/routing", admin.read_text())
     finally:
         for p in procs.values():
             if p.poll() is None:

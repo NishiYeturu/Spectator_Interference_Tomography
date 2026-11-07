@@ -48,7 +48,8 @@ class ServiceConfig:
     fsync_interval_ms: float = 200.0
     checkpoint_interval_s: float = 60.0
     keep_checkpoints: int = 3
-    listen_host: str = "0.0.0.0"
+    # all interfaces: a container service; NetworkPolicies limit who connects
+    listen_host: str = "0.0.0.0"  # nosec B104
     listen_port: int = 8080
     max_body_bytes: int = 4 << 20
     max_records_per_batch: int = 10_000
@@ -304,7 +305,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
     host, _, port_s = listen.rpartition(":")
     if not host or not port_s.isdigit() or not 0 <= int(port_s) < 65536:
         p.append("server.listen must be host:port")
-        host, port_s = "0.0.0.0", "8080"
+        host, port_s = "0.0.0.0", "8080"  # nosec B104
     shard_index = _int(sh, "index", 0, "shard", p)
     shard_count = _int(sh, "count", 1, "shard", p, lo=1)
     if shard_index >= shard_count:
