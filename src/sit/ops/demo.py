@@ -26,7 +26,7 @@ import socket
 import subprocess
 import sys
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib import request as urlrequest
@@ -96,7 +96,7 @@ slos:
         - {long: 2m, short: 20s, burn_rate: 14.4, severity: page}
         - {long: 6m, short: 1m, burn_rate: 6, severity: page}
 """)
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     (cfg_dir / "actions.yaml").write_text(f"""\
 apiVersion: sit/v1
 kind: ActionPolicy

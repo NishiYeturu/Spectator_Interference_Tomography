@@ -12,12 +12,24 @@ for a 5xx or a broken connection, ``client`` for a 4xx), timed out (first-token 
 deadline) or cancelled (the client went away). Each backend is its own stream
 (``<prefix>/<backend>``), so a bad canary is visible on its own.
 
-Admission control: at most ``max_concurrency`` requests are forwarded at once; up to
-``max_queue`` more wait at most ``queue_timeout``; the rest are rejected with HTTP 429 (load
-shedding protects the requests already admitted). Routing picks a backend at random in proportion
-to its weight. Both are changed at run time through the admin API (``GET``/``PUT
-/admin/routing`` and ``/admin/admission``, bearer token), which is what the action controller's
-``http_json`` actions call.
+Admission control is a **bulkhead per backend**: at most ``max_concurrency`` requests are
+forwarded to each backend at once; up to ``max_queue`` more wait at most ``queue_timeout``; the
+rest are rejected with HTTP 429 (load shedding protects the requests already admitted). One
+shared limit let a slow canary hold every slot and starve the stable version in the first live
+run, which is why each backend has its own. Routing picks a healthy backend at random in
+proportion to its weight; active health checks eject a backend after two failed checks. Weights,
+limits and injected faults change at run time through the admin API (``GET``/``PUT``
+``/admin/routing``, ``/admin/admission``, ``/admin/faults``; bearer token).
+
+**Fault injection** (``/admin/faults``, for drills only; every value is 0 by default and exported
+as ``sit_gateway_fault_injection``): per backend, ``error_rate`` (answer HTTP 503 as a server
+failure), ``delay_ms`` (wait before forwarding), ``drop_telemetry`` and ``drop_terminal`` (drop
+that share of all, or of terminal, lifecycle events) and ``clock_offset_s`` (shift event times,
+a clock out of sync).
+
+**Tracing**: with ``OTEL_EXPORTER_OTLP_ENDPOINT`` set (and the ``otel`` extra installed) every
+request is an OpenTelemetry server span with the lifecycle phases as span events, exported over
+OTLP/HTTP; the request id and trace id appear in the gateway's error logs.
 
 Telemetry never blocks a request: events go to a bounded :class:`~sit.ops.emitter.Emitter`. The
 gateway also exports Prometheus histograms and counters (``/metrics``), the independent path the
@@ -41,8 +53,10 @@ from typing import Any
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, web
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
+from prometheus_client.registry import Collector
 
 from sit.ops.emitter import Emitter
+from sit.ops.telemetry import Tracer
 
 __all__ = ["Gateway", "GatewayConfig", "main"]
 
@@ -71,8 +85,8 @@ class GatewayConfig:
         self.monitor_urls = list(monitor_urls)
         self.monitor_token_file = monitor_token_file
         self.admin_token_file = admin_token_file
-        self.max_concurrency = max_concurrency
-        self.max_queue = max_queue
+        self.max_concurrency = max_concurrency  #: per backend (bulkhead)
+        self.max_queue = max_queue  #: per backend
         self.queue_timeout_s = queue_timeout_s
         self.first_token_timeout_s = first_token_timeout_s
         self.total_timeout_s = total_timeout_s
@@ -102,7 +116,7 @@ class _Admission:
             try:
                 await asyncio.wait_for(self._cond.wait_for(lambda: self.active < self.limit),
                                        timeout)  # fmt: skip
-            except TimeoutError:
+            except asyncio.TimeoutError:  # not the builtin TimeoutError on Python 3.10
                 return False
             finally:
                 self.waiting -= 1
@@ -120,13 +134,22 @@ class _Admission:
             self._cond.notify_all()
 
 
+FAULT_KINDS = ("error_rate", "delay_ms", "drop_telemetry", "drop_terminal", "clock_offset_s")
+_FAULT_LIMITS = {"error_rate": (0.0, 1.0), "delay_ms": (0.0, 60_000.0),
+                 "drop_telemetry": (0.0, 1.0), "drop_terminal": (0.0, 1.0),
+                 "clock_offset_s": (-3600.0, 3600.0)}  # fmt: skip
+_TERMINAL_PHASES = ("completed", "failed", "timed_out", "cancelled", "rejected")
+
+
 class Gateway:
     def __init__(self, cfg: GatewayConfig) -> None:
         self.cfg = cfg
-        self.admission = _Admission(cfg.max_concurrency, cfg.max_queue)
+        self.admission = {b: _Admission(cfg.max_concurrency, cfg.max_queue) for b in cfg.backends}
+        self.faults = {b: dict.fromkeys(FAULT_KINDS, 0.0) for b in cfg.backends}
         self.emitter = (Emitter(cfg.monitor_urls, cfg.monitor_token_file)
                         if cfg.monitor_urls else None)  # fmt: skip
         self.session: ClientSession | None = None
+        self.tracer = Tracer("sit-gateway")
         r = self.registry = CollectorRegistry()
         self.m_req = Counter("sit_gateway_requests", "Finished requests by backend and outcome",
                              ["backend", "outcome"], registry=r)  # fmt: skip
@@ -134,36 +157,56 @@ class Gateway:
                                 ["backend"], buckets=LATENCY_BUCKETS, registry=r)  # fmt: skip
         self.m_e2e = Histogram("sit_gateway_e2e_seconds", "End-to-end latency of completed requests",
                                ["backend"], buckets=LATENCY_BUCKETS, registry=r)  # fmt: skip
+        self.m_tpot = Histogram("sit_gateway_tpot_seconds", "Time per output token after the first",
+                                ["backend"], registry=r,
+                                buckets=(0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2,
+                                         0.3, 0.5, 1.0))  # fmt: skip
         self.m_queue_s = Histogram("sit_gateway_queue_seconds", "Time waiting for admission",
-                                   buckets=LATENCY_BUCKETS, registry=r)  # fmt: skip
-        self.m_inflight = Gauge("sit_gateway_inflight", "Admitted requests in flight", registry=r)
-        self.m_waiting = Gauge("sit_gateway_waiting", "Requests waiting for admission", registry=r)
+                                   ["backend"], buckets=LATENCY_BUCKETS, registry=r)  # fmt: skip
+        self.m_inflight = Gauge("sit_gateway_inflight", "Admitted requests in flight",
+                                ["backend"], registry=r)  # fmt: skip
+        self.m_waiting = Gauge("sit_gateway_waiting", "Requests waiting for admission",
+                               ["backend"], registry=r)  # fmt: skip
         self.m_weight = Gauge("sit_gateway_backend_weight", "Routing weight", ["backend"],
                               registry=r)  # fmt: skip
         self.m_limit = Gauge("sit_gateway_admission_limit", "Admission concurrency limit",
-                             registry=r)  # fmt: skip
+                             ["backend"], registry=r)  # fmt: skip
         self.m_tokens = Counter("sit_gateway_output_tokens", "Streamed output tokens",
                                 ["backend"], registry=r)  # fmt: skip
+        self.m_fault = Gauge("sit_gateway_fault_injection", "Injected fault settings (drills)",
+                             ["backend", "kind"], registry=r)  # fmt: skip
+        self.m_healthy = Gauge("sit_gateway_backend_healthy", "1 when the backend passes health checks",
+                               ["backend"], registry=r)  # fmt: skip
         r.register(_TelemetryCollector(self))
         for b, w in cfg.weights.items():
             self.m_weight.labels(b).set(w)
-        self.m_limit.set(cfg.max_concurrency)
+            self.m_limit.labels(b).set(cfg.max_concurrency)
+            self.m_inflight.labels(b).set(0)
+            self.m_waiting.labels(b).set(0)
+            self.m_healthy.labels(b).set(1)
+            for k in FAULT_KINDS:
+                self.m_fault.labels(b, k).set(0)
         self._admin_token = (Path(cfg.admin_token_file).read_text().strip().encode()
                              if cfg.admin_token_file else None)  # fmt: skip
         self.healthy = dict.fromkeys(cfg.backends, True)
         self._fails = dict.fromkeys(cfg.backends, 0)
         self._health_task: asyncio.Task[None] | None = None
-        self.m_healthy = Gauge("sit_gateway_backend_healthy", "1 when the backend passes health checks",
-                               ["backend"], registry=r)  # fmt: skip
-        for b in cfg.backends:
-            self.m_healthy.labels(b).set(1)
 
     # -- telemetry ----------------------------------------------------------------------------------
 
-    def _event(self, stream: str, rid: str, phase: str, t: float, **extra: Any) -> None:
-        if self.emitter is not None:
-            self.emitter.emit({"stream": stream, "id": rid, "phase": phase, "t": t,
-                               **{k: v for k, v in extra.items() if v is not None}})  # fmt: skip
+    def _event(self, backend: str, stream: str, rid: str, phase: str, t: float,
+               **extra: Any) -> None:  # fmt: skip
+        if self.emitter is None:
+            return
+        f = self.faults[backend]
+        if f["drop_telemetry"] and self.cfg.rng.random() < f["drop_telemetry"]:
+            return
+        if (f["drop_terminal"] and phase in _TERMINAL_PHASES
+                and self.cfg.rng.random() < f["drop_terminal"]):  # fmt: skip
+            return
+        self.emitter.emit({"stream": stream, "id": rid, "phase": phase,
+                           "t": t + f["clock_offset_s"],
+                           **{k: v for k, v in extra.items() if v is not None}})  # fmt: skip
 
     def _choose(self) -> str:
         """A backend at random by weight, among healthy ones (all of them if none is healthy:
@@ -197,37 +240,60 @@ class Gateway:
             backend = self._choose()
         except RuntimeError as e:
             return web.json_response({"error": str(e)}, status=503)
+        with self.tracer.span(f"{request.method} {request.path}", request.headers, {
+                "http.request.method": request.method, "url.path": request.path,
+                "sit.request_id": rid, "sit.backend": backend, "sit.streaming": streaming,
+                "gen_ai.request.max_tokens": body.get("max_tokens")}) as span:  # fmt: skip
+            resp = await self._proxy(request, raw, streaming, backend, rid, t_arr, span)
+            span.set("http.response.status_code", resp.status)
+            return resp
+
+    async def _proxy(self, request: web.Request, raw: bytes, streaming: bool, backend: str,
+                     rid: str, t_arr: float, span: Any) -> web.StreamResponse:  # fmt: skip
         stream = f"{self.cfg.stream_prefix}/{backend}"
-        self._event(stream, rid, "arrived", t_arr, streaming=streaming)
-        self.m_waiting.set(self.admission.waiting + 1)
-        ok = await self.admission.acquire(self.cfg.queue_timeout_s)
-        self.m_waiting.set(self.admission.waiting)
+        adm = self.admission[backend]
+        faults = self.faults[backend]
+        self._event(backend, stream, rid, "arrived", t_arr, streaming=streaming)
+        self.m_waiting.labels(backend).set(adm.waiting + 1)
+        ok = await adm.acquire(self.cfg.queue_timeout_s)
+        self.m_waiting.labels(backend).set(adm.waiting)
         t_adm = time.time()
-        self.m_queue_s.observe(t_adm - t_arr)
+        self.m_queue_s.labels(backend).observe(t_adm - t_arr)
         if not ok:
-            self._event(stream, rid, "rejected", t_adm)
+            self._event(backend, stream, rid, "rejected", t_adm)
             self.m_req.labels(backend, "rejected").inc()
+            span.event("rejected")
+            span.set("sit.outcome", "rejected")
             return web.json_response({"error": "overloaded, retry later"}, status=429,
                                      headers={"Retry-After": "1"})  # fmt: skip
-        self.m_inflight.set(self.admission.active)
-        self._event(stream, rid, "admitted", t_adm)
+        self.m_inflight.labels(backend).set(adm.active)
+        self._event(backend, stream, rid, "admitted", t_adm)
+        span.event("admitted")
         outcome = "error"
         resp: web.StreamResponse | None = None
         tokens = 0
         t_first: float | None = None
         try:
             assert self.session is not None
+            if faults["delay_ms"]:
+                await asyncio.sleep(faults["delay_ms"] / 1000.0)
+            if faults["error_rate"] and self.cfg.rng.random() < faults["error_rate"]:
+                self._event(backend, stream, rid, "failed", time.time(), error_class="server")
+                span.event("injected_fault")
+                return web.json_response({"error": "injected fault (drill)"}, status=503)
             url = self.cfg.backends[backend] + request.path
-            self._event(stream, rid, "started", time.time())
+            self._event(backend, stream, rid, "started", time.time())
+            span.event("started")
             deadline = t_arr + self.cfg.total_timeout_s
-            async with self.session.post(url, data=raw, headers={"Content-Type": "application/json"},
+            headers = {"Content-Type": "application/json", **self.tracer.inject()}
+            async with self.session.post(url, data=raw, headers=headers,
                                          timeout=ClientTimeout(total=self.cfg.total_timeout_s,
                                                                sock_read=self.cfg.first_token_timeout_s)) as up:  # fmt: skip
                 if up.status >= 400:
                     text = await up.read()
                     cls = "client" if up.status < 500 else "server"
                     outcome = "client_error" if cls == "client" else "error"
-                    self._event(stream, rid, "failed", time.time(), error_class=cls)
+                    self._event(backend, stream, rid, "failed", time.time(), error_class=cls)
                     return web.Response(body=text, status=up.status,
                                         content_type="application/json")  # fmt: skip
                 resp = web.StreamResponse(status=200, headers={
@@ -239,7 +305,7 @@ class Gateway:
                     now = time.time()
                     if now > deadline:
                         outcome = "timeout"
-                        self._event(stream, rid, "timed_out", now)
+                        self._event(backend, stream, rid, "timed_out", now)
                         break
                     buf += chunk
                     if streaming:
@@ -249,46 +315,54 @@ class Gateway:
                                 tokens += 1
                                 if t_first is None:
                                     t_first = now
-                                    self._event(stream, rid, "first_token", now)
+                                    self._event(backend, stream, rid, "first_token", now)
+                                    span.event("first_token")
                     await resp.write(chunk)
                 else:
                     t_end = time.time()
                     outcome = "ok"
                     if not streaming:
                         tokens = _usage_tokens(buf) or 0
-                    self._event(stream, rid, "completed", t_end, output_tokens=tokens)
+                    self._event(backend, stream, rid, "completed", t_end, output_tokens=tokens)
                     self.m_e2e.labels(backend).observe(t_end - t_arr)
                     if t_first is not None:
                         self.m_ttft.labels(backend).observe(t_first - t_arr)
+                        if tokens > 1:
+                            self.m_tpot.labels(backend).observe((t_end - t_first) / (tokens - 1))
                     self.m_tokens.labels(backend).inc(tokens)
+                    span.set("gen_ai.usage.output_tokens", tokens)
                 with contextlib.suppress(ConnectionResetError):
                     await resp.write_eof()
                 return resp
         except asyncio.CancelledError:
             outcome = "cancelled"
-            self._event(stream, rid, "cancelled", time.time())
+            self._event(backend, stream, rid, "cancelled", time.time())
             raise
         except ConnectionResetError:  # the client went away while we streamed
             outcome = "cancelled"
-            self._event(stream, rid, "cancelled", time.time())
+            self._event(backend, stream, rid, "cancelled", time.time())
             return resp if resp is not None else web.Response(status=499)
-        except TimeoutError:
+        except asyncio.TimeoutError:  # aiohttp's timeouts; not the builtin one on Python 3.10
             outcome = "timeout"
-            self._event(stream, rid, "timed_out", time.time())
+            self._event(backend, stream, rid, "timed_out", time.time())
             if resp is None:
                 return web.json_response({"error": "upstream timeout"}, status=504)
             return resp
         except ClientError as e:
             outcome = "error"
-            self._event(stream, rid, "failed", time.time(), error_class="server")
+            self._event(backend, stream, rid, "failed", time.time(), error_class="server")
+            log.warning("upstream error", extra={"fields": {
+                "request_id": rid, "backend": backend, "error": type(e).__name__,
+                "trace_id": span.trace_id}})  # fmt: skip
             if resp is None:
                 return web.json_response({"error": f"upstream error: {type(e).__name__}"},
                                          status=502)  # fmt: skip
             return resp
         finally:
             self.m_req.labels(backend, outcome).inc()
-            await self.admission.release()
-            self.m_inflight.set(self.admission.active)
+            span.set("sit.outcome", outcome)
+            await adm.release()
+            self.m_inflight.labels(backend).set(adm.active)
 
     # -- admin and health ----------------------------------------------------------------------------
 
@@ -324,16 +398,45 @@ class Gateway:
             if not self._admin_ok(request):
                 return web.json_response({"error": "unauthorized"}, status=401)
             body = await request.json()
-            lim = body.get("max_concurrency", self.admission.limit)
-            q = body.get("max_queue", self.admission.max_queue)
-            if not (isinstance(lim, int) and 1 <= lim <= 4096 and isinstance(q, int)
-                    and 0 <= q <= 65536):  # fmt: skip
-                return web.json_response({"error": "max_concurrency 1..4096, max_queue 0..65536"},
-                                         status=400)  # fmt: skip
-            await self.admission.set_limit(lim, q)
-            self.m_limit.set(lim)
-        return web.json_response({"max_concurrency": self.admission.limit,
-                                  "max_queue": self.admission.max_queue})  # fmt: skip
+            targets = [body["backend"]] if "backend" in body else list(self.admission)
+            if any(t not in self.admission for t in targets):
+                return web.json_response({"error": "unknown backend"}, status=400)
+            for t in targets:
+                adm = self.admission[t]
+                lim = body.get("max_concurrency", adm.limit)
+                q = body.get("max_queue", adm.max_queue)
+                if not (isinstance(lim, int) and 1 <= lim <= 4096 and isinstance(q, int)
+                        and 0 <= q <= 65536):  # fmt: skip
+                    return web.json_response(
+                        {"error": "max_concurrency 1..4096, max_queue 0..65536"}, status=400)  # fmt: skip
+                await adm.set_limit(lim, q)
+                self.m_limit.labels(t).set(lim)
+        return web.json_response({b: {"max_concurrency": a.limit, "max_queue": a.max_queue}
+                                  for b, a in self.admission.items()})  # fmt: skip
+
+    async def h_faults(self, request: web.Request) -> web.Response:
+        if request.method == "PUT":
+            if not self._admin_ok(request):
+                return web.json_response({"error": "unauthorized"}, status=401)
+            body = await request.json()
+            b = body.get("backend")
+            if b not in self.faults:
+                return web.json_response({"error": "name a known backend"}, status=400)
+            for k, v in body.items():
+                if k == "backend":
+                    continue
+                limits = _FAULT_LIMITS.get(k)
+                ok = (limits is not None and isinstance(v, (int, float))
+                      and not isinstance(v, bool) and limits[0] <= v <= limits[1])  # fmt: skip
+                if not ok:
+                    return web.json_response({"error": f"bad fault {k!r}"}, status=400)
+            for k, v in body.items():
+                if k != "backend":
+                    self.faults[b][k] = float(v)
+                    self.m_fault.labels(b, k).set(float(v))
+            log.warning("fault injection changed", extra={"fields": {"backend": b,
+                                                                     "faults": self.faults[b]}})  # fmt: skip
+        return web.json_response(self.faults)
 
     async def h_metrics(self, request: web.Request) -> web.Response:
         return web.Response(body=generate_latest(self.registry),
@@ -351,6 +454,8 @@ class Gateway:
             web.put("/admin/routing", self.h_routing),
             web.get("/admin/admission", self.h_admission),
             web.put("/admin/admission", self.h_admission),
+            web.get("/admin/faults", self.h_faults),
+            web.put("/admin/faults", self.h_faults),
             web.get("/metrics", self.h_metrics),
             web.get("/healthz", self.h_health),
             web.get("/readyz", self.h_health),
@@ -395,9 +500,10 @@ class Gateway:
             await self.emitter.stop()
         if self.session is not None:
             await self.session.close()
+        self.tracer.shutdown()
 
 
-class _TelemetryCollector:
+class _TelemetryCollector(Collector):
     def __init__(self, gw: Gateway) -> None:
         self.gw = gw
 

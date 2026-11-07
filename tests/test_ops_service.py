@@ -293,9 +293,128 @@ def test_gateway_admin_api_requires_the_token(tmp_path: Path) -> None:
         assert r.status == 400  # at least one positive weight
         r = await c.put("/admin/admission", json={"max_concurrency": 3, "max_queue": 7},
                         headers=auth)  # fmt: skip
-        assert (await r.json()) == {"max_concurrency": 3, "max_queue": 7}
+        assert (await r.json()) == {"stable": {"max_concurrency": 3, "max_queue": 7}}
+        r = await c.put("/admin/faults", json={"backend": "stable", "error_rate": 2.0},
+                        headers=auth)  # fmt: skip
+        assert r.status == 400  # out of range
+        r = await c.put("/admin/faults", json={"backend": "stable", "error_rate": 0.5})
+        assert r.status == 401
         await c.close()
         for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_bulkheads_keep_a_slow_backend_from_starving_another(tmp_path: Path) -> None:
+    """The first live run: one shared admission limit let a throttled canary hold every slot
+    and the stable version shed requests. Each backend now has its own limit."""
+
+    async def go() -> None:
+        slow = FakeEngine(prefill_ms=800, decode_ms=1, slots=4, iters_per_ms=50)
+        fast = FakeEngine(prefill_ms=5, decode_ms=1, slots=4, iters_per_ms=50)
+        s_slow, s_fast = TestServer(slow.app()), TestServer(fast.app())
+        await s_slow.start_server()
+        await s_fast.start_server()
+        gw = Gateway(GatewayConfig({"canary": str(s_slow.make_url("")).rstrip("/"),
+                                    "stable": str(s_fast.make_url("")).rstrip("/")},
+                                   {"canary": 1, "stable": 0}, max_concurrency=2, max_queue=0,
+                                   health_interval_s=0))  # fmt: skip
+        c = TestClient(TestServer(gw.app()))
+        await c.start_server()
+        body = {"prompt": "x", "max_tokens": 2, "stream": True}
+        slow_reqs = [asyncio.create_task(c.post("/v1/completions", json=body)) for _ in range(2)]
+        await asyncio.sleep(0.2)  # the canary's two slots are now busy
+        gw.cfg.weights = {"canary": 0.0, "stable": 1.0}
+        r = await c.post("/v1/completions", json=body)
+        assert r.status == 200  # the stable backend still has its own slots
+        await r.read()
+        for t in slow_reqs:
+            await (await t).read()
+        await c.close()
+        await s_slow.close()
+        await s_fast.close()
+
+    arun(go())
+
+
+def test_fault_hooks_inject_errors_and_drop_telemetry(tmp_path: Path) -> None:
+    async def go() -> None:
+        eng = FakeEngine(prefill_ms=5, decode_ms=1, slots=2, iters_per_ms=50)
+        c, cap, servers = await _gateway(tmp_path, eng)
+        auth = {"Authorization": "Bearer " + "a" * 32}
+        r = await c.put("/admin/faults", json={"backend": "stable", "error_rate": 1.0,
+                                                "clock_offset_s": 30.0}, headers=auth)  # fmt: skip
+        assert r.status == 200
+        r = await c.post("/v1/completions", json={"prompt": "x", "max_tokens": 2})
+        assert r.status == 503
+        await c.put("/admin/faults", json={"backend": "stable", "error_rate": 0.0,
+                                           "drop_terminal": 1.0, "clock_offset_s": 0.0},
+                    headers=auth)  # fmt: skip
+        r = await c.post("/v1/completions", json={"prompt": "x", "max_tokens": 2, "stream": True},
+                         headers={"X-Request-Id": "keep-going"})  # fmt: skip
+        await r.read()
+        await asyncio.sleep(0.4)
+        failed = [e for e in cap.events if e["phase"] == "failed"]
+        assert failed and failed[0]["t"] > time.time() + 20  # the injected clock offset
+        phases = [e["phase"] for e in cap.events if e["id"] == "keep-going"]
+        assert "completed" not in phases and "first_token" in phases
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_gateway_fault_injection{backend="stable",kind="drop_terminal"} 1.0' in m
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_health_checks_eject_and_restore_a_backend(tmp_path: Path) -> None:
+    async def go() -> None:
+        good = FakeEngine(prefill_ms=1, decode_ms=1, slots=2, iters_per_ms=50)
+        s_good = TestServer(good.app())
+        await s_good.start_server()
+        gw = Gateway(GatewayConfig({"stable": str(s_good.make_url("")).rstrip("/"),
+                                    "canary": "http://127.0.0.1:9"},  # nothing listens here
+                                   {"stable": 1, "canary": 100}, health_interval_s=0.05))  # fmt: skip
+        c = TestClient(TestServer(gw.app()))
+        await c.start_server()
+        await asyncio.sleep(0.4)
+        assert gw.healthy == {"stable": True, "canary": False}
+        for _ in range(5):  # weight 100 on the dead canary, yet every request succeeds
+            r = await c.post("/v1/completions", json={"prompt": "x", "max_tokens": 1})
+            assert r.status == 200
+        await c.close()
+        await s_good.close()
+
+    arun(go())
+
+
+def test_tracing_exports_spans_over_otlp(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    pytest = __import__("pytest")
+    pytest.importorskip("opentelemetry.sdk")
+
+    async def go() -> None:
+        got: list[str] = []
+
+        async def collector(request: web.Request) -> web.Response:
+            got.append(request.headers.get("Content-Type", ""))
+            await request.read()
+            return web.Response(status=200)
+
+        app = web.Application()
+        app.router.add_post("/v1/traces", collector)
+        s_col = TestServer(app)
+        await s_col.start_server()
+        monkeypatch.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", str(s_col.make_url("")).rstrip("/"))
+        monkeypatch.setenv("OTEL_BSP_SCHEDULE_DELAY", "50")
+        eng = FakeEngine(prefill_ms=1, decode_ms=1, slots=2, iters_per_ms=50)
+        c, _, servers = await _gateway(tmp_path, eng)
+        r = await c.post("/v1/completions", json={"prompt": "x", "max_tokens": 2, "stream": True})
+        await r.read()
+        await c.close()  # shuts the tracer down, flushing the batch
+        await asyncio.sleep(0.3)
+        assert got and "protobuf" in got[0]
+        for s in (*servers, s_col):
             await s.close()
 
     arun(go())

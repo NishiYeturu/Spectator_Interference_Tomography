@@ -44,6 +44,7 @@ from typing import Any
 from aiohttp import ClientSession, ClientTimeout, web
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily
+from prometheus_client.registry import Collector
 
 from sit.ops.actions import (
     ActionController,
@@ -125,7 +126,7 @@ def build_executors(specs: list[ActionSpec]) -> dict[str, Executor]:
     return ex
 
 
-class _EngineCollector:
+class _EngineCollector(Collector):
     """Exports the engine's latest per-stream state at scrape time (bounded cardinality)."""
 
     def __init__(self, svc: MonitorService) -> None:
@@ -183,9 +184,9 @@ class _EngineCollector:
                 for win, b in burns.items():
                     if b is not None:
                         g_burn.add_metric([name, slo, win], b)
-            for slo, c in w.budget_consumed.items():
-                if c is not None:
-                    g_budget.add_metric([name, slo], c)
+            for slo, consumed in w.budget_consumed.items():
+                if consumed is not None:
+                    g_budget.add_metric([name, slo], consumed)
             if w.score is not None:
                 if math.isfinite(w.score):
                     g_score.add_metric([name], w.score)
@@ -793,7 +794,7 @@ class MonitorService:
         log.info("draining")
         try:
             await asyncio.wait_for(self.queue.join(), self.cfg.drain_timeout_s)
-        except TimeoutError:
+        except asyncio.TimeoutError:  # not the builtin TimeoutError on Python 3.10
             log.error("drain timed out with %d batches queued", self.queue.qsize())
         if self._side_tasks:  # let running actions finish (they are bounded by their timeouts)
             await asyncio.wait(self._side_tasks, timeout=self.cfg.drain_timeout_s)
@@ -813,9 +814,9 @@ class MonitorService:
 
 
 def _iso(t: float) -> str:
-    from datetime import UTC, datetime
+    from datetime import datetime, timezone
 
-    return datetime.fromtimestamp(t, UTC).isoformat().replace("+00:00", "Z")
+    return datetime.fromtimestamp(t, timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 async def _serve(config: str, actions_file: str | None = None) -> int:

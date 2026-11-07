@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -73,6 +74,25 @@ def _loadgen(a: argparse.Namespace) -> int:
 
     return main(a.target, a.rate, a.duration, a.out, a.schedule, max_tokens=a.max_tokens,
                 prompt_chars=a.prompt_chars, seed=a.seed, max_outstanding=a.max_outstanding)  # fmt: skip
+
+
+def _noise(a: argparse.Namespace) -> int:
+    from sit.ops.noise import run
+
+    logging.basicConfig(level=a.log_level, format="%(asctime)s %(name)s %(message)s")
+    return run(a.mode, a.ramp, a.intensity, size_mib=a.size_mib, duration_s=a.duration)
+
+
+def _export_windows(a: argparse.Namespace) -> int:
+    from sit.ops.export import export_windows
+
+    try:
+        info = export_windows(a.outputs, a.stream, a.metric, a.out, a.t_from, a.t_to)
+    except (OSError, ValueError, KeyError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(info))
+    return 0
 
 
 def _validate(a: argparse.Namespace) -> int:
@@ -300,6 +320,28 @@ def add_commands(sub: Any) -> None:
     p.add_argument("--max-outstanding", type=int, default=256)
     p.add_argument("--out")
     p.set_defaults(func=_loadgen)
+
+    p = sub.add_parser(
+        "noise", help="noisy neighbour for drills: ramped CPU or memory-bandwidth load"
+    )
+    p.add_argument("--mode", choices=["cpu", "membw"], default="membw")
+    p.add_argument("--ramp", type=float, default=240.0, help="seconds to reach full intensity")
+    p.add_argument("--intensity", type=float, default=1.0, help="duty cycle at full load (0-1]")
+    p.add_argument("--size-mib", type=int, default=64, help="array size for membw")
+    p.add_argument("--duration", type=float, help="stop after this many seconds")
+    common(p)
+    p.set_defaults(func=_noise)
+
+    p = sub.add_parser("export-windows",
+                       help="write one stream's windows from the monitor's outputs file as a "
+                            "windows CSV (input to `sit fit`)")  # fmt: skip
+    p.add_argument("--outputs", required=True, help="the service's outputs_file (JSON lines)")
+    p.add_argument("--stream", required=True)
+    p.add_argument("--metric", default="ttft", choices=["ttft", "e2e", "queue"])
+    p.add_argument("--from", dest="t_from", type=float, help="first window start (epoch s)")
+    p.add_argument("--to", dest="t_to", type=float, help="end of the range (epoch s, exclusive)")
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=_export_windows)
 
     p = sub.add_parser("validate", help="validate ServiceConfig, SLOConfig and ActionPolicy files")
     p.add_argument("paths", nargs="+")

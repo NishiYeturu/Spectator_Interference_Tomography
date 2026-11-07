@@ -112,7 +112,7 @@ async def _one(session: Any, url: str, body: dict[str, Any], res: Result,
                             res.t_first = time.time()
             res.t_end = time.time()
             res.outcome = "ok"
-    except TimeoutError:
+    except asyncio.TimeoutError:  # aiohttp's timeouts; not the builtin TimeoutError on 3.10
         res.t_end, res.outcome = time.time(), "timeout"
     except Exception as e:
         res.t_end, res.outcome, res.error = time.time(), "error", type(e).__name__

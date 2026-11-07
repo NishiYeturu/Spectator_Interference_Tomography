@@ -83,7 +83,7 @@ class Emitter:
         backoff = [0.0] * len(self.buffers)
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s:
             while True:
-                with contextlib.suppress(TimeoutError):
+                with contextlib.suppress(asyncio.TimeoutError):  # distinct class on 3.10
                     await asyncio.wait_for(self._wake.wait(), self.flush_interval_s)
                 self._wake.clear()
                 for i, buf in enumerate(self.buffers):

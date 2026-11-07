@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from hypothesis import HealthCheck, settings
@@ -20,7 +20,7 @@ from sit.ops.actions import (
     verify_audit_log,
 )
 
-NOW = datetime(2026, 11, 7, tzinfo=UTC)
+NOW = datetime(2026, 11, 7, tzinfo=timezone.utc)
 
 
 def _auth(hours: float = 2.0) -> dict:

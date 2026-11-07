@@ -6,12 +6,17 @@ action controller records what it did. Every change is appended to the incident'
 the time it happened, so a drill or a real incident leaves a complete, ordered record
 (``sit incidents show INC-00007``).
 
-States and transitions (``docs/platform/SEMANTICS.md`` section 6)::
+States and transitions (``docs/platform/SEMANTICS.md`` section 9)::
 
     open --ack--> acknowledged --action started--> mitigating --action done--> monitoring
       \\______________________________________________________________________/
                          all alerts clear for resolve_after -> resolved
-    resolved --alert fires again within reopen_window--> open (reopened)
+    resolved (by the policy) --alert fires again within reopen_window--> open (reopened)
+
+An incident an operator resolved is never reopened: the operator has said the problem is over,
+so a later alert opens a new incident (and the action controller, whose executions are keyed by
+incident, may act again). Reopening is only for incidents the policy closed on its own, so that a
+flapping alert does not produce a stream of incidents.
 
 An incident is keyed by the notification group without its severity, so a ticket and a page for
 the same stream are one incident whose severity is the highest seen. A page that is not
@@ -58,6 +63,8 @@ class Incident:
     escalated: bool = False
     classification: str | None = None
     reopened: int = 0
+    #: "policy" (closed after resolve_after) or the operator who resolved it
+    resolved_by: str | None = None
     active_groups: set[Labels] = field(default_factory=set)
     alerts: set[tuple[str, Labels]] = field(default_factory=set)
     timeline: list[dict[str, Any]] = field(default_factory=list)
@@ -77,6 +84,7 @@ class Incident:
                 "mitigation_started_at": self.mitigation_started_at,
                 "resolved_at": self.resolved_at, "escalated": self.escalated,
                 "classification": self.classification, "reopened": self.reopened,
+                "resolved_by": self.resolved_by,
                 "alerts": sorted(f"{n}{dict(lb)}" for n, lb in self.alerts),
                 "timeline_entries": len(self.timeline)}  # fmt: skip
 
@@ -135,13 +143,14 @@ class IncidentManager:
         if inc is None or (
             inc.state == "resolved"
             and inc.resolved_at is not None
-            and n.t - inc.resolved_at > self.policy.reopen_window_s
-        ):
+            and (n.t - inc.resolved_at > self.policy.reopen_window_s
+                 or inc.resolved_by not in (None, "policy"))
+        ):  # fmt: skip
             inc = self._new(n.t, key, n.severity)
             inc.log(n.t, "opened", at, severity=n.severity, notification=n.kind,
                     alerts=[a for a, _ in n.alerts])  # fmt: skip
         elif inc.state == "resolved":
-            inc.state, inc.resolved_at = "open", None
+            inc.state, inc.resolved_at, inc.resolved_by = "open", None, None
             inc.reopened += 1
             self.counts["reopened"] += 1
             inc.log(n.t, "reopened", at, severity=n.severity, alerts=[a for a, _ in n.alerts])
@@ -163,7 +172,7 @@ class IncidentManager:
             if inc.state == "resolved":
                 continue
             if inc.clear_since is not None and t - inc.clear_since >= self.policy.resolve_after_s:
-                inc.state, inc.resolved_at = "resolved", t
+                inc.state, inc.resolved_at, inc.resolved_by = "resolved", t, "policy"
                 self.counts["resolved"] += 1
                 inc.log(t, "resolved", at, by="policy", clear_for_s=t - inc.clear_since)
                 changed.append(inc)
@@ -206,7 +215,7 @@ class IncidentManager:
     def resolve(self, iid: str, actor: str, t: float, reason: str = "") -> Incident:
         inc = self.get(iid)
         if inc.state != "resolved":
-            inc.state, inc.resolved_at = "resolved", t
+            inc.state, inc.resolved_at, inc.resolved_by = "resolved", t, actor
             self.counts["resolved"] += 1
             inc.log(t, "resolved", by=actor, reason=reason)
         return inc

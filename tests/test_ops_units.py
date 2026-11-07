@@ -308,6 +308,12 @@ def test_incident_opens_reopens_escalates_and_resolves() -> None:
     types = [e["type"] for e in inc.timeline]
     assert types == ["opened", "escalated", "acknowledged", "alerts_resolved", "resolved",
                      "reopened"]  # fmt: skip
+    # an incident an operator resolved is not reopened: the next alert is a new incident
+    im.resolve(inc.id, "op", 310, "fixed")
+    assert inc.resolved_by == "op"
+    fresh = im.on_notification(Notification(320, g, "page", "firing", alerts))
+    assert fresh is not None and fresh is not inc and fresh.state == "open"
+    assert inc.state == "resolved" and inc.reopened == 1
 
 
 # ---------------------------------------------------------------------------------------- sharding
@@ -323,3 +329,16 @@ def test_jump_hash_is_balanced_and_moves_little() -> None:
     moved = sum(jump_hash(k, 8) != jump_hash(k, 9) for k in keys) / len(keys)
     assert 0.08 < moved < 0.15  # about 1/9
     assert shard_of("chat/a", 1) == 0 and shard_of("chat/a", 5) == shard_of("chat/a", 5)
+
+
+def test_noise_ramp_levels_and_a_short_run() -> None:
+    from sit.ops.noise import level_at, run
+
+    assert level_at(-1.0, 240.0, 1.0) == 0.0
+    assert level_at(60.0, 240.0, 0.8) == pytest.approx(0.2)
+    assert level_at(500.0, 240.0, 0.8) == 0.8
+    assert level_at(5.0, 0.0, 0.5) == 0.5
+    assert run("cpu", ramp_s=0.1, intensity=0.5, duration_s=0.3) == 0
+    assert run("membw", ramp_s=0.1, intensity=0.5, size_mib=1, duration_s=0.3) == 0
+    with pytest.raises(ValueError):
+        run("disk")

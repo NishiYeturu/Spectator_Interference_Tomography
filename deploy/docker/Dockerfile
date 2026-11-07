@@ -31,7 +31,7 @@ RUN useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin 
     && mkdir -p /var/lib/sit /etc/sit && chown 10001:10001 /var/lib/sit
 COPY --from=build /wheels /wheels
 RUN python -m pip install --no-cache-dir --no-index --find-links /wheels \
-        "sit-early-warning[service]" \
+        "sit-early-warning[service,otel]" \
     && rm -rf /wheels \
     && python -c "import sit.ops.service, sit.ops.gateway"
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1

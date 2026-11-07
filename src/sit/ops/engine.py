@@ -195,12 +195,18 @@ class WindowRecord:
     score: float | None = None
     threshold: float | None = None
     alarm: bool | None = None
+    #: metric -> mean over the window's successful requests (NaN when there are none); with the
+    #: counts and quantiles this is everything a window series holds, so the outputs file can be
+    #: turned into training data for a detector (``sit export-windows``)
+    latency_mean: Mapping[str, float] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         d = {k: getattr(self, k) for k in self.__dataclass_fields__}
-        d["latency"] = {m: {"n": n, "q": dict(zip(self.probs, q, strict=True))}
+        d["latency"] = {m: {"n": n, "q": dict(zip(self.probs, q, strict=True)),
+                            "mean": self.latency_mean.get(m, math.nan)}
                         for m, (n, q) in self.latency.items()}  # fmt: skip
         d.pop("probs")
+        d.pop("latency_mean")
         d["counts"] = dict(self.counts)
         d["slo"] = {k: dict(zip(("good", "bad", "missing", "excluded"), v, strict=True))
                     for k, v in self.slo.items()}  # fmt: skip
@@ -472,8 +478,9 @@ class Engine:
         probs = cfg.probs
         nan_q = tuple(math.nan for _ in probs)
         latency: dict[str, tuple[int, tuple[float, ...]]] = {}
-        for m, s in sk.items():
-            latency[m] = (s.count, tuple(s.quantiles(probs)) if s.count else nan_q)
+        for m, sketch in sk.items():
+            latency[m] = (sketch.count,
+                          tuple(sketch.quantiles(probs)) if sketch.count else nan_q)  # fmt: skip
         a = cfg.alerts
         n_metric, q_metric = latency[a.latency_metric]
         q_level = q_metric[probs.index(a.window_quantile)]
@@ -555,6 +562,7 @@ class Engine:
             ttft_missing=ttft_missing, arrival_missing=arrival_missing, inflight=inflight,
             queued=queued, determined=determined, breach=breach, score=score,
             threshold=threshold, alarm=alarm,
+            latency_mean={m: (sums[m] / sk[m].count if sk[m].count else math.nan) for m in sk},
         )  # fmt: skip
         return rec, labels
 
