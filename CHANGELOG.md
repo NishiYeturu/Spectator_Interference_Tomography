@@ -28,6 +28,16 @@ The operations platform, and a revision of the manuscript's summaries.
 - Manuscript v0.3 (`paper/v3/`): the summaries of the registered results rescoped after an
   internal AI review board (`docs/reviews/`); every change in `paper/v3/REVISION.md`; v0.2 kept
   unchanged. A post hoc missing-TTFT sensitivity option for the one-year trace.
+- Measurement after the second review wave: a third benchmark harness that refuses uncommitted
+  trees and reports ranges (`experiments/bench_ops_v3.py`; sustained ingest, stalls at the stream
+  bound, checkpoint memory, the gateway's timestamp error); the stream bound lowered to 1,000
+  after checkpoints stalled the event loop for over a second at 2,000; the inference knee of one
+  model server (`scripts/ops/inference_knee.py`); restore drills into a new volume
+  (`scripts/drills/restore_drill.py`); the coverage gate passing again with in-process tests of
+  every platform command.
+- Serving fixes from review 03: deadlines from arrival that cover the wait for response headers,
+  broken or erroring streams counted as failures and shown to the client as an error event, a
+  client leaving cancels its request, an output-token cap, and an `EmptyCompletions` ticket.
 - Fixes found by running the platform, each with a test: a zero replica count omitted by the
   Kubernetes API that undid every scale-to-zero action, inputs that could make the monitor
   unrecoverable, llama.cpp's prompt cache growing into its memory limit, and others listed in
