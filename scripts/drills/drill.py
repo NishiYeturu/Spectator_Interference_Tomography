@@ -143,7 +143,8 @@ class Scenario:
     affected: tuple[str, ...] = ("chat/stable",)
     observe_after_s: float = 180.0
     expect: dict[str, Any] = field(default_factory=dict)
-    enforce_actions: bool = False
+    #: the actions this drill authorizes in enforce (only these: least privilege)
+    enforce_actions: tuple[str, ...] = ()
 
 
 def scale(kind: str, name: str, n: int) -> None:
@@ -162,17 +163,32 @@ def gateway_faults(backend: str, **f: float) -> None:
                 "urllib.request.urlopen(r,timeout=5)", body)  # fmt: skip
 
 
-def set_actions(enforce: bool, minutes: float = 45.0) -> None:
+def set_actions(enforce: bool | tuple[str, ...], minutes: float = 45.0) -> None:
     """Switch the action policy between the committed dry_run and a time-limited, drill-scoped
-    enforce authorization, then reload the monitor's configuration."""
+    enforce authorization for the named actions only (``True``: every action), then reload the
+    monitor's configuration. Authorizing every action once let a drill of one stream roll back
+    another stream's canary (results/drills/superseded/README.md)."""
+    import yaml
+
     text = (ROOT / "deploy/config/actions.yaml").read_text()
+    names: tuple[str, ...] = ()
     if enforce:
+        doc = yaml.safe_load(text)
+        names = tuple(a["name"] for a in doc["actions"]) if enforce is True else tuple(enforce)
         t = datetime.now(UTC)
-        auth = (f"    authorization:\n      by: \"drill harness (scripts/drills/drill.py)\"\n"
-                f"      at: \"{t.isoformat()}\"\n"
-                f"      scope: \"local kind cluster kind-sit, namespace sit, drills only\"\n"
-                f"      expires: \"{(t + timedelta(minutes=minutes)).isoformat()}\"\n")  # fmt: skip
-        text = text.replace("    mode: dry_run\n", "    mode: enforce\n" + auth)
+        for a in doc["actions"]:
+            if a["name"] in names:
+                a["mode"] = "enforce"
+                a["authorization"] = {"by": "drill harness (scripts/drills/drill.py)",
+                                      "at": t.isoformat(),
+                                      "scope": "local kind cluster kind-sit, namespace sit, drills only",
+                                      "expires": (t + timedelta(minutes=minutes)).isoformat()}  # fmt: skip
+        text = (
+            "# drill authorization: "
+            + ", ".join(names)
+            + "\n"
+            + yaml.safe_dump(doc, sort_keys=False)
+        )
     name = monitor_configmap()
     data = json.loads(kubectl("get", "configmap", name, "-o", "json"))
     data["data"]["actions.yaml"] = text
@@ -181,10 +197,10 @@ def set_actions(enforce: bool, minutes: float = 45.0) -> None:
     subprocess.run(["kubectl", "--context", CTX, "-n", NS, "replace", "-f", "-"],
                    input=json.dumps(data), text=True, check=True, capture_output=True)  # fmt: skip
     # the kubelet refreshes ConfigMap volumes within about a minute; reload until it is seen
-    want = "mode: enforce" if enforce else "mode: dry_run"
+    want = ("# drill authorization: " + ", ".join(names)) if enforce else "mode: dry_run"
     for _ in range(40):
         got = kubectl("exec", "monitor-0", "--", "cat", "/etc/sit/config/actions.yaml", check=False)
-        if want in got:
+        if want in got and (enforce or "mode: enforce" not in got):
             break
         time.sleep(3)
     http("POST", f"http://127.0.0.1:{PORTS['monitor'][0]}/v1/config/reload",
@@ -192,10 +208,10 @@ def set_actions(enforce: bool, minutes: float = 45.0) -> None:
     # The precondition of an enforce drill: the monitor really runs the policy just written (the
     # first drill ran in dry run because a reload did not reload the action policy).
     st = monitor("/v1/status") or {}
-    modes = set(((st.get("actions") or {}).get("actions") or {}).values())
-    expected = "enforce" if enforce else "dry_run"
-    if modes != {expected}:
-        raise RuntimeError(f"action policy not active: modes {sorted(modes)}, wanted {expected}")
+    modes = dict((st.get("actions") or {}).get("actions") or {})
+    expected = {n: ("enforce" if n in names else "dry_run") for n in modes}
+    if not modes or modes != expected:
+        raise RuntimeError(f"action policy not active: modes {modes}, wanted {expected}")
 
 
 def monitor_configmap() -> str:
@@ -266,7 +282,7 @@ scenario(
     recovery="scale deployment/batch-cpu to 0",
     inject=lambda: scale("deployment", "batch-cpu", 2),
     recover=lambda: scale("deployment", "batch-cpu", 0),
-    enforce_actions=True,
+    enforce_actions=("pause-batch-tier",),
 )  # fmt: skip
 scenario(
     name="memory-exhaustion", number="2", title="Memory exhaustion (canary OOM-killed)",
@@ -308,7 +324,7 @@ scenario(
     recovery="clear the fault; scale llm-canary back to 1",
     inject=lambda: gateway_faults("canary", error_rate=0.5),
     recover=lambda: (gateway_faults("canary", error_rate=0.0), scale("deployment", "llm-canary", 1)),
-    affected=("chat/canary",), enforce_actions=True,
+    affected=("chat/canary",), enforce_actions=("rollback-canary",),
 )  # fmt: skip
 scenario(
     name="slow-model-load", number="5", title="Slow model loading",
@@ -367,7 +383,7 @@ scenario(
     recovery="clear the fault; scale llm-canary back to 1",
     inject=lambda: gateway_faults("canary", delay_ms=2500),
     recover=lambda: (gateway_faults("canary", delay_ms=0), scale("deployment", "llm-canary", 1)),
-    affected=("chat/canary",), enforce_actions=True,
+    affected=("chat/canary",), enforce_actions=("rollback-canary",),
 )  # fmt: skip
 scenario(
     name="partial-outage", number="10", title="Partial service outage (canary down)",
@@ -465,7 +481,7 @@ scenario(
                     gateway_faults("canary", error_rate=0.5)),
     recover=lambda: (gateway_faults("canary", error_rate=0.0), _restore_rbac(),
                      scale("deployment", "llm-canary", 1)),
-    affected=("chat/canary",), enforce_actions=True,
+    affected=("chat/canary",), enforce_actions=("rollback-canary",),
 )  # fmt: skip
 scenario(
     name="fighting-controller", number="C5", title="Partially applied mitigation",
@@ -478,7 +494,7 @@ scenario(
     inject=lambda: (gateway_faults("canary", error_rate=0.5), _start_fighter()),
     recover=lambda: (_stop_fighter(), gateway_faults("canary", error_rate=0.0),
                      scale("deployment", "llm-canary", 1)),
-    affected=("chat/canary",), enforce_actions=True,
+    affected=("chat/canary",), enforce_actions=("rollback-canary",),
 )  # fmt: skip
 
 
@@ -514,13 +530,16 @@ scenario(
     duration_s=540, expected_failure="CPU utilisation of llm-stable swings across the HPA target",
     expected_monitoring="the HPA scales up at most once and does not flap (scale-down "
                         "stabilisation 300 s)",
-    safety_limits="llm-stable HPA max 2 replicas", stop_conditions="duration elapsed",
-    recovery="delete the burst job; the HPA scales back after its stabilisation window",
-    inject=lambda: kubectl("create", "job", "wave", "--image=sit:dev", "--", "sit", "loadgen",
-                           "--target", "http://gateway:8000", "--rate", "0.5", "--duration",
-                           "540", "--schedule", "0:4,90:0.2,180:4,270:0.2,360:4,450:0.2",
-                           "--max-tokens", "48"),
-    recover=lambda: kubectl("delete", "job", "wave", "--ignore-not-found", "--wait=false"),
+    safety_limits="llm-stable HPA max 2 replicas (raised from the kind overlay's 1 for this "
+                  "drill only)", stop_conditions="duration elapsed",
+    recovery="delete the burst job; set the HPA maximum back to 1 (the extra replica goes)",
+    inject=lambda: (_hpa_max("llm-stable", 2),
+                    kubectl("create", "job", "wave", "--image=sit:dev", "--", "sit", "loadgen",
+                            "--target", "http://gateway:8000", "--rate", "0.5", "--duration",
+                            "540", "--schedule", "0:4,90:0.2,180:4,270:0.2,360:4,450:0.2",
+                            "--max-tokens", "48")),
+    recover=lambda: (kubectl("delete", "job", "wave", "--ignore-not-found", "--wait=false"),
+                     _hpa_max("llm-stable", 1)),
     affected=("chat/stable", "chat/canary"), observe_after_s=360,
 )  # fmt: skip
 scenario(
@@ -536,7 +555,7 @@ scenario(
                     _kill_monitor_when_action_starts()),
     recover=lambda: (_stop_fighter(), gateway_faults("canary", error_rate=0.0),
                      scale("deployment", "llm-canary", 1)),
-    affected=("chat/canary",), enforce_actions=True,
+    affected=("chat/canary",), enforce_actions=("rollback-canary",),
 )  # fmt: skip
 scenario(
     name="network-partition", number="C7", title="Network partition between gateway and monitor",
@@ -692,6 +711,10 @@ def verdict(name: str, first: dict[str, float | None], alerts_seen: set[str],
     if false_pos:
         unmet.append(f"alerts on untouched streams: {false_pos}")
     return ("pass" if not unmet else "fail"), unmet
+
+
+def _hpa_max(name: str, n: int) -> None:
+    kubectl("patch", "hpa", name, "--type", "merge", "-p", json.dumps({"spec": {"maxReplicas": n}}))
 
 
 def _kill_monitor_when_action_starts() -> None:
@@ -865,18 +888,43 @@ def degraded(s: dict[str, Any]) -> bool:
                 or (s.get("rejected_1m") or 0) > 0)  # fmt: skip
 
 
+def build_info() -> dict[str, Any]:
+    """What was running: the repository commit (and whether the tree had uncommitted changes)
+    and the image digests of the platform's own pods."""
+    git = ["git", "-C", str(ROOT)]
+    head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True).stdout
+    dirty = subprocess.run([*git, "status", "--porcelain", "--untracked-files=no"],
+                           capture_output=True, text=True).stdout  # fmt: skip
+    images: dict[str, str] = {}
+    with contextlib.suppress(Exception):
+        for p in json.loads(kubectl("get", "pods", "-o", "json"))["items"]:
+            for c in p["status"].get("containerStatuses", []):
+                if c["name"] in ("monitor", "gateway", "llm"):
+                    images[f"{p['metadata']['name']}/{c['name']}"] = c.get("imageID", "")
+    return {"commit": head.strip(), "uncommitted_changes": bool(dirty.strip()), "images": images}
+
+
 def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
     d = out / sc.name
     d.mkdir(parents=True, exist_ok=True)
     fw.ensure()
+    build = build_info()
     samples: list[dict[str, Any]] = []
     timeline: list[dict[str, Any]] = []
     last: dict[str, Any] = {}
+
+    # every sample is also appended to samples.jsonl as it is taken, so a crash of the harness
+    # (or a run whose directory is moved away) does not lose the drill's raw record
+    stream = d / "samples.jsonl"
+    stream.write_text("")
 
     def observe(t0: float) -> dict[str, Any]:
         fw.ensure()
         s = sample(sc, t0)
         samples.append(s)
+        d.mkdir(parents=True, exist_ok=True)
+        with stream.open("a") as f:
+            f.write(json.dumps(s, default=str) + "\n")
         for k in ("prom_alerts", "engine_alerts", "incidents", "audit", "pods", "monitor_up",
                   "prom_up", "kill_switch"):  # fmt: skip
             if s.get(k) != last.get(k):
@@ -888,7 +936,9 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
     if sc.enforce_actions:
         # the authorization lasts for this drill only (a longer one outlived an interrupted drill
         # once and let the monitor act after a restart: OPERATING_RECORD.md, Run 2)
-        set_actions(True, minutes=(900 + sc.duration_s + sc.observe_after_s) / 60 + 10)
+        set_actions(
+            sc.enforce_actions, minutes=(900 + sc.duration_s + sc.observe_after_s) / 60 + 10
+        )
     # Steady-state check: inject only once the platform has looked healthy for three samples in a
     # row (at least 20 s, at most 15 minutes; the record says whether and when it got there).
     t_base = now()
@@ -1004,13 +1054,14 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
         "unmet_expectations": verdict(sc.name, first, alerts_seen, false_pos,
                                       [a for a in audit_all if a.get("wall", 0) >= t_fault])[1],
         "samples": len(samples),
+        "build": build,
     }  # fmt: skip
     # Close the drill like an operator would: resolve its incidents, so the next drill's alerts
     # open new incidents (an operator-resolved incident is never reopened).
     silence_lingering_tickets(sc, timeline)
     resolve_open_incidents(f"drill {sc.name} finished", timeline)
+    d.mkdir(parents=True, exist_ok=True)
     (d / "timeline.json").write_text(json.dumps(timeline, indent=1, default=str))
-    (d / "samples.json").write_text(json.dumps(samples, default=str))
     (d / "summary.json").write_text(json.dumps(summary, indent=1, default=str))
     return summary
 
@@ -1026,6 +1077,7 @@ def reset() -> int:
         ("prometheus to 1", lambda: scale("statefulset", "prometheus", 1)),
         ("collector to 1", lambda: scale("deployment", "otel-collector", 1)),
         ("burst jobs", lambda: kubectl("delete", "job", "burst", "wave", "--ignore-not-found")),
+        ("stable HPA maximum to 1", lambda: _hpa_max("llm-stable", 1)),
         ("RBAC", _restore_rbac),
         ("NetworkPolicies", lambda: _partition(False)),
         ("gateway fault hooks", _clear_gateway_faults),
@@ -1102,8 +1154,12 @@ def main() -> int:
     ap.add_argument("name", nargs="?")
     ap.add_argument("--out", default=str(ROOT / "results/drills"))
     ap.add_argument("--only", default="")
+    ap.add_argument("--again", action="store_true", help="run-all: rerun recorded drills too")
     a = ap.parse_args()
     out = Path(a.out)
+    # a SIGTERM (a stopped job, a timed-out command) must still run the `finally` blocks that
+    # remove the fault and the drill authorization; Python's default SIGTERM handler would not
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     if a.cmd == "list":
         for sc in SCENARIOS:
             print(f"{sc.number:>4}  {sc.name:<22} {sc.title}")
@@ -1132,6 +1188,9 @@ def main() -> int:
         if a.cmd == "run-all":
             reset()  # a clean baseline, whatever an interrupted run left behind
         for sc in chosen:
+            if a.cmd == "run-all" and (out / sc.name / "summary.json").exists() and not a.again:
+                print(f"[drill] {sc.number} {sc.name}: already recorded, skipped", flush=True)
+                continue
             print(f"[drill] {sc.number} {sc.name}: start {iso(now())}", flush=True)
             s = run(sc, out, fw)
             print(f"[drill] {sc.number} {sc.name}: {json.dumps(s['seconds_from_fault_start'])}",

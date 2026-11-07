@@ -18,8 +18,12 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   `blocked` by its 30-minute cooldown, because the controller had made a real change at 05:06: the
   interrupted CPU-saturation drill had left its three-hour drill authorization in the ConfigMap,
   the monitor loaded it when the sandbox restarted, and it rolled the canary back (scale to 0) for
-  an incident the restart itself caused; verification failed (the node was still recovering) and
-  the controller restored one replica (audit records 2-4). The drill also started with
+  an incident the restart itself caused; verification failed and the controller restored one
+  replica (audit records 2-4). [Correction, 06:10 UTC: this record first gave the cause as "the
+  node was still recovering", a guess. The cause was a defect in the scale executor: the API
+  server omits `spec.replicas` when it is 0, the executor read that as an error, and so no
+  scale-to-zero action could ever pass verification. Found from the fourth run below; fixed
+  with a test against a server that answers like the API server.] The drill also started with
   availability and error-rate alerts still firing from the restart, so it could not attribute
   detection. Fixes before the next run: drill authorizations last only for the drill; the
   harness resets every fault before a run, waits for the touched streams' fast alerts and pages to
@@ -28,3 +32,23 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   leaves behind so they do not open incidents during the next one.
 - A third run of drill 1 (05:23-05:28) was stopped by hand when the problems above were found;
   it wrote no record.
+- A fourth run of drill 4 (05:33-05:59 UTC, fault about 05:48-05:55) ran to the end of its
+  observation but wrote no record: while it was running, the operator moved the previous run's
+  directory, which had the same name (`results/drills/error-rate`, now `error-rate-run2/`), into
+  this folder, and the harness crashed when it wrote its timeline into the missing directory. Its
+  samples were held in memory and are lost. The harness now appends every sample to
+  `samples.jsonl` as it is taken and re-creates the directory before writing; the drill was run
+  again.
+  Its action, `rollback-canary` in `enforce`, was applied at 05:51:02 (about 150 s after the fault
+  started) and rolled back at 05:52:05 with "verification failed" (audit records 14-16): the scale
+  executor defect above. The stable model server was also OOM-killed at 05:51:08 (I11; kernel
+  log in `results/operations/kind-2026-11-07/2026-11-07T0540-oom-llm-stable/`).
+- `cpu-saturation-0617/` (06:17-06:25 UTC): drill 1 again, stopped by the operator during its
+  steady-state wait, before any fault (its samples, written as they were taken, are kept). Two
+  problems were found while it waited. First, the drill authorization put **every** action in
+  `enforce`, so at 06:21:55 `rollback-canary` acted on a canary incident left from the
+  benchmark pause and scaled the canary to 0 (audit records 22-24: `succeeded`, the first real
+  mitigation that held after the scale-executor fix); the stable server then took all the
+  traffic, which would have biased the run used to calibrate experiment E1. Drills now
+  authorize only the actions they test. Second, a 6h/30m availability page from the pause was
+  still firing on `chat/stable`, so the drill could not reach a steady state.
