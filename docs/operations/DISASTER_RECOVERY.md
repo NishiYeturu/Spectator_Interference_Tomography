@@ -79,8 +79,9 @@ k exec monitor-0 -- ls /var/lib/sit/checkpoints          # what a backup will co
    lateness are counted `late` and dropped; the affected windows show missing telemetry. Write the
    gap into an incident.
 
-The restore was exercised on the local cluster ([OPERATING_RECORD.md](OPERATING_RECORD.md));
-the library round trip (backup, restore into an empty directory, recover, compare the engine's
+The procedure on the cluster is exercised by a restore drill recorded in
+[OPERATING_RECORD.md](OPERATING_RECORD.md) (until that record exists, it has not been); the
+library round trip (backup, restore into an empty directory, recover, compare the engine's
 state; refusal of tampered archives, path traversal and links) is in `tests/test_ops_backup.py`.
 
 ## Rebuilding everything
