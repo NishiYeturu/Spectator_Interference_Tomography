@@ -19,7 +19,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 from experiments.data import N_MIN, REPO
-from experiments.make_tables_v2 import integer, load_json, num, pct, pval
+from experiments.make_tables_v2 import integer, load_json, num, pct, pval, table
 
 RES = REPO / "results"
 GEN = REPO / "paper" / "generated"
@@ -76,6 +76,49 @@ def missing_ttft() -> None:
         if got is not None:
             m(prefix + "BreachShare", pct(got[0] / got[1]))
             m(prefix + "Determined", integer(got[1]))
+
+
+SOURCE_NAMES = {"fi": "FreeInference", "bg": "BurstGPT", "ghcp": "Coding agent",
+                "cu": "One-year trace"}  # fmt: skip
+
+
+def perrun_bounds() -> None:
+    """Theorem 1' per stratum, for the chained tracker and for per-run tracking (the registered
+    primary setting: a fresh tracker in the CAL-B state each TEST day), beside the realized
+    rates; final review 07 asked for them in Section 7. Exploratory, like the guarantee study it
+    reads; the one-year trace's rows come from its post hoc run (``guarantee-chutes``)."""
+    rows = []
+    per_run: dict[str, list[float]] = {}
+    for folder in ("guarantee", "guarantee-chutes"):
+        s = load_json(RES / "production" / folder / "summary.json")
+        if not s:
+            continue
+        for tag, v in s["strata"].items():
+            src, name = tag.split("-", 1)
+            ch, dy = v["restarts"]["chained"], v["restarts"]["cold-daily"]
+            per_run.setdefault(src, []).append(dy["bound"])
+            rows.append({"Source": SOURCE_NAMES[src], "Stratum": name,
+                         "TEST days": integer(v["days"]), "Normal $K$": integer(v["K"]),
+                         "Chained: FA (\\%)": pct(ch["fa"], 1),
+                         "bound (pts)": num(100 * ch["bound"], 1),
+                         "Per run: FA (\\%)": pct(dy["fa"], 1),
+                         "bound (pts) ": num(100 * dy["bound"], 0)})  # fmt: skip
+    if not rows:
+        return
+    table("v3_perrun", pd.DataFrame(rows), "llrrrrrr")
+    allb = [b for v in per_run.values() for b in v]
+    m("PRStrata", integer(len(allb)))
+    m("PRVacuous", integer(sum(b >= 1 for b in allb)))
+    m("PRUnderTen", integer(sum(b < 0.1 for b in allb)))
+    m("PRMin", num(100 * min(allb), 0))
+    if "cu" in per_run:
+        m("CUPerRunMin", num(100 * min(per_run["cu"]), 0))
+        m("CUPerRunMax", num(100 * max(per_run["cu"]), 0))
+        cu = load_json(RES / "production" / "guarantee-chutes" / "replay_check.json")
+        if cu:
+            m("CUReplayExact", "exactly" if all(
+                v["alarms_equal"] and v["thresholds_equal"] for c in cu.values() for v in c.values()
+            ) else "not exactly")  # fmt: skip
 
 
 def breach_share(root: Path) -> tuple[int, int] | None:
@@ -283,6 +326,7 @@ def drills() -> None:
 def main() -> None:
     GEN.mkdir(parents=True, exist_ok=True)
     missing_ttft()
+    perrun_bounds()
     benchmarks()
     e1()
     drills()
