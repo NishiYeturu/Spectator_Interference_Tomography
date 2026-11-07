@@ -17,7 +17,8 @@ default) a batch is acknowledged only after its journal record is written.
 Endpoints: ``POST /v1/events`` (ingest token), ``POST /v1/alertmanager`` (webhook, ingest token),
 ``GET /metrics`` (Prometheus), ``GET /healthz`` (liveness: the loop is alive), ``GET /readyz``
 (readiness: recovered, queue below 90%, not draining), ``GET /v1/status``, ``GET /v1/streams``,
-``GET /v1/incidents``, ``GET /v1/incidents/{id}``, and with the operator token
+``GET /v1/incidents``, ``GET /v1/incidents/{id}`` (these four need the operator token when one
+is configured: incident timelines carry operator notes), and with the operator token
 ``POST /v1/incidents/{id}/{ack|note|resolve|classify}``, ``POST /v1/actions/kill-switch``,
 ``POST /v1/actions/approve``, ``POST /v1/config/reload``, ``GET /v1/audit``.
 
@@ -655,6 +656,8 @@ class MonitorService:
                                   "queue": self.queue.qsize()}, status=200 if ok else 503)  # fmt: skip
 
     async def h_status(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token):
+            return self._deny()
         assert self.engine is not None
         st = self.engine.stats()
         st["config_revision"] = self.cfg.revision
@@ -666,15 +669,21 @@ class MonitorService:
         return web.json_response(st, dumps=lambda o: json.dumps(o, default=str))
 
     async def h_streams(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token):
+            return self._deny()
         out = {name: w.as_dict() for name, w in sorted(self.last_windows.items())}
         return web.json_response(out, dumps=lambda o: json.dumps(o, default=str))
 
     async def h_incidents(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token):
+            return self._deny()
         assert self.engine is not None
         return web.json_response([i.summary() for i in self.engine.incidents.incidents.values()],
                                  dumps=lambda o: json.dumps(o, default=str))  # fmt: skip
 
     async def h_incident(self, request: web.Request) -> web.Response:
+        if not self._authorized(request, self.operator_token):
+            return self._deny()
         assert self.engine is not None
         inc = self.engine.incidents.incidents.get(request.match_info["id"])
         if inc is None:
@@ -741,8 +750,18 @@ class MonitorService:
         return web.json_response(detail, status=200 if ok else 422)
 
     async def reload(self) -> tuple[bool, dict[str, Any]]:
+        """Reload the service configuration, the SLOs and the action policy. Everything is
+        validated first; nothing changes unless all of it is valid."""
         try:
             new = self._load()
+            specs = None
+            if new.actions_file is not None:
+                import yaml
+
+                try:
+                    specs = load_action_specs(yaml.safe_load(new.actions_file.read_text()))
+                except (OSError, ValueError, yaml.YAMLError) as e:
+                    raise ServiceConfigError([f"actions file {new.actions_file}: {e}"]) from e
         except ServiceConfigError as e:
             self.m_reload.labels("invalid").inc()
             log.error("configuration reload refused", extra={"fields": {"problems": e.problems}})
@@ -753,6 +772,16 @@ class MonitorService:
         except Exception as e:
             self.m_reload.labels("refused").inc()
             return False, {"error": str(e)}
+        if specs is not None:
+            if self.controller is None:
+                self.cfg = new
+                self._init_controller()
+                changes.append("action policy loaded")
+            else:
+                changes += [f"actions: {c}" for c in
+                            await self.controller.update_policy(specs, build_executors(specs))]  # fmt: skip
+        elif self.controller is not None:
+            changes.append("actions_file removed: the running action policy stays until restart")
         self.journal.append("config", {"revision": new.revision, "changes": changes})
         self.cfg = new
         self.m_info.clear()

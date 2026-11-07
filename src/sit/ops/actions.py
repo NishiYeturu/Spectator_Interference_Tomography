@@ -684,6 +684,36 @@ class ActionController:
             await self.sleep(delay)
             delay = min(delay * 2, 5.0)
 
+    async def update_policy(self, specs: Sequence[ActionSpec],
+                            executors: Mapping[str, Executor]) -> list[str]:  # fmt: skip
+        """Replace the action specifications (a configuration reload). Waits for a running
+        action to finish; keeps the audit log, the change history (so rate limits and cooldowns
+        carry over), the finished execution keys and the approvals. The new policy and what
+        changed are appended to the audit log, so a mode change has a record next to the
+        decisions it affects."""
+        new = {s.name: s for s in specs}
+        missing = sorted(set(new) - set(executors))
+        if missing:
+            raise ValueError(f"no executor for action(s) {missing}")
+        async with self._lock:
+            changes = [f"added {n} ({new[n].mode})" for n in sorted(set(new) - set(self.specs))]
+            changes += [f"removed {n}" for n in sorted(set(self.specs) - set(new))]
+            for n in sorted(set(new) & set(self.specs)):
+                old, cur = self.specs[n], new[n]
+                if old.mode != cur.mode:
+                    changes.append(f"{n}: mode {old.mode} -> {cur.mode}")
+                if old.authorization != cur.authorization:
+                    changes.append(f"{n}: authorization changed")
+                if old != cur and not any(c.startswith(f"{n}:") for c in changes):
+                    changes.append(f"{n}: parameters changed")
+            self.specs = new
+            self.executors = {n: executors[n] for n in new}
+            self.audit.append({"event": "policy_reloaded", "changes": changes,
+                               "modes": {n: s.mode for n, s in new.items()},
+                               "authorizations": {n: (s.authorization.by if s.authorization
+                                                      else None) for n, s in new.items()}})  # fmt: skip
+        return changes
+
     def approve(self, key: str, actor: str) -> None:
         self.approvals.add(key)
         self.audit.append({"event": "approved", "key": key, "actor": actor})

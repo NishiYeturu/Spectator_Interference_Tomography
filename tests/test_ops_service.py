@@ -103,7 +103,9 @@ def test_ingest_auth_validation_and_windows(tmp_path: Path) -> None:
                                                           "Content-Type": "application/x-ndjson"})  # fmt: skip
         assert (await r.json())["accepted"] == 15
         await asyncio.sleep(2.5)
-        streams = await (await c.get("/v1/streams")).json()
+        streams = await (
+            await c.get("/v1/streams", headers={"Authorization": f"Bearer {OPER}"})
+        ).json()
         assert "chat/a" in streams
         m = await (await c.get("/metrics")).text()
         for name in ("sit_ingest_records_total", "sit_window_latency_seconds",
@@ -140,21 +142,26 @@ def test_incidents_operator_auth_kill_switch_and_restart(tmp_path: Path) -> None
             await c.post("/v1/events", json=_events(20, time.time(), fail=0.5), headers=auth)
             await asyncio.sleep(0.6)
         await asyncio.sleep(2.0)
-        incs = await (await c.get("/v1/incidents")).json()
+        assert (
+            await c.get("/v1/incidents")
+        ).status == 401  # read endpoints need the operator token
+        incs = await (
+            await c.get("/v1/incidents", headers={"Authorization": f"Bearer {OPER}"})
+        ).json()
         assert incs, "an incident should have opened"
         iid = incs[0]["id"]
         assert (await c.post(f"/v1/incidents/{iid}/ack", json={})).status == 401
         oper = {"Authorization": f"Bearer {OPER}"}
         r = await c.post(f"/v1/incidents/{iid}/ack", json={"actor": "alice"}, headers=oper)
         assert r.status == 200
-        full = await (await c.get(f"/v1/incidents/{iid}")).json()
+        full = await (await c.get(f"/v1/incidents/{iid}", headers=oper)).json()
         types = [e["type"] for e in full["timeline"]]
         assert "opened" in types and "acknowledged" in types
         assert any(t == "action_dry_run" for t in types)  # the dry-run action was recorded
         r = await c.post("/v1/actions/kill-switch", json={"engaged": True, "reason": "test"},
                          headers=oper)  # fmt: skip
         assert (await r.json())["kill_switch"] is True
-        status = await (await c.get("/v1/status")).json()
+        status = await (await c.get("/v1/status", headers=oper)).json()
         await svc.shutdown()
         await c.close()
         return status
@@ -231,6 +238,44 @@ async def _gateway(tmp_path: Path, engine: FakeEngine, **kw: Any) -> tuple[TestC
     c = TestClient(TestServer(gw.app()))
     await c.start_server()
     return c, cap, [s_eng, s_cap]
+
+
+def test_reload_also_reloads_the_action_policy_or_nothing(tmp_path: Path) -> None:
+    """Found by the first drill on the local cluster: a reload left the action policy as it was
+    at start-up, so a drill's authorization never took effect."""
+    from datetime import datetime, timedelta, timezone
+
+    async def go() -> None:
+        path = _write_config(tmp_path)
+        svc = MonitorService(path)
+        c = await _client(svc)
+        oper = {"Authorization": f"Bearer {OPER}"}
+        actions = tmp_path / "actions.yaml"
+        dry = actions.read_text()
+        now = datetime.now(timezone.utc)
+        auth = (
+            f'    authorization: {{by: tester, at: "{now.isoformat()}", scope: test, '
+            f'expires: "{(now + timedelta(hours=1)).isoformat()}"}}\n'
+        )
+        actions.write_text(dry.replace("    mode: dry_run\n", "    mode: enforce\n" + auth))
+        r = await c.post("/v1/config/reload", headers=oper)
+        assert r.status == 200, await r.text()
+        assert "actions: memo: mode dry_run -> enforce" in (await r.json())["changes"]
+        st = await (await c.get("/v1/status", headers=oper)).json()
+        assert st["actions"]["actions"]["memo"] == "enforce"
+        audit = await (await c.get("/v1/audit?n=10", headers=oper)).json()
+        assert audit[-1]["event"] == "policy_reloaded" and audit[-1]["modes"] == {"memo": "enforce"}
+        # an invalid policy is refused as a whole: the engine and the actions stay as they were
+        actions.write_text(dry.replace("mode: dry_run", "mode: sometimes"))
+        path.write_text(path.read_text().replace("revision: t1", "revision: t9"))
+        r = await c.post("/v1/config/reload", headers=oper)
+        assert r.status == 422
+        st = await (await c.get("/v1/status", headers=oper)).json()
+        assert st["actions"]["actions"]["memo"] == "enforce" and svc.cfg.revision == "t1"
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())
 
 
 def test_gateway_streams_and_emits_the_lifecycle(tmp_path: Path) -> None:

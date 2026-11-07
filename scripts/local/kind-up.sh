@@ -29,15 +29,34 @@ fi
 # A single node gains nothing from two CoreDNS replicas, and their CPU request is needed.
 kubectl --context "$CTX" -n kube-system scale deployment coredns --replicas=1 >/dev/null
 
+PLATFORM=${PLATFORM:-linux/$(docker version --format '{{.Server.Arch}}')}
+full_ref() {  # the name containerd gives an image reference
+  local r=$1 first=${1%%/*}
+  if [[ "$r" != */* ]]; then echo "docker.io/library/$r"
+  elif [[ "$first" == *.* || "$first" == *:* || "$first" == localhost ]]; then echo "$r"
+  else echo "docker.io/$r"; fi
+}
+in_nodes() {  # the image is present in every node of the cluster
+  local node
+  for node in $(kind get nodes --name "$CLUSTER"); do
+    docker exec "$node" crictl inspecti -q "$(full_ref "$1")" >/dev/null 2>&1 || return 1
+  done
+}
+
+# Images already in the nodes are not needed on the host (a small disk can then drop the host
+# copies); third-party ones were checked against images.lock before they were first loaded.
 log "building images"
 docker image inspect sit:dev >/dev/null 2>&1 || docker build -f deploy/docker/Dockerfile -t sit:dev .
-docker image inspect "sit-model:smollm2-360m-q8" >/dev/null 2>&1 || \
+if ! docker image inspect "sit-model:smollm2-360m-q8" >/dev/null 2>&1 &&
+   ! in_nodes sit-model:smollm2-360m-q8; then
   docker build -f deploy/docker/Dockerfile.model --build-arg "MODEL_FILE=$MODEL_FILE" \
     -t sit-model:smollm2-360m-q8 "$MODEL_DIR"
+fi
 
 log "verifying third-party images against deploy/k8s/images.lock"
 grep -v '^#' deploy/k8s/images.lock | while read -r ref digest; do
   [ -z "$ref" ] && continue
+  if ! docker image inspect "$ref" >/dev/null 2>&1 && in_nodes "$ref"; then continue; fi
   repo="${ref%:*}"
   docker image inspect "$ref" >/dev/null 2>&1 || docker pull "$repo@$digest" >/dev/null
   docker image inspect "$ref" >/dev/null 2>&1 || docker tag "$repo@$digest" "$ref"
@@ -49,16 +68,13 @@ done
 # store: a pulled image keeps its multi-platform index but only this platform's layers. So save
 # one platform and import that. A stamp in the node records the image ID last loaded, so
 # re-running only reloads images that changed.
-PLATFORM=${PLATFORM:-linux/$(docker version --format '{{.Server.Arch}}')}
-full_ref() {  # the name containerd gives an image reference
-  local r=$1 first=${1%%/*}
-  if [[ "$r" != */* ]]; then echo "docker.io/library/$r"
-  elif [[ "$first" == *.* || "$first" == *:* || "$first" == localhost ]]; then echo "$r"
-  else echo "docker.io/$r"; fi
-}
 CHANGED=()
 load_image() {
   local img=$1 id node stamp
+  if ! docker image inspect "$img" >/dev/null 2>&1; then
+    in_nodes "$img" && return 0
+    echo "image $img is neither on the host nor in the nodes" >&2; return 1
+  fi
   id=$(docker image inspect --format '{{.Id}}' "$img")
   stamp="/var/lib/sit-loaded/$(printf '%s' "$img" | tr '/:@' '___')"
   for node in $(kind get nodes --name "$CLUSTER"); do

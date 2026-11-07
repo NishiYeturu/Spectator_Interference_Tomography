@@ -76,7 +76,7 @@ slos:
     period: 1d
     tier: critical
     owner: {team: demo}
-    runbook: docs/operations/RUNBOOKS.md#availability-burn-rate
+    runbook: docs/operations/RUNBOOKS.md#availabilityburnrate
     alerting:
       min_events: 10
       rules:
@@ -89,7 +89,7 @@ slos:
     period: 1d
     tier: critical
     owner: {team: demo}
-    runbook: docs/operations/RUNBOOKS.md#ttft-burn-rate
+    runbook: docs/operations/RUNBOOKS.md#ttftburnrate
     alerting:
       min_events: 10
       rules:
