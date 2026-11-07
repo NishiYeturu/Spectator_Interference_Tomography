@@ -241,6 +241,16 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "labels": {"severity": "info", "source": "prometheus"},
          "annotations": {"summary": "a drill is injecting {{ $labels.kind }} on {{ $labels.backend }}",
                          "runbook_url": "docs/operations/RUNBOOKS.md#faultinjectionactive"}},
+        # Events stamped more than max_future ahead of the monitor's clock are refused, so their
+        # requests vanish from every SLO; it never happens without a clock fault, and
+        # TelemetryDropped's 10 minutes missed drill C3's three-minute skew (AUDIT_V3 I54).
+        {"alert": "TelemetryFromTheFuture",
+         "expr": 'sum by (job) (increase(sit_ingest_records_total{status="future"}[5m])) > 0',
+         "for": "1m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor refuses lifecycle events stamped in its future: "
+                                    "a sender's clock is ahead, and those requests are missing "
+                                    "from every SLO",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#telemetryfromthefuture"}},
         {"alert": "TelemetryDropped",
          "expr": ('sum by (status) (rate(sit_ingest_records_total{status=~"late|late_after_expiry|future|inflight_full|stream_limit|unknown_stream"}[10m]))\n'
                   '/ ignoring (status) group_left sum(rate(sit_ingest_records_total{status="applied"}[10m])) > 0.01'),

@@ -319,3 +319,22 @@ tests:
             exp_annotations:
               summary: "stable: 16.67% of completed streams carried no generated token"
               runbook_url: docs/operations/RUNBOOKS.md#emptycompletions
+
+  # 15. A gateway's clock runs ahead (drill C3, AUDIT_V3 I54): from minute 5 the monitor refuses
+  #     two events a minute as stamped in its future. A ticket within two minutes; nothing before.
+  - interval: 30s
+    input_series:
+      - series: 'sit_ingest_records_total{job="sit-monitor",instance="sit-monitor-0",status="future"}'
+        values: '0x10 0+1x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TelemetryFromTheFuture
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: TelemetryFromTheFuture
+        exp_alerts:
+          - exp_labels: {alertname: TelemetryFromTheFuture, job: sit-monitor, severity: ticket,
+                         source: prometheus}
+            exp_annotations:
+              summary: "the monitor refuses lifecycle events stamped in its future: a sender's clock is ahead, and those requests are missing from every SLO"
+              runbook_url: docs/operations/RUNBOOKS.md#telemetryfromthefuture

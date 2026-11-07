@@ -76,6 +76,7 @@ over the gateway's counters and histograms.
 | `MonitorBacklog` | the monitor's ingest queue is above 80% | 2 min | ticket |
 | `CheckpointStale` | no successful checkpoint for 10 minutes | 5 min | ticket |
 | `ConfigReloadFailed` | a configuration reload was refused (the old configuration stays) | none | ticket |
+| `TelemetryFromTheFuture` | the monitor refused lifecycle events stamped more than 120 s ahead of its clock (a sender's clock runs ahead) | 1 min | ticket |
 | `TelemetryDropped` | over 1% of lifecycle events dropped as late, expired, from the future, over the in-flight caps or on unknown or excess streams | 10 min | ticket |
 | `MonitorAtCapacity` | any events refused at a memory bound (`inflight_full`: held records or deduplication ids; `stream_limit`), which the gateways saw accepted | 2 min | ticket |
 | `MonitorLoopStalled` | the monitor's event loop ran a timer over 1 s late, repeatedly | 10 min | ticket |

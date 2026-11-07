@@ -149,6 +149,17 @@ refused), monitor health. A gateway fault hook may be set (`FaultInjectionActive
 events themselves: they stay missing.
 **Verified by:** drill 8 (missing telemetry), C3 (clock skew), C7 (network partition).
 
+## TelemetryFromTheFuture
+
+**Meaning.** The monitor refused lifecycle events stamped more than `engine.max_future` (120 s)
+ahead of its own clock: a sender's clock runs ahead. Those requests are missing from every SLO
+of their stream until the clock is fixed.
+**Check.** `sit_ingest_records_total{status="future"}`; which stream stopped advancing; the
+gateway's `FaultInjectionActive` (a drill's `clock_offset_s`); the nodes' time synchronisation.
+**Mitigate.** Fix the sender's clock (or clear the fault hook). The refused events stay missing.
+**Verified by:** promtool scenario 15; drill C3 (its first run, before this alert existed, is
+superseded: AUDIT_V3 I54).
+
 ## StreamSilent
 
 **Meaning.** A stream that had traffic has had no finished request for `alerts.silent_windows`
