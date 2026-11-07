@@ -126,6 +126,10 @@ Prometheus's first and last firing samples (15 s resolution).
 | 17:50:31-17:53:36 | drill C3: the canary's gateway stamped its events 300 s ahead and the monitor refused 180 of them as future; no alert fired within the drill (I54); the record superseded and a `TelemetryFromTheFuture` ticket added | `results/drills/superseded/clock-skew-1750/` |
 | 17:57-17:59 | the one-year trace's missing-TTFT sensitivity analysed (no drill running) | `results/production/chutes/test-missing-deadline/` |
 | 18:00:41-18:01:51 | image rebuilt from `cb77455` (`sit:c9797d04e8c4`: the affected stream in every audit record, the clock-skew rule) and the kind-e1 overlay applied with configuration revision 2026-11-07.5-e1 (Alertmanager group interval 1 minute); gateway, monitor, Prometheus, Alertmanager and the load generator rolled; no apply conflicts. Batch C of the drills runs on this | `scripts/local/kind-up.sh` |
+| 18:03:20-18:07:21 | drill 11 (gateway image missing): the new pod stayed Pending and the old pods served; `DeploymentRolloutStuck` could not fire within the 240 s fault (120 s deadline plus its 2 minutes); the rollout undone to the recorded revision. Record superseded; the drill lengthened to six minutes and run again later | `results/drills/superseded/failed-deployment-1803/` |
+| 18:11:50-18:16:50 | drill C5 (a second actor fights `rollback-canary`): the incident opened 43 s after the alert (group interval 1 minute); the action was verified 0.54 s after its write, before the fight, and the drift detector raised `MitigationReverted` 16 s later (fail; I55) | `results/drills/fighting-controller/` |
+| 18:22:49-18:27:49 | drill 13 (a 50 ms TTFT threshold on every stream): eight burn-rate alerts across both streams, one new page incident (pass) | `results/drills/alert-storm/` |
+| 18:32 | drill 16 (oscillating load): the wave Job's pod admitted and running; the stable autoscaler went to 2 replicas within a minute | `results/drills/autoscaling-instability/` |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
