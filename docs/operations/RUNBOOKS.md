@@ -250,3 +250,32 @@ the monitor's state is older than the recovery-point objective
 (`k describe pvc monitor-backups`); the monitor's `sit_backups_total{result}`.
 **Mitigate.** Fix the cause (volume full: lower `--keep`; monitor unreachable: see MonitorDown) and
 run one by hand: `k create job --from=cronjob/monitor-backup backup-manual-$(date +%s)`.
+
+## AutoscalerNotScaling
+
+An autoscaler reports `ScalingActive=false` for 10 minutes: it cannot compute a recommendation,
+usually because the resource metrics API has no data (metrics-server not ready, or paused with
+the node), so the workload's replica count is frozen.
+
+1. `kubectl -n sit describe hpa <name>`: the condition's message names the cause.
+2. `kubectl -n kube-system get pods -l k8s-app=metrics-server` and its logs; `kubectl top pods
+   -n sit` must return numbers.
+3. Nothing to mitigate while traffic is normal; under load, scale by hand within the
+   autoscaler's bounds and note it in the incident.
+
+(On the kind cluster the stable model server's autoscaler is pinned at one replica: two vCPUs.)
+
+## ActionFailed
+
+`ActionFailedOrUndone`: an automatic action ended `failed`, `rolled_back` or `rollback_failed`
+in the last 30 minutes, so the mitigation did not hold.
+
+1. `sit audit tail` (or `GET /v1/audit`): the final record says what verification last read
+   (`last_read`), or the error of the step that failed.
+2. Check the target by hand (`kubectl -n sit get deployment <target> -o wide`): after
+   `rollback_failed` it may be in neither state.
+3. If the cause is the controller, engage the kill switch (`POST /v1/actions/kill-switch`) and
+   mitigate by hand; record both in the incident.
+
+Found on the cluster: every scale-to-zero action was undone this way until the scale executor
+read a missing `spec.replicas` as 0 (I25).

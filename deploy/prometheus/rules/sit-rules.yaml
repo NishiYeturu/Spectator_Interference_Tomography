@@ -646,6 +646,36 @@ groups:
     annotations:
       summary: a drill is injecting {{ $labels.kind }} on {{ $labels.backend }}
       runbook_url: docs/operations/RUNBOOKS.md#faultinjectionactive
+  - alert: TelemetryDropped
+    expr: 'sum by (status) (rate(sit_ingest_records_total{status=~"late|late_after_expiry|future|inflight_full|stream_limit|unknown_stream"}[10m]))
+
+      / ignoring (status) group_left sum(rate(sit_ingest_records_total{status="applied"}[10m])) > 0.01'
+    for: 10m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: over 1% of lifecycle events are dropped as {{ $labels.status }}
+      runbook_url: docs/operations/RUNBOOKS.md#telemetryloss
+  - alert: AutoscalerNotScaling
+    expr: kube_horizontalpodautoscaler_status_condition{namespace="sit",condition="ScalingActive",status="false"}
+      == 1
+    for: 10m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: 'autoscaler {{ $labels.horizontalpodautoscaler }} cannot scale (usually: no resource metrics)'
+      runbook_url: docs/operations/RUNBOOKS.md#autoscalernotscaling
+  - alert: ActionFailedOrUndone
+    expr: increase(sit_actions_total{result=~"failed|rolled_back|rollback_failed"}[30m]) > 0
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: 'action {{ $labels.action }} ended {{ $labels.result }}: the mitigation did not hold; check
+        the target'
+      runbook_url: docs/operations/RUNBOOKS.md#actionfailed
   - alert: VolumeNearFull
     expr: kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.1
     for: 5m
