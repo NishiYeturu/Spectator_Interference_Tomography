@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from experiments.data import N_MIN, REPO
 from experiments.make_tables_v2 import integer, load_json, num, pct, pval
@@ -32,32 +33,45 @@ def m(name: str, value: Any) -> None:
 
 
 def missing_ttft() -> None:
-    """The one-year trace with requests without a TTFT counted as slow (post hoc)."""
-    root = RES / "production" / "chutes" / "test-missing-deadline"
-    eq = load_json(root / "equivalence.json")
-    if eq:
-        p = eq["pooled"]
-        m("CUMDEligible", integer(p["n"]))
-        m("CUMDOnlyForecast", integer(p["only_forecast"]))
-        m("CUMDOnlyLevel", integer(p["only_level"]))
-        m("CUMDRecallForecast", pct(p["recall_forecast"]))
-        m("CUMDRecallLevel", pct(p["recall_level"]))
-        m("CUMDMcNemarP", pval(p["mcnemar_p"]))
-        m("CUMDUpper", pct(p["upper95_p_only_forecast"]))
-    day = load_json(root / "day_level.json")
-    if day and "primary" in day:
-        d = day["primary"]
-        if d.get("theta_upper95") is not None:
-            m("CUMDDayUpper", pct(d["theta_upper95"]))
-        if d.get("days") is not None:
-            m("CUMDDays", integer(d["days"]))
-    summ = load_json(root / "summary.json")
-    if summ:
-        m("CUMDNotEvaluable", integer(sum("not_evaluable" in v for v in summ["strata"].values())))
-    reg = load_json(RES / "production" / "chutes" / "test" / "equivalence.json")
+    """The one-year trace's post hoc missing-TTFT readings: ``CUMD`` counts a request without a
+    TTFT as slow in what the detectors see and in the truth; ``CUML`` (final review 07) only in
+    the truth, the detectors seeing measured TTFTs as registered."""
+    chutes = RES / "production" / "chutes"
+    for prefix, root in (("CUMD", chutes / "test-missing-deadline"),
+                         ("CUML", chutes / "test-missing-labels")):  # fmt: skip
+        eq = load_json(root / "equivalence.json")
+        if eq:
+            p = eq["pooled"]
+            m(prefix + "Eligible", integer(p["n"]))
+            m(prefix + "OnlyForecast", integer(p["only_forecast"]))
+            m(prefix + "OnlyLevel", integer(p["only_level"]))
+            m(prefix + "Both", integer(p["both"]))
+            m(prefix + "RecallForecast", pct(p["recall_forecast"]))
+            m(prefix + "RecallLevel", pct(p["recall_level"]))
+            m(prefix + "McNemarP", pval(p["mcnemar_p"]))
+            m(prefix + "Upper", pct(p["upper95_p_only_forecast"]))
+        day = load_json(root / "day_level.json")
+        if day and "primary" in day:
+            d = day["primary"]
+            if d.get("theta_upper95") is not None:
+                m(prefix + "DayUpper", pct(d["theta_upper95"]))
+            if d.get("days") is not None:
+                m(prefix + "Days", integer(d["days"]))
+        summ = load_json(root / "summary.json")
+        if summ:
+            m(prefix + "NotEvaluable",
+              integer(sum("not_evaluable" in v for v in summ["strata"].values())))  # fmt: skip
+    check = load_json(chutes / "test-missing-labels" / "consistency.json")
+    if check:  # the labels-only variant's detectors decided exactly as the registered ones
+        m("CUMLSameDecisions", "yes" if check["decisions_identical"] else "no")
+        m("CUMLDecisionsCompared", integer(check["decisions_compared"]))
+        m("CUMLSameEpisodes", "yes" if check["episodes_identical"] else "no")
+    reg = load_json(chutes / "test" / "equivalence.json")
     if reg:  # the registered run's discordant episodes (final review 07: 26 is one side of them)
         m("CUDiscordant", integer(reg["pooled"]["only_forecast"] + reg["pooled"]["only_level"]))
-    for prefix, folder in (("CUMD", root), ("CUReg", RES / "production" / "chutes" / "test")):
+    for prefix, folder in (("CUMD", chutes / "test-missing-deadline"),
+                           ("CUML", chutes / "test-missing-labels"),
+                           ("CUReg", chutes / "test")):  # fmt: skip
         got = breach_share(folder)
         if got is not None:
             m(prefix + "BreachShare", pct(got[0] / got[1]))
@@ -74,9 +88,12 @@ def breach_share(root: Path) -> tuple[int, int] | None:
         wp = root / tag / "windows.parquet"
         if "not_evaluable" in v or not wp.exists():
             continue
-        # p95 and n are properties of the window, the same under every detector and rule
-        w = pd.read_parquet(wp, columns=["run_id", "index", "p95", "n"])
-        w = w.drop_duplicates(["run_id", "index"])
+        # p95 and n are properties of the window, the same under every detector and rule; the
+        # labels-only variant keeps the truth's apart from what the detectors saw
+        cols = set(pq.read_schema(wp).names)
+        p95, n = ("p95_truth", "n_truth") if "p95_truth" in cols else ("p95", "n")
+        w = pd.read_parquet(wp, columns=["run_id", "index", p95, n])
+        w = w.drop_duplicates(["run_id", "index"]).rename(columns={p95: "p95", n: "n"})
         test_runs = set((load_json(root / tag / "meta.json") or {}).get("splits", {})
                         .get("test", []))  # fmt: skip
         w = w[w["run_id"].isin(test_runs) & (w["n"] >= N_MIN)]
