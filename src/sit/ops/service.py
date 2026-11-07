@@ -819,7 +819,7 @@ class MonitorService:
         if self._queued_events + len(objs) > self.cfg.queue_events:
             return self._backpressure()  # every record is at least one event: checked unparsed
         accepted: list[Any] = []
-        parsed: list[Any] = []
+        parsed_events: list[Any] = []
         errors: list[dict[str, Any]] = []
         wrong_shard = 0
         for i, obj in enumerate(objs):
@@ -835,7 +835,7 @@ class MonitorService:
                 self.m_records.labels("wrong_shard").inc()
                 continue
             accepted.extend(ev.to_wire() for ev in evs)
-            parsed.extend(evs)
+            parsed_events.extend(evs)
         if accepted:
             fut: asyncio.Future[Any] | None = None
             if self.cfg.ack == "durable":
@@ -843,7 +843,7 @@ class MonitorService:
             if self._queued_events + len(accepted) > self.cfg.queue_events:
                 return self._backpressure()  # bounded in events, not only batches (review 06, R6)
             try:
-                self.queue.put_nowait(("events", (accepted, parsed), fut))
+                self.queue.put_nowait(("events", (accepted, parsed_events), fut))
             except asyncio.QueueFull:
                 return self._backpressure()
             self._queued_events += len(accepted)

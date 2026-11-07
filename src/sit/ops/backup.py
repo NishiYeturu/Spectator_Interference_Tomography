@@ -144,7 +144,7 @@ def write_archive(snap: Snapshot, out: IO[bytes],
             info.mtime = int(created)
             info.mode = 0o600
             hf = _Hashing(f)
-            tar.addfile(info, hf)  # type: ignore[arg-type]
+            tar.addfile(info, hf)
             hashes[name] = hf.h.hexdigest()
         manifest = {
             "format": FORMAT, "version": VERSION, "created": created, **(meta or {}),
