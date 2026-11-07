@@ -30,7 +30,8 @@ What this version adds:
 * **ckpt** (review 02, V3): peak resident memory of ``save_state`` and ``load_state``, each in a
   fresh process, at 1,000 and 3,000 streams, against the payload size.
 * **sustained** (review 02, R2 and V1; review 04, R2 and V2): ``sit serve`` with the deployed
-  configuration (``deploy/config/sit.yaml``; only paths, port and tokens replaced), two streams
+  configuration (``deploy/config/sit.yaml``; paths, port and tokens replaced, and no action
+  policy, detector, kill switch or Alertmanager, so incidents open internally), two streams
   at 4:1, open-loop Poisson request rates for long enough that the deduplication map reaches
   steady state (``--sustain-s``, default 780 s). Each request's five lifecycle events are sent as
   the gateway's emitter sends them (one JSON object per event, a JSON list per batch, a batch
@@ -333,43 +334,57 @@ def bytes_per_item(n: int = 100_000) -> dict[str, Any]:
 # --------------------------------------------------------------------------- checkpoint memory
 
 
-def _ckpt_child(n: int, what: str) -> dict[str, Any]:
-    """Run in a fresh interpreter: build the engine, then save or load; report peak RSS."""
-    import resource
+def _status_mib(key: str) -> float:
+    with open("/proc/self/status") as f:
+        for line in f:
+            if line.startswith(key + ":"):
+                return float(line.split()[1]) / 1024
+    return math.nan
 
+
+def _reset_peak() -> None:
+    """Reset the kernel's resident high-water mark (VmHWM) to the current RSS (Linux 4.0+), so
+    the next peak read belongs to what runs after this call, not to building the engine."""
+    with open("/proc/self/clear_refs", "w") as f:
+        f.write("5")
+
+
+def _ckpt_child(n: int, what: str) -> dict[str, Any]:
+    """Run in a fresh interpreter. ``save``: build the engine, reset the peak, save, read the
+    peak. ``load``: only load the file the save wrote (building nothing first), so the peak is
+    the load's own."""
     from experiments.bench_ops import _window_events
     from sit.ops.state import load_state, save_state
 
-    eng = _engine(n)
-    rng = random.Random(n)
-    for k in range(3):
-        evs = _window_events(n, k, 20, rng)
-        for i in range(0, len(evs), 500):
-            eng.ingest(evs[i : i + 500])
-        eng.advance(T0 + (k + 1) * 60.0 + 30.5)
     d = Path(os.environ["BENCH_CKPT_DIR"])
     key = b"k" * 32
     if what == "save":
+        eng = _engine(n)
+        rng = random.Random(n)
+        for k in range(3):
+            evs = _window_events(n, k, 20, rng)
+            for i in range(0, len(evs), 500):
+                eng.ingest(evs[i : i + 500])
+            eng.advance(T0 + (k + 1) * 60.0 + 30.5)
+        del evs
         gc.collect()
-        base = _rss_mib()
-        peak0 = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+        _reset_peak()
+        base = _status_mib("VmRSS")
         t = time.perf_counter()
         p = save_state(eng, d, seq=1, key=key, keep=1)
         dt = time.perf_counter() - t
-        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
-        return {"rss_before_mib": base, "peak_before_mib": peak0, "peak_mib": peak,
-                "seconds": dt, "file_bytes": p.stat().st_size}  # fmt: skip
-    del eng
+        return {"rss_before_mib": base, "peak_mib": _status_mib("VmHWM"), "seconds": dt,
+                "file_bytes": p.stat().st_size}  # fmt: skip
     gc.collect()
-    base = _rss_mib()
+    _reset_peak()
+    base = _status_mib("VmRSS")
     p = sorted(d.glob("state-*.ckpt"))[-1]
     t = time.perf_counter()
     eng2, _ = load_state(p, key=key)
     dt = time.perf_counter() - t
-    after = _rss_mib()
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
-    return {"rss_before_mib": base, "rss_after_mib": after, "peak_mib": peak, "seconds": dt,
-            "file_bytes": p.stat().st_size, "streams_loaded": len(eng2.streams)}  # fmt: skip
+    return {"rss_before_mib": base, "rss_after_mib": _status_mib("VmRSS"),
+            "peak_mib": _status_mib("VmHWM"), "seconds": dt, "file_bytes": p.stat().st_size,
+            "streams_loaded": len(eng2.streams)}  # fmt: skip
 
 
 def ckpt_memory(scales: list[int]) -> list[dict[str, Any]]:
@@ -387,6 +402,8 @@ def ckpt_memory(scales: list[int]) -> list[dict[str, Any]]:
                          "save_peak_over_engine_mib": res["save"]["peak_mib"]
                          - res["save"]["rss_before_mib"],
                          "load_peak_over_start_mib": res["load"]["peak_mib"]
+                         - res["load"]["rss_before_mib"],
+                         "load_engine_mib": res["load"]["rss_after_mib"]
                          - res["load"]["rss_before_mib"]})  # fmt: skip
             print(json.dumps({"part": "ckpt", **rows[-1]}), flush=True)
     return rows
@@ -396,7 +413,9 @@ def ckpt_memory(scales: list[int]) -> list[dict[str, Any]]:
 
 
 def _deployed_config(d: Path, port: int) -> Path:
-    """deploy/config/sit.yaml with only the paths, the port and the tokens replaced."""
+    """deploy/config/sit.yaml with only the paths, the port and the tokens replaced, and without
+    the action policy, the detector bundle, the kill switch and Alertmanager (incidents are then
+    opened by the monitor itself)."""
     import yaml
 
     doc = yaml.safe_load((REPO / "deploy/config/sit.yaml").read_text())
@@ -407,6 +426,8 @@ def _deployed_config(d: Path, port: int) -> Path:
     doc["slo_file"] = str(d / "slo.yaml")
     for k in ("actions_file", "alertmanager", "kill_switch_file", "detectors"):
         doc.pop(k, None)
+    # no Alertmanager runs beside the benchmark: the monitor opens incidents itself
+    doc.setdefault("incidents", {})["source"] = "internal"
     doc["storage"]["dir"] = str(d / "state")
     doc["outputs_file"] = str(d / "state" / "outputs" / "windows.ndjson")
     doc["server"]["listen"] = f"127.0.0.1:{port}"
