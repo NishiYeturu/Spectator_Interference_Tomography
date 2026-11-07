@@ -123,7 +123,7 @@ report).
 
 | Requirement | Status |
 |---|---|
-| R1 verify observed state and record it | **fixed** `c7ec2a9` and the commit after `043e4f5`: the observed state is the fewer of the pods that exist and the available ones, read from the Deployment (the Role gains `get` on the two Deployments), and recorded |
+| R1 verify observed state and record it | **fixed** `c7ec2a9`, `b778323`: the observed state is the fewer of the pods that exist and the available ones, read from the Deployment (the Role gains `get` on the two Deployments), and recorded |
 | R2 no pinned replicas, no forced conflicts, alert on drift | **fixed** / partial `def2401`: no drift alert yet |
 | R3 durable kill switch; ConfigMap switch created once | **fixed** / partial: API switch saved (`c7ec2a9`); an engaged ConfigMap switch now makes a deploy fail instead of being reset (`def2401`) |
 | R4 cloud path: limits, NAT or mirrored images, deploy identity, control-plane access, rollback on failure or cancel | partial: limits fixed and checked (`def2401`); the rest open |
