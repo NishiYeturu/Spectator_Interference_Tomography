@@ -121,6 +121,8 @@ Prometheus's first and last firing samples (15 s resolution).
 | 17:14:51 | drill 14: the monitor's process killed from the node; ready again within one 6 s sample, its recovery replayed 162 journal records in 0.50 s with none failed (pass) | `results/drills/monitor-crash/` (with the recovery gauges read afterwards) |
 | 17:20:29-17:25:31 | drill C4 (the controller denied the Kubernetes API): the canary's error alert fired at 17:23:53 but the incident opened at 17:27:43, after the fault, so the controller only recorded a dry run; traced to a silence left by an earlier drill and Alertmanager's 5-minute group interval (I53); the record superseded, the group interval set to 1 minute (revision 2026-11-07.5, applied before the rerun) | `results/drills/superseded/api-unavailable-1720/` |
 | 17:30:04 | drill 15: the newest checkpoint corrupted and the process killed; recovery rejected it (MAC check), fell back to the previous checkpoint and replayed 228 journal records in 0.55 s, none failed (pass) | `results/drills/checkpoint-corruption/` (with the monitor's recovery log lines) |
+| 17:35:08-17:39:13 | drill C1: Prometheus scaled to 0 for four minutes; serving and the monitor's own evaluation carried on, Prometheus's alerts returned within 13 s of its restart; nothing outside the cluster noticed the silent Watchdog, because no external dead man's switch is configured (pass) | `results/drills/loss-of-prometheus/` |
+| 17:43:25-17:46:30 | drill C2: the OpenTelemetry Collector scaled to 0; no effect on serving, metrics or alerts (pass) | `results/drills/loss-of-collector/` |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
