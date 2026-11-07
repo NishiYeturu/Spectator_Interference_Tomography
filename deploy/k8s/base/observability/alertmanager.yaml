@@ -39,7 +39,7 @@ spec:
             - {name: data, mountPath: /alertmanager}
       volumes:
         - {name: config, configMap: {name: alertmanager-config}}
-        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440, items: [{key: ingest-token, path: ingest-token}]}}
+        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440, items: [{key: webhook-token, path: webhook-token}]}}
         - {name: data, emptyDir: {sizeLimit: 128Mi}}
 ---
 apiVersion: v1

@@ -76,6 +76,7 @@ spec:
             items:
               - {key: ingest-token, path: ingest-token}
               - {key: operator-token, path: operator-token}
+              - {key: webhook-token, path: webhook-token}
               - {key: checkpoint-key, path: checkpoint-key}
         - {name: kill-switch, configMap: {name: sit-kill-switch}}
         - {name: tmp, emptyDir: {sizeLimit: 64Mi}}

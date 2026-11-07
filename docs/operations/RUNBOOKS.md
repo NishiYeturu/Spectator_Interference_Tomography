@@ -189,6 +189,18 @@ lost while checkpoints fail.
 **Mitigate.** Fix the file and reload again. Nothing is broken.
 **Verified by:** drill 12 (incorrect SLO configuration).
 
+## IncidentsRefused
+
+**Meaning.** The monitor already holds its maximum of open incidents (1,000) and drops the
+notifications that would open more (`sit_incidents_refused_total`). Either something is flooding
+the webhook (only Alertmanager holds its token) or an outage is wider than the incident table.
+Alerts still fire and route; only the incident records are missing.
+**Check.** `GET /v1/incidents` (how many are open, on which streams, since when) and
+Alertmanager's UI for what is firing; the monitor's log for the webhook's callers.
+**Mitigate.** Resolve the incidents that are over (`POST /v1/incidents/<id>/resolve`); if the
+webhook is being abused, rotate the webhook token (`webhook-token` in the Secret, then restart
+Alertmanager and the monitor).
+
 ## KillSwitch
 
 **Meaning.** `KillSwitchEngaged`: automated mitigation is disabled; actions are recorded as

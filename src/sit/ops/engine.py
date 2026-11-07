@@ -103,6 +103,9 @@ class EngineConfig:
     max_future_s: float = 120.0
     max_streams: int = 10_000
     max_inflight_per_stream: int = 100_000
+    #: in-flight request records across all streams; a new request beyond it is refused as
+    #: ``inflight_full`` (review 10, R3: the per-stream cap alone allowed 10,000 x 100,000)
+    max_inflight_total: int = 500_000
     max_close_per_advance: int = 100_000
     stream_patterns: tuple[str, ...] = ("*",)
     stream_idle_ttl_s: float = 86_400.0
@@ -133,7 +136,8 @@ class EngineConfig:
                 "dedup_retention_s must be at least allowed_lateness_s and "
                 "request_timeout_s (otherwise a late duplicate can create a phantom request)"
             )
-        for name in ("max_streams", "max_inflight_per_stream", "max_close_per_advance"):
+        for name in ("max_streams", "max_inflight_per_stream", "max_inflight_total",
+                     "max_close_per_advance"):  # fmt: skip
             v = getattr(self, name)
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
                 out.append(f"{name} must be a positive integer")
@@ -258,6 +262,15 @@ class _Stream:
 class Engine:
     """See the module documentation. Not thread-safe: the service calls it from one task."""
 
+    #: running count of in-flight records over all streams; None until first needed, so that a
+    #: checkpoint written before the global cap existed restores and recounts (a class attribute)
+    _inflight_total: int | None = None
+
+    def _inflight(self) -> int:
+        if self._inflight_total is None:
+            self._inflight_total = sum(len(s.records) for s in self.streams.values())
+        return self._inflight_total
+
     def __init__(self, cfg: EngineConfig, slos: SLOConfig | None = None,
                  detectors: Mapping[str, Detector] | None = None) -> None:  # fmt: skip
         self.cfg = cfg.validate()
@@ -351,6 +364,10 @@ class Engine:
                 return "late"
             if len(st.records) >= self.cfg.max_inflight_per_stream:
                 return "inflight_full"
+            total = self._inflight()
+            if total >= self.cfg.max_inflight_total:
+                return "inflight_full"
+            self._inflight_total = total + 1
             rec = st.records[rid] = RequestRecord(ev.t)
             k_exp = max(self.window_of(ev.t + timeout), self.next_k)
             st.expiry_index.setdefault(k_exp, []).append(rid)
@@ -465,12 +482,16 @@ class Engine:
             r.outcome = Outcome.MISSING
             finished.append(r)
             del st.records[rid]
+            if self._inflight_total is not None:
+                self._inflight_total -= 1
             st.retired[rid] = (retain, True)
             st.retire_index.setdefault(retain, []).append(rid)
         for rid in st.term_index.pop(k, ()):
             r = st.records.pop(rid, None)
             if r is None:
                 continue
+            if self._inflight_total is not None:
+                self._inflight_total -= 1
             exp.pop(rid, None)
             finished.append(r)
             st.retired[rid] = (retain, False)

@@ -173,7 +173,7 @@ class _EngineCollector(Collector):
         g_good = GaugeMetricFamily("sit_window_goodput_tokens",
                                    "Output tokens of requests meeting every latency SLO (last window)",
                                    labels=["stream"])  # fmt: skip
-        for name in sorted(svc.last_windows)[: svc.cfg.metrics_max_streams]:
+        for name in svc.exported_streams(svc.last_windows):
             w = svc.last_windows[name]
             for m, (_, q) in w.latency.items():
                 for p, v in zip(w.probs, q, strict=True):
@@ -199,11 +199,13 @@ class _EngineCollector(Collector):
                 if w.threshold is not None and math.isfinite(w.threshold):
                     g_thr.add_metric([name], w.threshold)
                 g_alarm.add_metric([name], float(bool(w.alarm)))
-        for name in sorted(svc.cum_requests)[: svc.cfg.metrics_max_streams]:
+        exported = set(svc.exported_streams(svc.cum_requests))
+        for name in sorted(exported):
             for o, c in svc.cum_requests[name].items():
                 c_req.add_metric([name, o], c)
         for (name, slo, res), c in sorted(svc.cum_slo.items()):
-            c_slo.add_metric([name, slo, res], c)
+            if name in exported:  # bounded like every other per-stream series
+                c_slo.add_metric([name, slo, res], c)
         g_alerts = GaugeMetricFamily("sit_alerts_firing", "Firing alerts",
                                      labels=["alertname", "severity", "suppressed"])  # fmt: skip
         agg: dict[tuple[str, str, str], int] = {}
@@ -218,6 +220,10 @@ class _EngineCollector(Collector):
             sev[i.severity] = sev.get(i.severity, 0) + 1
         for s, v in sorted(sev.items()):
             g_inc.add_metric([s], v)
+        c_refused = CounterMetricFamily(
+            "sit_incidents_refused", "Notifications that would have opened an incident beyond the "
+            "open-incident limit (review 10, R3)")  # fmt: skip
+        c_refused.add_metric([], eng.incidents.counts.get("refused", 0))
         g_streams = GaugeMetricFamily("sit_streams", "Monitored streams")
         g_streams.add_metric([], len(eng.streams))
         g_rec = GaugeMetricFamily("sit_open_request_records", "Request records held in memory")
@@ -228,7 +234,8 @@ class _EngineCollector(Collector):
         if math.isfinite(eng.watermark):
             g_wm.add_metric([], eng.watermark)
         yield from (g_lat, g_n, c_req, c_slo, g_burn, g_budget, g_inf, g_q, g_score, g_thr,
-                    g_alarm, g_miss, g_good, g_alerts, g_inc, g_streams, g_rec, g_dedup, g_wm)  # fmt: skip
+                    g_alarm, g_miss, g_good, g_alerts, g_inc, c_refused, g_streams, g_rec, g_dedup,
+                    g_wm)  # fmt: skip
 
 
 class MonitorService:
@@ -251,16 +258,20 @@ class MonitorService:
         self.last_checkpoint_seq = 0
         self.ingest_token = _read_secret(self.cfg.ingest_token_file)
         self.operator_token = _read_secret(self.cfg.operator_token_file)
+        self.webhook_token = _read_secret(self.cfg.webhook_token_file)
         self.checkpoint_key = _read_secret(self.cfg.checkpoint_key_file)
-        tokens = {"ingest": self.ingest_token, "operator": self.operator_token}
+        tokens = {"ingest": self.ingest_token, "operator": self.operator_token,
+                  "webhook": self.webhook_token}  # fmt: skip
         missing = [n for n, t in tokens.items() if t is None]
         if missing and not self.cfg.allow_unauthenticated:
-            raise ServiceConfigError(
-                [
-                    f"no {' or '.join(missing)} token: auth.ingest_token_file and "
-                    "auth.operator_token_file are required unless auth.allow_unauthenticated is true"
-                ]
-            )
+            raise ServiceConfigError([
+                f"no {' or '.join(missing)} token: auth.ingest_token_file, "
+                "auth.operator_token_file and auth.webhook_token_file are required unless "
+                "auth.allow_unauthenticated is true"])  # fmt: skip
+        given = [t for t in tokens.values() if t is not None]
+        if len(set(given)) < len(given):
+            raise ServiceConfigError(["the ingest, operator and webhook tokens must differ "
+                                      "(each is refused on the others' endpoints)"])  # fmt: skip
         if missing:
             log.warning("serving without the %s token%s (auth.allow_unauthenticated): anyone "
                         "who can reach %s:%d can use those endpoints", " and ".join(missing),
@@ -462,8 +473,30 @@ class MonitorService:
                 self.queue.task_done()
                 self.m_queue.set(self.queue.qsize())
 
+    def _prune_streams(self) -> None:
+        """Forget the per-stream metrics of streams the engine retired (review 10, R3)."""
+        if self.engine is None:
+            return
+        live = self.engine.streams
+        if len(self.last_windows) <= len(live) and len(self.cum_requests) <= len(live):
+            return
+        for d in (self.last_windows, self.cum_requests):
+            for name in [n for n in d if n not in live]:
+                del d[name]
+        for key in [k for k in self.cum_slo if k[0] not in live]:
+            del self.cum_slo[key]
+
+    def exported_streams(self, names: Any) -> list[str]:
+        """The streams /metrics exports: the configured priority streams first (an ingest-token
+        holder creating streams cannot push them out of the export), then the rest by name, at
+        most ``metrics.max_streams``."""
+        pri = [n for n in self.cfg.metrics_priority_streams if n in names]
+        rest = sorted(set(names) - set(pri))
+        return (pri + rest)[: self.cfg.metrics_max_streams]
+
     def _observe(self, o: Any, live: bool) -> None:
         if isinstance(o, WindowRecord):
+            self._prune_streams()
             self.last_windows[o.stream] = o
             cum = self.cum_requests.setdefault(o.stream, dict.fromkeys(o.counts, 0))
             for k, v in o.counts.items():
@@ -665,11 +698,17 @@ class MonitorService:
                                  status=202 if self.cfg.ack == "queued" else 200)  # fmt: skip
 
     async def h_alertmanager(self, request: web.Request) -> web.Response:
-        if not self._authorized(request, self.ingest_token):
+        if not self._authorized(request, self.webhook_token):
             return self._deny()
+        limit = self.cfg.webhook_max_bytes
+        if request.content_length is not None and request.content_length > limit:
+            return web.json_response({"error": f"webhook body over {limit} bytes"}, status=413)
+        body = await request.read()  # a chunked body: read within client_max_size, then checked
+        if len(body) > limit:
+            return web.json_response({"error": f"webhook body over {limit} bytes"}, status=413)
         try:
-            payload = await request.json()
-        except json.JSONDecodeError:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return web.json_response({"error": "invalid JSON"}, status=400)
         if not isinstance(payload, dict):
             return web.json_response({"error": "expected an object"}, status=400)

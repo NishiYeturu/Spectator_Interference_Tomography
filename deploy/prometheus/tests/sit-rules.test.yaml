@@ -186,3 +186,26 @@ tests:
             exp_annotations:
               summary: no successful backup of the monitor's state for 2 hours
               runbook_url: docs/operations/RUNBOOKS.md#backupstale
+
+  # 8. The incident table is full: from minute 10 on, notifications that would open incidents
+  #    are refused. Pages while any were refused in the last 10 minutes; clears 10 minutes after
+  #    the last refusal.
+  - interval: 1m
+    input_series:
+      - series: 'sit_incidents_refused_total{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '0x10 1 2 3 3x30'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: IncidentsRefused
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: IncidentsRefused
+        exp_alerts:
+          - exp_labels: {alertname: IncidentsRefused, job: sit-monitor, instance: sit-monitor-0,
+                         severity: page, source: prometheus}
+            exp_annotations:
+              summary: the monitor holds its maximum of open incidents and is dropping new ones (a notification flood, or an outage too wide for the incident table)
+              runbook_url: docs/operations/RUNBOOKS.md#incidentsrefused
+      - eval_time: 25m
+        alertname: IncidentsRefused
+        exp_alerts: []

@@ -326,3 +326,23 @@ def test_burn_rate_rules_compare_exactly() -> None:
     for _ in range(10):
         st2.push(89, 11, 0)
     assert st2.evaluate()[0].firing is True
+
+
+def test_a_global_cap_bounds_in_flight_records_across_streams() -> None:
+    """Review 10, R3: the per-stream cap alone allowed max_streams x max_inflight_per_stream
+    records. The global cap refuses new requests beyond it, frees as requests finish, and is
+    recounted after a restore from a checkpoint that predates it."""
+    from dataclasses import replace
+
+    eng = Engine(replace(CFG, max_inflight_total=5), SLOS)
+    got = eng.ingest([Event(s, f"{s}{i}", Phase.ARRIVED, T0 + i)
+                      for s in ("chat/a", "chat/b") for i in range(4)])  # fmt: skip
+    assert got["applied"] == 5 and got["inflight_full"] == 3
+    assert eng._inflight() == 5 == sum(len(s.records) for s in eng.streams.values())
+    eng.ingest([Event("chat/a", f"chat/a{i}", Phase.COMPLETED, T0 + 5) for i in range(4)])
+    eng.advance(T0 + 30)  # their windows close: the records leave memory
+    assert eng._inflight() == sum(len(s.records) for s in eng.streams.values()) == 1
+    assert eng.ingest([Event("chat/b", "new", Phase.ARRIVED, T0 + 31)])["applied"] == 1
+    old = pickle.loads(pickle.dumps(eng))
+    del old.__dict__["_inflight_total"]  # as a checkpoint written before the cap existed
+    assert old._inflight() == eng._inflight() == 2

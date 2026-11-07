@@ -17,12 +17,14 @@ from sit.ops.service import MonitorService
 
 TOKEN = "i" * 32
 OPER = "o" * 32
+HOOK = "h" * 32  #: Alertmanager's webhook token
 
 
 def _write_config(d: Path, queue: int = 64, revision: str = "t1", grace: str = "0s",
                   **extra: str) -> Path:  # fmt: skip
     (d / "ingest").write_text(TOKEN)
     (d / "oper").write_text(OPER)
+    (d / "hook").write_text(HOOK)
     (d / "slo.yaml").write_text("""\
 apiVersion: sit/v1
 kind: SLOConfig
@@ -56,7 +58,7 @@ slo_file: slo.yaml
 actions_file: actions.yaml
 storage: {{dir: state, fsync: always, checkpoint_interval: 1h}}
 server: {{listen: "127.0.0.1:0", tick: 0.1s, queue_batches: {queue}, startup_grace: {grace}}}
-auth: {{ingest_token_file: ingest, operator_token_file: oper}}
+auth: {{ingest_token_file: ingest, operator_token_file: oper, webhook_token_file: hook}}
 """
     for k, v in extra.items():
         cfg += f"{k}: {v}\n"
@@ -478,7 +480,7 @@ def test_inputs_that_would_fail_never_reach_the_journal(tmp_path: Path) -> None:
         assert svc.journal is not None
         before = svc.journal.last_seq
         r = await c.post("/v1/alertmanager", json={"alerts": [1]},
-                         headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+                         headers={"Authorization": f"Bearer {HOOK}"})  # fmt: skip
         assert r.status == 400
         r = await c.post("/v1/incidents/INC-99999/ack", json={},
                          headers={"Authorization": f"Bearer {OPER}"})  # fmt: skip
@@ -583,19 +585,66 @@ def test_gateway_bounds_request_bodies(tmp_path: Path) -> None:
 
 
 def test_monitor_refuses_to_serve_without_tokens_unless_told(tmp_path: Path) -> None:
-    """Review 10, R11: no ingest or operator token is a configuration error, not an open API,
-    unless the config says auth.allow_unauthenticated: true (the local demo does)."""
+    """Review 10, R11: no ingest, operator or webhook token is a configuration error, not an open
+    API, unless the config says auth.allow_unauthenticated: true (the local demo does); and the
+    three tokens must differ (R2: each is refused on the others' endpoints)."""
     import pytest
 
     from sit.ops.config import ServiceConfigError
 
     path = _write_config(tmp_path)
     text = path.read_text()
-    path.write_text(text.replace("auth: {ingest_token_file: ingest, operator_token_file: oper}\n",
-                                 "auth: {ingest_token_file: ingest}\n"))  # fmt: skip
-    with pytest.raises(ServiceConfigError, match="no operator token"):
+    full = (
+        "auth: {ingest_token_file: ingest, operator_token_file: oper, webhook_token_file: hook}\n"
+    )
+    path.write_text(
+        text.replace(full, "auth: {ingest_token_file: ingest, operator_token_file: oper}\n")
+    )
+    with pytest.raises(ServiceConfigError, match="no webhook token"):
         MonitorService(path)
-    path.write_text(text.replace("auth: {ingest_token_file: ingest, operator_token_file: oper}\n",
-                                 "auth: {allow_unauthenticated: true}\n"))  # fmt: skip
+    (tmp_path / "hook").write_text(TOKEN)
+    path.write_text(text)
+    with pytest.raises(ServiceConfigError, match="must differ"):
+        MonitorService(path)
+    path.write_text(text.replace(full, "auth: {allow_unauthenticated: true}\n"))
     svc = MonitorService(path)
-    assert svc.ingest_token is None and svc.operator_token is None
+    assert svc.ingest_token is None and svc.operator_token is None and svc.webhook_token is None
+
+
+def test_webhook_size_priority_streams_and_pruning(tmp_path: Path) -> None:
+    """Review 10, R3: an oversized webhook is refused before it is parsed; /metrics exports the
+    configured priority streams even when other streams would fill the export cap; and the
+    service forgets the metrics of streams the engine retired."""
+
+    async def go() -> None:
+        path = _write_config(tmp_path, metrics="{max_streams: 2, priority_streams: [chat/z]}")
+        path.write_text(path.read_text().replace("server: {", "server: {webhook_max_bytes: 2048, "))
+        svc = MonitorService(path)
+        c = await _client(svc)
+        big = {"alerts": [{"labels": {"alertname": "X", "pad": "p" * 4000}}]}
+        r = await c.post("/v1/alertmanager", json=big, headers={"Authorization": f"Bearer {HOOK}"})
+        assert r.status == 413
+        t0 = time.time()  # the clock starts at wall time: older events would be late
+        evs = []
+        for s in ("chat/a", "chat/b", "chat/z"):
+            for e in _events(5, t0):
+                evs.append({**e, "stream": s, "id": s + e["id"]})
+        r = await c.post("/v1/events", json=evs, headers={"Authorization": f"Bearer {TOKEN}"})
+        assert r.status == 200
+        for _ in range(100):
+            if len(svc.last_windows) == 3:
+                break
+            await asyncio.sleep(0.1)
+        assert sorted(svc.last_windows) == ["chat/a", "chat/b", "chat/z"]
+        assert svc.exported_streams(svc.last_windows) == ["chat/z", "chat/a"]
+        m = await (await c.get("/metrics")).text()
+        assert 'stream="chat/z"' in m and 'stream="chat/b"' not in m
+        assert svc.engine is not None
+        del svc.engine.streams["chat/a"]  # as the engine's idle retirement does
+        svc._prune_streams()
+        assert "chat/a" not in svc.last_windows and "chat/a" not in svc.cum_requests
+        assert all(k[0] != "chat/a" for k in svc.cum_slo)
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())

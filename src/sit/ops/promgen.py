@@ -161,6 +161,12 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "no successful checkpoint for over 10 minutes",
                          "runbook_url": "docs/operations/RUNBOOKS.md#checkpointstale"}},
+        {"alert": "IncidentsRefused", "expr": "increase(sit_incidents_refused_total[10m]) > 0",
+         "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the monitor holds its maximum of open incidents and is "
+                                    "dropping new ones (a notification flood, or an outage too "
+                                    "wide for the incident table)",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#incidentsrefused"}},
         {"alert": "KillSwitchEngaged", "expr": "sit_kill_switch_engaged == 1", "for": "0m",
          "labels": {"severity": "info", "source": "prometheus"},
          "annotations": {"summary": "automated mitigation is disabled by the kill switch",
@@ -255,7 +261,7 @@ def alertmanager_config(webhook_url: str) -> dict[str, Any]:
     frag = pol.to_alertmanager({"page": "sit-page", "ticket": "sit-ticket", "info": "sit-info"})
     receiver = {"url": webhook_url, "send_resolved": True,
                 "http_config": {"authorization": {"type": "Bearer",
-                                                  "credentials_file": "/etc/alertmanager/secrets/ingest-token"}}}  # fmt: skip
+                                                  "credentials_file": "/etc/alertmanager/secrets/webhook-token"}}}  # fmt: skip
     return {
         "global": {"resolve_timeout": "5m"},
         "route": frag["route"],

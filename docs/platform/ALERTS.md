@@ -74,6 +74,9 @@ over the gateway's counters and histograms.
 | `MonitorBacklog` | the monitor's ingest queue is above 80% | 2 min | ticket |
 | `CheckpointStale` | no successful checkpoint for 10 minutes | 5 min | ticket |
 | `ConfigReloadFailed` | a configuration reload was refused (the old configuration stays) | none | ticket |
+| `TelemetryDropped` | over 1% of lifecycle events dropped as late, expired, from the future, over the in-flight caps or on unknown or excess streams | 10 min | ticket |
+| `IncidentsRefused` | a notification that would open an incident was refused because 1,000 are open | none | page |
+| `ActionFailedOrUndone` | an action failed, was rolled back or failed to roll back in the last 30 minutes | none | ticket |
 | `KillSwitchEngaged` | automated mitigation is disabled | none | info |
 | `Watchdog` | always firing | none | info |
 
@@ -84,6 +87,9 @@ over the gateway's counters and histograms.
 | `DeploymentRolloutStuck` | a Deployment's rollout is not progressing (its progress deadline passed) | 2 min | ticket |
 | `PodCrashLooping` | a container restarted more than twice in 10 minutes | none | ticket |
 | `ContainerMemoryNearLimit` | working set above 90% of the memory limit | 5 min | ticket |
+| `AutoscalerNotScaling` | an autoscaler reports it cannot scale (usually: no resource metrics) | 10 min | ticket |
+| `ScheduledCheckFailing` | the scheduled health check has not passed for 15 minutes | none | ticket |
+| `BackupStale` | no successful backup of the monitor's state for 2 hours | none | ticket |
 | `VolumeNearFull` | a persistent volume above 90% full | 5 min | ticket |
 | `FaultInjectionActive` | a drill's fault hook is set on the gateway | none | info |
 

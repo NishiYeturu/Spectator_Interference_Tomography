@@ -370,3 +370,40 @@ def test_outbound_urls_must_be_http() -> None:
     for bad in ("file:///etc/passwd", "ftp://x/y", "monitor:8080", "http:///nohost", ""):
         with pytest.raises(ValueError):
             http_url(bad)
+
+
+def test_incident_table_is_bounded() -> None:
+    """Review 10, R3: a flood of distinct alert groups cannot grow the incident state without
+    bound. Beyond ``max_open`` open incidents, new ones are refused and counted; trimmed
+    incidents leave the index; one incident's timeline keeps at most MAX_TIMELINE entries."""
+    from sit.ops import incidents as im_mod
+    from sit.ops.alerting import Notification
+
+    im = IncidentManager(IncidentPolicy(resolve_after_s=10, reopen_window_s=0, ack_timeout_s=1e9),
+                         max_closed=3)  # fmt: skip
+    im.max_open = 5
+    alerts = (("X", (("stream", "s"),)),)
+    opened = [im.on_notification(Notification(0, (("stream", f"s{i}"),), "page", "firing",
+                                               alerts)) for i in range(8)]  # fmt: skip
+    assert sum(i is not None for i in opened) == 5 and im.counts["refused"] == 3
+    assert len(im.open_incidents()) == 5
+    for i in range(5):  # all clear, all resolve by policy, then three more cycles of new keys
+        im.on_notification(Notification(1, (("stream", f"s{i}"),), "page", "resolved", alerts))
+    im.tick(20)
+    assert im.open_incidents() == []
+    for c in range(3):
+        for i in range(5):
+            g = (("stream", f"c{c}-{i}"),)
+            im.on_notification(Notification(30 + c * 30, g, "page", "firing", alerts))
+            im.on_notification(Notification(31 + c * 30, g, "page", "resolved", alerts))
+        im.tick(45 + c * 30)
+    g = (("stream", "noisy"),)
+    inc = im.on_notification(Notification(200, g, "page", "firing", alerts))
+    assert inc is not None  # opening trims the resolved incidents to max_closed, index included
+    assert len([i for i in im.incidents.values() if i.state == "resolved"]) <= 3
+    assert len(im._by_key) == len(im.incidents) == 4
+    for k in range(im_mod.MAX_TIMELINE + 50):
+        im.on_notification(Notification(201 + k, g, "page", "firing", alerts))
+    assert len(inc.timeline) == im_mod.MAX_TIMELINE and inc.timeline_dropped > 0
+    im.resolve(inc.id, "ayaan", 9_999)  # transitions are always recorded
+    assert inc.timeline[-1]["type"] == "resolved" and inc.summary()["timeline_dropped"] > 0

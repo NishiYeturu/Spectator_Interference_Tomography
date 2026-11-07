@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from aiohttp.test_utils import TestClient, TestServer
-from test_ops_service import OPER, TOKEN, _client, _write_config
+from test_ops_service import HOOK, OPER, TOKEN, _client, _write_config
 
 from sit.ops.gateway import Gateway, GatewayConfig
 from sit.ops.service import MonitorService
@@ -40,24 +40,28 @@ def test_monitor_endpoints_need_their_role(tmp_path: Path) -> None:
         c = await _client(svc)
         bad: list[str] = []
         for method, path, body in MONITOR_OPERATOR:
-            for tok in (None, WRONG, TOKEN):  # the ingest token is not an operator token
+            for tok in (None, WRONG, TOKEN, HOOK):  # nor is the ingest or webhook token
                 r = await c.request(method, path, json=body, headers=_h(tok))
                 if r.status != 401:
                     bad.append(f"{method} {path} with {tok and tok[0]!r}: {r.status}")
             r = await c.request(method, path, json=body, headers=_h(OPER))
             if r.status == 401:
                 bad.append(f"{method} {path} refused the operator token")
-        for tok in (None, WRONG, OPER):  # ingestion needs the ingest token
+        for tok in (None, WRONG, OPER, HOOK):  # ingestion needs the ingest token
             r = await c.post("/v1/events", json=[], headers=_h(tok))
             if r.status != 401:
                 bad.append(f"POST /v1/events with {tok and tok[0]!r}: {r.status}")
         r = await c.post("/v1/events", json=[], headers=_h(TOKEN))
         if r.status != 200:
             bad.append(f"POST /v1/events refused the ingest token: {r.status}")
-        for tok in (None, WRONG, OPER):  # Alertmanager's webhook carries the ingest token
+        # Alertmanager's webhook has its own token: a gateway's ingest token cannot forge alerts
+        for tok in (None, WRONG, OPER, TOKEN):
             r = await c.post("/v1/alertmanager", json={"alerts": []}, headers=_h(tok))
             if r.status != 401:
                 bad.append(f"POST /v1/alertmanager with {tok and tok[0]!r}: {r.status}")
+        r = await c.post("/v1/alertmanager", json={"alerts": []}, headers=_h(HOOK))
+        if r.status != 200:
+            bad.append(f"POST /v1/alertmanager refused the webhook token: {r.status}")
         for method, path in MONITOR_OPEN:
             r = await c.request(method, path)
             if r.status not in (200, 503):

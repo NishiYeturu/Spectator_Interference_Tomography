@@ -25,6 +25,7 @@ secretGenerator:
     files:
       - .secrets/ingest-token
       - .secrets/operator-token
+      - .secrets/webhook-token
       - .secrets/checkpoint-key
       - .secrets/gateway-admin-token
       - .secrets/grafana-admin-password

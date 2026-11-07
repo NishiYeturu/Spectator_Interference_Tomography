@@ -21,7 +21,8 @@ production service. A GKE environment is defined in code but has never been crea
 ## Responsibilities
 
 The owner answers pages (there is no rotation); keeps the error-budget policy; approves any
-change of an action to `enforce` (an `authorization` block with name, date, scope and expiry);
+change of an action to `enforce` (an `authorization` block with name, date, scope, the targets
+it covers and an expiry at most 7 days later);
 runs the drills and the monthly reliability review; keeps the secrets; and decides what the
 platform may cost.
 
@@ -54,7 +55,7 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 | Thing | Where |
 |---|---|
 | Configuration (engine, SLOs, actions) | `deploy/config/`, mounted from the ConfigMap `sit-config-<hash>` |
-| Secrets (tokens, checkpoint key, Grafana password) | `deploy/k8s/overlays/kind/.secrets/` (git-ignored), Secret `sit-secrets-<hash>` |
+| Secrets (ingest, operator, webhook and gateway-admin tokens, checkpoint key, Grafana password) | `deploy/k8s/overlays/kind/.secrets/` (git-ignored), Secret `sit-secrets-<hash>`; the monitor refuses to start without its three tokens, or if two of them are equal |
 | Monitor state (journal, checkpoints, audit log, window outputs) | volume `state-monitor-0`, mounted at `/var/lib/sit` |
 | Backups | volume `monitor-backups`, CronJob `monitor-backup` (hourly) |
 | Metrics | Prometheus (7 days); dashboards in Grafana, generated from `deploy/grafana/dashboards/` |
@@ -75,8 +76,9 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 - Changes go through [RELEASE_PROCESS.md](RELEASE_PROCESS.md); configuration changes through a
   validated reload.
 - Drills only while the error budget consumed is under 50%; they are labelled in every record.
-- Actions stay in `dry_run` unless an authorization with an expiry is written for a specific
-  purpose (so far: drills on the local cluster only).
+- Actions stay in `dry_run` unless an authorization naming its targets, with an expiry at most
+  7 days away, is written for a specific purpose (so far: drills and experiment E1 on the local
+  cluster only).
 - Nothing is reported as uptime or usage that was not observed: the operating record lists only
   what the platform's own records show, with synthetic traffic and injected faults labelled.
 

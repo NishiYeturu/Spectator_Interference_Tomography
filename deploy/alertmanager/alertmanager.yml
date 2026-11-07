@@ -49,7 +49,7 @@ receivers:
     http_config:
       authorization:
         type: Bearer
-        credentials_file: /etc/alertmanager/secrets/ingest-token
+        credentials_file: /etc/alertmanager/secrets/webhook-token
 - name: sit-ticket
   webhook_configs:
   - *id001

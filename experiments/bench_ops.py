@@ -187,6 +187,7 @@ def _wait_http(url: str, timeout: float = 30.0) -> None:
 def _service_config(d: Path, port: int, fsync: str) -> Path:
     (d / "ingest").write_text("i" * 32)
     (d / "oper").write_text("o" * 32)
+    (d / "hook").write_text("h" * 32)
     (d / "slo.yaml").write_text((REPO / "deploy/config/slo.yaml").read_text())
     cfg = f"""apiVersion: sit/v1
 kind: ServiceConfig
@@ -196,7 +197,7 @@ engine: {{window: 60s, allowed_lateness: 30s, request_timeout: 180s, dedup_reten
 slo_file: slo.yaml
 storage: {{dir: state, fsync: {fsync}, fsync_interval: 200ms, checkpoint_interval: 60s}}
 server: {{listen: "127.0.0.1:{port}", tick: 1s, queue_batches: 256, ack: durable}}
-auth: {{ingest_token_file: ingest, operator_token_file: oper}}
+auth: {{ingest_token_file: ingest, operator_token_file: oper, webhook_token_file: hook}}
 """
     (d / "sit.yaml").write_text(cfg)
     return d / "sit.yaml"

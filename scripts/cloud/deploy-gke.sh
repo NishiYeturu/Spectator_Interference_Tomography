@@ -64,9 +64,11 @@ if ! kubectl -n sit get secret -o name 2>/dev/null | grep -q sit-secrets; then
 else
   mkdir -p "$ov/.secrets"
   current=$(kubectl -n sit get secret -o name | grep sit-secrets | tail -1)
-  for k in ingest-token operator-token checkpoint-key gateway-admin-token grafana-admin-password; do
-    kubectl -n sit get "$current" -o "jsonpath={.data.$k}" | base64 -d > "$ov/.secrets/$k"
+  for k in ingest-token operator-token webhook-token checkpoint-key gateway-admin-token grafana-admin-password; do
+    v=$(kubectl -n sit get "$current" -o "jsonpath={.data.$k}")
+    if [ -n "$v" ]; then printf '%s' "$v" | base64 -d > "$ov/.secrets/$k"; fi
   done
+  scripts/local/make-secrets.sh "$ov/.secrets" >/dev/null  # creates any key the cluster lacks
 fi
 (cd "$ov" && kustomize edit set image "sit=$SIT_IMAGE" "sit-model=$MODEL_IMAGE")
 sed -i "s#BACKUP_SERVICE_ACCOUNT#$BACKUP_SA#" "$ov/kustomization.yaml"
