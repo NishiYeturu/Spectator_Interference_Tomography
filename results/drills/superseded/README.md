@@ -119,5 +119,6 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   but `DeploymentRolloutStuck` could not fire in time: it needs the Deployment's 120 s progress
   deadline, then its own 2 minutes, then a scrape and an evaluation, and the fault lasted 240 s.
   The drill's timing was wrong, not the alert: the fault is now six minutes and the drill was run
-  again. The `TailLatencyBreach` on the stable stream at 13 s and its ticket came from the stable
-  server running near its knee, not from this fault (the drill touches no stream).
+  again. The `TailLatencyBreach` on the stable stream at 13 s, and the ticket it opened, did not
+  come from this fault, which touches no stream; the record does not show the cause (the stable
+  server runs near its knee, and the platform had been redeployed two minutes earlier).
