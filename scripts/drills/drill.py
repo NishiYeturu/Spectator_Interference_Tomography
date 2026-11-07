@@ -59,6 +59,38 @@ def kubectl(*args: str, check: bool = True, timeout: float = 120) -> str:
     return r.stdout
 
 
+class Rollout:
+    """Change a Deployment for a drill and put back exactly the revision it had before.
+
+    A bare ``kubectl rollout undo`` goes to the previous revision whatever the injection did: at
+    15:18 the API server refused drill 2's injection, its recovery undid anyway, and the canary
+    ran its 06:02 template (1 s probe timeouts, no pre-stop drain) until 16:50 (AUDIT_V3 I51).
+    Recovery now returns to the revision recorded before the injection, and only if it changed.
+    """
+
+    def __init__(self, deployment: str) -> None:
+        self.deployment = deployment
+        self.before: str | None = None
+
+    def revision(self) -> str:
+        return kubectl("get", self.deployment, "-o", "jsonpath={.metadata.annotations."
+                       "deployment\\.kubernetes\\.io/revision}").strip()  # fmt: skip
+
+    def inject(self, *args: str) -> str:
+        self.before = self.revision()
+        return kubectl(*args)
+
+    def recover(self) -> None:
+        if self.before is not None and self.revision() != self.before:
+            kubectl("rollout", "undo", self.deployment, f"--to-revision={self.before}")
+        self.before = None
+        kubectl("rollout", "status", self.deployment, "--timeout=300s", timeout=320)
+
+
+CANARY = Rollout("deployment/llm-canary")
+GATEWAY = Rollout("deployment/gateway")
+
+
 def http(method: str, url: str, token: str | None = None, body: Any = None,
          timeout: float = 10) -> Any:  # fmt: skip
     req = urllib.request.Request(url, method=method,
@@ -296,14 +328,12 @@ scenario(
     expected_monitoring="BackendEjected and PodCrashLooping; the gateway stops routing to it",
     safety_limits="only llm-canary; limit restored afterwards",
     stop_conditions="duration elapsed",
-    recovery="restore the memory limit (kubectl rollout undo deployment/llm-canary)",
+    recovery="restore the memory limit (undo to the revision recorded before the fault)",
     # the request must not exceed the new limit (the canary requests 768Mi since the OOM fix,
     # so setting only the limit was refused by the API server at 15:18)
-    inject=lambda: kubectl("set", "resources", "deployment/llm-canary", "-c", "llm",
-                           "--requests=memory=128Mi", "--limits=memory=200Mi"),
-    recover=lambda: (kubectl("rollout", "undo", "deployment/llm-canary"),
-                     kubectl("rollout", "status", "deployment/llm-canary", "--timeout=300s",
-                             timeout=320)),
+    inject=lambda: CANARY.inject("set", "resources", "deployment/llm-canary", "-c", "llm",
+                                 "--requests=memory=128Mi", "--limits=memory=200Mi"),
+    recover=CANARY.recover,
     affected=("chat/canary",),
 )  # fmt: skip
 scenario(
@@ -342,13 +372,11 @@ scenario(
     expected_monitoring="readiness and health checks keep traffic away; no SLO page",
     safety_limits="canary only",
     stop_conditions="the new pod is ready, or 3 minutes",
-    recovery="kubectl rollout undo deployment/llm-canary",
-    inject=lambda: kubectl("patch", "deployment/llm-canary", "--type=json", "-p", json.dumps([
+    recovery="undo deployment/llm-canary to the revision recorded before the fault",
+    inject=lambda: CANARY.inject("patch", "deployment/llm-canary", "--type=json", "-p", json.dumps([
         {"op": "replace", "path": "/spec/template/spec/initContainers/0/command",
          "value": ["sh", "-c", "sleep 60; cp /model/model.gguf /models/model.gguf"]}])),
-    recover=lambda: (kubectl("rollout", "undo", "deployment/llm-canary"),
-                     kubectl("rollout", "status", "deployment/llm-canary", "--timeout=300s",
-                             timeout=320)),
+    recover=CANARY.recover,
     affected=("chat/canary",),
 )  # fmt: skip
 scenario(
@@ -359,13 +387,11 @@ scenario(
     expected_monitoring="DeploymentRolloutStuck / PodCrashLooping tickets; no user impact",
     safety_limits="canary only; rollout undone afterwards",
     stop_conditions="duration elapsed",
-    recovery="kubectl rollout undo deployment/llm-canary",
-    inject=lambda: kubectl("patch", "deployment/llm-canary", "--type=json", "-p", json.dumps([
+    recovery="undo deployment/llm-canary to the revision recorded before the fault",
+    inject=lambda: CANARY.inject("patch", "deployment/llm-canary", "--type=json", "-p", json.dumps([
         {"op": "replace", "path": "/spec/template/spec/containers/0/args/1",
          "value": "/models/missing.gguf"}])),
-    recover=lambda: (kubectl("rollout", "undo", "deployment/llm-canary"),
-                     kubectl("rollout", "status", "deployment/llm-canary", "--timeout=300s",
-                             timeout=320)),
+    recover=CANARY.recover,
     affected=("chat/canary",),
 )  # fmt: skip
 scenario(
@@ -517,11 +543,10 @@ scenario(
     expected_monitoring="the old pods keep serving (maxUnavailable 0); DeploymentRolloutStuck "
                         "after the progress deadline (120 s); no user impact",
     safety_limits="rollout undone afterwards", stop_conditions="duration elapsed",
-    recovery="kubectl rollout undo deployment/gateway",
-    inject=lambda: kubectl("set", "image", "deployment/gateway", "gateway=sit:does-not-exist"),
-    recover=lambda: (kubectl("rollout", "undo", "deployment/gateway"),
-                     kubectl("rollout", "status", "deployment/gateway", "--timeout=300s",
-                             timeout=320)),
+    recovery="undo deployment/gateway to the revision recorded before the fault",
+    inject=lambda: GATEWAY.inject("set", "image", "deployment/gateway",
+                                  "gateway=sit:does-not-exist"),
+    recover=GATEWAY.recover,
     affected=(),
 )  # fmt: skip
 scenario(
