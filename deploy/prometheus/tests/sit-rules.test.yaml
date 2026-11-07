@@ -232,3 +232,23 @@ tests:
       - eval_time: 12m
         alertname: MitigationReverted
         exp_alerts: []
+
+  # 10. The monitor's event-time clock stops at minute 0 (ticks dropped behind a full queue, or a
+  #     stuck loop) while its process stays up: the watermark falls more than 5 minutes behind at
+  #     minute 5 and pages 2 minutes later.
+  - interval: 1m
+    input_series:
+      - series: 'sit_watermark_seconds{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '0x15'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: WatermarkStalled
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: WatermarkStalled
+        exp_alerts:
+          - exp_labels: {alertname: WatermarkStalled, job: sit-monitor, instance: sit-monitor-0,
+                         severity: page, source: prometheus}
+            exp_annotations:
+              summary: "the monitor's event-time clock is more than 5 minutes behind: no window closes, so no SLO or early-warning alert can fire"
+              runbook_url: docs/operations/RUNBOOKS.md#watermarkstalled

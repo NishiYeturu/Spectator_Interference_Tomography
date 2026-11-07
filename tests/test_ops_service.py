@@ -756,3 +756,37 @@ def test_a_reload_attaches_a_new_detector_to_existing_streams(tmp_path: Path) ->
         and st.detector_source
         and st.detector_source.startswith("d.bundle@")
     )
+
+
+def test_the_queue_is_bounded_in_events_and_a_dropped_tick_is_applied_later(tmp_path: Path) -> None:
+    """Review 06, R6: the ingest queue is bounded in events as well as in batches, and a tick
+    that found the queue full is applied right after the consumer's current input, so the
+    event-time clock does not stall behind a backlog."""
+
+    async def go() -> None:
+        path = _write_config(tmp_path)
+        path.write_text(
+            path.read_text().replace("server: {", "server: {ack: queued, queue_events: 8, ")
+        )
+        svc = MonitorService(path)
+        c = await _client(svc, background=False)  # nothing consumes the queue yet
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        r = await c.post("/v1/events", json=_events(2, time.time()), headers=auth)  # 6 events
+        assert r.status == 202  # queued (acknowledged before it is applied)
+        r = await c.post("/v1/events", json=_events(2, time.time() + 1), headers=auth)
+        assert r.status == 429  # 6 queued + 6 more > 8
+        assert svc._queued_events == 6
+        assert svc.engine is not None
+        clock0 = svc.engine.clock
+        svc._missed_tick = time.time() + 2.0  # as if the ticker had found the queue full
+        await svc.start_background()
+        for _ in range(50):
+            if svc.engine.clock >= clock0 + 1.5 and svc._queued_events == 0:
+                break
+            await asyncio.sleep(0.1)
+        assert svc._missed_tick is None and svc.engine.clock >= clock0 + 1.5
+        assert svc._queued_events == 0
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())

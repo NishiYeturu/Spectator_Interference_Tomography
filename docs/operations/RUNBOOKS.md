@@ -174,6 +174,19 @@ of streams.
 **Mitigate.** Give the monitor more CPU, or add a shard (`shard` in the configuration; streams
 are split by jump consistent hash).
 
+## WatermarkStalled
+
+**Meaning.** The monitor's event-time clock (its watermark) is more than 5 minutes behind wall
+time, so no window closes and no engine alert (SLO burn, `TailLatencyBreach`, the SIT warning)
+can fire, although the process answers. Clock ticks are dropped when the ingest queue is full,
+and a stuck engine loop stops them too.
+**Check.** `sit_queue_depth / sit_queue_capacity` (a full queue drops ticks),
+`sit_heartbeat_age_seconds` (a stuck loop), the monitor's log, and whether `MonitorBacklog` fires.
+**Mitigate.** Relieve the backlog (it drains on its own once ingestion slows; shard if it does
+not), or restart the monitor if the loop is stuck (`k delete pod monitor-0`: it recovers from
+its checkpoint and journal). Prometheus's burn-rate alerts on the gateway's counters keep
+working meanwhile.
+
 ## CheckpointStale
 
 **Meaning.** No successful checkpoint for 10 minutes; recovery would replay more journal.

@@ -152,6 +152,11 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "for": "5m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the gateway serves traffic but the monitor ingests nothing",
                          "runbook_url": "docs/operations/RUNBOOKS.md#telemetryloss"}},
+        {"alert": "WatermarkStalled", "expr": "time() - sit_watermark_seconds > 300", "for": "2m",
+         "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's event-time clock is more than 5 minutes behind: "
+                                    "no window closes, so no SLO or early-warning alert can fire",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#watermarkstalled"}},
         {"alert": "MonitorBacklog", "expr": "sit_queue_depth / sit_queue_capacity > 0.8",
          "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the monitor's ingest queue is above 80%",

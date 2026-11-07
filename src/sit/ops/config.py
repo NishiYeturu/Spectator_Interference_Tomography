@@ -55,6 +55,8 @@ class ServiceConfig:
     #: the Alertmanager webhook's largest body; a payload over it is refused with 413 before it
     #: is read (review 10, R3)
     webhook_max_bytes: int = 1 << 20
+    #: lifecycle events the ingest queue may hold; beyond it a batch gets 429 (review 06, R6)
+    queue_events: int = 200_000
     max_records_per_batch: int = 10_000
     queue_batches: int = 256
     tick_s: float = 1.0
@@ -168,9 +170,9 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
                                       "ack_timeout"}, p)  # fmt: skip
     sto = _section(doc, "storage", {"dir", "fsync", "fsync_interval", "checkpoint_interval",
                                     "keep_checkpoints"}, p)  # fmt: skip
-    srv = _section(doc, "server", {"listen", "max_body_bytes", "webhook_max_bytes", "max_records_per_batch",
-                                   "queue_batches", "tick", "ack", "drain_timeout",
-                                   "startup_grace"}, p)  # fmt: skip
+    srv = _section(doc, "server", {"listen", "max_body_bytes", "webhook_max_bytes",
+                                   "queue_events", "max_records_per_batch", "queue_batches",
+                                   "tick", "ack", "drain_timeout", "startup_grace"}, p)  # fmt: skip
     auth = _section(doc, "auth", {"ingest_token_file", "operator_token_file", "webhook_token_file",
                                   "checkpoint_key_file", "allow_unauthenticated"}, p)  # fmt: skip
     am = _section(doc, "alertmanager", {"url", "push_interval"}, p)
@@ -347,6 +349,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         listen_host=host, listen_port=int(port_s),
         max_body_bytes=_int(srv, "max_body_bytes", 4 << 20, "server", p, lo=1024),
         webhook_max_bytes=_int(srv, "webhook_max_bytes", 1 << 20, "server", p, lo=1024),
+        queue_events=_int(srv, "queue_events", 200_000, "server", p, lo=1),
         max_records_per_batch=_int(srv, "max_records_per_batch", 10_000, "server", p, lo=1),
         queue_batches=_int(srv, "queue_batches", 256, "server", p, lo=1),
         tick_s=_dur(srv, "tick", 1.0, "server", p), ack=str(ack),

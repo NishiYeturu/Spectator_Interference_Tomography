@@ -268,6 +268,8 @@ class MonitorService:
         self.heartbeat = time.monotonic()
         self.grace_until = 0.0  #: monotonic time until which ticks close no window
         self._next_drift_check = 0.0
+        self._queued_events = 0  #: events waiting in the queue
+        self._missed_tick: Any = None  #: the newest tick that found the queue full
         self.last_checkpoint_seq = 0
         self.ingest_token = _read_secret(self.cfg.ingest_token_file)
         self.operator_token = _read_secret(self.cfg.operator_token_file)
@@ -356,6 +358,8 @@ class MonitorService:
                            "Processing clock minus the newest event time seen", registry=r)  # fmt: skip
         self.m_actions = Counter("sit_actions", "Action controller outcomes", ["action", "result"],
                                  registry=r)  # fmt: skip
+        self.m_queue_events = Gauge("sit_queue_events", "Lifecycle events waiting in the ingest "
+                                    "queue (bounded by server.queue_events)", registry=r)  # fmt: skip
         self.m_drift = Gauge("sit_action_drift", "1 while a verified mitigation's target no longer "
                              "holds the value it set and its incident is still open",
                              ["action"], registry=r)  # fmt: skip
@@ -460,32 +464,14 @@ class MonitorService:
         while True:
             kind, data, fut = await self.queue.get()
             self.heartbeat = time.monotonic()
+            if kind == "events":
+                self._queued_events -= len(data)
             try:
                 if kind == "checkpoint":
                     await self._checkpoint()
                     result: Any = None
                 else:
-                    if kind == "tick" and not isinstance(data, Mapping):
-                        # after a long outage, catch up in steps the engine accepts
-                        data = self.engine.advance_limit(float(data))
-                    try:
-                        # only records that apply cleanly reach the journal, so replay cannot
-                        # fail on one (reviews 05 and 06)
-                        check_record(self.engine, kind, data)
-                    except Exception:
-                        self.m_refused.labels(kind).inc()
-                        raise
-                    seq = self.journal.append(kind, data)
-                    t0 = time.perf_counter()
-                    stats: dict[str, int] = {}
-                    outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats)
-                    self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
-                    for status, n in stats.items():
-                        if n:
-                            self.m_records.labels(status).inc(n)
-                    for o in outs:
-                        self._observe(o, live=True)
-                    result = seq
+                    result = self._apply_input(kind, data)
                 if fut is not None and not fut.done():
                     fut.set_result(result)
             except Exception as e:
@@ -495,6 +481,43 @@ class MonitorService:
             finally:
                 self.queue.task_done()
                 self.m_queue.set(self.queue.qsize())
+                self.m_queue_events.set(self._queued_events)
+            if self._missed_tick is not None:
+                # a tick the ticker could not enqueue (the queue was full) is applied right after
+                # the current input, so the event-time clock never stops behind a backlog
+                # (review 06, R6); applied here, not re-queued: the consumer must never wait
+                # for room in its own queue
+                tick, self._missed_tick = self._missed_tick, None
+                try:
+                    self._apply_input("tick", tick)
+                except Exception:
+                    log.exception("engine input failed", extra={"fields": {"kind": "tick"}})
+
+    def _apply_input(self, kind: str, data: Any) -> int:
+        """Validate, journal and apply one input (events, a tick or an operation); return its
+        journal sequence number."""
+        assert self.engine is not None and self.journal is not None
+        if kind == "tick" and not isinstance(data, Mapping):
+            # after a long outage, catch up in steps the engine accepts
+            data = self.engine.advance_limit(float(data))
+        try:
+            # only records that apply cleanly reach the journal, so replay cannot fail on one
+            # (reviews 05 and 06)
+            check_record(self.engine, kind, data)
+        except Exception:
+            self.m_refused.labels(kind).inc()
+            raise
+        seq = self.journal.append(kind, data)
+        t0 = time.perf_counter()
+        stats: dict[str, int] = {}
+        outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats)
+        self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
+        for status, n in stats.items():
+            if n:
+                self.m_records.labels(status).inc(n)
+        for o in outs:
+            self._observe(o, live=True)
+        return seq
 
     def _prune_streams(self) -> None:
         """Forget the per-stream metrics of streams the engine retired (review 10, R3)."""
@@ -564,8 +587,10 @@ class MonitorService:
             tick: Any = self._now()
             if time.monotonic() < self.grace_until:
                 tick = {"now": tick, "close": False}
-            with contextlib.suppress(asyncio.QueueFull):
+            try:
                 self.queue.put_nowait(("tick", tick, None))
+            except asyncio.QueueFull:
+                self._missed_tick = tick  # the consumer re-queues it after its current input
             self.m_tick_age.set(time.monotonic() - self.heartbeat)
             if self.engine is not None:
                 newest = max((s.last_event_t for s in self.engine.streams.values()),
@@ -716,12 +741,18 @@ class MonitorService:
             fut: asyncio.Future[Any] | None = None
             if self.cfg.ack == "durable":
                 fut = asyncio.get_running_loop().create_future()
+            if self._queued_events + len(accepted) > self.cfg.queue_events:
+                # bounded in events, not only in batches (review 06, R6)
+                self.m_batches.labels("backpressure").inc()
+                return web.json_response({"error": "queue full, retry later"}, status=429,
+                                         headers={"Retry-After": "1"})  # fmt: skip
             try:
                 self.queue.put_nowait(("events", accepted, fut))
             except asyncio.QueueFull:
                 self.m_batches.labels("backpressure").inc()
                 return web.json_response({"error": "queue full, retry later"}, status=429,
                                          headers={"Retry-After": "1"})  # fmt: skip
+            self._queued_events += len(accepted)
             self.m_queue.set(self.queue.qsize())
             if fut is not None:
                 try:

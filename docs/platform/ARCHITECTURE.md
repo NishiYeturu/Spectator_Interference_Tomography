@@ -52,12 +52,14 @@ flowchart LR
    carries text) and the terminal event, with output tokens. Each record goes into the emitter's
    buffer for its shard; the request itself never waits for telemetry.
 3. The emitter posts batches to the monitor (`POST /v1/events`). With `ack: durable` the monitor
-   answers 200 only after the batch is in its journal; a full ingest queue answers 429 with
-   `Retry-After`, and the emitter backs off. Records refused individually (malformed, unknown
-   stream, too far in the future) are counted by reason, never silently dropped.
+   answers 200 only after the batch is in its journal; a full ingest queue (256 batches or
+   200,000 events, whichever comes first) answers 429 with `Retry-After`, and the emitter backs
+   off. Records refused individually (malformed, unknown stream, too far in the future) are
+   counted by reason, never silently dropped.
 4. The monitor's single consumer applies batches to the engine in journal order; a ticker
    advances the processing clock once a second, which closes windows whose end is older than the
-   allowed lateness. Each closed window yields SLO counts, burn rates, quantile sketches, the
+   allowed lateness. A tick that finds the queue full is applied right after the consumer's
+   current input, so a backlog cannot stop the clock. Each closed window yields SLO counts, burn rates, quantile sketches, the
    detector's score and alarm, and alert evaluations ([SEMANTICS.md](SEMANTICS.md)).
 5. Alerts go to Alertmanager next to Prometheus's own (the conventional path is independent of
    the monitor). Alertmanager groups by stream and calls the monitor's webhook; the monitor turns
