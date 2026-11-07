@@ -48,10 +48,19 @@ class ServiceConfig:
     fsync_interval_ms: float = 200.0
     checkpoint_interval_s: float = 60.0
     keep_checkpoints: int = 3
+    #: the window-outputs file is rotated past this size, keeping ``outputs_keep`` older files
+    #: (review 02, defect 4: it grew without bound on the state volume); 0 never rotates
+    outputs_max_bytes: int = 32 << 20
+    outputs_keep: int = 3
     # all interfaces: a container service; NetworkPolicies limit who connects
     listen_host: str = "0.0.0.0"  # nosec B104
     listen_port: int = 8080
     max_body_bytes: int = 4 << 20
+    #: the Alertmanager webhook's largest body; a payload over it is refused with 413 before it
+    #: is read (review 10, R3)
+    webhook_max_bytes: int = 1 << 20
+    #: lifecycle events the ingest queue may hold; beyond it a batch gets 429 (review 06, R6)
+    queue_events: int = 200_000
     max_records_per_batch: int = 10_000
     queue_batches: int = 256
     tick_s: float = 1.0
@@ -63,6 +72,9 @@ class ServiceConfig:
     incident_source: str = "internal"
     ingest_token_file: Path | None = None
     operator_token_file: Path | None = None
+    #: Alertmanager's token for POST /v1/alertmanager, distinct from the ingest token so that a
+    #: gateway cannot forge alerts (review 10, R2)
+    webhook_token_file: Path | None = None
     checkpoint_key_file: Path | None = None
     #: serve without an ingest or operator token (refused otherwise: review 10, R11)
     allow_unauthenticated: bool = False
@@ -73,6 +85,8 @@ class ServiceConfig:
     kill_switch_file: Path | None = None
     outputs_file: Path | None = None
     metrics_max_streams: int = 500
+    #: streams /metrics always exports first (review 10, R3)
+    metrics_priority_streams: tuple[str, ...] = ()
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
@@ -146,8 +160,9 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
 
     e = _section(doc, "engine", {"window", "allowed_lateness", "request_timeout",
                                  "dedup_retention", "max_future", "max_streams",
-                                 "max_inflight_per_stream", "streams", "stream_idle_ttl",
-                                 "sketch_eps", "t0", "budget_bucket"}, p)  # fmt: skip
+                                 "max_inflight_per_stream", "max_inflight_total",
+                                 "max_dedup_total", "streams",
+                                 "stream_idle_ttl", "sketch_eps", "t0", "budget_bucket"}, p)  # fmt: skip
     a = _section(doc, "alerts", {"latency_metric", "window_slo", "window_quantile", "n_min",
                                  "error_rate_window", "error_rate_threshold",
                                  "error_rate_min_events", "unavailable_window",
@@ -159,15 +174,20 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
     inc = _section(doc, "incidents", {"source", "resolve_after", "reopen_window",
                                       "ack_timeout"}, p)  # fmt: skip
     sto = _section(doc, "storage", {"dir", "fsync", "fsync_interval", "checkpoint_interval",
-                                    "keep_checkpoints"}, p)  # fmt: skip
-    srv = _section(doc, "server", {"listen", "max_body_bytes", "max_records_per_batch",
-                                   "queue_batches", "tick", "ack", "drain_timeout",
-                                   "startup_grace"}, p)  # fmt: skip
-    auth = _section(doc, "auth", {"ingest_token_file", "operator_token_file",
+                                    "keep_checkpoints", "outputs_max_bytes", "outputs_keep"},
+                   p)  # fmt: skip
+    srv = _section(doc, "server", {"listen", "max_body_bytes", "webhook_max_bytes",
+                                   "queue_events", "max_records_per_batch", "queue_batches",
+                                   "tick", "ack", "drain_timeout", "startup_grace"}, p)  # fmt: skip
+    auth = _section(doc, "auth", {"ingest_token_file", "operator_token_file", "webhook_token_file",
                                   "checkpoint_key_file", "allow_unauthenticated"}, p)  # fmt: skip
     am = _section(doc, "alertmanager", {"url", "push_interval"}, p)
     sh = _section(doc, "shard", {"index", "count"}, p)
-    met = _section(doc, "metrics", {"max_streams"}, p)
+    met = _section(doc, "metrics", {"max_streams", "priority_streams"}, p)
+    pri = met.get("priority_streams", [])
+    if not isinstance(pri, list) or not all(isinstance(x, str) and x for x in pri):
+        p.append("metrics.priority_streams must be a list of stream names")
+        pri = []
 
     window_slo = a.get("window_slo")
     try:
@@ -247,6 +267,8 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         max_future_s=_dur(e, "max_future", 120.0, "engine", p),
         max_streams=_int(e, "max_streams", 10_000, "engine", p, lo=1),
         max_inflight_per_stream=_int(e, "max_inflight_per_stream", 100_000, "engine", p, lo=1),
+        max_inflight_total=_int(e, "max_inflight_total", 500_000, "engine", p, lo=1),
+        max_dedup_total=_int(e, "max_dedup_total", 1_000_000, "engine", p, lo=1),
         stream_patterns=tuple(streams),
         stream_idle_ttl_s=_dur(e, "stream_idle_ttl", 86_400.0, "engine", p),
         sketch_eps=_num(e, "sketch_eps", 0.01, "engine", p),
@@ -331,8 +353,12 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         fsync=str(fsync), fsync_interval_ms=_dur(sto, "fsync_interval", 0.2, "storage", p) * 1000,
         checkpoint_interval_s=_dur(sto, "checkpoint_interval", 60.0, "storage", p),
         keep_checkpoints=_int(sto, "keep_checkpoints", 3, "storage", p, lo=1),
+        outputs_max_bytes=_int(sto, "outputs_max_bytes", 32 << 20, "storage", p),
+        outputs_keep=_int(sto, "outputs_keep", 3, "storage", p),
         listen_host=host, listen_port=int(port_s),
         max_body_bytes=_int(srv, "max_body_bytes", 4 << 20, "server", p, lo=1024),
+        webhook_max_bytes=_int(srv, "webhook_max_bytes", 1 << 20, "server", p, lo=1024),
+        queue_events=_int(srv, "queue_events", 200_000, "server", p, lo=1),
         max_records_per_batch=_int(srv, "max_records_per_batch", 10_000, "server", p, lo=1),
         queue_batches=_int(srv, "queue_batches", 256, "server", p, lo=1),
         tick_s=_dur(srv, "tick", 1.0, "server", p), ack=str(ack),
@@ -341,6 +367,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         incident_source=str(source),
         ingest_token_file=_path(base, auth.get("ingest_token_file")),
         operator_token_file=_path(base, auth.get("operator_token_file")),
+        webhook_token_file=_path(base, auth.get("webhook_token_file")),
         checkpoint_key_file=_path(base, auth.get("checkpoint_key_file")),
         allow_unauthenticated=bool(auth.get("allow_unauthenticated", False)),
         alertmanager_url=str(am_url) if am_url else None,
@@ -349,6 +376,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         kill_switch_file=_path(base, doc.get("kill_switch_file")),
         outputs_file=_path(base, doc.get("outputs_file")),
         metrics_max_streams=_int(met, "max_streams", 500, "metrics", p, lo=1),
+        metrics_priority_streams=tuple(pri),
     )  # fmt: skip
 
 

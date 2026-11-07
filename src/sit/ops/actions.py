@@ -489,18 +489,23 @@ class KubernetesScaleExecutor:
             return int((body.get("spec") or {}).get("replicas", 0))
 
     async def observed(self) -> int:
-        """Pods that exist for the deployment now (``status.replicas`` of the scale subresource):
-        after a scale-down they are gone, after a scale-up they have been created."""
+        """The replicas the Deployment really has now: pods that exist (``status.replicas``) and
+        are available (``status.availableReplicas``), whichever is fewer. After a scale-down the
+        old pods are gone; after a scale-up the new ones exist *and* pass their readiness
+        checks: created pods that never become ready do not verify (review 09, R1). Both fields
+        are omitted when zero. Needs ``get`` on the Deployment itself (the monitor's Role)."""
         import aiohttp
 
+        url = self._url().removesuffix("/scale")
         async with (
             aiohttp.ClientSession() as s,
-            s.get(self._url(), headers=self._headers(), ssl=self._ssl()) as r,
+            s.get(url, headers=self._headers(), ssl=self._ssl()) as r,
         ):
             if r.status != 200:
-                raise RuntimeError(f"GET scale returned HTTP {r.status}: {(await r.text())[:200]}")
-            body = await r.json()
-            return int((body.get("status") or {}).get("replicas", 0))
+                raise RuntimeError(f"GET deployment returned HTTP {r.status}: "
+                                   f"{(await r.text())[:200]}")  # fmt: skip
+            st = (await r.json()).get("status") or {}
+            return min(int(st.get("replicas", 0)), int(st.get("availableReplicas", 0)))
 
     async def write(self, value: Any) -> None:
         import aiohttp
@@ -609,6 +614,10 @@ class ActionController:
                                       "rolled_back", "interrupted", "noop")}  # fmt: skip
         self.done_keys: set[str] = set()
         self.history: list[tuple[float, str, str]] = []  #: (wall, action, target) of changes
+        #: action -> (incident, value) of its last verified change: what must hold while that
+        #: incident is open (drift detection, review 09 R2)
+        self.holding: dict[str, tuple[str, Any]] = {}
+        self.drifting: dict[str, Any] = {}  #: action -> the value read when drift was found
         self._recover()
 
     # -- recovery from the audit log ------------------------------------------------------------
@@ -634,6 +643,10 @@ class ActionController:
                 open_intents[key] = rec
             if ev == "applied":
                 self.history.append((float(rec["wall"]), str(rec["action"]), str(rec["target"])))
+            if ev == "succeeded" and "now" in rec:
+                self.holding[str(rec["action"])] = (str(rec.get("incident")), rec["now"])
+            if ev == "rolled_back":
+                self.holding.pop(str(rec.get("action")), None)
         for key, rec in open_intents.items():
             self.audit.append({"event": "interrupted", "key": key, "action": rec.get("action"),
                                "incident": rec.get("incident"),
@@ -765,6 +778,8 @@ class ActionController:
         self.audit.append({**base, "event": "applied", "desired": desired})
         verified, last_read = await self._verify(spec, ex, desired)
         if verified:
+            self.holding[spec.name] = (incident, desired)
+            self.drifting.pop(spec.name, None)
             return self._finish(base, key, "succeeded", incident,
                                 {"previous": current, "now": desired})  # fmt: skip
         if not spec.rollback:
@@ -816,6 +831,38 @@ class ActionController:
                 return False, last
             await self.sleep(delay)
             delay = min(delay * 2, 5.0)
+
+    async def check_drift(self, open_incidents: Iterable[str]) -> dict[str, Any]:
+        """Read every target whose last verified change was made for an incident that is still
+        open, and return action -> the value found where it differs from the value that action
+        set (review 09, R2: a redeploy or a person undoing a mitigation mid-incident must not
+        go unnoticed). The first time an action drifts, an audit record says so; a mitigation
+        whose incident is closed is no longer watched. Never writes anything."""
+        if self._lock.locked():  # an action is changing a target right now: check next time
+            return dict(self.drifting)
+        open_ids = set(open_incidents)
+        found: dict[str, Any] = {}
+        for action, (incident, value) in list(self.holding.items()):
+            if incident not in open_ids:
+                self.holding.pop(action, None)
+                self.drifting.pop(action, None)
+                continue
+            ex, spec = self.executors.get(action), self.specs.get(action)
+            if ex is None or spec is None:
+                continue
+            try:
+                now = await asyncio.wait_for(ex.read(), spec.timeout_s)
+            except Exception as e:
+                log.warning("drift check read failed for %s: %s", action, e)
+                continue
+            if now != value:
+                found[action] = now
+                if action not in self.drifting:
+                    self.audit.append({"event": "drift", "action": action, "incident": incident,
+                                       "target": ex.describe(), "expected": value,
+                                       "found": now})  # fmt: skip
+        self.drifting = found
+        return found
 
     async def update_policy(self, specs: Sequence[ActionSpec],
                             executors: Mapping[str, Executor]) -> list[str]:  # fmt: skip

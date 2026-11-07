@@ -8,23 +8,28 @@ history loses dashboards' past, not the record of incidents or actions.
 
 ## Objectives
 
-| | Target | How |
-|---|---|---|
-| Recovery point (state lost on a total volume loss) | at most 1 hour | hourly backup CronJob (`monitor-backup`), alert `BackupStale` after 2 hours |
-| Recovery point (monitor crash, volume intact) | nothing acknowledged is lost | write-ahead journal; `ack: durable` acknowledges a batch only once it is journaled (`fsync: interval` 200 ms: a machine crash can lose the last 200 ms) |
-| Recovery time (monitor crash) | under a minute after the pod restarts | newest valid checkpoint + journal replay (measured: [../platform/BENCHMARKS.md](../platform/BENCHMARKS.md), drills 14 and 15) |
-| Recovery time (volume lost) | about 10 minutes by hand | restore the newest backup into a new volume (below) |
+Targets, and what has actually been measured. Review 02 (defect 5) found that this table cited
+measurements and drills that did not exist; each line now says which evidence it has.
+
+| | Target | How | Evidence |
+|---|---|---|---|
+| Recovery point (state volume lost) | at most 1 hour of input | hourly backup CronJob (`monitor-backup`, minute 17); `BackupStale` 75 minutes after the last success | the restore drill's `scheduled` mode records the point actually achieved (`results/drills/restore-scheduled/`); until that record exists, untested |
+| Recovery point (monitor crash, volume intact) | nothing acknowledged is lost | write-ahead journal; `ack: durable` acknowledges a batch only once it is journaled (`fsync: interval`, 200 ms: a machine crash can lose the last 200 ms) | unit tests (`tests/test_ops_storage.py`); drill 14 on the cluster, below |
+| Recovery time (monitor crash) | ready within 60 s of the restart | newest valid checkpoint + journal replay | **not measured on the cluster yet**: drills 14 and 15 (SIGKILL inside the container, replayed records above zero) are planned; the benchmarks time loading a checkpoint (0.3 s at 1,000 streams, first harness) but not the replay; the two restarts in the operating record replayed nothing |
+| Recovery time (state volume lost) | 15 minutes, by hand | restore the newest backup into a new volume (below) | the restore drill's `fresh` mode measures it from the loss to readiness |
+| Zone lost (GKE regional cluster, designed) | none set | the state and backup volumes are zonal persistent disks: losing their zone loses both | none; a regional persistent-disk StorageClass for both volumes, or the off-cluster copy below, would bound it |
+| Cluster lost | none set | manifests, configuration, rules and dashboards are in Git; the monitor's backups are on a volume of the same cluster | none: without an off-cluster copy (designed, not implemented), the monitor's state is lost with the cluster |
 
 ## What protects what
 
-| Failure | Protection | Tested by |
+| Failure | Protection | Evidence |
 |---|---|---|
-| monitor process crash | journal + checkpoints; StatefulSet restarts the pod | drill 14, `tests/test_ops_storage.py::test_recovery_equals_never_stopping`, `::test_sigkill_during_writes_never_corrupts_the_journal` |
-| newest checkpoint corrupt | SHA-256 and HMAC checks; recovery falls back to an older checkpoint and replays more journal | drill 15, `tests/test_ops_storage.py::test_damaged_newest_checkpoint_falls_back_to_the_previous` |
+| monitor process crash | journal + checkpoints; StatefulSet restarts the pod | `tests/test_ops_storage.py::test_recovery_equals_never_stopping`, `::test_sigkill_during_writes_never_corrupts_the_journal`; drill 14 planned (its first version force-deleted the pod, which is not an ungraceful exit: it now kills the process inside the container) |
+| newest checkpoint corrupt | SHA-256 and HMAC checks; recovery falls back to an older checkpoint and replays more journal | `tests/test_ops_storage.py::test_damaged_newest_checkpoint_falls_back_to_the_previous`; drill 15 planned |
 | torn journal tail | truncated on open; damage elsewhere stops recovery instead of skipping inputs | `tests/test_ops_storage.py::test_torn_tail_is_truncated_and_middle_damage_refused` |
-| checkpoints not writable | the journal keeps accepting inputs; `CheckpointStale` | drill C8 |
-| volume or node lost | hourly backups on a separate volume; restore procedure below | `tests/test_ops_backup.py`, restore drill (below) |
-| cluster lost | everything else is in Git (manifests, configuration, rules, dashboards); restore the monitor's backup into the new cluster | the kind cluster was rebuilt from the repository several times |
+| checkpoints not writable | the journal keeps accepting inputs; `CheckpointStale` | drill C8 planned |
+| state volume or node lost | hourly backups on a separate volume; restore into a new volume (below) | `tests/test_ops_backup.py` (round trip, tampering, a failed restore leaves the state untouched); the restore drill |
+| state volume filling up | outputs rotated by size; journal compacted after each checkpoint; `StateVolumeFillingUp` projects the free space 12 hours ahead | promtool scenario 12; [CAPACITY.md](CAPACITY.md) has the disk budget |
 | tampered audit log | hash chain; `sit audit verify` | `test_tampering_with_the_audit_log_is_detected` |
 
 A backup on a volume of the same cluster does not survive the loss of the cluster's storage.
@@ -34,11 +39,17 @@ the copy job is designed, not implemented, because there is no GKE deployment.
 ## Backups
 
 `monitor-backup` (CronJob, hourly at :17) runs `sit backup`: it asks the monitor for
-`GET /v1/backup` (operator token), which takes a fresh checkpoint and, in the monitor's event
-loop, packs the newest checkpoint, the journal segments still on disk and the audit log, with a
-manifest of SHA-256 hashes ([../../src/sit/ops/backup.py](../../src/sit/ops/backup.py)). The job
-verifies the archive against its manifest and keeps the newest 48 in the `monitor-backups`
-volume. By hand:
+`GET /v1/backup` (operator token). The monitor takes a fresh checkpoint, then, in its event loop
+and without awaiting anything, opens the newest checkpoint, the journal segments still on disk and
+the audit log and records their sizes (a consistent snapshot: the journal flushes every record).
+A worker thread writes the gzipped archive from those open files to a temporary file on the state
+volume, with a manifest of SHA-256 hashes, and the archive is streamed to the job
+([../../src/sit/ops/backup.py](../../src/sit/ops/backup.py)). Neither side holds the state in
+memory: the monitor needs a few MiB whatever the state's size, and the job streams to disk,
+verifies the archive against its manifest before it replaces anything, and keeps the newest 48
+in the `monitor-backups` volume. Disk: the temporary archive on the state volume while it is
+served (compressed checkpoint plus journal), and 48 archives on the backups volume
+([CAPACITY.md](CAPACITY.md)). By hand:
 
 ```bash
 k create job --from=cronjob/monitor-backup backup-manual-$(date +%s)
@@ -63,8 +74,11 @@ k exec monitor-0 -- ls /var/lib/sit/checkpoints          # what a backup will co
                 {"name":"b","persistentVolumeClaim":{"claimName":"monitor-backups"}}]}}'
    ```
 
-3. In that pod: check the archive, then restore it. Existing state is moved aside into
-   `/var/lib/sit/pre-restore-<time>/`, never deleted:
+3. In that pod: check the archive, then restore it. The restore writes every member into a
+   staging directory on the volume and checks its hash; only when all are written and verified
+   does it move existing state aside into `/var/lib/sit/pre-restore-<time>/` (never deleted) and
+   rename the staged directories into place, so a bad archive or a full volume leaves the existing
+   state as it was. Into a new, empty volume, `--force` is not needed:
 
    ```bash
    sit restore /backups/backup-<time>.tar.gz --dir /var/lib/sit --verify-only
@@ -79,9 +93,20 @@ k exec monitor-0 -- ls /var/lib/sit/checkpoints          # what a backup will co
    lateness are counted `late` and dropped; the affected windows show missing telemetry. Write the
    gap into an incident.
 
-The restore was exercised on the local cluster ([OPERATING_RECORD.md](OPERATING_RECORD.md));
-the library round trip (backup, restore into an empty directory, recover, compare the engine's
-state; refusal of tampered archives, path traversal and links) is in `tests/test_ops_backup.py`.
+**Volume lost.** When the state volume itself is gone, scale the monitor to zero, create a new
+claim named `state-monitor-0` with the StatefulSet's template (1 Gi, `ReadWriteOnce`), and run
+steps 2-4 against it: the StatefulSet adopts a claim with its expected name.
+
+The procedure on the cluster is exercised by `scripts/drills/restore_drill.py`: `--mode fresh`
+stops the load, backs up, loses the volume (the old PersistentVolume is set to `Retain` and kept,
+never deleted), restores into a new claim, and compares the recovered state with the backed-up
+one (journal sequence, windows closed, counts, incidents, held records, deduplication ids,
+streams, audit chain); `--mode scheduled` uses the newest hourly backup with traffic running and
+records the recovery point achieved. Records go to `results/drills/restore-*/`; until they exist,
+the procedure is untested on the cluster. The library round trip (backup, restore into an empty
+directory, recover, compare the engine's state; refusal of tampered archives, path traversal and
+links; a failed restore that moves nothing) is in `tests/test_ops_backup.py` and
+`tests/test_ops_capacity.py`.
 
 ## Rebuilding everything
 

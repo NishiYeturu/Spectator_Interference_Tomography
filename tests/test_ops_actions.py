@@ -150,10 +150,16 @@ def test_kubernetes_scale_to_zero_is_verified(tmp_path) -> None:  # type: ignore
         return web.json_response({"kind": "Scale", "apiVersion": "autoscaling/v1",
                                   "spec": spec, "status": {"replicas": state["replicas"]}})  # fmt: skip
 
+    async def deployment(request: web.Request) -> web.Response:
+        n = state["replicas"]  # zero-valued status fields are omitted, as the API server does
+        return web.json_response({"kind": "Deployment", "status": {
+            k: n for k in ("replicas", "availableReplicas") if n}})  # fmt: skip
+
     async def main() -> tuple[list[str], list[str]]:
         app = web.Application()
         app.router.add_route("*", "/apis/apps/v1/namespaces/sit/deployments/llm-canary/scale",
                              scale)  # fmt: skip
+        app.router.add_get("/apis/apps/v1/namespaces/sit/deployments/llm-canary", deployment)
         server = TestServer(app, host="127.0.0.1")
         await server.start_server()
         try:
@@ -449,3 +455,78 @@ def test_authorization_names_its_targets_and_lasts_at_most_a_week(tmp_path) -> N
         _policy(authorization=_auth(hours=8 * 24))
     with pytest.raises(ValueError, match="targets must be a list"):
         _policy(authorization={**_auth(), "targets": "sit/batch-cpu"})
+
+
+def test_a_scale_up_verifies_only_once_the_new_pods_are_available(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Review 09, R1: after a scale-up, pods that exist but never become available (failing
+    readiness) do not verify; the action rolls back and records what it saw."""
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+
+    state = {"replicas": 0, "available": 0, "ready_after_reads": 3}
+
+    async def scale(request: web.Request) -> web.Response:
+        if request.method == "PATCH":
+            state["replicas"] = int((await request.json())["spec"]["replicas"])
+        spec = {"replicas": state["replicas"]} if state["replicas"] else {}
+        return web.json_response({"spec": spec, "status": {"replicas": state["replicas"]}})
+
+    async def deployment(request: web.Request) -> web.Response:
+        if state["ready_after_reads"] > 0:
+            state["ready_after_reads"] -= 1
+        elif state["ready_after_reads"] == 0:
+            state["available"] = state["replicas"]
+        st = {"replicas": state["replicas"], "availableReplicas": state["available"]}
+        return web.json_response({"status": {k: v for k, v in st.items() if v}})
+
+    async def main(ready_after: int) -> tuple[list[str], dict]:
+        state.update(replicas=0, available=0, ready_after_reads=ready_after)
+        app = web.Application()
+        app.router.add_route("*", "/apis/apps/v1/namespaces/sit/deployments/batch-cpu/scale", scale)
+        app.router.add_get("/apis/apps/v1/namespaces/sit/deployments/batch-cpu", deployment)
+        server = TestServer(app, host="127.0.0.1")
+        await server.start_server()
+        try:
+            token = tmp_path / "token"
+            token.write_text("t")
+            ex = KubernetesScaleExecutor("sit", "batch-cpu", api=f"http://127.0.0.1:{server.port}",
+                                         token_path=token)  # fmt: skip
+            specs = load_action_specs({"apiVersion": "sit/v1", "kind": "ActionPolicy", "actions": [{
+                "name": "scale-up", "kind": "k8s_scale",
+                "target": {"namespace": "sit", "deployment": "batch-cpu"}, "desired": 1,
+                "bounds": {"min": 0, "max": 2, "max_step": 1},
+                "trigger": {"alerts": ["*BurnRate"], "streams": ["chat/*"]},
+                "mode": "enforce", "authorization": _auth(), "max_per_hour": 2,
+                "cooldown": "10m", "verify_timeout": "30s"}]})  # fmt: skip
+            clock = Clock()
+            audit = AuditLog(tmp_path / f"audit-{ready_after}.jsonl")
+            c = ActionController(specs, {"scale-up": ex}, audit, KillSwitch(),
+                                 clock=clock, sleep=clock.sleep)  # fmt: skip
+            out = await c.handle("INC-1", "chat/a", "page", ["AvailabilityBurnRate"])
+            return out, audit.records()[-1]
+        finally:
+            await server.close()
+
+    out, last = asyncio.run(main(ready_after=3))
+    assert out == ["succeeded"] and last["event"] == "succeeded"
+    out, last = asyncio.run(main(ready_after=-1))  # never available
+    assert out == ["rolled_back"] and "observed 0" in last["last_read"]
+
+
+def test_a_mitigation_undone_while_its_incident_is_open_is_detected(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Review 09, R2: a redeploy that resets a mitigated target (or a person undoing it) while
+    the incident is open is found by the drift check, recorded once in the audit log, and no
+    longer watched once the incident closes; a restarted controller keeps watching."""
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    assert _run(c, "INC-1") == "succeeded" and ex.value == 4
+    assert asyncio.run(c.check_drift(["INC-1"])) == {}
+    ex.value = 2  # a deploy re-applied the manifest
+    assert asyncio.run(c.check_drift(["INC-1"])) == {"scale-up": 2}
+    assert asyncio.run(c.check_drift(["INC-1"])) == {"scale-up": 2}
+    drift = [r for r in c.audit.records() if r["event"] == "drift"]
+    assert len(drift) == 1 and drift[0]["expected"] == 4 and drift[0]["found"] == 2
+    again = _controller(tmp_path, _policy(), ex, clock)  # restart: recovered from the audit log
+    assert asyncio.run(again.check_drift(["INC-1"])) == {"scale-up": 2}
+    assert ex.writes == [4]  # the check never writes
+    assert asyncio.run(again.check_drift([])) == {} and again.holding == {}

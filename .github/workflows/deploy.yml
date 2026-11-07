@@ -94,9 +94,12 @@ jobs:
           sit probe --gateway http://127.0.0.1:18000 --monitor http://127.0.0.1:18080 --token-file "$RUNNER_TEMP/op.token"
           sit slo-gate --url http://127.0.0.1:18080 --token-file "$RUNNER_TEMP/op.token" \
             --streams chat/stable,chat/canary --minutes "$GATE_MINUTES"
-      - name: Roll back on failure
-        if: failure() && steps.verify.conclusion == 'failure'
+      - name: Roll back on failure or cancellation
+        # a failed or cancelled deploy, rollout, smoke test or SLO gate leaves the previous
+        # version running: every workload, the model servers included (review 09, R4)
+        if: failure() || cancelled()
         run: |
-          kubectl -n sit rollout undo deployment/gateway
-          kubectl -n sit rollout undo statefulset/monitor || true
+          for r in deployment/gateway deployment/llm-stable deployment/llm-canary statefulset/monitor; do
+            kubectl -n sit rollout undo "$r" || true
+          done
           kubectl -n sit rollout status deployment/gateway --timeout=300s

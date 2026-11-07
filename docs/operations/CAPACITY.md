@@ -26,7 +26,11 @@ with the host's other work, no swap. The control plane and kube-system request a
 Measured over 05:25-06:05 UTC on 2026-11-07 (`max_over_time` of container metrics, one-minute
 steps), with the load generator at 0.5 requests/s and drills running, before the load
 generator asked for every token (`--ignore-eos`); with every request now generating 24 tokens
-the model servers' CPU is higher and has not been measured separately.
+the model servers' CPU is higher and has not been measured separately. The queries were run by
+hand and their output was not saved (review 02); the ownership report
+(`scripts/ops/ownership_report.py`) now records its queries and results. The "908 MiB after"
+rests on at most two minutes of data after the fix (OPERATING_RECORD.md), so it is a first
+reading, not a steady state.
 
 What the table says: **the model servers are the only real consumers**, and the node is
 overcommitted on CPU by design: each llama.cpp server can use a whole CPU when it generates, two
@@ -39,47 +43,146 @@ until the prompt cache was bounded (I11).
 
 On the monitor's volume after about two and a half hours of operation (06:50 UTC): journal
 3.1 MB, checkpoints 1.6 MB (three kept), window outputs 0.6 MB (454 records), audit log 20 KB.
-The journal is compacted to what the retained checkpoints need, so it stays small; the outputs
-file grows by about 0.25 MB per hour with two streams and is never rotated (open: rotate it or
-ship it elsewhere before running for weeks). Prometheus keeps seven days (35.7 MB at this point).
+Prometheus keeps seven days or 3 GB, whichever comes first (35.7 MB at this point). The budget
+for larger deployments is below (the monitor's disk budget).
 
 ## The monitor
 
-From the benchmarks (one process, two vCPUs, cluster paused):
+### Bounds, and the request rates at which they refuse
 
-* Ingest: 0.7-0.9 million lifecycle events per second inside the engine; about 40,000
-  requests (120,000 events) per second over HTTP with durable acknowledgements. The reference
-  deployment sends about 2.5 events per second.
-* State: 64 KB per stream (three SLOs, four burn-rate rules each, three days of 60 s windows).
-  10,000 streams: 638 MB of state.
-* Pauses, the real limit: the engine is single-threaded, so closing a window for every stream
-  and writing a checkpoint stop ingestion while they run. At 1,000 streams: 0.21 s per window
-  close and 0.39 s per checkpoint. At 10,000 streams: 2.3 s and 4.9 s, every 60 s.
+The monitor holds a record for each request from its first event until the window of its
+terminal event closes, which with the deployed 60 s windows and 30 s allowed lateness is up to 90
+s after the request finished; then it keeps the request's id for deduplication for
+`dedup_retention` (600 s, ten windows). Four memory bounds refuse new requests (as
+`inflight_full` or `stream_limit`; `MonitorAtCapacity` tickets within two minutes). Ingest is
+journal-first, so the gateways were told such a request was accepted: it is missing from every
+SLO, not counted as bad. Review 02 found that an earlier version of this page took the in-flight
+caps for concurrency limits; they bound records held, open or finished.
 
-**Guidance:** up to about 2,000 streams per monitor (pauses under a second); beyond that, shard
-the streams across monitors (`shard.index` and `shard.count` in `deploy/config/sit.yaml`; each
-gateway sends a stream to the shard that owns it) rather than give one process more memory.
-The memory limit of 1 GiB on kind fits about 10,000 streams of state but not a pickled copy of
-it during a checkpoint; raise it with the stream count (state + checkpoint copy + 100 MB).
+| Bound (deployed value) | Counts | Refusals start when | Deployed configuration (d = request duration) |
+|---|---|---|---|
+| `engine.max_inflight_per_stream` (100,000) | records held by one stream | λ_stream x (d + 90 s) reaches it (just before a window closes) | about 1,090 requests/s on one stream (d = 2 s) |
+| `engine.max_inflight_total` (500,000) | records held by all streams | λ x (d + 90 s) reaches it | about 5,400 requests/s |
+| `engine.max_dedup_total` (1,000,000) | ids kept for deduplication | λ x 600 s reaches it (ten windows of finished requests) | about 1,670 requests/s |
+| `engine.max_streams` (2,000) | streams | a new stream appears | |
+| `server.queue_events` (200,000) | events waiting for the engine | the engine falls behind its input | HTTP 429 before parsing; the gateways keep the batch and retry |
+
+With two streams at 4:1 (the reference split) the per-stream bound binds first: the stable stream
+reaches it at about 1,360 requests/s in total. These are derived from the configuration with
+uniform completions and no bursts; SUSTAINED_SENTENCE
+
+### Memory
+
+Measured by the third harness (BENCHMARKS.md; `bytes` and `ckpt`) at commit {COMMIT}: an open
+request record takes about {B_OPEN} bytes of memory ({BP_OPEN} pickled), a finished one waiting
+for its window {B_FIN} ({BP_FIN}), a deduplication id {B_DED} ({BP_DED}); a stream's own state
+(three SLOs, four burn-rate rules each, three days of windows) {KB_STREAM} KB pickled and about
+{KIB_RSS} KiB resident. So, with S streams, R held records and D deduplication ids:
+
+* **steady state:** E ≈ S x {KIB_RSS} KiB + R x {B_FIN} B + D x {B_DED} B, plus the ingest queue
+  (below);
+* **checkpoint** (every 60 s): E plus one pickled copy P ≈ S x {KB_STREAM} KB + R x {BP_FIN} B +
+  D x {BP_DED} B; the copy is hashed and authenticated in place (review 02 found a second copy,
+  made only to compute the MAC, and a whole-file read of the oldest checkpoint after every
+  checkpoint; both are gone);
+* **recovery:** the checkpoint is read once (P) and unpickled (E), then the journal replays;
+  measured peaks are in BENCHMARKS.md ({CKPT_LINE});
+* **backup:** a few MiB in the monitor and in the job, whatever the state's size (the archive is
+  written from open files by a worker thread and streamed);
+* **ingest queue:** up to `server.queue_events` (200,000) events, each held in its wire form (to
+  journal) and parsed (to apply): about {B_QUEUE} bytes each, {QUEUE_MIB} MiB when full.
+
+At the bounds (2,000 streams, 500,000 held records, 1,000,000 deduplication ids, a full queue)
+the steady state is about {E_MAX} MiB and a checkpoint adds {P_MAX} MiB: {MEM_VERDICT}
+
+### The monitor's disk budget
+
+Everything lives on the monitor's 1 Gi volume:
+
+| Item | Size | Bounded by |
+|---|---|---|
+| journal | the active segment (up to 64 MiB) plus inactive segments the oldest kept checkpoint still needs: input of about three minutes, at about {J_PER_EVENT} bytes per journaled event (five events per request) | compaction after each checkpoint; only whole inactive segments are deleted |
+| checkpoints | (`keep_checkpoints` + 1) x P: three kept, and a fourth while one is written | `keep_checkpoints` |
+| window outputs | at most (`outputs_keep` + 1) x `outputs_max_bytes` = 128 MiB (about 0.25 MB an hour per two streams) | rotation (review 02) |
+| backup in progress | the compressed checkpoint and journal, while one is served | one at a time |
+| audit log | kilobytes per action | none (small) |
+| `pre-restore-*` | the state a forced restore moved aside | the operator deletes it after checking the restore |
+
+Total ≈ 4.5 x P + journal + 128 MiB. With the 1 Gi volume that leaves room for P up to about
+150 MiB: about 2,000 streams at low request rates, or fewer at high ones (at 1,000 requests per
+second the held records and deduplication ids add about {P_AT_1000} MiB to P). Size the volume
+from this formula, not from the stream count alone; `StateVolumeFillingUp` warns about 11 hours
+ahead and `VolumeNearFull` at 90%. The backups volume (1 Gi) holds 48 archives: about
+48 x 0.5 x (P + journal).
+
+### Pauses: one event loop does everything
+
+The monitor runs ingest, window closes, checkpoints, backup snapshots and its probes on one
+asyncio event loop; while one of them runs, the others wait (HTTP requests queue, the gateways
+buffer). Measured by the third harness at commit {COMMIT}: a window close at 20 requests per
+stream per window takes about {CLOSE_US_STREAM} µs per stream ({CLOSE_2000} s for 2,000
+streams), and each finished request adds about {CLOSE_US_REQ} µs, so a close grows with traffic
+as well as with streams (review 04); a checkpoint of 1,000 streams takes {CKPT_1000} s. Run as a
+whole at the stream bound ({STALL_LINE}), the monitor answered its health check within
+{STALL_WORST_MS} ms at worst. The consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
+`sit_event_loop_lag_seconds` measures what the loop really did (`MonitorLoopStalled` at over 1 s,
+repeatedly; the readiness probe fails after 8 s).
+
+### Guidance
+
+Up to 2,000 streams per monitor (`engine.max_streams`; the size the pauses were measured up
+to), and request rates below the bounds above (about 1,360 requests/s at a 4:1 split). Beyond
+either, the plan is to partition streams across monitors, which is **designed, not
+deployable**: the gateway can route a stream to a monitor by jump consistent hash and a monitor
+refuses streams it does not own (`src/sit/ops/sharding.py`), but the manifests run one monitor
+with a static `shard.index`, the gateways are given one monitor URL, every shard would run its
+own action controller, and there is no resharding procedure. Until those exist, the answer to
+"more streams" is a bigger monitor (memory per the formula above) or fewer streams.
+
+### What breaks first at 10x and 100x
+
+* **10x the request rate** (5-8 requests/s): the model servers saturate first. {KNEE_LINE} The
+  monitor and the gateways are far from their limits.
+* **100x the request rate** (50-80 requests/s): beyond what the development cluster's model
+  servers can serve at all; the monitor would still apply every event (its bounds refuse from
+  about 1,360 requests/s at 4:1), and its journal would hold about {J_100X} MB of input across
+  the three kept checkpoints.
+* **100x the streams** (200): memory and pauses stay small (a 200-stream close is milliseconds);
+  the export cap (`metrics.max_streams`, 200) starts dropping per-stream series, by name, after
+  the priority streams.
+* **1,000x the streams** (2,000): the stream bound; checkpoints of about {P_2000} MB every minute,
+  four of them on the volume, and closes of {CLOSE_2000} s; the next step is the sharded
+  deployment that does not exist yet.
 
 ## The gateway
 
-Per backend, eight requests are forwarded at once and 32 more wait up to 10 s (bulkheads: a slow
-backend cannot take the other's slots). A request body is at most 256 KiB and all bodies held at
+Per gateway replica and per backend, four requests are forwarded at once and 32 more wait up to
+10 s (`--max-concurrency 4 --max-queue 32` in the deployment; bulkheads: a slow backend cannot
+take the other's slots); with the two replicas the autoscaler keeps at its minimum, that is 8
+forwarded and 64 waiting per backend in total. The connection pool to the backends has no limit
+of its own, so the bulkheads are the only queue (an earlier version capped it at aiohttp's
+default of 100 connections, below what `max_concurrency` allows: review 04). A request body is at most 256 KiB and all bodies held at
 once at most 32 MiB, so a gateway's memory is bounded by roughly 100 MiB of its own plus the
-open streams' buffers. Its own CPU per request is small (under 0.012 cores at 0.5 requests/s);
-the overhead it adds to time to first token is in BENCHMARKS.md once measured.
+open streams' buffers. Its own CPU per request is small (under 0.012 cores at 0.5 requests/s).
+It timestamps first tokens in its event loop, so its loop lag is an error in every TTFT it
+reports; `sit_gateway_event_loop_lag_seconds` measures it (`GatewayLoopLag` above 100 ms), and
+the added TTFT and the timestamp error are in BENCHMARKS.md (third harness).
 
 ## Inference
 
-One CPU per model server serves SmolLM2-360M at a few requests per second at most; this is a
-stand-in for a real model, chosen so the whole platform fits on one sandbox. For real traffic
+Inference is the first limit of this deployment. Each version runs one llama.cpp server
+(SmolLM2-360M, Q8, `-t 1 -np 2`: one thread, two parallel slots); the stable version scales to one
+replica on kind and two in the cloud, the canary does not scale. Under E1's memory-bandwidth
+noise at 0.8 requests/s, windows already exceeded the 2 s p95 TTFT objective. INFERENCE_KNEE
+This is a stand-in for a real model, chosen so the whole platform fits on one sandbox. For real traffic
 the model servers move to GPUs (the GPU study's harness in `scripts/gpu_experiment/` is written
 but has not run), and capacity is then set by the serving engine's batch size and KV-cache
 memory, which the platform observes but does not manage.
 
 ## On GKE (designed, not deployed)
 
-The GKE overlay requests 2.51 vCPU and 5.06 GiB in total (model servers at one CPU and 2 GiB
-each). COSTS.md prices that at about $100 per month on Autopilot ($30 on Spot), with the
-management fee covered by the free tier credit. Nothing on GKE has been measured.
+The GKE overlay requests 2.51 vCPU and 6.56 GiB at the autoscalers' minimums and 3.71 vCPU and
+8.81 GiB at their maximums (model servers at one CPU and 2 GiB each; the monitor and Prometheus at
+1 GiB, since Autopilot makes limits equal to requests). COSTS.md prices that at about $105 to
+$152 per month on Autopilot ($31 to $45 on Spot), with the management fee covered by the free
+tier credit. Nothing on GKE has been measured.

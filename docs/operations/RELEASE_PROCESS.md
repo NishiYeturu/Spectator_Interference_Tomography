@@ -73,9 +73,14 @@ Verify an image's provenance with `gh attestation verify oci://ghcr.io/<owner>/s
 Started by hand with the environment and the released digest. The environment's protection rules
 (required reviewers) gate it; it authenticates to Google Cloud through workload identity
 federation (no stored keys), copies the released image unchanged into Artifact Registry, applies
-the gke overlay pinned to that digest (`scripts/cloud/deploy-gke.sh promote`), waits for the
-rollouts, then runs `sit probe` and `sit slo-gate` for `gate_minutes`. If either fails it rolls
-the gateway and the monitor back (`kubectl rollout undo`) and fails the run.
+the gke overlay's namespaced objects pinned to that digest (`scripts/cloud/deploy-gke.sh
+promote`), waits for the rollouts, then runs `sit probe` and `sit slo-gate` for `gate_minutes`.
+If any step fails, a rollout never becomes ready, or the run is cancelled, it rolls every
+workload back (`kubectl rollout undo` on the gateway, both model servers and the monitor) and
+fails. Its identity (`sit-deploy`, created by the Terraform) cannot change RBAC, so the
+cluster-scoped objects (Namespace, ClusterRoles and bindings, PriorityClass) are applied by the
+owner with `BOOTSTRAP=1 scripts/cloud/deploy-gke.sh build`, and a routine deploy stops if they
+differ from the cluster's.
 
 ## Changing the model server (canary)
 

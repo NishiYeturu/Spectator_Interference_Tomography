@@ -6,7 +6,7 @@ set -euo pipefail
 dir="${1:?usage: make-secrets.sh DIR}"
 mkdir -p "$dir"
 chmod 711 "$dir"   # traversable by the containers' users, not listable
-for name in ingest-token operator-token checkpoint-key gateway-admin-token grafana-admin-password; do
+for name in ingest-token operator-token webhook-token checkpoint-key gateway-admin-token grafana-admin-password; do
   f="$dir/$name"
   if [ ! -s "$f" ]; then
     python3 -c "import secrets; print(secrets.token_hex(24))" > "$f"

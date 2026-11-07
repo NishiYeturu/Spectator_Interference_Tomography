@@ -23,6 +23,7 @@ locals {
     "storage.googleapis.com",
     "billingbudgets.googleapis.com",
     "cloudresourcemanager.googleapis.com",
+    "compute.googleapis.com",
   ]
 }
 
@@ -114,6 +115,36 @@ resource "google_container_cluster" "autopilot" {
   resource_labels = local.labels
 
   depends_on = [google_project_service.apis]
+}
+
+# Private nodes have no external addresses, and six of the platform's images (the model server,
+# Prometheus, Alertmanager, Grafana, the Collector, kube-state-metrics) come from public
+# registries: Cloud NAT gives the nodes outbound access (review 09, R4). It is billed per hour and
+# per GB (docs/operations/COSTS.md); set enable_nat = false after mirroring every image into the
+# Artifact Registry repository above.
+resource "google_compute_router" "nat" {
+  count   = var.enable_nat ? 1 : 0
+  project = var.project_id
+  name    = "${var.cluster_name}-nat"
+  region  = var.region
+  network = var.network
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_compute_router_nat" "nat" {
+  count                              = var.enable_nat ? 1 : 0
+  project                            = var.project_id
+  name                               = "${var.cluster_name}-nat"
+  router                             = google_compute_router.nat[0].name
+  region                             = var.region
+  nat_ip_allocate_option             = "AUTO_ONLY"
+  source_subnetwork_ip_ranges_to_nat = "ALL_SUBNETWORKS_ALL_IP_RANGES"
+
+  log_config {
+    enable = true
+    filter = "ERRORS_ONLY"
+  }
 }
 
 # ------------------------------------------------------------------------------- state backups
@@ -211,6 +242,40 @@ resource "google_service_account_iam_member" "ci_workload_identity" {
   service_account_id = google_service_account.ci.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repository}"
+}
+
+# The deploy workflow's identity (GCP_DEPLOY_SA, review 09 R4): copies a released image into the
+# repository and applies the namespaced manifests. roles/container.developer cannot create
+# cluster-scoped RBAC, so the Namespace, ClusterRoles, ClusterRoleBindings and PriorityClass are
+# applied once by the owner (`scripts/cloud/deploy-gke.sh bootstrap`), and a deploy refuses to
+# run if they differ from the cluster's.
+resource "google_service_account" "deploy" {
+  project      = var.project_id
+  account_id   = "sit-deploy"
+  display_name = "SIT deploy workflow"
+}
+
+resource "google_project_iam_member" "deploy_gke" {
+  project = var.project_id
+  role    = "roles/container.developer"
+  member  = "serviceAccount:${google_service_account.deploy.email}"
+}
+
+resource "google_artifact_registry_repository_iam_member" "deploy_push" {
+  project    = var.project_id
+  location   = google_artifact_registry_repository.images.location
+  repository = google_artifact_registry_repository.images.name
+  role       = "roles/artifactregistry.writer"
+  member     = "serviceAccount:${google_service_account.deploy.email}"
+}
+
+# only the deploy job of a protected environment may act as it (the provider's condition already
+# requires an environment subject; this binds each environment explicitly)
+resource "google_service_account_iam_member" "deploy_workload_identity" {
+  for_each           = toset(["staging", "production"])
+  service_account_id = google_service_account.deploy.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principal://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/subject/repo:${var.github_repository}:environment:${each.value}"
 }
 
 # ------------------------------------------------------------------------------------- budget

@@ -24,14 +24,35 @@ def _token(path: str | None) -> str | None:
     return Path(path).read_text().strip() if path else None
 
 
-def _http(method: str, url: str, token: str | None = None, body: Any = None) -> Any:
+def _open(req: urlrequest.Request | str, timeout: float, attempts: int = 1) -> Any:
+    """``urlopen`` that retries a failed *connection* (refused, unreachable, DNS) up to
+    ``attempts`` times, 3 s apart; an HTTP error answer is never retried. A scheduled job's new
+    pod can find its first connection refused for a few seconds while the network policy is being
+    programmed for it (OPERATING_RECORD Run 2, 06:17-06:40); one refusal is not an outage."""
+    import time as _time
+
+    for i in range(attempts):
+        try:
+            return urlrequest.urlopen(req, timeout=timeout)  # nosec B310
+        except urlerror.HTTPError:
+            raise
+        except (urlerror.URLError, ConnectionError) as e:
+            if i == attempts - 1:
+                raise
+            print(f"retrying after: {e}", file=sys.stderr)
+            _time.sleep(3.0)
+    raise AssertionError("unreachable")
+
+
+def _http(method: str, url: str, token: str | None = None, body: Any = None,
+          attempts: int = 1) -> Any:  # fmt: skip
     data = None if body is None else json.dumps(body).encode()
     req = urlrequest.Request(http_url(url), data=data, method=method)
     req.add_header("Content-Type", "application/json")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     try:
-        with urlrequest.urlopen(req, timeout=15) as r:  # nosec B310
+        with _open(req, 15, attempts) as r:
             return json.loads(r.read() or b"null")
     except urlerror.HTTPError as e:
         raise SystemExit(
@@ -93,14 +114,15 @@ def _backup(a: argparse.Namespace) -> int:
                                       + ("?outputs=1" if a.outputs else "")))  # fmt: skip
     req.add_header("Authorization", f"Bearer {_token(a.token_file)}")
     try:
-        with urlrequest.urlopen(req, timeout=300) as r:  # nosec B310
-            data = r.read()
-        path = write_backup(data, a.out, keep=a.keep)
+        # streamed to disk and verified there: the job's memory does not grow with the state
+        # (review 02, defect 4)
+        with _open(req, 300, attempts=3) as r:
+            path = write_backup(r, a.out, keep=a.keep)
         manifest = verify_backup(path)
     except (urlerror.URLError, OSError, BackupError) as e:
         print(f"error: backup failed: {e}", file=sys.stderr)
         return 1
-    print(json.dumps({"path": str(path), "bytes": len(data),
+    print(json.dumps({"path": str(path), "bytes": path.stat().st_size,
                       "checkpoint_seq": manifest["checkpoint"]["seq"],
                       "journal_last_seq": manifest.get("journal_last_seq"),
                       "files": len(manifest["files"])}))  # fmt: skip
@@ -136,7 +158,7 @@ def _probe(a: argparse.Namespace) -> int:
     req = urlrequest.Request(http_url(a.gateway.rstrip("/") + "/v1/chat/completions"), data=body,
                              method="POST", headers={"Content-Type": "application/json"})  # fmt: skip
     try:
-        with urlrequest.urlopen(req, timeout=a.timeout) as r:  # nosec B310
+        with _open(req, a.timeout, attempts=3) as r:
             text = r.read().decode("utf-8", "replace")
         good = r.status == 200 and '"content"' in text
         out["checks"]["gateway_completion"] = {"ok": good, "seconds": round(_time.time() - t0, 3)}
@@ -145,7 +167,7 @@ def _probe(a: argparse.Namespace) -> int:
         out["checks"]["gateway_completion"] = {"ok": False, "error": str(e)}
         ok = False
     try:
-        with urlrequest.urlopen(http_url(a.monitor.rstrip("/") + "/readyz"), timeout=10) as r:  # nosec B310
+        with _open(http_url(a.monitor.rstrip("/") + "/readyz"), 10, attempts=3) as r:
             out["checks"]["monitor_ready"] = {"ok": r.status == 200}
             ok &= r.status == 200
     except (urlerror.URLError, OSError) as e:
@@ -153,11 +175,12 @@ def _probe(a: argparse.Namespace) -> int:
         ok = False
     if a.token_file:
         try:
-            st = _http("GET", a.monitor.rstrip("/") + "/v1/status", _token(a.token_file))
+            st = _http("GET", a.monitor.rstrip("/") + "/v1/status", _token(a.token_file),
+                       attempts=3)  # fmt: skip
             applied = (st.get("counts") or {}).get("applied", 0)
             out["checks"]["monitor_status"] = {"ok": True, "applied": applied,
                                                "alerts_firing": st.get("alerts_firing")}  # fmt: skip
-        except Exception as e:  # any failure to read the status is a failed check
+        except (Exception, SystemExit) as e:  # a failed read is a failed check, still reported
             out["checks"]["monitor_status"] = {"ok": False, "error": str(e)}
             ok = False
     out["ok"] = bool(ok)

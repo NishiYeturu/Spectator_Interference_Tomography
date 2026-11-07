@@ -21,7 +21,8 @@ production service. A GKE environment is defined in code but has never been crea
 ## Responsibilities
 
 The owner answers pages (there is no rotation); keeps the error-budget policy; approves any
-change of an action to `enforce` (an `authorization` block with name, date, scope and expiry);
+change of an action to `enforce` (an `authorization` block with name, date, scope, the targets
+it covers and an expiry at most 7 days later);
 runs the drills and the monthly reliability review; keeps the secrets; and decides what the
 platform may cost.
 
@@ -54,10 +55,10 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 | Thing | Where |
 |---|---|
 | Configuration (engine, SLOs, actions) | `deploy/config/`, mounted from the ConfigMap `sit-config-<hash>` |
-| Secrets (tokens, checkpoint key, Grafana password) | `deploy/k8s/overlays/kind/.secrets/` (git-ignored), Secret `sit-secrets-<hash>` |
-| Monitor state (journal, checkpoints, audit log, window outputs) | volume `state-monitor-0`, mounted at `/var/lib/sit` |
+| Secrets (ingest, operator, webhook and gateway-admin tokens, checkpoint key, Grafana password) | `deploy/k8s/overlays/kind/.secrets/` (git-ignored), Secret `sit-secrets-<hash>`; the monitor refuses to start without its three tokens, or if two of them are equal |
+| Monitor state (journal, checkpoints, audit log, window outputs rotated by size) | volume `state-monitor-0`, mounted at `/var/lib/sit`; its disk budget and the monitor's memory bounds are in [CAPACITY.md](CAPACITY.md) |
 | Backups | volume `monitor-backups`, CronJob `monitor-backup` (hourly) |
-| Metrics | Prometheus (7 days); dashboards in Grafana, generated from `deploy/grafana/dashboards/` |
+| Metrics | Prometheus (7 days or 3 GB); dashboards in Grafana, generated from `deploy/grafana/dashboards/` (the monitor's own limits: "9. Autoscaling and capacity") |
 | Incidents and actions | the monitor's API (`/v1/incidents`, `/v1/audit`), its state volume |
 | Drill records | `results/drills/` |
 | Operating evidence | `results/operations/` |
@@ -67,16 +68,20 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 | Job | Schedule | What | Alert if it stops |
 |---|---|---|---|
 | `health-check` | every 5 min | `sit probe`: a completion through the gateway, monitor readiness and status | `ScheduledCheckFailing` (15 min) |
-| `monitor-backup` | hourly at :17 | `sit backup`: consistent backup of the monitor's state, 48 kept | `BackupStale` (2 h) |
+| `monitor-backup` | hourly at :17 | `sit backup`: consistent backup of the monitor's state, 48 kept | `BackupStale` (75 min) |
 | checkpoints | every 60 s, in the monitor | engine state; journal compacted behind the oldest kept | `CheckpointStale` (10 min) |
 
 ## Operating rules
 
 - Changes go through [RELEASE_PROCESS.md](RELEASE_PROCESS.md); configuration changes through a
   validated reload.
-- Drills only while the error budget consumed is under 50%; they are labelled in every record.
-- Actions stay in `dry_run` unless an authorization with an expiry is written for a specific
-  purpose (so far: drills on the local cluster only).
+- With real users, drills only while the error budget consumed is under 50%; they are labelled
+  in every record. On the local test cluster (synthetic traffic, less than the 30 days of history
+  a budget needs) the consumed budget is mostly the drills' own and does not gate them; the
+  ownership report says so next to the figures.
+- Actions stay in `dry_run` unless an authorization naming its targets, with an expiry at most
+  7 days away, is written for a specific purpose (so far: drills and experiment E1 on the local
+  cluster only).
 - Nothing is reported as uptime or usage that was not observed: the operating record lists only
   what the platform's own records show, with synthetic traffic and injected faults labelled.
 

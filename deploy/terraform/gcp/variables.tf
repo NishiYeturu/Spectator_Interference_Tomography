@@ -86,3 +86,15 @@ variable "github_owner_id" {
     error_message = "github_owner_id must be the numeric account id."
   }
 }
+
+variable "enable_nat" {
+  description = "Cloud NAT for the private nodes, which pull public images (false only after mirroring them all)."
+  type        = bool
+  default     = true
+}
+
+variable "network" {
+  description = "VPC network of the cluster (Autopilot uses the default network unless told otherwise)."
+  type        = string
+  default     = "default"
+}

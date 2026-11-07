@@ -75,6 +75,27 @@ Prometheus's first and last firing samples (15 s resolution).
 | 06:20, 06:25 | **two scheduled health checks failed** ("connection refused" from a new pod to the monitor's Service) while the monitor was ready and scraped throughout; the 06:30 check passed. Most likely the NetworkPolicy controller had not yet admitted the new pods after the pause (its heartbeat was missed at 06:16:54); not confirmed | job logs, Prometheus |
 | 06:21:55 | **the first mitigation that held:** `rollback-canary` (enforce, under drill 1's authorization) scaled the canary to 0 and verified it (audit 22-24), but the authorization should not have covered that action; drill 1 was stopped and drills now authorize only the actions they test | audit log |
 | 06:32 | redeployed with the first review wave's fixes (`c7ec2a9` onward); the monitor recovered from its checkpoint (sequence 13836, nothing to replay, 0.19 s) | monitor log |
+| 06:35-06:47 | drill 1, second attempt, stopped before its fault for the load change of E1's amendment 6 (`results/drills/superseded/cpu-saturation-0635/`) | samples |
+| 06:40 | **a third scheduled health check failed** the same way ("connection refused" to `monitor:8080`), as had the first pod of the 06:17 backup job (the job's retry succeeded). kube-state-metrics reported the monitor ready and Prometheus scraped it throughout (the only gap was the 06:32 redeploy). Each job pod made one attempt; the probe and the backup now retry a refused connection twice (`4c9c390`). Cause still unconfirmed | job logs, Prometheus |
+| 06:48:00 | the load generator's container restarted after the operator ran a command in it with `kubectl exec` | restart count |
+| 06:51 | redeployed (commit `734586a`, image `sit:eb67c9d8d35b`) with a first token for every request (`--ignore-eos`) | `kind-up` |
+| 06:52:48-07:02:51 | drill 1 (CPU saturation, K = 2), the pilot of experiment E1: the stable stream's window p95 TTFT stayed at or below 1.77 s, about four requests took over 2 s, no alert fired and no incident opened, so the drill's machine verdict is "fail" (its expected alerts did not fire); the fault was too weak to breach the SLO | `results/drills/cpu-saturation/` |
+| 07:07 | kube-state-metrics redeployed to export ReplicaSets (failed rollouts for the ownership report) | `kind-up` |
+| 07:07:47-07:17:52 | E1's fault-only check at K = 4: at most 1.67 s, no breach | `results/experiments/e1/check-k4.json` |
+| 07:22 | the load generator's rate raised from 0.5 to 0.8 requests per second (E1 amendment 7) | `deploy/k8s/testing/loadgen.yaml` |
+| 07:22:44-07:32:49 | E1's check repeated at 0.8 requests per second: two windows above 2 s (3.29 s, 2.08 s), nine bad requests | `check-k4-rate0.8.json` |
+| 07:39:32-08:04:47 | E1 training episode T1 (no action; fault at K = 4 for 10 minutes, then a quiet period); host load average up to 8.5 during the fault | `results/experiments/e1/episodes.jsonl` |
+| 08:05:07-08:30:22 | E1 training episode T2, the same | same |
+| 08:32:55-08:58:09 | E1 training episode T3, the same as T1 and T2 (host load average up to 6.9) | same |
+| 08:58-09:05 | the detector, fitted on T1-T3, deployed to a monitor started from an empty state (the state before it was backed up and exported first); the backup step needed a second attempt (PROTOCOL_E1 deviation 1: a new job pod's first connection was refused, I27) | `results/experiments/e1/`, `results/operations/kind-2026-11-07/before-e1-reset/` |
+| 09:06:59-09:32:41 | E1 evaluation episode B1-A2 (the SIT early warning alone as the trigger): fault 09:06:59-09:17:02, no mitigation was triggered; host load average up to 8.7 | `episodes.jsonl` |
+| 09:33:13-09:58:26 | E1 evaluation episode B1-A0 (no action): fault 09:33:13-09:43:13; host load up to 7.2 | same |
+| 10:00:17-10:00:36 | a start of B1-A1 stopped during its steady-state check, before any fault (PROTOCOL_E1 deviation 2) | `e1-eval-2.log`, PROTOCOL_E1.md |
+| 10:01:33-10:27:37 | E1 episode B1-A1 (conventional alerts as the trigger): fault 10:01:33-10:11:33, no mitigation; host load up to 7.1 | `episodes.jsonl` |
+| 10:28:22-10:53:48 | E1 episode B1-A3 (either trigger): fault 10:28:22-10:38:30, no mitigation; host load up to 7.6 | same |
+| 10:57:42-11:22:56 | E1 episode B2-A0 (no action): fault 10:57:42-11:07:44; host load up to 9.1 | same |
+| 11:24:31-11:50:34 | E1 episode B2-A3 (either trigger): fault 11:24:31-11:34:39, no mitigation; host load up to 6.7 | same |
+| 11:50:53 | E1 episode B2-A2 begins, then B2-A1 (the last) | same |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the

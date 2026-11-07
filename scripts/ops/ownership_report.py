@@ -40,13 +40,21 @@ def iso(t: float | None) -> str:
     return "-" if t is None else datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
+FAILED_QUERIES: list[str] = []
+
+
 def prom_at(query: str, t: float) -> list[dict[str, Any]]:
+    """The query's result at ``t``; a query that fails three times is listed in the report (an
+    empty table must never look like "no data")."""
     url = (f"http://127.0.0.1:{d.PORTS['prometheus'][0]}/api/v1/query?"
            + d.urllib.parse.urlencode({"query": query, "time": t}))  # fmt: skip
-    try:
-        return list(d.http("GET", url, timeout=60)["data"]["result"])
-    except Exception:
-        return []
+    for attempt in range(3):
+        try:
+            return list(d.http("GET", url, timeout=60)["data"]["result"])
+        except Exception:
+            d.time.sleep(2.0 * (attempt + 1))
+    FAILED_QUERIES.append(query)
+    return []
 
 
 def by(rows: list[dict[str, Any]], *labels: str) -> dict[tuple[str, ...], float]:
@@ -171,6 +179,7 @@ def main() -> int:
         report = {
             "generated_at": d.iso(d.now()), "since": d.iso(since), "until": d.iso(until),
             "hours": round((until - since) / 3600, 2),
+            "failed_queries": list(FAILED_QUERIES),
             "availability": availability, "slo_attainment": attainment,
             "error_budget_consumed": budget,
             "incidents": {"opened": len(incidents),
@@ -223,6 +232,15 @@ def render(r: dict[str, Any], src: str) -> str:
         "and SLO attainment below describe a test environment under deliberate failure, not a "
         "service with users.",
         "",
+        *(
+            [
+                f"**Queries that failed** (their tables are incomplete): "
+                f"{'; '.join(f'`{q}`' for q in r['failed_queries'])}",
+                "",
+            ]
+            if r.get("failed_queries")
+            else []
+        ),
         "## Availability and volume (gateway, per stream)",
         "",
         "| Stream | Requests | OK | Failed (error, timeout, rejected) | Availability |",
@@ -232,6 +250,8 @@ def render(r: dict[str, Any], src: str) -> str:
         L.append(
             f"| {s} | {v['requests']} | {v['ok']} | {v['failed']} | {pct(v['availability'], 3)} |"
         )
+    if not r["availability"]:
+        L.append("| (no gateway counters returned for this period) | | | | |")
     L += ["", "## SLO attainment over the period (monitor's SLO events)", "",
           "Error budget consumed is the monitor's own figure at the end of the period: the bad "
           "requests as a share of the budget of the requests seen so far in the SLO period "

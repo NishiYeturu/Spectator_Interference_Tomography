@@ -29,8 +29,8 @@ spec:
           # 24 output tokens per request (--ignore-eos: without it about a third of the
           # completions ended with no token, leaving most windows with fewer than the 20 TTFT
           # samples a window p95 needs). The generator exits after a week and the Deployment
-          # restarts it. Rate: 0.8 requests/s for experiment E1 (docs/PROTOCOL_E1.md, amendment
-          # 7: at 0.5 its fault did not breach the SLO); the drills run at 0.5.
+          # restarts it. Rate: 0.8 requests/s since experiment E1 (docs/PROTOCOL_E1.md, amendment
+          # 7: at 0.5 its fault did not breach the SLO); the drills after E1 run at 0.8 too.
           args: ["loadgen", "--target", "http://gateway:8000", "--rate", "0.8",
                  "--duration", "604800", "--max-tokens", "24", "--seed", "7", "--ignore-eos"]
           resources:

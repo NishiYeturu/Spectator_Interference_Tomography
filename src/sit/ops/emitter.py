@@ -89,9 +89,13 @@ class Emitter:
                 for i, buf in enumerate(self.buffers):
                     while buf:
                         n = min(len(buf), self.batch_size)
-                        batch = [buf[j] for j in range(n)]
+                        # take the batch out while it is in flight: records emitted meanwhile can
+                        # then never evict part of it, and the batch is never confused with newer
+                        # records (review 06: popleft(n) after an eviction discarded unsent ones)
+                        batch = [buf.popleft() for _ in range(n)]
                         verdict, retry_after = await self._send(s, self.urls[i], batch)
                         if verdict == "retry":
+                            self._put_back(buf, batch)
                             self.failures += 1
                             backoff[i] = min(max(backoff[i] * 2, 0.2), self.max_backoff_s)
                             wait = max(backoff[i], retry_after) * (0.5 + random.random())
@@ -100,14 +104,21 @@ class Emitter:
                             await asyncio.sleep(wait)
                             break
                         backoff[i] = 0.0
-                        for _ in range(n):
-                            buf.popleft()
                         if verdict == "ok":
                             self.sent += n
                         else:
                             self.dropped += n
                 if self._stopping and (self.pending() == 0 or all(b > 0 for b in backoff)):
                     return
+
+    def _put_back(self, buf: deque[Mapping[str, Any]], batch: list[Mapping[str, Any]]) -> None:
+        """Return an unsent batch to the front of its buffer, oldest first. If the buffer filled
+        while the batch was in flight, the batch's oldest records are the ones dropped (and
+        counted): the buffer keeps its newest records, as everywhere else."""
+        room = (buf.maxlen or 0) - len(buf)
+        keep = batch[len(batch) - room :] if room < len(batch) else batch
+        self.dropped += len(batch) - len(keep)
+        buf.extendleft(reversed(keep))
 
     async def _send(self, s: Any, url: str, batch: list[Mapping[str, Any]]) -> tuple[str, float]:
         """``("ok" | "drop" | "retry", retry_after)``."""

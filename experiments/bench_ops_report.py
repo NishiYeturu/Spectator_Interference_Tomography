@@ -89,10 +89,31 @@ def main() -> int:
         print("### HTTP ingestion\n\n" + service_table())
     gw = OPS / "gateway_overhead.json"
     if gw.exists():
-        print(
-            "### Gateway overhead\n\n```\n" + json.dumps(_load(gw)["overhead_ms_p50"]) + "\n```\n"
-        )
+        print("### Gateway overhead\n\n" + gateway_table(_load(gw)))
     return 0
+
+
+def gateway_table(g: dict) -> str:
+    """Time to first token and end to end, direct to the stand-in engine and through the gateway
+    (which also delivers telemetry to a monitor), at each client concurrency; the overhead is the
+    gateway's percentile minus the mean of the two direct runs around it."""
+    rows = ["| Clients | Path | Requests | TTFT p50 (ms) | TTFT p99 | End to end p50 (ms) | p99 |",
+            "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for key, runs in g.items():
+        if not key.startswith("concurrency_"):
+            continue
+        c = key.removeprefix("concurrency_")
+        for label in ("direct", "gateway", "direct_again"):
+            r = runs[label]
+            rows.append(f"| {c} | {label.replace('_', ' ')} | {r['n']} | {r['ttft_ms']['p50']:.2f} | "
+                        f"{r['ttft_ms']['p99']:.2f} | {r['e2e_ms']['p50']:.2f} | "
+                        f"{r['e2e_ms']['p99']:.2f} |")  # fmt: skip
+        o = runs["overhead_ms"]
+        rows.append(f"| {c} | **gateway overhead** | | {o['ttft_p50']:+.2f} | {o['ttft_p99']:+.2f} | "
+                    f"{o['e2e_p50']:+.2f} | {o['e2e_p99']:+.2f} |")  # fmt: skip
+    if len(rows) == 2:  # an older run: only the sequential median overhead was kept
+        return "```\n" + json.dumps(g["overhead_ms_p50"]) + "\n```\n"
+    return "\n".join(rows) + "\n"
 
 
 if __name__ == "__main__":

@@ -17,12 +17,14 @@ from sit.ops.service import MonitorService
 
 TOKEN = "i" * 32
 OPER = "o" * 32
+HOOK = "h" * 32  #: Alertmanager's webhook token
 
 
 def _write_config(d: Path, queue: int = 64, revision: str = "t1", grace: str = "0s",
                   **extra: str) -> Path:  # fmt: skip
     (d / "ingest").write_text(TOKEN)
     (d / "oper").write_text(OPER)
+    (d / "hook").write_text(HOOK)
     (d / "slo.yaml").write_text("""\
 apiVersion: sit/v1
 kind: SLOConfig
@@ -56,7 +58,7 @@ slo_file: slo.yaml
 actions_file: actions.yaml
 storage: {{dir: state, fsync: always, checkpoint_interval: 1h}}
 server: {{listen: "127.0.0.1:0", tick: 0.1s, queue_batches: {queue}, startup_grace: {grace}}}
-auth: {{ingest_token_file: ingest, operator_token_file: oper}}
+auth: {{ingest_token_file: ingest, operator_token_file: oper, webhook_token_file: hook}}
 """
     for k, v in extra.items():
         cfg += f"{k}: {v}\n"
@@ -478,7 +480,7 @@ def test_inputs_that_would_fail_never_reach_the_journal(tmp_path: Path) -> None:
         assert svc.journal is not None
         before = svc.journal.last_seq
         r = await c.post("/v1/alertmanager", json={"alerts": [1]},
-                         headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+                         headers={"Authorization": f"Bearer {HOOK}"})  # fmt: skip
         assert r.status == 400
         r = await c.post("/v1/incidents/INC-99999/ack", json={},
                          headers={"Authorization": f"Bearer {OPER}"})  # fmt: skip
@@ -583,19 +585,208 @@ def test_gateway_bounds_request_bodies(tmp_path: Path) -> None:
 
 
 def test_monitor_refuses_to_serve_without_tokens_unless_told(tmp_path: Path) -> None:
-    """Review 10, R11: no ingest or operator token is a configuration error, not an open API,
-    unless the config says auth.allow_unauthenticated: true (the local demo does)."""
+    """Review 10, R11: no ingest, operator or webhook token is a configuration error, not an open
+    API, unless the config says auth.allow_unauthenticated: true (the local demo does); and the
+    three tokens must differ (R2: each is refused on the others' endpoints)."""
     import pytest
 
     from sit.ops.config import ServiceConfigError
 
     path = _write_config(tmp_path)
     text = path.read_text()
-    path.write_text(text.replace("auth: {ingest_token_file: ingest, operator_token_file: oper}\n",
-                                 "auth: {ingest_token_file: ingest}\n"))  # fmt: skip
-    with pytest.raises(ServiceConfigError, match="no operator token"):
+    full = (
+        "auth: {ingest_token_file: ingest, operator_token_file: oper, webhook_token_file: hook}\n"
+    )
+    path.write_text(
+        text.replace(full, "auth: {ingest_token_file: ingest, operator_token_file: oper}\n")
+    )
+    with pytest.raises(ServiceConfigError, match="no webhook token"):
         MonitorService(path)
-    path.write_text(text.replace("auth: {ingest_token_file: ingest, operator_token_file: oper}\n",
-                                 "auth: {allow_unauthenticated: true}\n"))  # fmt: skip
+    (tmp_path / "hook").write_text(TOKEN)
+    path.write_text(text)
+    with pytest.raises(ServiceConfigError, match="must differ"):
+        MonitorService(path)
+    path.write_text(text.replace(full, "auth: {allow_unauthenticated: true}\n"))
     svc = MonitorService(path)
-    assert svc.ingest_token is None and svc.operator_token is None
+    assert svc.ingest_token is None and svc.operator_token is None and svc.webhook_token is None
+
+
+def test_webhook_size_priority_streams_and_pruning(tmp_path: Path) -> None:
+    """Review 10, R3: an oversized webhook is refused before it is parsed; /metrics exports the
+    configured priority streams even when other streams would fill the export cap; and the
+    service forgets the metrics of streams the engine retired."""
+
+    async def go() -> None:
+        path = _write_config(tmp_path, metrics="{max_streams: 2, priority_streams: [chat/z]}")
+        path.write_text(path.read_text().replace("server: {", "server: {webhook_max_bytes: 2048, "))
+        svc = MonitorService(path)
+        c = await _client(svc)
+        big = {"alerts": [{"labels": {"alertname": "X", "pad": "p" * 4000}}]}
+        r = await c.post("/v1/alertmanager", json=big, headers={"Authorization": f"Bearer {HOOK}"})
+        assert r.status == 413
+        t0 = time.time()  # the clock starts at wall time: older events would be late
+        evs = []
+        for s in ("chat/a", "chat/b", "chat/z"):
+            for e in _events(5, t0):
+                evs.append({**e, "stream": s, "id": s + e["id"]})
+        r = await c.post("/v1/events", json=evs, headers={"Authorization": f"Bearer {TOKEN}"})
+        assert r.status == 200
+        for _ in range(100):
+            if len(svc.last_windows) == 3:
+                break
+            await asyncio.sleep(0.1)
+        assert sorted(svc.last_windows) == ["chat/a", "chat/b", "chat/z"]
+        assert svc.exported_streams(svc.last_windows) == ["chat/z", "chat/a"]
+        m = await (await c.get("/metrics")).text()
+        assert 'stream="chat/z"' in m and 'stream="chat/b"' not in m
+        assert svc.engine is not None
+        del svc.engine.streams["chat/a"]  # as the engine's idle retirement does
+        svc._prune_streams()
+        assert "chat/a" not in svc.last_windows and "chat/a" not in svc.cum_requests
+        assert all(k[0] != "chat/a" for k in svc.cum_slo)
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())
+
+
+class _Scripted:
+    """A stand-in model server that streams exactly the given byte chunks, with pauses."""
+
+    def __init__(self, chunks: list[tuple[float, bytes]]) -> None:
+        self.chunks = chunks
+
+    def app(self) -> web.Application:
+        async def h(request: web.Request) -> web.StreamResponse:
+            await request.read()
+            resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+            await resp.prepare(request)
+            for pause, data in self.chunks:
+                await asyncio.sleep(pause)
+                await resp.write(data)
+            await resp.write_eof()
+            return resp
+
+        a = web.Application()
+        a.router.add_post("/v1/chat/completions", h)
+        return a
+
+
+def test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadline(
+    tmp_path: Path,
+) -> None:
+    """Review 06: SSE with CRLF framing counts; a reasoning delta is a first token; the server's
+    usage count is the output token count; keep-alive comments do not extend the first-token
+    deadline (sock_read alone was an idle timeout)."""
+    import json as _json
+
+    def ev(obj: dict[str, Any], nl: bytes = b"\r\n") -> bytes:
+        return b"data: " + _json.dumps(obj).encode() + nl + nl
+
+    async def go() -> None:
+        reasoning = {"choices": [{"delta": {"reasoning_content": "hm"}}]}
+        content = {"choices": [{"delta": {"content": "x"}}]}
+        final = {"choices": [{"delta": {}}], "usage": {"completion_tokens": 7}}
+        crlf = _Scripted([(0.0, ev(reasoning)[:9]), (0.01, ev(reasoning)[9:]),  # split mid-event
+                          (0.01, ev(content)), (0.01, ev(content, b"\r")),
+                          (0.01, ev(final)), (0.0, b"data: [DONE]\r\n\r\n")])  # fmt: skip
+        c, cap, servers = await _gateway(tmp_path, crlf)  # type: ignore[arg-type]
+        r = await c.post("/v1/chat/completions", json={"stream": True, "messages": []},
+                         headers={"X-Request-Id": "crlf-1"})  # fmt: skip
+        assert r.status == 200
+        await r.read()
+        await asyncio.sleep(0.3)
+        mine = {e["phase"]: e for e in cap.events if e["id"] == "crlf-1"}
+        assert "first_token" in mine and mine["completed"]["output_tokens"] == 7
+        assert mine["arrived"]["t"] <= mine["first_token"]["t"] <= mine["completed"]["t"]
+        await c.close()
+        for s in servers:
+            await s.close()
+
+        pings = _Scripted([(0.05, b": keep-alive\n\n")] * 12 + [(0.0, ev(content, b"\n"))])
+        c, cap, servers = await _gateway(tmp_path, pings, first_token_timeout_s=0.3)  # type: ignore[arg-type]
+        r = await c.post("/v1/chat/completions", json={"stream": True, "messages": []},
+                         headers={"X-Request-Id": "slow-1"})  # fmt: skip
+        await r.read()
+        await asyncio.sleep(0.3)
+        phases = [e["phase"] for e in cap.events if e["id"] == "slow-1"]
+        assert phases[-1] == "timed_out" and "first_token" not in phases
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_a_reload_attaches_a_new_detector_to_existing_streams(tmp_path: Path) -> None:
+    """Review 05, R7: a detector added by a reload reaches the streams that already exist (it
+    used to need a monitor started from an empty state); a restart keeps it with its state."""
+    from ops_helpers import fitted_detector
+
+    from sit.io import save_bundle
+
+    det = fitted_detector()
+    save_bundle(tmp_path / "d.bundle", det.model, det.calibrator, n_min=det.n_min)
+
+    async def go() -> list[str]:
+        path = _write_config(tmp_path)
+        svc = MonitorService(path)
+        c = await _client(svc)
+        r = await c.post("/v1/events", json=_events(3, time.time()),
+                         headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+        assert r.status == 200
+        assert svc.engine is not None and svc.engine.streams["chat/a"].detector is None
+        path.write_text(path.read_text() + 'detectors: [{bundle: d.bundle, streams: ["chat/*"]}]\n')
+        r = await c.post("/v1/config/reload", headers={"Authorization": f"Bearer {OPER}"})
+        body = await r.json()
+        assert r.status == 200, body
+        assert svc.engine.streams["chat/a"].detector is not None
+        await svc.shutdown()
+        await c.close()
+        return list(body["changes"])
+
+    changes = arun(go())
+    assert "stream chat/a: detector attached (fresh state)" in changes
+    svc2 = MonitorService(tmp_path / "sit.yaml")
+    svc2.recover()
+    assert svc2.engine is not None
+    st = svc2.engine.streams["chat/a"]
+    assert (
+        st.detector is not None
+        and st.detector_source
+        and st.detector_source.startswith("d.bundle@")
+    )
+
+
+def test_the_queue_is_bounded_in_events_and_a_dropped_tick_is_applied_later(tmp_path: Path) -> None:
+    """Review 06, R6: the ingest queue is bounded in events as well as in batches, and a tick
+    that found the queue full is applied right after the consumer's current input, so the
+    event-time clock does not stall behind a backlog."""
+
+    async def go() -> None:
+        path = _write_config(tmp_path)
+        path.write_text(
+            path.read_text().replace("server: {", "server: {ack: queued, queue_events: 8, ")
+        )
+        svc = MonitorService(path)
+        c = await _client(svc, background=False)  # nothing consumes the queue yet
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        r = await c.post("/v1/events", json=_events(2, time.time()), headers=auth)  # 6 events
+        assert r.status == 202  # queued (acknowledged before it is applied)
+        r = await c.post("/v1/events", json=_events(2, time.time() + 1), headers=auth)
+        assert r.status == 429  # 6 queued + 6 more > 8
+        assert svc._queued_events == 6
+        assert svc.engine is not None
+        clock0 = svc.engine.clock
+        svc._missed_tick = time.time() + 2.0  # as if the ticker had found the queue full
+        await svc.start_background()
+        for _ in range(50):
+            if svc.engine.clock >= clock0 + 1.5 and svc._queued_events == 0:
+                break
+            await asyncio.sleep(0.1)
+        assert svc._missed_tick is None and svc.engine.clock >= clock0 + 1.5
+        assert svc._queued_events == 0
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())

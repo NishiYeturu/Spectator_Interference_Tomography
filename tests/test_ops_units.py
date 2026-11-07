@@ -370,3 +370,125 @@ def test_outbound_urls_must_be_http() -> None:
     for bad in ("file:///etc/passwd", "ftp://x/y", "monitor:8080", "http:///nohost", ""):
         with pytest.raises(ValueError):
             http_url(bad)
+
+
+def test_incident_table_is_bounded() -> None:
+    """Review 10, R3: a flood of distinct alert groups cannot grow the incident state without
+    bound. Beyond ``max_open`` open incidents, new ones are refused and counted; trimmed
+    incidents leave the index; one incident's timeline keeps at most MAX_TIMELINE entries."""
+    from sit.ops import incidents as im_mod
+    from sit.ops.alerting import Notification
+
+    im = IncidentManager(IncidentPolicy(resolve_after_s=10, reopen_window_s=0, ack_timeout_s=1e9),
+                         max_closed=3)  # fmt: skip
+    im.max_open = 5
+    alerts = (("X", (("stream", "s"),)),)
+    opened = [im.on_notification(Notification(0, (("stream", f"s{i}"),), "page", "firing",
+                                               alerts)) for i in range(8)]  # fmt: skip
+    assert sum(i is not None for i in opened) == 5 and im.counts["refused"] == 3
+    assert len(im.open_incidents()) == 5
+    for i in range(5):  # all clear, all resolve by policy, then three more cycles of new keys
+        im.on_notification(Notification(1, (("stream", f"s{i}"),), "page", "resolved", alerts))
+    im.tick(20)
+    assert im.open_incidents() == []
+    for c in range(3):
+        for i in range(5):
+            g = (("stream", f"c{c}-{i}"),)
+            im.on_notification(Notification(30 + c * 30, g, "page", "firing", alerts))
+            im.on_notification(Notification(31 + c * 30, g, "page", "resolved", alerts))
+        im.tick(45 + c * 30)
+    g = (("stream", "noisy"),)
+    inc = im.on_notification(Notification(200, g, "page", "firing", alerts))
+    assert inc is not None  # opening trims the resolved incidents to max_closed, index included
+    assert len([i for i in im.incidents.values() if i.state == "resolved"]) <= 3
+    assert len(im._by_key) == len(im.incidents) == 4
+    for k in range(im_mod.MAX_TIMELINE + 50):
+        im.on_notification(Notification(201 + k, g, "page", "firing", alerts))
+    assert len(inc.timeline) == im_mod.MAX_TIMELINE and inc.timeline_dropped > 0
+    im.resolve(inc.id, "ayaan", 9_999)  # transitions are always recorded
+    assert inc.timeline[-1]["type"] == "resolved" and inc.summary()["timeline_dropped"] > 0
+
+
+def test_scheduled_jobs_retry_a_refused_connection_not_an_http_error(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A new job pod's first connection can be refused while its network policy is programmed
+    (OPERATING_RECORD Run 2): the probe and the backup retry a failed connection, never an HTTP
+    error answer, and the probe reports every check even when reading the status fails."""
+    import io
+    import time as time_mod
+    from urllib import error as urlerror
+
+    from sit.ops import cli
+
+    calls: list[str] = []
+
+    def flaky(req, timeout):  # type: ignore[no-untyped-def]
+        calls.append("x")
+        if len(calls) < 3:
+            raise urlerror.URLError(ConnectionRefusedError(111, "Connection refused"))
+        return io.BytesIO(b'{"ok": true}')
+
+    monkeypatch.setattr(cli.urlrequest, "urlopen", flaky)
+    monkeypatch.setattr(time_mod, "sleep", lambda s: None)
+    assert cli._http("GET", "http://monitor:8080/v1/status", attempts=3) == {"ok": True}
+    assert len(calls) == 3
+    calls.clear()
+    with pytest.raises(SystemExit, match="cannot reach"):
+        cli._http("GET", "http://monitor:8080/v1/status", attempts=2)
+
+    def http_error(req, timeout):  # type: ignore[no-untyped-def]
+        calls.append("h")
+        raise urlerror.HTTPError("http://m", 503, "not ready", {}, io.BytesIO(b"no"))  # type: ignore[arg-type]
+
+    calls.clear()
+    monkeypatch.setattr(cli.urlrequest, "urlopen", http_error)
+    with pytest.raises(SystemExit, match="HTTP 503"):
+        cli._http("GET", "http://monitor:8080/v1/status", attempts=3)
+    assert calls == ["h"]
+
+
+def test_emitter_never_mistakes_newer_records_for_the_batch_in_flight() -> None:
+    """Review 06: with the buffer full while a batch was being sent, eviction removed part of the
+    batch and the later popleft(n) discarded unsent newer records. Now the batch leaves the
+    buffer while in flight; a failed batch goes back to the front, and if the buffer filled
+    meanwhile, the batch's oldest records are dropped and counted."""
+    import asyncio
+
+    from sit.ops.emitter import Emitter
+
+    async def go() -> None:
+        em = Emitter(["http://monitor:8080"], batch_size=3, max_buffer=5)
+        delivered: list[int] = []
+        verdicts = iter(["retry", "ok", "ok", "ok", "ok"])
+
+        first = [True]
+
+        async def send(s, url, batch):  # type: ignore[no-untyped-def]
+            if first[0]:  # the gateway keeps emitting while the first batch is in flight
+                first[0] = False
+                for k in range(10, 13):
+                    em.emit({"stream": "chat/a", "id": k})
+            v = next(verdicts)
+            if v == "ok":
+                delivered.extend(r["id"] for r in batch)
+            return v, 0.0
+
+        em._send = send  # type: ignore[method-assign]
+        for k in range(5):
+            em.emit({"stream": "chat/a", "id": k})
+        buf = em.buffers[0]
+        batch = [buf.popleft() for _ in range(3)]  # what _run does before sending
+        verdict, _ = await em._send(None, em.urls[0], batch)
+        assert verdict == "retry" and len(buf) == 5  # filled while the batch was out
+        em._put_back(buf, batch)
+        assert em.dropped == 3 and [r["id"] for r in buf] == [3, 4, 10, 11, 12]
+        while buf:  # the rest is sent in order, nothing newer lost
+            n = min(len(buf), em.batch_size)
+            b = [buf.popleft() for _ in range(n)]
+            assert (await em._send(None, em.urls[0], b))[0] == "ok"
+        assert delivered == [3, 4, 10, 11, 12]
+        room = Emitter(["http://m"], batch_size=3, max_buffer=5)
+        room.emit({"stream": "chat/a", "id": 1})
+        room._put_back(room.buffers[0], [{"stream": "chat/a", "id": 0}])
+        assert [r["id"] for r in room.buffers[0]] == [0, 1] and room.dropped == 0
+
+    asyncio.run(go())

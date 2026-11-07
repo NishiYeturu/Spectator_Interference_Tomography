@@ -36,7 +36,9 @@ import json
 import logging
 import math
 import os
+import shutil
 import signal
+import tempfile
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -69,6 +71,7 @@ from sit.ops.replay import (
     check_record,
     notification_from_alertmanager,
 )
+from sit.ops.runtime import GCTimer, LoopLagProbe
 from sit.ops.sharding import shard_of
 from sit.ops.state import recover, save_state
 
@@ -107,16 +110,28 @@ def _read_secret(path: Path | None) -> bytes | None:
 
 
 def load_detectors(cfg: ServiceConfig) -> dict[str, Any]:
+    """Pattern -> fitted detector for every configured bundle."""
+    return detector_sources(cfg)[0]
+
+
+def detector_sources(cfg: ServiceConfig) -> tuple[dict[str, Any], dict[str, str]]:
+    """Pattern -> fitted detector, and pattern -> the bundle it came from (``name@sha256``,
+    which tells a restarted or reloaded engine whether a stream's detector changed)."""
+    import hashlib
+
     from sit.detector import Detector
     from sit.io import load_bundle
 
-    out: dict[str, Any] = {}
+    dets: dict[str, Any] = {}
+    srcs: dict[str, str] = {}
     for ref in cfg.detectors:
         model, calib, n_min = load_bundle(str(ref.bundle))
         det = Detector(model, calib, slo=model.features.slo, n_min=n_min, horizon=model.horizon)
+        digest = hashlib.sha256(Path(ref.bundle).read_bytes()).hexdigest()[:16]
         for pattern in ref.streams:
-            out[pattern] = det
-    return out
+            dets[pattern] = det
+            srcs[pattern] = f"{Path(ref.bundle).name}@{digest}"
+    return dets, srcs
 
 
 def build_executors(specs: list[ActionSpec]) -> dict[str, Executor]:
@@ -130,6 +145,54 @@ def build_executors(specs: list[ActionSpec]) -> dict[str, Executor]:
         else:
             ex[s.name] = MemoryExecutor(s.target.get("initial", 1))
     return ex
+
+
+class RotatingOutputs:
+    """The window-outputs file (JSON lines), rotated by size: ``windows.ndjson`` becomes
+    ``windows.ndjson.1`` and so on up to ``.<keep>``; the oldest is deleted. Read them oldest
+    first (``windows.ndjson.<keep>`` ... ``.1``, then the current file) for the full record."""
+
+    def __init__(self, path: Path, max_bytes: int, keep: int) -> None:
+        self.path, self.max_bytes, self.keep = path, max_bytes, keep
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._f = open(path, "a")  # noqa: SIM115 - closed by close()
+        self.size = self._f.tell()
+        self.rotations = 0
+        self.on_rotate: Any = None
+
+    def write(self, line: str) -> None:
+        # the lines are ASCII (json.dumps escapes the rest), so characters are bytes
+        if self.max_bytes and self.size and self.size + len(line) > self.max_bytes:
+            self._rotate()
+            if self.on_rotate is not None:
+                self.on_rotate()
+        self._f.write(line)
+        self.size += len(line)
+
+    def _rotate(self) -> None:
+        self._f.close()
+        name = self.path.name
+        if self.keep > 0:
+            for i in range(self.keep, 0, -1):
+                src = self.path if i == 1 else self.path.with_name(f"{name}.{i - 1}")
+                if src.exists():
+                    os.replace(src, self.path.with_name(f"{name}.{i}"))
+        else:
+            self.path.unlink(missing_ok=True)
+        self._f = open(self.path, "a")  # noqa: SIM115
+        self.size = 0
+        self.rotations += 1
+
+    def files(self) -> list[Path]:
+        """Every outputs file, oldest first."""
+        old = [self.path.with_name(f"{self.path.name}.{i}") for i in range(self.keep, 0, -1)]
+        return [p for p in [*old, self.path] if p.exists()]
+
+    def flush(self) -> None:
+        self._f.flush()
+
+    def close(self) -> None:
+        self._f.close()
 
 
 class _EngineCollector(Collector):
@@ -173,7 +236,7 @@ class _EngineCollector(Collector):
         g_good = GaugeMetricFamily("sit_window_goodput_tokens",
                                    "Output tokens of requests meeting every latency SLO (last window)",
                                    labels=["stream"])  # fmt: skip
-        for name in sorted(svc.last_windows)[: svc.cfg.metrics_max_streams]:
+        for name in svc.exported_streams(svc.last_windows):
             w = svc.last_windows[name]
             for m, (_, q) in w.latency.items():
                 for p, v in zip(w.probs, q, strict=True):
@@ -199,11 +262,13 @@ class _EngineCollector(Collector):
                 if w.threshold is not None and math.isfinite(w.threshold):
                     g_thr.add_metric([name], w.threshold)
                 g_alarm.add_metric([name], float(bool(w.alarm)))
-        for name in sorted(svc.cum_requests)[: svc.cfg.metrics_max_streams]:
+        exported = set(svc.exported_streams(svc.cum_requests))
+        for name in sorted(exported):
             for o, c in svc.cum_requests[name].items():
                 c_req.add_metric([name, o], c)
         for (name, slo, res), c in sorted(svc.cum_slo.items()):
-            c_slo.add_metric([name, slo, res], c)
+            if name in exported:  # bounded like every other per-stream series
+                c_slo.add_metric([name, slo, res], c)
         g_alerts = GaugeMetricFamily("sit_alerts_firing", "Firing alerts",
                                      labels=["alertname", "severity", "suppressed"])  # fmt: skip
         agg: dict[tuple[str, str, str], int] = {}
@@ -218,6 +283,10 @@ class _EngineCollector(Collector):
             sev[i.severity] = sev.get(i.severity, 0) + 1
         for s, v in sorted(sev.items()):
             g_inc.add_metric([s], v)
+        c_refused = CounterMetricFamily(
+            "sit_incidents_refused", "Notifications that would have opened an incident beyond the "
+            "open-incident limit (review 10, R3)")  # fmt: skip
+        c_refused.add_metric([], eng.incidents.counts.get("refused", 0))
         g_streams = GaugeMetricFamily("sit_streams", "Monitored streams")
         g_streams.add_metric([], len(eng.streams))
         g_rec = GaugeMetricFamily("sit_open_request_records", "Request records held in memory")
@@ -228,7 +297,8 @@ class _EngineCollector(Collector):
         if math.isfinite(eng.watermark):
             g_wm.add_metric([], eng.watermark)
         yield from (g_lat, g_n, c_req, c_slo, g_burn, g_budget, g_inf, g_q, g_score, g_thr,
-                    g_alarm, g_miss, g_good, g_alerts, g_inc, g_streams, g_rec, g_dedup, g_wm)  # fmt: skip
+                    g_alarm, g_miss, g_good, g_alerts, g_inc, c_refused, g_streams, g_rec, g_dedup,
+                    g_wm)  # fmt: skip
 
 
 class MonitorService:
@@ -248,19 +318,26 @@ class MonitorService:
         self.cum_slo: dict[tuple[str, str, str], int] = {}
         self.heartbeat = time.monotonic()
         self.grace_until = 0.0  #: monotonic time until which ticks close no window
+        self._next_drift_check = 0.0
+        self._queued_events = 0  #: events waiting in the queue
+        self._missed_tick: Any = None  #: the newest tick that found the queue full
         self.last_checkpoint_seq = 0
         self.ingest_token = _read_secret(self.cfg.ingest_token_file)
         self.operator_token = _read_secret(self.cfg.operator_token_file)
+        self.webhook_token = _read_secret(self.cfg.webhook_token_file)
         self.checkpoint_key = _read_secret(self.cfg.checkpoint_key_file)
-        tokens = {"ingest": self.ingest_token, "operator": self.operator_token}
+        tokens = {"ingest": self.ingest_token, "operator": self.operator_token,
+                  "webhook": self.webhook_token}  # fmt: skip
         missing = [n for n, t in tokens.items() if t is None]
         if missing and not self.cfg.allow_unauthenticated:
-            raise ServiceConfigError(
-                [
-                    f"no {' or '.join(missing)} token: auth.ingest_token_file and "
-                    "auth.operator_token_file are required unless auth.allow_unauthenticated is true"
-                ]
-            )
+            raise ServiceConfigError([
+                f"no {' or '.join(missing)} token: auth.ingest_token_file, "
+                "auth.operator_token_file and auth.webhook_token_file are required unless "
+                "auth.allow_unauthenticated is true"])  # fmt: skip
+        given = [t for t in tokens.values() if t is not None]
+        if len(set(given)) < len(given):
+            raise ServiceConfigError(["the ingest, operator and webhook tokens must differ "
+                                      "(each is refused on the others' endpoints)"])  # fmt: skip
         if missing:
             log.warning("serving without the %s token%s (auth.allow_unauthenticated): anyone "
                         "who can reach %s:%d can use those endpoints", " and ".join(missing),
@@ -332,6 +409,11 @@ class MonitorService:
                            "Processing clock minus the newest event time seen", registry=r)  # fmt: skip
         self.m_actions = Counter("sit_actions", "Action controller outcomes", ["action", "result"],
                                  registry=r)  # fmt: skip
+        self.m_queue_events = Gauge("sit_queue_events", "Lifecycle events waiting in the ingest "
+                                    "queue (bounded by server.queue_events)", registry=r)  # fmt: skip
+        self.m_drift = Gauge("sit_action_drift", "1 while a verified mitigation's target no longer "
+                             "holds the value it set and its incident is still open",
+                             ["action"], registry=r)  # fmt: skip
         self.m_kill = Gauge("sit_kill_switch_engaged", "1 when the kill switch is engaged",
                             registry=r)  # fmt: skip
         self.m_am = Counter("sit_alertmanager_pushes", "Alert pushes to Alertmanager", ["result"],
@@ -343,12 +425,26 @@ class MonitorService:
         self.m_build.labels(__version__).set(1)
         self.m_tick_age = Gauge("sit_heartbeat_age_seconds", "Seconds since the engine loop ran",
                                 registry=r)  # fmt: skip
+        self.m_rotations = Counter("sit_outputs_rotations", "Rotations of the window-outputs file",
+                                   registry=r)  # fmt: skip
+        self.m_vol_free = Gauge("sit_state_volume_free_bytes",
+                                "Free bytes on the state volume (journal, checkpoints, outputs)",
+                                registry=r)  # fmt: skip
+        self.m_vol_size = Gauge("sit_state_volume_size_bytes", "Size of the state volume",
+                                registry=r)  # fmt: skip
+        self.m_outputs_bytes = Gauge("sit_outputs_bytes", "Bytes of the window-outputs files "
+                                     "(current and rotated)", registry=r)  # fmt: skip
+        self.gc_timer = GCTimer(r, "sit")
+        self.lag_probe = LoopLagProbe(r, "sit", 0.1, self.gc_timer)
         r.register(_EngineCollector(self))
 
     # -- start-up ------------------------------------------------------------------------------------
 
     def _fresh_engine(self) -> Engine:
-        return Engine(self.cfg.engine, self.cfg.slos, load_detectors(self.cfg))
+        dets, srcs = detector_sources(self.cfg)
+        eng = Engine(self.cfg.engine, self.cfg.slos, dets)
+        eng.set_detectors(dets, srcs)
+        return eng
 
     def recover(self) -> None:
         t0 = time.monotonic()
@@ -379,6 +475,10 @@ class MonitorService:
                                            "changes": changes})  # fmt: skip
             log.info("configuration changed since the checkpoint",
                      extra={"fields": {"changes": changes}})  # fmt: skip
+        det_changes = self.engine.set_detectors(*detector_sources(self.cfg))
+        if det_changes:  # a detector configured since the checkpoint, or one that had failed
+            self.journal.append("config", {"revision": self.cfg.revision, "changes": det_changes})
+            log.info("detectors installed", extra={"fields": {"changes": det_changes}})
         self.m_info.labels(self.cfg.revision,
                            self.cfg.slos.revision if self.cfg.slos else "").set(1)  # fmt: skip
         log.info("recovered", extra={"fields": {
@@ -387,8 +487,12 @@ class MonitorService:
             "torn_bytes": self.journal.repaired_bytes, "seconds": time.monotonic() - t0}})  # fmt: skip
         self._init_controller()
         if self.cfg.outputs_file is not None:
-            self.cfg.outputs_file.parent.mkdir(parents=True, exist_ok=True)
-            self._outputs = open(self.cfg.outputs_file, "a")  # noqa: SIM115
+            self._outputs = RotatingOutputs(self.cfg.outputs_file, self.cfg.outputs_max_bytes,
+                                            self.cfg.outputs_keep)  # fmt: skip
+            self._outputs.on_rotate = self.m_rotations.inc
+        self._volume_metrics()
+        # a backup interrupted by a crash leaves its temporary archive behind
+        shutil.rmtree(d / ".backup-tmp", ignore_errors=True)
         self.ready = True
 
     def _replay_apply(self, engine: Engine, rec: JournalRecord) -> None:
@@ -426,32 +530,16 @@ class MonitorService:
         while True:
             kind, data, fut = await self.queue.get()
             self.heartbeat = time.monotonic()
+            parsed = None
+            if kind == "events":
+                data, parsed = data  # the wire form (journaled) and the events parsed at intake
+                self._queued_events -= len(data)
             try:
                 if kind == "checkpoint":
                     await self._checkpoint()
                     result: Any = None
                 else:
-                    if kind == "tick" and not isinstance(data, Mapping):
-                        # after a long outage, catch up in steps the engine accepts
-                        data = self.engine.advance_limit(float(data))
-                    try:
-                        # only records that apply cleanly reach the journal, so replay cannot
-                        # fail on one (reviews 05 and 06)
-                        check_record(self.engine, kind, data)
-                    except Exception:
-                        self.m_refused.labels(kind).inc()
-                        raise
-                    seq = self.journal.append(kind, data)
-                    t0 = time.perf_counter()
-                    stats: dict[str, int] = {}
-                    outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats)
-                    self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
-                    for status, n in stats.items():
-                        if n:
-                            self.m_records.labels(status).inc(n)
-                    for o in outs:
-                        self._observe(o, live=True)
-                    result = seq
+                    result = self._apply_input(kind, data, parsed)
                 if fut is not None and not fut.done():
                     fut.set_result(result)
             except Exception as e:
@@ -461,9 +549,76 @@ class MonitorService:
             finally:
                 self.queue.task_done()
                 self.m_queue.set(self.queue.qsize())
+                self.m_queue_events.set(self._queued_events)
+            if self._missed_tick is not None:
+                # a tick the ticker could not enqueue (the queue was full) is applied right after
+                # the current input, so the event-time clock never stops behind a backlog
+                # (review 06, R6); applied here, not re-queued: the consumer must never wait
+                # for room in its own queue
+                tick, self._missed_tick = self._missed_tick, None
+                try:
+                    self._apply_input("tick", tick)
+                except Exception:
+                    log.exception("engine input failed", extra={"fields": {"kind": "tick"}})
+            # ``Queue.get`` returns at once while items wait, so without this a backlog (a close, a
+            # queued checkpoint, many batches) ran as one uninterrupted step and starved the
+            # HTTP handlers, the ticker and the probes (review 04, M4 and R5)
+            await asyncio.sleep(0)
+
+    def _apply_input(self, kind: str, data: Any, parsed: list[Any] | None = None) -> int:
+        """Validate, journal and apply one input (events, a tick or an operation); return its
+        journal sequence number. ``parsed``: an events batch's events, parsed at intake from the
+        wire form being journaled (they are not parsed again; replay parses the wire form)."""
+        assert self.engine is not None and self.journal is not None
+        if kind == "tick" and not isinstance(data, Mapping):
+            # after a long outage, catch up in steps the engine accepts
+            data = self.engine.advance_limit(float(data))
+        if parsed is None:
+            try:
+                # only records that apply cleanly reach the journal, so replay cannot fail on one
+                # (reviews 05 and 06); an events batch with ``parsed`` was checked at intake
+                check_record(self.engine, kind, data)
+            except Exception:
+                self.m_refused.labels(kind).inc()
+                raise
+        seq = self.journal.append(kind, data)
+        t0 = time.perf_counter()
+        stats: dict[str, int] = {}
+        outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats, events=parsed)
+        self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
+        for status, n in stats.items():
+            if n:
+                self.m_records.labels(status).inc(n)
+        for o in outs:
+            self._observe(o, live=True)
+        if outs and self._outputs is not None:
+            self._outputs.flush()  # readers (exports, drills) see every closed window
+        return seq
+
+    def _prune_streams(self) -> None:
+        """Forget the per-stream metrics of streams the engine retired (review 10, R3)."""
+        if self.engine is None:
+            return
+        live = self.engine.streams
+        if len(self.last_windows) <= len(live) and len(self.cum_requests) <= len(live):
+            return
+        for d in (self.last_windows, self.cum_requests):
+            for name in [n for n in d if n not in live]:
+                del d[name]
+        for key in [k for k in self.cum_slo if k[0] not in live]:
+            del self.cum_slo[key]
+
+    def exported_streams(self, names: Any) -> list[str]:
+        """The streams /metrics exports: the configured priority streams first (an ingest-token
+        holder creating streams cannot push them out of the export), then the rest by name, at
+        most ``metrics.max_streams``."""
+        pri = [n for n in self.cfg.metrics_priority_streams if n in names]
+        rest = sorted(set(names) - set(pri))
+        return (pri + rest)[: self.cfg.metrics_max_streams]
 
     def _observe(self, o: Any, live: bool) -> None:
         if isinstance(o, WindowRecord):
+            self._prune_streams()
             self.last_windows[o.stream] = o
             cum = self.cum_requests.setdefault(o.stream, dict.fromkeys(o.counts, 0))
             for k, v in o.counts.items():
@@ -508,8 +663,10 @@ class MonitorService:
             tick: Any = self._now()
             if time.monotonic() < self.grace_until:
                 tick = {"now": tick, "close": False}
-            with contextlib.suppress(asyncio.QueueFull):
+            try:
                 self.queue.put_nowait(("tick", tick, None))
+            except asyncio.QueueFull:
+                self._missed_tick = tick  # the consumer re-queues it after its current input
             self.m_tick_age.set(time.monotonic() - self.heartbeat)
             if self.engine is not None:
                 newest = max((s.last_event_t for s in self.engine.streams.values()),
@@ -518,6 +675,22 @@ class MonitorService:
                     self.m_lag.set(self._now() - newest)
             if self.controller is not None:
                 self.m_kill.set(float(self.controller.kill.engaged()[0]))
+                if self.engine is not None and time.monotonic() >= self._next_drift_check:
+                    self._next_drift_check = time.monotonic() + 30.0
+                    task = asyncio.get_running_loop().create_task(self._check_drift())
+                    self._side_tasks.add(task)
+                    task.add_done_callback(self._side_tasks.discard)
+
+    async def _check_drift(self) -> None:
+        assert self.controller is not None and self.engine is not None
+        open_ids = [i.id for i in self.engine.incidents.open_incidents()]
+        try:
+            drift = await self.controller.check_drift(open_ids)
+        except Exception:
+            log.exception("drift check failed")
+            return
+        for action in self.controller.specs:
+            self.m_drift.labels(action).set(1.0 if action in drift else 0.0)
 
     async def _checkpointer(self) -> None:
         while True:
@@ -550,9 +723,24 @@ class MonitorService:
         removed = self.journal.compact(int(read_header(oldest)["seq"]))
         self.m_journal_bytes.set(self.journal.size_bytes())
         self.m_journal_seq.set(seq)
+        self._volume_metrics()
         log.info("checkpoint", extra={"fields": {"seq": seq, "path": path.name,
                                                  "seconds": time.perf_counter() - t0,
                                                  "segments_removed": removed}})  # fmt: skip
+
+    def _volume_metrics(self) -> None:
+        """Free space on the state volume and the outputs' size (review 02, R5: the volume holds
+        the journal, the checkpoints and the outputs; StateVolumeFillingUp projects it)."""
+        with contextlib.suppress(OSError):
+            st = os.statvfs(self.cfg.storage_dir)
+            self.m_vol_free.set(st.f_bavail * st.f_frsize)
+            self.m_vol_size.set(st.f_blocks * st.f_frsize)
+        if isinstance(self._outputs, RotatingOutputs):
+            total = 0
+            for f in self._outputs.files():
+                with contextlib.suppress(OSError):
+                    total += f.stat().st_size
+            self.m_outputs_bytes.set(total)
 
     async def _alert_pusher(self) -> None:
         if not self.cfg.alertmanager_url:
@@ -609,6 +797,10 @@ class MonitorService:
             self.m_batches.labels("unavailable").inc()
             return web.json_response({"error": "not ready"}, status=503,
                                      headers={"Retry-After": "2"})  # fmt: skip
+        if self.queue.full() or self._queued_events >= self.cfg.queue_events:
+            # refused before the body is read or parsed: an overloaded monitor spends nothing on
+            # records it cannot queue (review 04, R5 and V6)
+            return self._backpressure()
         try:
             text = await request.text()
             if request.content_type == "application/x-ndjson":
@@ -624,7 +816,10 @@ class MonitorService:
             return web.json_response(
                 {"error": f"at most {self.cfg.max_records_per_batch} records per batch"},
                 status=413)  # fmt: skip
+        if self._queued_events + len(objs) > self.cfg.queue_events:
+            return self._backpressure()  # every record is at least one event: checked unparsed
         accepted: list[Any] = []
+        parsed_events: list[Any] = []
         errors: list[dict[str, Any]] = []
         wrong_shard = 0
         for i, obj in enumerate(objs):
@@ -640,16 +835,18 @@ class MonitorService:
                 self.m_records.labels("wrong_shard").inc()
                 continue
             accepted.extend(ev.to_wire() for ev in evs)
+            parsed_events.extend(evs)
         if accepted:
             fut: asyncio.Future[Any] | None = None
             if self.cfg.ack == "durable":
                 fut = asyncio.get_running_loop().create_future()
+            if self._queued_events + len(accepted) > self.cfg.queue_events:
+                return self._backpressure()  # bounded in events, not only batches (review 06, R6)
             try:
-                self.queue.put_nowait(("events", accepted, fut))
+                self.queue.put_nowait(("events", (accepted, parsed_events), fut))
             except asyncio.QueueFull:
-                self.m_batches.labels("backpressure").inc()
-                return web.json_response({"error": "queue full, retry later"}, status=429,
-                                         headers={"Retry-After": "1"})  # fmt: skip
+                return self._backpressure()
+            self._queued_events += len(accepted)
             self.m_queue.set(self.queue.qsize())
             if fut is not None:
                 try:
@@ -664,12 +861,23 @@ class MonitorService:
                                   "wrong_shard": wrong_shard, "errors": errors[:50]},
                                  status=202 if self.cfg.ack == "queued" else 200)  # fmt: skip
 
+    def _backpressure(self) -> web.Response:
+        self.m_batches.labels("backpressure").inc()
+        return web.json_response({"error": "queue full, retry later"}, status=429,
+                                 headers={"Retry-After": "1"})  # fmt: skip
+
     async def h_alertmanager(self, request: web.Request) -> web.Response:
-        if not self._authorized(request, self.ingest_token):
+        if not self._authorized(request, self.webhook_token):
             return self._deny()
+        limit = self.cfg.webhook_max_bytes
+        if request.content_length is not None and request.content_length > limit:
+            return web.json_response({"error": f"webhook body over {limit} bytes"}, status=413)
+        body = await request.read()  # a chunked body: read within client_max_size, then checked
+        if len(body) > limit:
+            return web.json_response({"error": f"webhook body over {limit} bytes"}, status=413)
         try:
-            payload = await request.json()
-        except json.JSONDecodeError:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return web.json_response({"error": "invalid JSON"}, status=400)
         if not isinstance(payload, dict):
             return web.json_response({"error": "expected an object"}, status=400)
@@ -814,34 +1022,60 @@ class MonitorService:
         n = min(int(request.query.get("n", "100")), 1000)
         return web.json_response(self.controller.audit.records()[-n:])
 
-    async def h_backup(self, request: web.Request) -> web.Response:
-        """A consistent backup of the state (``sit/ops/backup.py``): a fresh checkpoint, the
-        journal after it and the audit log, built in the event loop so nothing changes under it."""
+    async def h_backup(self, request: web.Request) -> web.StreamResponse:
+        """A consistent backup of the state (``sit/ops/backup.py``): a fresh checkpoint, then a
+        snapshot of the files taken in the event loop (nothing changes under it), archived in a
+        worker thread into a temporary file on the state volume and streamed to the client. The
+        loop never holds the state's files in memory or compresses them (review 02, defect 3)."""
         if not self._authorized(request, self.operator_token) or self.operator_token is None:
             return self._deny()
-        from sit.ops.backup import BackupError, build_backup
+        from sit.ops.backup import BackupError, snapshot, write_archive
 
         fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
         await self.queue.put(("checkpoint", None, fut))
         await fut
         assert self.journal is not None
+        tmpdir = self.cfg.storage_dir / ".backup-tmp"
+        tmp: Path | None = None
         try:
-            data = build_backup(self.cfg.storage_dir, meta={
-                "config_revision": self.cfg.revision,
-                "slo_revision": self.cfg.slos.revision if self.cfg.slos else None,
-                "journal_last_seq": self.journal.last_seq},
-                include_outputs=request.query.get("outputs") == "1")  # fmt: skip
+            # no await between reading last_seq and opening the files: a consistent snapshot
+            snap = snapshot(self.cfg.storage_dir, request.query.get("outputs") == "1",
+                            self.cfg.outputs_file)  # fmt: skip
+            meta = {"config_revision": self.cfg.revision,
+                    "slo_revision": self.cfg.slos.revision if self.cfg.slos else None,
+                    "journal_last_seq": self.journal.last_seq}  # fmt: skip
+            try:
+                tmpdir.mkdir(parents=True, exist_ok=True)
+                fd, name = tempfile.mkstemp(dir=tmpdir, suffix=".tar.gz")
+                tmp = Path(name)
+                with os.fdopen(fd, "wb") as out:
+                    await asyncio.to_thread(write_archive, snap, out, meta)
+            finally:
+                snap.close()
+            size = tmp.stat().st_size
         except (BackupError, OSError) as e:
+            if tmp is not None:
+                with contextlib.suppress(OSError):
+                    tmp.unlink()
             self.m_backups.labels("error").inc()
             log.error("backup failed", extra={"fields": {"error": str(e)}})
             return web.json_response({"error": str(e)}, status=500)
+        try:
+            resp = web.StreamResponse(headers={
+                "Content-Type": "application/gzip",
+                "Content-Disposition": 'attachment; filename="sit-backup.tar.gz"'})  # fmt: skip
+            resp.content_length = size
+            await resp.prepare(request)
+            with open(tmp, "rb") as f:
+                while chunk := f.read(1 << 20):
+                    await resp.write(chunk)
+            await resp.write_eof()
+        finally:
+            with contextlib.suppress(OSError):
+                tmp.unlink()
         self.m_backups.labels("ok").inc()
-        log.info("backup served", extra={"fields": {"bytes": len(data)}})
-        return web.Response(
-            body=data,
-            content_type="application/gzip",
-            headers={"Content-Disposition": 'attachment; filename="sit-backup.tar.gz"'},
-        )
+        log.info("backup served", extra={"fields": {"bytes": size}})
+        return resp
 
     async def h_reload(self, request: web.Request) -> web.Response:
         if not self._authorized(request, self.operator_token) or self.operator_token is None:
@@ -868,10 +1102,16 @@ class MonitorService:
             return False, {"error": "invalid configuration", "problems": e.problems}
         assert self.engine is not None and self.journal is not None
         try:
+            dets = detector_sources(new)
+        except Exception as e:  # an unreadable or invalid bundle refuses the whole reload
+            self.m_reload.labels("invalid").inc()
+            return False, {"error": "invalid detector bundle", "problems": [str(e)]}
+        try:
             changes = self.engine.reconfigure(new.engine, new.slos)
         except Exception as e:
             self.m_reload.labels("refused").inc()
             return False, {"error": str(e)}
+        changes += self.engine.set_detectors(*dets)
         if specs is not None:
             if self.controller is None:
                 self.cfg = new
@@ -915,9 +1155,11 @@ class MonitorService:
 
     async def start_background(self) -> None:
         loop = asyncio.get_running_loop()
+        self.gc_timer.install()
         self._tasks += [loop.create_task(self._consumer()), loop.create_task(self._ticker()),
                         loop.create_task(self._checkpointer()),
-                        loop.create_task(self._alert_pusher())]  # fmt: skip
+                        loop.create_task(self._alert_pusher()),
+                        loop.create_task(self.lag_probe.run())]  # fmt: skip
 
     async def shutdown(self) -> None:
         self.draining = True
@@ -940,6 +1182,7 @@ class MonitorService:
             self._outputs.close()
         if self._am_session is not None:
             await self._am_session.close()
+        self.gc_timer.uninstall()
         log.info("stopped")
 
 

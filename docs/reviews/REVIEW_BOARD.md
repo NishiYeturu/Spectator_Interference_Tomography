@@ -18,9 +18,9 @@ the reviewer would require, residual uncertainty and a verdict.
 | # | Role | Wave | Report | Verdict |
 |---|---|---|---|---|
 | 01 | Site reliability engineer (operations, SLOs, incidents) | 2 | pending (after the drills) | - |
-| 02 | Infrastructure and capacity | 2 | pending | - |
+| 02 | Infrastructure and capacity | 2 | [02](02-infrastructure.md) | accept with required changes |
 | 03 | LLM inference serving | 2 | pending | - |
-| 04 | Low-latency systems | 2 | pending | - |
+| 04 | Low-latency systems | 2 | [04](04-low-latency.md) | accept with required changes |
 | 05 | Correctness and simplicity | 1 | [05](05-correctness-simplicity.md) | accept with required changes |
 | 06 | Streaming algorithms | 1 | [06](06-streaming-algorithms.md) | accept with required changes |
 | 07 | Probability and statistics | 1 | [07](07-probability-statistics.md) | accept with required changes |
@@ -73,11 +73,11 @@ report).
 | R4 approvals only for awaiting keys; ids unique across resets; done before the audit append | **fixed** `c7ec2a9` (three tests) |
 | R5 persist the kill switch and approvals | **fixed** `c7ec2a9` |
 | R6 export ingest statuses, alert on drops, clock before the first batch | **fixed** `c7ec2a9`, `c041b34` |
-| R7 re-attach detectors on reload or restart; clear `detector_error` | open (E1 resets the state instead, as its protocol says) |
+| R7 re-attach detectors on reload or restart; clear `detector_error` | **fixed** `33fbf70` (E1 itself still resets the state, as its protocol says): same bundle keeps its state, a missing, failed or changed one gets a fresh copy, and the runbook says so |
 | R8 expiry independent of delivery order; independent reference model | **fixed** / partial `192c2b4` (the reference model states the rule itself but keeps the engine's structure) |
 | R9 exact burn-rate comparison | **fixed** `192c2b4` (`test_burn_rate_rules_compare_exactly`) |
 | Minor: torn audit tail blocks start-up; naive authorization times | **fixed** `c7ec2a9` |
-| Minor: dead streams look healthy, retention relation unvalidated, action reports dropped on a full queue, failed checkpoint shipped in a backup, unflushed outputs file, journal append not fail-stop, unbounded incident and controller state | open |
+| Minor: dead streams look healthy, retention relation unvalidated, action reports dropped on a full queue, failed checkpoint shipped in a backup, unflushed outputs file, journal append not fail-stop, unbounded incident and controller state | partial: incident state bounded (`de44471`); the rest open |
 
 ### 06 Streaming algorithms
 
@@ -85,15 +85,16 @@ report).
 |---|---|
 | R1 clock from wall time before ingesting | **fixed** `c7ec2a9` (`test_a_new_state_starts_its_clock_from_wall_time`) |
 | R2 `advance` never fails the service; gap record and alert | partial: the service catches up in accepted steps and replay skips failures (`c7ec2a9`); no gap record or alert yet |
-| R3 export every status; alerts on drops and a stale watermark | partial: exported and `TelemetryDropped` (`c041b34`); no stale-watermark alert |
+| R3 export every status; alerts on drops and a stale watermark | **fixed**: exported and `TelemetryDropped` (`c041b34`); `WatermarkStalled` pages when the event-time clock falls 5 minutes behind (promtool scenario 10) |
 | R4 hold the watermark after recovery for buffered telemetry | **fixed** `c7ec2a9` (`server.startup_grace`; `test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry`) |
-| R5 in-flight cap only for open records; global record budget | open |
-| R6 bound the queue in events and bytes; ticks never dropped | open |
-| R7 indexed inhibition, incremental window close, pickling outside the event loop | open (the pauses are measured in BENCHMARKS.md: 2.3 s and 4.9 s at 10,000 streams) |
+| R5 in-flight cap only for open records; global record budget | **documented**: a global budget exists (`de44471`); both caps count records held (open, or finished and waiting up to 90 s for their window), because what they bound is memory, not concurrency; CAPACITY.md now states the request rates at which each refuses (review 02 found the global cap counts finished records too, which this row used to omit) |
+| R6 bound the queue in events and bytes; ticks never dropped | **fixed** `346656e`: `server.queue_events` (200,000) bounds queued events besides batches (each batch is bounded in records and bytes); a tick that finds the queue full is applied right after the current input; `WatermarkStalled` pages if the clock still stalls |
+| R7 indexed inhibition, incremental window close, pickling outside the event loop | open; the deployed configuration now caps a monitor at 2,000 streams, the event loop's lag and GC pauses are exported (review 04, R4), and the consumer yields between inputs |
 | R8 exact breach count, or document the lower-rank rule | **documented** `192c2b4`; the label stays the paper's sketch-based p95 (disagreement below) |
 | R9 censoring of timeouts and cancellations in the TTFT statistics | documented as a limitation (same section); open |
-| R10 gateway: monotonic intervals, first-token deadline, CR/LF SSE parsing, `usage` token counts | open |
-| R11 BENCHMARKS.md with results, commit and a request-rate sweep | partial `6b54ca3` (no request-rate sweep) |
+| R10 gateway: monotonic intervals, first-token deadline, CR/LF SSE parsing, `usage` token counts | **fixed** `a348b12` (`test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadline`): times are the arrival's wall time plus monotonic elapsed time; keep-alive chunks no longer extend the first-token deadline; CRLF, CR and LF framing parsed linearly; reasoning and tool-call deltas count as output; `usage.completion_tokens` used when reported. SEMANTICS now says the first token is timed on receipt from the model server |
+| R11 BENCHMARKS.md with results, commit and a request-rate sweep | partial `6b54ca3`; reviews 02 and 04 found the commit missing too (the runs measured an uncommitted tree): see their rows below |
+| Minor: emitter eviction discarding unsent records, unpruned and uncapped per-stream service state, sketch re-sorting, unvalidated `sketch_eps`, per-replica bulkheads | partial: the emitter takes a batch out while it is in flight and puts a failed one back, dropping its oldest records if the buffer filled (`a348b12`, `test_emitter_never_mistakes_newer_records_for_the_batch_in_flight`); service state pruned and capped (`de44471`); the rest open |
 
 ### 07 Probability and statistics
 
@@ -106,7 +107,7 @@ report).
 | 5 start condition stated with NaN and infinite scores; tests | open |
 | 6 GUARANTEE.md and the `tracking_bound` docstring at v2 | open |
 | 7 the young-series model in `burn_detection_times.py` | open |
-| 8 TailLatencyBreach false-positive table | open |
+| 8 TailLatencyBreach false-positive table | **fixed**: ALERTS.md, from `experiments/tail_breach_false_positives.py` (exact binomial; `results/alerts/`) |
 
 ### 08 Systems research
 
@@ -122,10 +123,10 @@ report).
 
 | Requirement | Status |
 |---|---|
-| R1 verify observed state and record it | **fixed** / partial `c7ec2a9`: `status.replicas` (pods that exist) is verified and recorded; available replicas are not checked |
-| R2 no pinned replicas, no forced conflicts, alert on drift | **fixed** / partial `def2401`: no drift alert yet |
+| R1 verify observed state and record it | **fixed** `c7ec2a9`, `b778323`: the observed state is the fewer of the pods that exist and the available ones, read from the Deployment (the Role gains `get` on the two Deployments), and recorded |
+| R2 no pinned replicas, no forced conflicts, alert on drift | **fixed** `def2401` and `70c77f9`: every 30 s the monitor reads each target a verified mitigation changed for a still-open incident; a different value is audited once and pages as `MitigationReverted` (promtool scenario 9, `test_a_mitigation_undone_while_its_incident_is_open_is_detected`) |
 | R3 durable kill switch; ConfigMap switch created once | **fixed** / partial: API switch saved (`c7ec2a9`); an engaged ConfigMap switch now makes a deploy fail instead of being reset (`def2401`) |
-| R4 cloud path: limits, NAT or mirrored images, deploy identity, control-plane access, rollback on failure or cancel | partial: limits fixed and checked (`def2401`); the rest open |
+| R4 cloud path: limits, NAT or mirrored images, deploy identity, control-plane access, rollback on failure or cancel | **fixed** in code, never applied: limits (`def2401`); Cloud NAT, a deploy identity with its environment-bound federation, owner-only bootstrap of cluster-scoped objects, and rollback of every workload on failure or cancellation (`56e2ecc`; `terraform validate`, actionlint). Control-plane access stays the `master_authorized_cidrs` the owner sets |
 | R5 termination budgets and probe timeouts | **fixed** `733cf5d` |
 | R6 autoscaling on kind; alerts on idle autoscalers and failed actions | **fixed** `def2401`, `c041b34` |
 | R7 unique image tags; an alert receiver that does not depend on the monitor | partial: content-tagged images (`def2401`); the only receivers are the monitor and the UIs (documented open) |
@@ -136,17 +137,50 @@ report).
 | Requirement | Status |
 |---|---|
 | R1 bodies released before admission waits; in-flight body bytes capped | **fixed** `1fd13e2` (`test_gateway_bounds_request_bodies`) |
-| R2 separate ingest and webhook tokens | open |
-| R3 global caps (records, incidents, journal bytes, webhook size) with alerts | open |
+| R2 separate ingest and webhook tokens | **fixed** `de44471` (each refused on the other's endpoints; equal tokens refused at start; `test_monitor_endpoints_need_their_role`) |
+| R3 global caps (records, incidents, journal bytes, webhook size) with alerts | partial `de44471`: in-flight records over all streams, open incidents (paged as `IncidentsRefused`), timeline entries, webhook size, export priority and `sit_slo_events` bounded, retired streams forgotten; the journal's size and the deduplication map are not bounded |
 | R4 validate before journaling or quarantine on replay | **fixed** `c7ec2a9` |
 | R5 persist the API kill switch, fail to engaged | **fixed** `c7ec2a9` |
-| R6 enforce authorization scope, maximum validity, actor binding | open |
+| R6 enforce authorization scope, maximum validity, actor binding | partial `e6a4e1c`: an authorization may list its `targets` and then covers nothing else, and lasts at most 7 days; actor binding is open |
 | R7 separate port for metrics and admin; fault token with TTL; token length | open |
 | R8 keyed audit chain, signed backup manifests, backups outside the namespace | open |
 | R9 hash-locked installs in deploy and release; deploy identity in Terraform | open |
 | R10 kubelet scraping through `nodes/metrics`; namespace-scoped discovery; no `--web.enable-lifecycle` | open |
-| R11 refuse to start without tokens unless explicitly insecure | open |
+| R11 refuse to start without tokens unless explicitly insecure | **fixed** `e6a4e1c` (`auth.allow_unauthenticated`, set only by the loopback demo) |
 | R12 correct THREAT_MODEL D1, D2, S2, T1, E1, E4 and FINDINGS F9 | **fixed** `e6e7c3c` (each now states its residual risk as the review found it; D2 says "not met") |
+
+## Remediation matrix (second wave)
+
+### 02 Infrastructure and capacity
+
+| Requirement | Status |
+|---|---|
+| R1 benchmarks on a named clean commit, recording commit, tree state, load and filesystem | **fixed** in the harness (`experiments/bench_ops_v3.py` refuses a dirty tree and records all four); the runs: RUN_02_R1 |
+| R2 replace the headline with the highest rate sustained under the deployed configuration at 4:1 | the 40,000 requests/s figure is withdrawn everywhere (BENCHMARKS.md, CAPACITY.md, ARCHITECTURE.md, INTERVIEW_PREP.md); the sustained runs: RUN_02_R2 |
+| R3 open records only, or document the cap as λ x (90 s + duration); bound and export the deduplication map; `max_streams` within the memory ceiling | **documented** (the caps bound memory; CAPACITY.md gives the formula and the rates); deduplication map **bounded** (`engine.max_dedup_total`, 1,000,000; `test_the_deduplication_map_is_bounded_and_counted`) and exported (`sit_dedup_entries`); `max_streams` 10,000 to 2,000 |
+| R4 `read_header` reads one line, `load_state` once without copying; memory formula | **fixed** (`test_the_mac_is_unchanged_and_the_header_is_read_as_one_line`: under 1 MB to read a 16 MB checkpoint's header; one payload copy on load; the MAC computed incrementally); backups stream in a worker thread instead of building in memory on the loop; the formula: RUN_02_R4 |
+| R5 disk budget, outputs rotation, volume sizing, time-to-full alert, Prometheus size retention | outputs **rotated** by size (`storage.outputs_max_bytes`, `outputs_keep`; `test_outputs_rotate_by_size_and_keep_the_newest`); the monitor exports its volume's free space and `StateVolumeFillingUp` projects it 12 hours ahead (promtool scenario 12); Prometheus retention 7 days **or 3 GB**; the budget: RUN_02_R5 |
+| R6 remove "measured"/"Tested by" claims without records; drills 14, 15, C8 and a restore into a new volume; zone and cluster loss | DISASTER_RECOVERY.md rewritten with an evidence column and zone and cluster loss; drill 14 and 15 now kill the process (a forced pod deletion let the monitor shut down gracefully); `restore_drill.py` restores into a new volume and compares state; runs: RUN_02_R6 |
+| R7 inference knee; first limit at 10x and 100x; gateway and export text; deployable sharding or drop it | export text **fixed** (by name, not traffic); gateway concurrency per replica **fixed**; sharding described as designed, not deployable, in ARCHITECTURE.md, INTERVIEW_PREP.md and RUNBOOKS.md; the knee (`scripts/ops/inference_knee.py`) and the 10x/100x section: RUN_02_R7 |
+| R8 COSTS.md: replica assumption, maximums, references | **fixed**: minimum and maximum replicas priced ($105 and $152 a month), the monitor and Prometheus requests raised to their limits on Autopilot, `deploy/terraform/gcp/README.md` written |
+| Minor: `BackupStale` after 2 h for a 1 h RPO | **fixed**: 75 minutes (promtool scenario 11) |
+| Minor: ranges, single-run comparison, missing saved queries, "908 MiB after" on two minutes of data | **fixed** in BENCHMARKS.md and CAPACITY.md |
+
+### 04 Low-latency systems
+
+| Requirement | Status |
+|---|---|
+| R1 commit, dirty flag and GC settings; refuse a dirty tree | **fixed** in the harness; runs: RUN_04_R1 |
+| R2 withdraw 40,000 requests/s; open-loop sweep with the gateway's wire format, counting applied records | withdrawn; the sustained runs use the emitter's format and the monitor's own counters: RUN_04_R2 |
+| R3 the close against requests per stream, 32-character ids, steady-state deduplication, firing alerts | harness written (`close` part); RUN_04_R3 |
+| R4 event-loop lag and GC timing in the monitor, the gateway and the benchmarks | **fixed**: `sit_event_loop_lag_seconds`, `sit_gc_pause_seconds` and the gateway's equivalents; alerts `MonitorLoopStalled` and `GatewayLoopLag`; the sustained benchmark records them |
+| R5 capacity before parsing, parse once, yield between inputs | **fixed**: a full queue answers 429 before the body is read (`test_ingest_is_refused_before_parsing_when_the_queue_is_full`), each batch is parsed once at intake and the parsed events are applied (replay parses the journal), and the consumer yields after every input (`test_the_consumer_yields_between_queued_inputs`) |
+| R6 gateway benchmark with tracing on, a backend that is not CPU-bound, five interleaved repetitions, timestamp error | harness written (`gateway` part); RUN_04_R6 |
+| R7 CR-only SSE framing and the unparsed tail | **fixed** (`test_cr_only_events_are_timed_on_arrival_and_the_final_usage_counts`, `test_sse_splitter_handles_cr_only_and_split_crlf`) |
+| R8 ranges, rotated order, drop the 10,000-stream claim, RSS before pickling, flag cProfile inflation | **fixed** in the harness and in BENCHMARKS.md |
+| R9 corrections to DISASTER_RECOVERY, ARCHITECTURE, INTERVIEW_PREP and CAPACITY; benchmark outputs in the manifest | **fixed** (documents); manifest: RUN_04_R9 |
+| R10 the checkpoint MAC without concatenating the payload | **fixed** (same MAC, computed incrementally) |
+| Minor: the gateway's connection pool (100) below `max_concurrency` (4,096) | **fixed**: no pool limit; the bulkheads are the only queue (`test_the_gateway_pool_does_not_cap_concurrency`) |
 
 ## Disagreements
 
@@ -163,9 +197,17 @@ report).
   need (more arms, randomized blocks with a power calculation, 100 requests per window, 58
   calibration windows). E1 was registered as a small engineering pilot that shows the loop
   working and describes what each policy did; it cannot meet those requirements on one
-  two-vCPU machine at 0.5 requests per second, and it will be reported as a descriptive pilot
+  two-vCPU machine at under one request per second (0.8 after amendment 7), and it will be reported as a descriptive pilot
   with no claim of benefit, as the reviewer's R8 allows. The integrator agrees with the
   reviewer that E1 is not evidence that SIT helps.
+* **What the in-flight bounds count (02 R3, 06 R5).** Both reviewers would count only open
+  requests toward the in-flight bounds. The integrator kept counting every record held, open or
+  finished and waiting up to 90 s for its window, because the bounds exist to cap the monitor's
+  memory, and a finished record costs as much memory as an open one (BENCHMARKS.md, third harness:
+  bytes per record); counting open records only would leave the finished ones unbounded at high
+  rates. The cost the reviewers name stands: the bounds refuse at a request rate well below what
+  "in flight" suggests, so CAPACITY.md now states that rate (about 1,360 requests/s at 4:1) and
+  `MonitorAtCapacity` tickets when refusals start. Review 02 allowed this alternative.
 * **Severity of 09's reject.** The reviewer's reject rested mainly on defects 1-3 (actions that
   could not hold, redeploys that reset them, a kill switch lost on restart). Those are fixed; the
   cloud path (defect 4) remains unexercised and is reported as validated only, never deployed.

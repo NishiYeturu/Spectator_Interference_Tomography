@@ -1,5 +1,63 @@
 # Changelog
 
+No release has been made since 0.1.0: the package version stays 0.1.0, and nothing below is
+tagged. The two unreleased sections describe the manuscript versions v0.2 and v0.3 and the
+software that came with them.
+
+## Unreleased: v0.3 (November 2026)
+
+The operations platform, and a revision of the manuscript's summaries.
+
+- `sit.ops`: an OpenAI-compatible gateway that records each request's lifecycle (arrival,
+  admission, start, first token, completion) with bulkheads, bounded bodies and fault hooks for
+  drills; a streaming engine with event-time windows, lateness, deduplication, timeouts and
+  per-stream SLOs; multiwindow burn-rate alerts, an alert router and an incident workflow; an
+  action controller with dry run by default, authorization with targets and expiry, bounds,
+  rate limits, idempotency, verification of the observed state, rollback, a durable kill switch
+  and a hash-chained audit log; a write-ahead journal with authenticated checkpoints and
+  recovery; generators for the Prometheus rules, the Alertmanager configuration and the Grafana
+  dashboards; a load generator and a noise injector.
+- Deployment: Kustomize base with kind, kind-e1 and GKE overlays (probes, budgets, autoscalers,
+  NetworkPolicies, least-privilege RBAC), Docker Compose, promtool rule tests, Terraform for GCP
+  (validated, never applied), CI/CD workflows (checked locally, not yet run on GitHub).
+- Operations: owner manual, runbooks for every alert, incident response, SLO policy, release,
+  rollback and disaster-recovery procedures, capacity and cost notes, scheduled health checks
+  and backups, an operating record, incident drills with machine-generated records, and
+  benchmarks of the engine and the service.
+- Experiment E1, a closed-loop engineering pilot on the local cluster (`docs/PROTOCOL_E1.md`).
+- Manuscript v0.3 (`paper/v3/`): the summaries of the registered results rescoped after an
+  internal AI review board (`docs/reviews/`); every change in `paper/v3/REVISION.md`; v0.2 kept
+  unchanged. A post hoc missing-TTFT sensitivity option for the one-year trace.
+- Fixes found by running the platform, each with a test: a zero replica count omitted by the
+  Kubernetes API that undid every scale-to-zero action, inputs that could make the monitor
+  unrecoverable, llama.cpp's prompt cache growing into its memory limit, and others listed in
+  `docs/AUDIT_V3.md`.
+- After internal reviews 02 and 04 (capacity, low latency): the 40,000 requests/s ingest figure
+  withdrawn; a deduplication bound (`engine.max_dedup_total`); `max_streams` 10,000 to 2,000;
+  checkpoints read and authenticated with one payload copy; backups streamed from a worker
+  thread in bounded memory, and restores staged so that a failure leaves the state untouched;
+  rotation of the window outputs; event-loop lag, GC pauses and the state volume's free space as
+  metrics, with alerts (`MonitorLoopStalled`, `GatewayLoopLag`, `StateVolumeFillingUp`,
+  `MonitorAtCapacity`; `BackupStale` at 75 minutes); 429 before parsing when the ingest queue is
+  full, each batch parsed once, and a consumer that yields between inputs; CR-only SSE framing
+  and an unbounded upstream pool in the gateway; a third benchmark harness that refuses
+  uncommitted trees; a restore drill into a new volume; an inference-knee measurement.
+
+## Unreleased: v0.2 (November 2026)
+
+Measured production latency, a larger testbed campaign and sharper theory.
+
+- Registered studies on four public production traces (an agentic trace, BurstGPT, a
+  coding-agent trace and a one-year serverless serving trace) and a second, larger testbed
+  campaign (Campaign B), each with its protocol, deviations and a re-verification by separate
+  code.
+- Theory re-derived from the code with a tighter constant, variable delays and bounds on
+  adaptation speed and on runs of false alarms; adversarial and exhaustive tests.
+- Library: checkpoint and restore with bit-exact replay and optional HMAC authentication,
+  validated configuration, monitoring counters, one request-record format with integrity checks,
+  benchmark and fault-injection suites; a GPU study harness, dry-run tested, not executed.
+- A remediation after an external technical audit (`docs/REMEDIATION.md`).
+
 ## 0.1.0 (2026-11-04)
 
 First release: a single contribution, calibrated early warning of p95 latency SLO breaches.

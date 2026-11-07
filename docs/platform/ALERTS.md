@@ -71,9 +71,18 @@ over the gateway's counters and histograms.
 | `MonitorDown` | the monitor target is down | 2 min | page |
 | `MonitorAbsent` | no monitor target is scraped at all | 5 min | page |
 | `MonitorNotIngesting` | the gateway serves traffic but the monitor applies nothing | 5 min | ticket |
+| `WatermarkStalled` | the monitor's event-time clock is more than 5 minutes behind wall time (no window can close) | 2 min | page |
 | `MonitorBacklog` | the monitor's ingest queue is above 80% | 2 min | ticket |
 | `CheckpointStale` | no successful checkpoint for 10 minutes | 5 min | ticket |
 | `ConfigReloadFailed` | a configuration reload was refused (the old configuration stays) | none | ticket |
+| `TelemetryDropped` | over 1% of lifecycle events dropped as late, expired, from the future, over the in-flight caps or on unknown or excess streams | 10 min | ticket |
+| `MonitorAtCapacity` | any events refused at a memory bound (`inflight_full`: held records or deduplication ids; `stream_limit`), which the gateways saw accepted | 2 min | ticket |
+| `MonitorLoopStalled` | the monitor's event loop ran a timer over 1 s late, repeatedly | 10 min | ticket |
+| `GatewayLoopLag` | a gateway's event loop lags over 100 ms (its TTFT timestamps are off by that much) | 10 min | ticket |
+| `StateVolumeFillingUp` | the monitor's free space, projected linearly from 6 hours, reaches zero within 12 hours | 1 h | ticket |
+| `IncidentsRefused` | a notification that would open an incident was refused because 1,000 are open | none | page |
+| `ActionFailedOrUndone` | an action failed, was rolled back or failed to roll back in the last 30 minutes | none | ticket |
+| `MitigationReverted` | a verified mitigation no longer holds while its incident is open (checked every 30 s) | none | page |
 | `KillSwitchEngaged` | automated mitigation is disabled | none | info |
 | `Watchdog` | always firing | none | info |
 
@@ -84,6 +93,9 @@ over the gateway's counters and histograms.
 | `DeploymentRolloutStuck` | a Deployment's rollout is not progressing (its progress deadline passed) | 2 min | ticket |
 | `PodCrashLooping` | a container restarted more than twice in 10 minutes | none | ticket |
 | `ContainerMemoryNearLimit` | working set above 90% of the memory limit | 5 min | ticket |
+| `AutoscalerNotScaling` | an autoscaler reports it cannot scale (usually: no resource metrics) | 10 min | ticket |
+| `ScheduledCheckFailing` | the scheduled health check has not passed for 15 minutes | none | ticket |
+| `BackupStale` | no successful hourly backup of the monitor's state for 75 minutes (the RPO is one hour) | none | ticket |
 | `VolumeNearFull` | a persistent volume above 90% full | 5 min | ticket |
 | `FaultInjectionActive` | a drill's fault hook is set on the gateway | none | info |
 
@@ -120,6 +132,32 @@ The consequences for this platform:
   `ticket`-level fast signals, not only on pages (`deploy/config/actions.yaml`);
 * a young series (shortly after the monitor starts) uses the history it has, so the slow rules
   fire much sooner then; `min_events` keeps a handful of requests from firing them.
+
+**How noisy `TailLatencyBreach` is near the objective** (review 07). A window breaches when its
+p95 (the order statistic of rank floor(0.95 (n - 1)) + 1) is above the SLO, that is when at
+least a fixed number of its n requests are slow; with requests slow independently with
+probability q that count is binomial, and the alert needs two breached windows in a row
+(`python -m experiments.tail_breach_false_positives`, exact, the sketch's 1% error ignored):
+
+| Requests per window | Slow requests that make a breach | Share of requests slower than the SLO | P(window in breach) | P(two in a row) | Two-in-a-row starts per day, at most |
+|---|---|---|---|---|---|
+| 20 | 2 | 1.0% | 1.7% | 0.03% | 0 |
+| 20 | 2 | 2.5% | 8.8% | 0.78% | 11 |
+| 20 | 2 | 5.0% | 26.4% | 6.98% | 100 |
+| 50 | 4 | 1.0% | 0.2% | 0.00% | 0 |
+| 50 | 4 | 2.5% | 3.6% | 0.13% | 2 |
+| 50 | 4 | 5.0% | 24.0% | 5.74% | 83 |
+| 100 | 6 | 1.0% | 0.1% | 0.00% | 0 |
+| 100 | 6 | 2.5% | 4.0% | 0.16% | 2 |
+| 100 | 6 | 5.0% | 38.4% | 14.75% | 212 |
+
+On a stream running exactly at its 95% objective the condition holds in a quarter of 20-request
+windows and the alert would start up to about 100 times a day; at 2.5% slow requests about 11;
+at 1% essentially never. The streams here run far inside the objective (stable window p95 TTFT
+0.3 to 1 s against 2 s before a fault), where it is quiet, which is what it is for. On a stream
+that lives near its objective, rely on the burn-rate alerts and take `TailLatencyBreach` out of
+the actions' triggers (`deploy/config/actions.yaml` lists it for both actions, which are in
+`dry_run`).
 
 **Low-traffic streams.** `TailLatencyBreach` and the detector need a determined window (at least
 `n_min` = 20 requests in 60 s). A stream with less traffic, like the canary in the local cluster

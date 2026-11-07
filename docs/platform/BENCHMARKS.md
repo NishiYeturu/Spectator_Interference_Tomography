@@ -1,23 +1,59 @@
 # Platform benchmarks
 
-Measured on 2026-11-07 in the development sandbox with the local kind cluster paused (`docker
-pause`), so nothing else ran on the two vCPUs. Raw results are in `results/bench-ops/` (one
-directory per library version under `versions/`); the tables below are generated from them by
-`python3 -m experiments.bench_ops_report`. These are engineering measurements of this
-implementation on this machine, not results of the paper.
+Engineering measurements of this implementation in the development sandbox (two vCPUs, the local
+kind cluster paused with `docker pause`), not results of the paper. There are two harnesses:
 
-Reproduce: `python3 -m experiments.bench_ops` (all benchmarks of the current version) and
-`experiments/bench_ops_versions.sh 3 1,100,1000 c84fe8a=c84fe8a a883388=a883388 head=WORKTREE`
-(the same harness against older versions of the library, interleaved so slow drift of the
-machine does not favour one version).
+* the **third harness** (`experiments/bench_ops_v3.py`, results in `results/bench-ops/v3/`,
+  tables by `python3 -m experiments.bench_ops_v3_report`), written after two internal AI reviews
+  (02 and 04) found the first one's results unidentifiable and its HTTP figure a burst. It
+  refuses to run on a tree with uncommitted changes, records the commit, and reports ranges;
+* the **first harness** (`experiments/bench_ops.py`, results in `results/bench-ops/`), run at
+  06:12-06:16 UTC on 2026-11-07. Its tables stay below as they were measured, with the
+  reviewers' corrections.
 
-## What is measured
+## Third harness
+
+THIRD_HARNESS_TABLES
+
+## First harness, as measured, with corrections
+
+**What reviews 02 and 04 found, and what follows from it:**
+
+* **Unidentified code.** The version labelled "head" and "current version" was the uncommitted
+  working tree at 06:12-06:16; the harness recorded no commit or diff. The changes it measured
+  were committed at 06:34 (`c7ec2a9`) together with about ten others, and later commits changed
+  the measured paths (`192c2b4`, `de44471`, `346656e`). These figures describe that tree, not any
+  commit.
+* **The HTTP figures are withdrawn as a capacity figure** (about 40,000 requests, 120,000 events,
+  per second). Each run lasted 20 s with event times fixed 5-10 s in the past, so no window closed
+  and no checkpoint ran; it counted HTTP acknowledgements, while records refused by the engine
+  are still acknowledged (ingest is journal-first); it posted request summaries (three events per
+  object) where the gateway sends one object per event; and since `de44471` the in-flight bound
+  would refuse records from about 5,400 requests/s. The sustained runs of the third harness
+  replace it. Nothing in the documentation now cites it as capacity.
+* **Medians only.** The ranges below were added from the raw repetition files; at 1 stream the
+  close varied from 168 to 228 µs within one version, and the same tree gave 193 and 209 µs at
+  1,000 streams minutes apart.
+* **Single runs.** The 10,000-stream rows are single runs; "260 to 233 µs at 10,000 streams" compared
+  two of them and is withdrawn.
+* **Resident memory includes the payload.** It was read after the state was pickled: 612 of the
+  1,605 MiB at 10,000 streams is the pickled copy.
+* **The profile.** cProfile inflated ingest about 4.4 times and the close 3.5 times, so it gives
+  shares, not times; the 7.9% for `BurnRule.name` is a share of ingest plus close (12.7% of the
+  close alone); the archived profile (06:16:50) was written after the measurement of the change it
+  is cited for (06:12:33), so it documents the hot spot but is not the profile that was read
+  before the change.
+* **The sandbox's disk** is virtual and may not honour fsync as a physical disk would.
+* The outputs were not in `results/MANIFEST.sha256`; they are now.
+
+### What was measured
 
 * **Engine**: synthetic requests, five lifecycle events each, 20 requests per stream per 60 s
   window, three SLOs (`deploy/config/slo.yaml`), delivered in batches of 500 events. Ingest time
   per event; the time of the `advance` that closes one window for every stream (SLO
   classification, sketches, burn rates, alert evaluation); the pickled state per stream; the
-  process's resident memory added (which also holds the generated events).
+  process's resident memory added (which also holds the generated events and, read after
+  pickling, the pickled payload).
 * **Checkpoints**: `save_state` and `load_state` of that engine (HMAC-keyed), median of three.
 * **HTTP ingestion**: `sit serve` in a subprocess, four clients posting batches of 500 request
   summaries (three events each) for 20 s, acknowledged as durable, per journal fsync mode.
@@ -25,23 +61,23 @@ machine does not favour one version).
 
 Hardware: Intel(R) Xeon(R) Processor @ 2.30GHz, 2 vCPUs, Python 3.13.18, kernel 6.18.44-fc-v310; run with the local kind cluster paused (docker pause); run 2026-11-07T06:13:22Z.
 
-### Versions
+### Versions (medians, min-max of three interleaved repetitions)
 
 | Version | Streams | Ingest (µs/event) | Window close (µs/stream) | State (KB/stream) | Checkpoint save (s) | Checkpoint load (s) | Checkpoint size (MB) |
 |---|---|---|---|---|---|---|---|
-| `c84fe8a` before (exact int64 burn-rate buffers) | 1 | 1.76 | 233 | 249 | 0.002 | 0.001 | 0.2 |
-| `c84fe8a` before (exact int64 burn-rate buffers) | 100 | 1.30 | 194 | 244 | 0.096 | 0.067 | 24.4 |
-| `c84fe8a` before (exact int64 burn-rate buffers) | 1,000 | 1.35 | 233 | 244 | 1.116 | 1.164 | 243.6 |
-| `a883388` narrow integer buffers | 1 | 1.66 | 223 | 69 | 0.002 | 0.000 | 0.1 |
-| `a883388` narrow integer buffers | 100 | 1.14 | 203 | 64 | 0.031 | 0.020 | 6.4 |
-| `a883388` narrow integer buffers | 1,000 | 1.12 | 232 | 64 | 0.346 | 0.311 | 63.8 |
-| `head` and profile-guided changes | 1 | 1.73 | 195 | 69 | 0.001 | 0.000 | 0.1 |
-| `head` and profile-guided changes | 100 | 1.08 | 166 | 64 | 0.030 | 0.021 | 6.4 |
-| `head` and profile-guided changes | 1,000 | 1.13 | 193 | 64 | 0.323 | 0.303 | 63.8 |
+| `c84fe8a` before (exact int64 burn-rate buffers) | 1 | 1.76 (1.70-1.94) | 233 (193-234) | 249 | 0.002 | 0.001 | 0.2 |
+| `c84fe8a` before (exact int64 burn-rate buffers) | 100 | 1.30 (1.28-1.31) | 194 (194-198) | 244 | 0.096 (0.091-0.098) | 0.067 (0.064-0.075) | 24.4 |
+| `c84fe8a` before (exact int64 burn-rate buffers) | 1,000 | 1.35 (1.34-1.39) | 233 (230-239) | 244 | 1.116 (1.033-1.118) | 1.164 (1.146-1.168) | 243.6 |
+| `a883388` narrow integer buffers | 1 | 1.66 (1.57-1.66) | 223 (195-229) | 69 | 0.002 | 0.000 | 0.1 |
+| `a883388` narrow integer buffers | 100 | 1.14 (1.07-1.35) | 203 (194-207) | 64 | 0.031 (0.029-0.031) | 0.020 | 6.4 |
+| `a883388` narrow integer buffers | 1,000 | 1.12 (1.11-1.15) | 232 (225-234) | 64 | 0.346 (0.345-0.360) | 0.311 (0.296-0.319) | 63.8 |
+| uncommitted tree ("head") and profile-guided changes | 1 | 1.73 (1.64-1.81) | 195 (168-228) | 69 | 0.001 | 0.000 | 0.1 |
+| uncommitted tree ("head") and profile-guided changes | 100 | 1.08 (1.06-1.11) | 166 (160-166) | 64 | 0.030 (0.029-0.031) | 0.021 (0.021-0.022) | 6.4 |
+| uncommitted tree ("head") and profile-guided changes | 1,000 | 1.13 (1.09-1.30) | 193 (190-199) | 64 | 0.323 (0.320-0.372) | 0.303 (0.302-0.320) | 63.8 |
 
-Medians of 3 interleaved repetitions per version.
+The run order never rotated (`bench_ops_versions.sh`); the third harness rotates it.
 
-### Scaling (current version)
+### Scaling (the uncommitted tree; single runs)
 
 | Streams | Events | Ingest (µs/event) | Events/s | Window close, all streams (s) | Close per stream (µs) | State (KB/stream) | Resident memory added (MiB) |
 |---|---|---|---|---|---|---|---|
@@ -59,7 +95,7 @@ Medians of 3 interleaved repetitions per version.
 | 1,000 | 0.394 | 0.271 | 63.8 |
 | 10,000 | 4.937 | 5.003 | 638.2 |
 
-### HTTP ingestion
+### HTTP ingestion (withdrawn as a capacity figure: see above)
 
 | Journal fsync | Requests/s | Events/s | Ack p50 (ms) | p95 | p99 | max | Batches |
 |---|---|---|---|---|---|---|---|
@@ -78,36 +114,28 @@ start as uint16 and widen to uint32 and int64 only when a count needs it
 1.12 s to 0.32 s to save and 1.16 s to 0.30 s to load, with ingest and window-close costs
 unchanged within the run-to-run spread.
 
-**Profile-guided changes (commit after `a883388`).** The profile of the window close at 1,000
-streams (`results/bench-ops/versions/a883388/scale10000/profile_engine.txt`) showed 7.9% of the
-time in `BurnRule.name`, which formatted two durations into a string for every rule of every
-SLO of every stream at every window close (192,000 calls for 4,000 stream-windows), and a second
-classification of every finished request against the latency SLOs. The name is now computed
-once (`functools.cached_property`, which also works for engines restored from older
-checkpoints) and each request is classified once. Measured: window close per stream 232 to
-193 µs at 1,000 streams and 203 to 166 µs at 100 streams (medians of three interleaved
-repetitions); at 10,000 streams 260 to 233 µs (single runs). Ingest per event is unchanged.
+**Profile-guided changes (committed in `c7ec2a9`).** A cProfile of ingest and window close at
+1,000 streams showed `BurnRule.name` formatting two durations into a string for every rule of
+every SLO of every stream at every window close (192,000 calls for 4,000 stream-windows; 7.9%
+of the profiled ingest and close, 12.7% of the close alone), and a second classification of
+every finished request against the latency SLOs. The archived profile
+(`results/bench-ops/versions/a883388/scale10000/profile_engine.txt`) was written after the
+measurement below. The name is now computed once (`functools.cached_property`, which also works
+for engines restored from older checkpoints) and each request is classified once. Measured on
+the uncommitted tree: window close per stream 232 to 193 µs at 1,000 streams (ranges 225-234 and
+190-199 µs) and 203 to 166 µs at 100 streams (194-207 and 160-166 µs), medians of three
+interleaved repetitions in one session; the ranges do not overlap. Ingest per event is
+unchanged within the spread.
 
 ## What the numbers mean for operating it
 
-* One monitor process ingests about 0.7 to 0.9 million events per second in the engine and
-  about 120,000 events (40,000 requests) per second over HTTP with durable acknowledgements;
-  the reference deployment produces about 2.5 events per second. Throughput is not the limit.
-* The limits at scale are pauses: the engine is single-threaded, so a window close of 10,000
-  streams (2.3 s) and a checkpoint of 10,000 streams (4.9 s, 638 MB) each stop ingestion while
-  they run; requests queue in the HTTP layer (and the gateways buffer) meanwhile. At 1,000
-  streams both are under 0.4 s. Past a few thousand streams per monitor, shard the streams
-  (`shard` in `deploy/config/sit.yaml`) rather than grow one process. See
-  [../operations/CAPACITY.md](../operations/CAPACITY.md).
-* The fsync mode barely changes HTTP throughput because each batch is one journal append; the
-  acknowledgement tail (p99 170 to 280 ms) comes from four clients sharing one event loop.
+Moved to [../operations/CAPACITY.md](../operations/CAPACITY.md), which now derives the limits
+from the configuration and cites the third harness. The first harness's conclusions that
+"throughput is not the limit" and that the acknowledgement tail "comes from four clients sharing
+one event loop" are withdrawn: the first rested on the burst above, the second was never tested.
 
 ## Not measured yet
 
-* **Gateway overhead**: the benchmark ran but recorded no streamed response with content
-  through either path, so it produced no number (`results/bench-ops/run.log`); it is being
-  fixed and rerun with the cluster paused.
-* **Profile of the current version** and a **request-rate sweep** of the HTTP path (review
-  06, R11).
 * The 10,000-stream run of the oldest version (`c84fe8a`) was not attempted: its state would
   have needed about 2.4 GB plus a pickled copy beside the paused cluster on an 8 GB machine.
+* Anything on a production disk, a larger machine, or Google Cloud.

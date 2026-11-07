@@ -275,15 +275,17 @@ def scenario(**kw: Any) -> None:
 
 scenario(
     name="cpu-saturation", number="1", title="Sudden CPU saturation (noisy neighbour)",
-    scope="node CPU and memory bandwidth: two batch-cpu pods (sit noise, memory-bandwidth mode, "
-          "ramping to full duty cycle over 4 minutes) next to the inference servers",
+    scope="node CPU and memory bandwidth: four batch-cpu pods (sit noise, memory-bandwidth "
+          "mode, ramping to full duty cycle over 4 minutes) next to the inference servers, at "
+          "0.8 requests/s: E1's fault (two pods at 0.5 requests/s did not breach the SLO, "
+          "results/drills/superseded/cpu-saturation-0652-k2)",
     duration_s=600, expected_failure="TTFT and end-to-end latency of chat/stable rise",
     expected_monitoring="latency burn-rate alerts on chat/stable; the pause-batch-tier action "
                         "(enforce, drill authorization) scales batch-cpu to 0",
-    safety_limits="batch-cpu <= 2 replicas, at most 10 minutes",
+    safety_limits="batch-cpu <= 4 replicas, at most 10 minutes",
     stop_conditions="the action scaled batch-cpu to 0, or the duration elapsed",
     recovery="scale deployment/batch-cpu to 0",
-    inject=lambda: scale("deployment", "batch-cpu", 2),
+    inject=lambda: scale("deployment", "batch-cpu", 4),
     recover=lambda: scale("deployment", "batch-cpu", 0),
     enforce_actions=("pause-batch-tier",),
 )  # fmt: skip
@@ -414,13 +416,16 @@ scenario(
 )  # fmt: skip
 scenario(
     name="monitor-crash", number="14", title="Monitor process crash",
-    scope="the monitor pod is killed without a graceful shutdown",
+    scope="the monitor's process is killed with SIGKILL from the node (no shutdown handler, no "
+          "final checkpoint); the container restarts in the same pod",
     duration_s=60, expected_failure="no monitoring for the restart; telemetry buffers in the gateway",
     expected_monitoring="pod restarts; recovery replays the journal after the last checkpoint; "
                         "no double counting; MonitorDown only if down > 2 minutes",
     safety_limits="monitor only", stop_conditions="monitor ready again",
     recovery="automatic (StatefulSet)",
-    inject=lambda: kubectl("delete", "pod", "monitor-0", "--grace-period=0", "--force"),
+    # a forced pod deletion still lets the kubelet send SIGTERM first, and the monitor's graceful
+    # shutdown then writes a final checkpoint, so recovery replays nothing (review 02)
+    inject=lambda: _kill_monitor_process(),
     recover=_noop,
     affected=(),
 )  # fmt: skip
@@ -773,6 +778,23 @@ def _push_slo(old: str, new: str) -> None:
              token=secret("operator-token"))  # fmt: skip
 
 
+def _kill_monitor_process() -> None:
+    """SIGKILL the monitor's main process from the kind node (``kill -9`` from inside the
+    container cannot kill its PID 1)."""
+    cid = (
+        kubectl(
+            "get", "pod", "monitor-0", "-o", "jsonpath={.status.containerStatuses[0].containerID}"
+        )
+        .strip()
+        .split("://")[-1]
+    )
+    node = kubectl("get", "pod", "monitor-0", "-o", "jsonpath={.spec.nodeName}").strip()
+    info = json.loads(subprocess.run(["docker", "exec", node, "crictl", "inspect", cid],
+                                     capture_output=True, text=True, check=True).stdout)  # fmt: skip
+    pid = int(info["info"]["pid"])
+    subprocess.run(["docker", "exec", node, "kill", "-9", str(pid)], check=True)
+
+
 def _corrupt_checkpoint() -> None:
     files = kubectl("exec", "monitor-0", "--", "sh", "-c",
                     "ls -1 /var/lib/sit/checkpoints/state-*.ckpt").split()  # fmt: skip
@@ -780,7 +802,8 @@ def _corrupt_checkpoint() -> None:
     kubectl("exec", "monitor-0", "--", "python", "-c",
             "import sys; p=sys.argv[1]; b=bytearray(open(p,'rb').read()); b[-100]^=0xFF; "
             "open(p,'wb').write(bytes(b))", newest)  # fmt: skip
-    kubectl("delete", "pod", "monitor-0", "--grace-period=0", "--force")
+    # killed, not deleted: a graceful shutdown would write a fresh checkpoint over the damage
+    _kill_monitor_process()
 
 
 def _restore_rbac() -> None:
@@ -851,6 +874,10 @@ def sample(sc: Scenario, t0: float) -> dict[str, Any]:
     s["rejected_1m"] = prom_scalar(
         'sum(increase(sit_gateway_requests_total{outcome="rejected"}[1m]))'
     )
+    # the instruments' own delay (review 04, M5): the gateway's loop lag is the error of every TTFT
+    # it reports; the monitor's is how long it stalled
+    s["gateway_loop_lag_max_s"] = prom_scalar("max(sit_gateway_event_loop_lag_max_seconds)")
+    s["monitor_loop_lag_max_s"] = prom_scalar("max(sit_event_loop_lag_max_seconds)")
     s["prom_up"] = prom_scalar("up") is not None
     alerts = prom('ALERTS{alertstate="firing"}')
     s["prom_alerts"] = sorted({alert_id(a["metric"]["alertname"], a["metric"]) for a in alerts
@@ -1057,6 +1084,9 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
         "unmet_expectations": verdict(sc.name, first, alerts_seen, false_pos,
                                       [a for a in audit_all if a.get("wall", 0) >= t_fault])[1],
         "samples": len(samples),
+        "instrument_delay_s": {
+            k: max((x.get(k) or 0.0 for x in samples if x.get("t", 0) >= t_fault), default=None)
+            for k in ("gateway_loop_lag_max_s", "monitor_loop_lag_max_s")},
         "build": build,
     }  # fmt: skip
     # Close the drill like an operator would: resolve its incidents, so the next drill's alerts
@@ -1130,13 +1160,19 @@ def matrix(out: Path) -> str:
     for p in sorted(out.glob("*/summary.json"), key=lambda p: order.get(p.parent.name, 99)):
         s = json.loads(p.read_text())
         f = s["seconds_from_fault_start"]
+        req = (s.get("user_visible_impact") or {}).get("requests") or {}
+        failed = sum(v or 0 for k, v in req.items() if k in ("error", "timeout", "rejected"))
+        bad = sum(v or 0 for v in (s.get("slo_bad_events") or {}).values())
         rows.append((s["number"], s["title"], f.get("degradation"), f.get("conventional_alert"),
                      f.get("sit_alert"), f.get("incident"), f.get("action_decision"),
-                     f.get("mitigation"), f.get("recovery"), len(s["failed_actions"]),
-                     len(s["false_positive_alerts"]), s.get("verdict", "")))  # fmt: skip
+                     f.get("mitigation"), f.get("recovery"), round(failed), round(bad),
+                     len(s["failed_actions"]), len(s["false_positive_alerts"]),
+                     s.get("verdict", ""),
+                     (s.get("instrument_delay_s") or {}).get("gateway_loop_lag_max_s")))  # fmt: skip
     head = ("| # | Drill | degradation | conventional alert | SIT alert | incident | action decision "
-            "| change applied | recovery | failed actions | false-positive alerts | verdict |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|---|\n")  # fmt: skip
+            "| change applied | recovery | failed requests | SLO-bad events | failed actions "
+            "| false-positive alerts | verdict | gateway loop lag, max |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")  # fmt: skip
 
     def f(x: Any) -> str:
         return "-" if x is None else f"{x:g} s" if isinstance(x, float) else str(x)
@@ -1146,7 +1182,9 @@ def matrix(out: Path) -> str:
         + " | ".join(str(r[0:2][k]) for k in range(2))
         + " | "
         + " | ".join(f(x) for x in r[2:9])
-        + f" | {r[9]} | {r[10]} | {r[11]} |\n"
+        + f" | {r[9]} | {r[10]} | {r[11]} | {r[12]} | {r[13]} | "
+        + ("-" if r[14] is None else f"{r[14] * 1000:.0f} ms")
+        + " |\n"
         for r in rows
     )
 

@@ -38,6 +38,11 @@ CLASSES = ("true_positive", "false_positive", "drill", "unclear")
 _RANK = {"info": 0, "ticket": 1, "page": 2}
 
 
+#: timeline entries kept per incident; later entries are counted, not kept, except these
+MAX_TIMELINE = 2000
+_ALWAYS_LOGGED = frozenset({"resolved", "reopened", "acknowledged", "escalated", "classified"})
+
+
 class IncidentError(ValueError):
     pass
 
@@ -65,6 +70,8 @@ class Incident:
     reopened: int = 0
     #: "policy" (closed after resolve_after) or the operator who resolved it
     resolved_by: str | None = None
+    #: timeline entries not kept because the timeline reached MAX_TIMELINE
+    timeline_dropped: int = 0
     active_groups: set[Labels] = field(default_factory=set)
     alerts: set[tuple[str, Labels]] = field(default_factory=set)
     timeline: list[dict[str, Any]] = field(default_factory=list)
@@ -72,6 +79,9 @@ class Incident:
     def log(self, t: float, kind: str, at: float | None = None, **detail: Any) -> None:
         """``t``: when it happened on the event-time clock (a window end, or the time of an
         operator command); ``at``: when the monitor decided it (its processing clock)."""
+        if len(self.timeline) >= MAX_TIMELINE and kind not in _ALWAYS_LOGGED:
+            self.timeline_dropped += 1  # a notification flood must not grow the state forever
+            return
         entry = {"t": t, "type": kind, **detail}
         if at is not None:
             entry["at"] = at
@@ -86,13 +96,19 @@ class Incident:
                 "classification": self.classification, "reopened": self.reopened,
                 "resolved_by": self.resolved_by,
                 "alerts": sorted(f"{n}{dict(lb)}" for n, lb in self.alerts),
-                "timeline_entries": len(self.timeline)}  # fmt: skip
+                "timeline_entries": len(self.timeline),
+                "timeline_dropped": self.timeline_dropped}  # fmt: skip
 
     def full(self) -> dict[str, Any]:
         return {**self.summary(), "timeline": list(self.timeline)}
 
 
 class IncidentManager:
+    #: at most this many incidents open at once; a notification that would open another is
+    #: counted in ``counts["refused"]`` and dropped (review 10, R3). A class attribute, so that
+    #: checkpoints written before the limit existed restore unchanged.
+    max_open: int = 1000
+
     def __init__(self, policy: IncidentPolicy | None = None, max_closed: int = 1000) -> None:
         self.policy = policy or IncidentPolicy()
         self.incidents: dict[str, Incident] = {}
@@ -121,6 +137,8 @@ class IncidentManager:
         excess = len(closed) - self.max_closed
         for inc in sorted(closed, key=lambda i: i.opened_at)[: max(0, excess)]:
             del self.incidents[inc.id]
+            if self._by_key.get(inc.key) == inc.id:
+                del self._by_key[inc.key]  # the index must not outgrow the incidents it indexes
 
     def current(self, key: Labels) -> Incident | None:
         iid = self._by_key.get(key)
@@ -146,6 +164,9 @@ class IncidentManager:
             and (n.t - inc.resolved_at > self.policy.reopen_window_s
                  or inc.resolved_by not in (None, "policy"))
         ):  # fmt: skip
+            if len(self.open_incidents()) >= self.max_open:
+                self.counts["refused"] = self.counts.get("refused", 0) + 1
+                return None
             inc = self._new(n.t, key, n.severity)
             inc.log(n.t, "opened", at, severity=n.severity, notification=n.kind,
                     alerts=[a for a, _ in n.alerts])  # fmt: skip

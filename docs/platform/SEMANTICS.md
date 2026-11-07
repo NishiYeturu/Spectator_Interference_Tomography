@@ -15,12 +15,17 @@ A request moves through phases; the last five are terminal:
 | `arrived` | the request reached the gateway |
 | `admitted` | admission control let it in (it may still wait for a slot) |
 | `started` | the gateway handed it to an inference backend |
-| `first_token` | the first streamed event carrying output text was sent to the client |
+| `first_token` | the gateway received from the model server the first streamed event carrying generated output (text, content, reasoning or a tool call); it is forwarded to the client at once |
 | `completed` | the response finished successfully (`output_tokens` attached) |
 | `failed` | an error: `error_class: server` (5xx, broken connection) or `client` (4xx) |
-| `timed_out` | the first-token or the total deadline expired |
+| `timed_out` | the first-token deadline (`--first-token-timeout`, 30 s from arrival, queueing included; chunks without generated output do not extend it) or the total deadline (120 s from arrival) expired |
 | `cancelled` | the client went away before the response finished |
 | `rejected` | admission control refused it (HTTP 429, load shedding) |
+
+Every time of a request after its arrival is the arrival's wall-clock time plus the elapsed
+time on the gateway's monotonic clock, so a step of the system clock during a request cannot
+distort its intervals. `output_tokens` is the model server's `usage.completion_tokens` when the
+stream reports it, otherwise the number of streamed events that carried output.
 
 Two states are **derived** by the monitor, never reported: *telemetry missing* (no terminal
 event arrived within `request_timeout` of the request's first event) and *label available*
@@ -191,6 +196,18 @@ own feedback count. No future window influences an earlier alarm
 If a detector update fails, the detector's state is undefined: the engine drops it for that
 stream, raises `DetectorFailed` (stays firing) and keeps monitoring the stream's SLOs
 (`test_a_failing_detector_degrades_visibly`).
+
+The configured detectors are installed again at every start and every configuration reload
+(`Engine.set_detectors`): a stream whose detector came from the same bundle (file name and
+SHA-256) keeps it with its state; a stream with no detector, a failed one or one from another
+bundle gets a fresh copy of the configured detector (its threshold tracking and pending labels
+start again, and `DetectorFailed` clears); a detector no entry configures any more is removed.
+Each change is journaled as a `config` record and listed in the reload's answer
+(`test_detectors_are_installed_on_a_running_engine`,
+`test_a_reload_attaches_a_new_detector_to_existing_streams`). Like every reconfiguration, the
+change takes effect where it happens and is not replayed at that point: recovering from a
+checkpoint older than a reload replays the later inputs under the configuration current at the
+recovery (section 8).
 
 ## 8. Determinism, checkpoints and recovery (`sit/ops/journal.py`, `sit/ops/state.py`)
 

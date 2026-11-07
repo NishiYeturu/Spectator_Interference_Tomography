@@ -152,6 +152,11 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "for": "5m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the gateway serves traffic but the monitor ingests nothing",
                          "runbook_url": "docs/operations/RUNBOOKS.md#telemetryloss"}},
+        {"alert": "WatermarkStalled", "expr": "time() - sit_watermark_seconds > 300", "for": "2m",
+         "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's event-time clock is more than 5 minutes behind: "
+                                    "no window closes, so no SLO or early-warning alert can fire",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#watermarkstalled"}},
         {"alert": "MonitorBacklog", "expr": "sit_queue_depth / sit_queue_capacity > 0.8",
          "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the monitor's ingest queue is above 80%",
@@ -161,6 +166,17 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "no successful checkpoint for over 10 minutes",
                          "runbook_url": "docs/operations/RUNBOOKS.md#checkpointstale"}},
+        {"alert": "IncidentsRefused", "expr": "increase(sit_incidents_refused_total[10m]) > 0",
+         "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the monitor holds its maximum of open incidents and is "
+                                    "dropping new ones (a notification flood, or an outage too "
+                                    "wide for the incident table)",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#incidentsrefused"}},
+        {"alert": "MitigationReverted", "expr": "max by (action) (sit_action_drift) == 1",
+         "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the mitigation {{ $labels.action }} no longer holds while "
+                                    "its incident is open (undone by a deploy or by hand)",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#mitigationreverted"}},
         {"alert": "KillSwitchEngaged", "expr": "sit_kill_switch_engaged == 1", "for": "0m",
          "labels": {"severity": "info", "source": "prometheus"},
          "annotations": {"summary": "automated mitigation is disabled by the kill switch",
@@ -197,10 +213,14 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the scheduled health check has not passed for 15 minutes",
                          "runbook_url": "docs/operations/RUNBOOKS.md#scheduledcheckfailing"}},
+        # hourly backups (cronjobs.yaml, minute 17) give a one-hour RPO: one missed backup is
+        # already a breach, so the alert fires 15 minutes after the next one was due (it fired
+        # after 2 hours: review 02)
         {"alert": "BackupStale",
-         "expr": 'time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"} > 7200',
+         "expr": 'time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"} > 4500',
          "labels": {"severity": "ticket", "source": "prometheus"},
-         "annotations": {"summary": "no successful backup of the monitor's state for 2 hours",
+         "annotations": {"summary": "no successful backup of the monitor's state for 75 minutes "
+                                    "(the recovery point objective is one hour)",
                          "runbook_url": "docs/operations/RUNBOOKS.md#backupstale"}},
         {"alert": "BackendEjected", "expr": "sit_gateway_backend_healthy == 0", "for": "1m",
          "labels": {"severity": "ticket", "source": "prometheus"},
@@ -233,6 +253,40 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "for": "5m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "volume {{ $labels.persistentvolumeclaim }} is over 90% full",
                          "runbook_url": "docs/operations/RUNBOOKS.md#resourceexhaustion"}},
+        # the monitor reports its own volume (kind's local-path volumes may not export kubelet
+        # volume statistics); a linear projection of the last 6 hours that reaches zero within
+        # 12 hours, for an hour, warns at least 11 hours ahead (review 02, R5 and V5)
+        {"alert": "StateVolumeFillingUp",
+         "expr": "predict_linear(sit_state_volume_free_bytes[6h], 12 * 3600) < 0",
+         "for": "1h", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's state volume will be full within 12 hours at "
+                                    "the current rate",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#statevolumefillingup"}},
+        # records refused at a memory bound are lost to every SLO, while the gateways got HTTP
+        # 200 for them (ingest is journal-first): a ticket within minutes, not after the 1%
+        # threshold of TelemetryDropped (review 04, section 6)
+        {"alert": "MonitorAtCapacity",
+         "expr": 'sum by (status) (rate(sit_ingest_records_total{status=~"inflight_full|stream_limit"}[5m])) > 0',
+         "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor refuses lifecycle events at a capacity bound "
+                                    "({{ $labels.status }}): those requests are missing from "
+                                    "every SLO", "runbook_url": "docs/operations/RUNBOOKS.md#monitoratcapacity"}},
+        # one event loop runs the monitor's ingest, closes, checkpoints and probes; a long stall
+        # delays all of them (review 04, R4)
+        {"alert": "MonitorLoopStalled",
+         "expr": "sit_event_loop_lag_max_seconds > 1",
+         "for": "10m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's event loop stalled for over a second, "
+                                    "repeatedly, for 10 minutes",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#monitorloopstalled"}},
+        # the gateway timestamps first tokens in its loop: its lag is TTFT measurement error
+        {"alert": "GatewayLoopLag",
+         "expr": "sit_gateway_event_loop_lag_max_seconds > 0.1",
+         "for": "10m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "gateway {{ $labels.instance }} event loop lags over 100 "
+                                    "ms: its TTFT and latency timestamps are off by up to that "
+                                    "much",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#gatewaylooplag"}},
     ]  # fmt: skip
     return {"groups": [
         {"name": "sit-slo-recording", "interval": "30s", "rules": rec_rules},
@@ -255,7 +309,7 @@ def alertmanager_config(webhook_url: str) -> dict[str, Any]:
     frag = pol.to_alertmanager({"page": "sit-page", "ticket": "sit-ticket", "info": "sit-info"})
     receiver = {"url": webhook_url, "send_resolved": True,
                 "http_config": {"authorization": {"type": "Bearer",
-                                                  "credentials_file": "/etc/alertmanager/secrets/ingest-token"}}}  # fmt: skip
+                                                  "credentials_file": "/etc/alertmanager/secrets/webhook-token"}}}  # fmt: skip
     return {
         "global": {"resolve_timeout": "5m"},
         "route": frag["route"],
@@ -528,6 +582,35 @@ def dashboards() -> dict[str, dict[str, Any]]:
         "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"sit.*\",container!=\"\"}[2m]))"
         " / sum by (pod) (kube_pod_container_resource_requests{namespace=~\"sit.*\",resource=\"cpu\"})",
         "{{pod}}")], "percentunit")  # fmt: skip
+    # the monitor's own limits (reviews 02 and 04): its memory bounds, its event loop, its disk
+    b.row("The monitor's own limits")
+    b.ts("Held request records and deduplication ids", [
+        ("sit_open_request_records", "held records (bound 500k)"),
+        ("sit_dedup_entries", "deduplication ids (bound 1M)"),
+        ("sit_queue_events", "queued events (bound 200k)")], "short",
+        description="Each bound refuses new requests when reached (MonitorAtCapacity); "
+                    "docs/operations/CAPACITY.md gives the request rates at which they do.")  # fmt: skip
+    b.ts("Refused at a bound", [(
+        'sum by (status) (rate(sit_ingest_records_total{status=~"inflight_full|stream_limit"}[5m]))',
+        "{{status}}")], "short")  # fmt: skip
+    b.ts("Event-loop lag", [
+        ("histogram_quantile(0.99, sum by (le) (rate(sit_event_loop_lag_seconds_bucket[5m])))",
+         "monitor p99"),
+        ("sit_event_loop_lag_max_seconds", "monitor max (1-2 min)"),
+        ("sit_gateway_event_loop_lag_max_seconds", "gateway {{instance}} max")], "s",
+        description="How late each process's loop ran a 100 ms timer: the monitor stalls during "
+                    "closes and checkpoints; the gateway's lag is the error of its TTFT "
+                    "timestamps.")  # fmt: skip
+    b.ts("Garbage-collection pauses (p99)", [
+        ("histogram_quantile(0.99, sum by (le) (rate(sit_gc_pause_seconds_bucket[5m])))",
+         "monitor"),
+        ("histogram_quantile(0.99, sum by (le, instance) "
+         "(rate(sit_gateway_gc_pause_seconds_bucket[5m])))", "gateway {{instance}}")], "s")  # fmt: skip
+    b.ts("State volume", [("sit_state_volume_free_bytes", "free"),
+                          ("sit_journal_bytes", "journal"),
+                          ("sit_checkpoint_bytes", "last checkpoint"),
+                          ("sit_outputs_bytes", "window outputs")], "bytes",
+         description="StateVolumeFillingUp projects the free space 12 hours ahead.")  # fmt: skip
     out["capacity"] = b.json()
 
     b = _Board(

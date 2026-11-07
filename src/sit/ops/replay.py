@@ -114,13 +114,16 @@ def check_record(engine: Engine, kind: str, data: Any) -> None:
         raise RecordError(f"unknown journal record kind {kind!r}")
 
 
-def apply_record(engine: Engine, rec: JournalRecord,
-                 stats: dict[str, int] | None = None) -> list[Any]:  # fmt: skip
+def apply_record(engine: Engine, rec: JournalRecord, stats: dict[str, int] | None = None,
+                 events: list[Event] | None = None) -> list[Any]:  # fmt: skip
     """Apply one journal record; return the engine's outputs (window records, alerts...).
-    ``stats`` receives the ingest statuses of an events record (applied, late, future...)."""
+    ``stats`` receives the ingest statuses of an events record (applied, late, future...).
+    ``events``: the record's events already parsed (the service parses each batch once, at
+    intake, review 04 R5; replay parses the journal's wire form)."""
     kind, data = rec.kind, rec.data
     if kind == "events":
-        events = [ev for obj in data for ev in parse_record(obj)]
+        if events is None:
+            events = [ev for obj in data for ev in parse_record(obj)]
         st = engine.ingest(events)
         if stats is not None:
             for k, v in st.items():

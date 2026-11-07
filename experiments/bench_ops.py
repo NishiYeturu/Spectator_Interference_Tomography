@@ -187,6 +187,7 @@ def _wait_http(url: str, timeout: float = 30.0) -> None:
 def _service_config(d: Path, port: int, fsync: str) -> Path:
     (d / "ingest").write_text("i" * 32)
     (d / "oper").write_text("o" * 32)
+    (d / "hook").write_text("h" * 32)
     (d / "slo.yaml").write_text((REPO / "deploy/config/slo.yaml").read_text())
     cfg = f"""apiVersion: sit/v1
 kind: ServiceConfig
@@ -196,7 +197,7 @@ engine: {{window: 60s, allowed_lateness: 30s, request_timeout: 180s, dedup_reten
 slo_file: slo.yaml
 storage: {{dir: state, fsync: {fsync}, fsync_interval: 200ms, checkpoint_interval: 60s}}
 server: {{listen: "127.0.0.1:{port}", tick: 1s, queue_batches: 256, ack: durable}}
-auth: {{ingest_token_file: ingest, operator_token_file: oper}}
+auth: {{ingest_token_file: ingest, operator_token_file: oper, webhook_token_file: hook}}
 """
     (d / "sit.yaml").write_text(cfg)
     return d / "sit.yaml"
@@ -266,15 +267,19 @@ def service(seconds: float) -> list[dict[str, Any]]:
 # ------------------------------------------------------------------------------ 4: the gateway
 
 
-async def _stream_requests(url: str, n: int) -> dict[str, list[float]]:
+async def _stream_requests(url: str, n: int, concurrency: int = 1) -> dict[str, list[float]]:
+    """``n`` streamed completions, ``concurrency`` at a time (closed loop: each client sends its
+    next request when the previous one finished)."""
     import aiohttp
 
-    ttft, e2e = [], []
+    ttft: list[float] = []
+    e2e: list[float] = []
     # the fake engine serves /v1/completions only; the first run posted chat completions,
     # got 404 from it and recorded no samples (BENCHMARKS.md)
     body = {"model": "m", "stream": True, "max_tokens": 16, "prompt": "hello there"}
-    async with aiohttp.ClientSession() as s:
-        for _ in range(n):
+
+    async def client(s: Any, k: int) -> None:
+        for _ in range(k):
             t0 = time.perf_counter()
             first = None
             async with s.post(url, json=body) as r:
@@ -284,6 +289,10 @@ async def _stream_requests(url: str, n: int) -> dict[str, list[float]]:
             if first is not None:
                 ttft.append(first - t0)
                 e2e.append(time.perf_counter() - t0)
+
+    conn = aiohttp.TCPConnector(limit=concurrency)
+    async with aiohttp.ClientSession(connector=conn) as s:
+        await asyncio.gather(*(client(s, n // concurrency) for _ in range(concurrency)))
     return {"ttft": ttft, "e2e": e2e}
 
 
@@ -311,18 +320,30 @@ def gateway(n: int) -> dict[str, Any]:
             warm = asyncio.run(_stream_requests(f"http://127.0.0.1:{pg}/v1/completions", 20))
             if not warm["ttft"]:
                 raise RuntimeError("no streamed tokens came back through the gateway")
-            res = {}
-            for label, port in (("direct", pe), ("gateway", pg), ("direct_again", pe)):
-                r = asyncio.run(_stream_requests(f"http://127.0.0.1:{port}/v1/completions", n))
-                res[label] = {"ttft_ms": _pcts(r["ttft"]), "e2e_ms": _pcts(r["e2e"])}
-            d_ttft = res["gateway"]["ttft_ms"]["p50"] - statistics.mean(
-                [res["direct"]["ttft_ms"]["p50"], res["direct_again"]["ttft_ms"]["p50"]]
-            )
-            d_e2e = res["gateway"]["e2e_ms"]["p50"] - statistics.mean(
-                [res["direct"]["e2e_ms"]["p50"], res["direct_again"]["e2e_ms"]["p50"]]
-            )
-            res["overhead_ms_p50"] = {"ttft": d_ttft, "e2e": d_e2e}
-            print(json.dumps(res["overhead_ms_p50"]), flush=True)
+            res: dict[str, Any] = {}
+            # direct, through the gateway, direct again (drift check), at each concurrency; the
+            # engine has 4 slots, so 4 clients fill it and 16 queue in front of it
+            for conc in (1, 4, 16):
+                runs: dict[str, Any] = {}
+                for label, port in (("direct", pe), ("gateway", pg), ("direct_again", pe)):
+                    r = asyncio.run(_stream_requests(f"http://127.0.0.1:{port}/v1/completions",
+                                                     n, conc))  # fmt: skip
+                    runs[label] = {"n": len(r["ttft"]), "ttft_ms": _pcts(r["ttft"]),
+                                   "e2e_ms": _pcts(r["e2e"])}  # fmt: skip
+                over = {}
+                for metric in ("ttft_ms", "e2e_ms"):
+                    for q in ("p50", "p99"):
+                        base = statistics.mean([runs["direct"][metric][q],
+                                                runs["direct_again"][metric][q]])  # fmt: skip
+                        over[f"{metric.removesuffix('_ms')}_{q}"] = (
+                            runs["gateway"][metric][q] - base
+                        )
+                runs["overhead_ms"] = over
+                res[f"concurrency_{conc}"] = runs
+                print(json.dumps({"concurrency": conc, **over}), flush=True)
+            # kept for the earlier report format: sequential overhead at the median
+            res["overhead_ms_p50"] = {"ttft": res["concurrency_1"]["overhead_ms"]["ttft_p50"],
+                                      "e2e": res["concurrency_1"]["overhead_ms"]["e2e_p50"]}  # fmt: skip
             return res
     finally:
         for p in procs:

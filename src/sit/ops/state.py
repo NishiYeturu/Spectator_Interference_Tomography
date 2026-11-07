@@ -111,11 +111,14 @@ def list_checkpoints(directory: str | Path) -> list[Path]:
     return sorted(d.glob(f"{_PREFIX}*{_SUFFIX}"))
 
 
-def read_header(path: str | Path) -> dict[str, Any]:
-    raw = Path(path).read_bytes()
-    head, sep, _ = raw.partition(b"\n")
+#: the longest header line read (a header is a few hundred bytes; this only stops a file without
+#: a newline from being read whole)
+_MAX_HEADER = 1 << 20
+
+
+def _parse_header(head: bytes) -> dict[str, Any]:
     try:
-        header = json.loads(head) if sep else None
+        header = json.loads(head) if head.endswith(b"\n") else None
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
         raise CheckpointError("not an engine checkpoint (bad header)") from e
     if not isinstance(header, dict) or header.get("format") != FORMAT:
@@ -123,10 +126,20 @@ def read_header(path: str | Path) -> dict[str, Any]:
     return header
 
 
+def read_header(path: str | Path) -> dict[str, Any]:
+    """The header of a checkpoint, reading only its first line (the service reads the oldest
+    checkpoint's header after every checkpoint: reading the whole file there cost twice the
+    checkpoint's size every minute, review 02 defect 3)."""
+    with open(path, "rb") as f:
+        return _parse_header(f.readline(_MAX_HEADER))
+
+
 def load_state(path: str | Path, key: bytes | None = None) -> tuple[Engine, dict[str, Any]]:
-    raw = Path(path).read_bytes()
-    _, _, payload = raw.partition(b"\n")
-    header = read_header(path)
+    """Check and load a checkpoint. Memory: one copy of the payload (read once, hashed and MACed
+    incrementally, unpickled from the same buffer) plus the engine it holds (review 02, R4)."""
+    with open(path, "rb") as f:
+        header = _parse_header(f.readline(_MAX_HEADER))
+        payload = f.read()
     if header.get("version") != VERSION:
         raise CheckpointError(f"unsupported checkpoint format version {header.get('version')!r}")
     if header.get("schema") != STATE_SCHEMA:

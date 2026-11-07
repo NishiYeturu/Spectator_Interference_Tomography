@@ -1,5 +1,6 @@
 # Least privilege for the action controller: read and change the scale of exactly the
-# deployments its policy names (deploy/config/actions.yaml), nothing else.
+# deployments its policy names (deploy/config/actions.yaml), and read those deployments' status
+# to verify that a change took effect (pods that exist and are available), nothing else.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -9,6 +10,10 @@ rules:
     resources: ["deployments/scale"]
     resourceNames: ["llm-canary", "batch-cpu"]
     verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["llm-canary", "batch-cpu"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

@@ -2,15 +2,19 @@
 # /etc/sit). Validate with: sit validate deploy/config/sit.yaml
 apiVersion: sit/v1
 kind: ServiceConfig
-revision: "2026-11-07.2-e1"
+revision: "2026-11-07.3-e1"
 engine:
   window: 60s               # tumbling windows, shared by every stream
   allowed_lateness: 30s     # a window closes 30 s after its end; later terminal events are late
   request_timeout: 180s     # longer than the gateway's total timeout (120 s): no false "missing"
   dedup_retention: 600s     # >= request_timeout, so a late duplicate cannot create a phantom
   max_future: 120s
-  max_streams: 10000
-  max_inflight_per_stream: 100000
+  # Memory bounds; each refuses new requests as inflight_full or stream_limit (MonitorAtCapacity).
+  # The request rates they allow and the memory they cost: docs/operations/CAPACITY.md.
+  max_streams: 2000                # the size the event-loop pauses were measured up to
+  max_inflight_per_stream: 100000  # held records: open, or finished and waiting up to 90 s for
+  max_inflight_total: 500000       #   their window to close (rate x (duration + up to 90 s))
+  max_dedup_total: 1000000         # ids kept 10 minutes after their window closes, about 200 B each
   streams: ["chat/*"]
 alerts:
   latency_metric: ttft
@@ -35,11 +39,12 @@ incidents: {source: alertmanager, resolve_after: 5m, reopen_window: 30m, ack_tim
 slo_file: slo.yaml
 actions_file: actions.yaml
 storage: {dir: /var/lib/sit, fsync: interval, fsync_interval: 200ms, checkpoint_interval: 60s,
-          keep_checkpoints: 3}
+          keep_checkpoints: 3, outputs_max_bytes: 33554432, outputs_keep: 3}  # disk: CAPACITY.md
 server: {listen: "0.0.0.0:8080", tick: 1s, queue_batches: 256, ack: durable, drain_timeout: 20s}
 auth:
   ingest_token_file: /etc/sit/secrets/ingest-token
   operator_token_file: /etc/sit/secrets/operator-token
+  webhook_token_file: /etc/sit/secrets/webhook-token
   checkpoint_key_file: /etc/sit/secrets/checkpoint-key
 alertmanager: {url: "http://alertmanager:9093", push_interval: 15s}
 kill_switch_file: /etc/sit/kill-switch/state
@@ -50,4 +55,4 @@ detectors:
 # Every closed window and delayed label as JSON lines, on the state volume: the platform's own
 # windows become training data for a detector (`sit export-windows`, then `sit fit`).
 outputs_file: /var/lib/sit/outputs/windows.ndjson
-metrics: {max_streams: 200}
+metrics: {max_streams: 200, priority_streams: ["chat/stable", "chat/canary"]}

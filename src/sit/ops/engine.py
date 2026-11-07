@@ -103,6 +103,15 @@ class EngineConfig:
     max_future_s: float = 120.0
     max_streams: int = 10_000
     max_inflight_per_stream: int = 100_000
+    #: in-flight request records across all streams; a new request beyond it is refused as
+    #: ``inflight_full`` (review 10, R3: the per-stream cap alone allowed 10,000 x 100,000)
+    max_inflight_total: int = 500_000
+    #: request ids kept for deduplication across all streams (about 200 B each); a new request
+    #: beyond it is refused as ``inflight_full`` (review 02, R3: the map was unbounded and held
+    #: lambda x 10-11 minutes of ids). Each finished request stays in the map for
+    #: ``dedup_retention`` after its window closes, so the bound caps the sustained request rate
+    #: near ``max_dedup_total / (duration + width + allowed_lateness + dedup_retention)``.
+    max_dedup_total: int = 1_000_000
     max_close_per_advance: int = 100_000
     stream_patterns: tuple[str, ...] = ("*",)
     stream_idle_ttl_s: float = 86_400.0
@@ -133,7 +142,8 @@ class EngineConfig:
                 "dedup_retention_s must be at least allowed_lateness_s and "
                 "request_timeout_s (otherwise a late duplicate can create a phantom request)"
             )
-        for name in ("max_streams", "max_inflight_per_stream", "max_close_per_advance"):
+        for name in ("max_streams", "max_inflight_per_stream", "max_inflight_total",
+                     "max_dedup_total", "max_close_per_advance"):  # fmt: skip
             v = getattr(self, name)
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
                 out.append(f"{name} must be a positive integer")
@@ -226,6 +236,10 @@ def _expiry_of(st: _Stream) -> dict[str, int]:
 class _Stream:
     """All state of one monitored stream."""
 
+    #: which configured detector bundle the stream's detector came from (``name@sha256``); a
+    #: class attribute so that checkpoints written before it existed restore (None: unknown)
+    detector_source: str | None = None
+
     def __init__(self, name: str, first_k: int, slos: Sequence[SLOSpec], cfg: EngineConfig,
                  detector: Detector | None) -> None:  # fmt: skip
         self.name = name
@@ -257,6 +271,30 @@ class _Stream:
 
 class Engine:
     """See the module documentation. Not thread-safe: the service calls it from one task."""
+
+    #: running count of in-flight records over all streams; None until first needed, so that a
+    #: checkpoint written before the global cap existed restores and recounts (a class attribute)
+    _inflight_total: int | None = None
+    #: detector pattern -> the bundle it was loaded from (``name@sha256``); class default for old
+    #: checkpoints
+    _detector_sources: dict[str, str] = {}  # noqa: RUF012 (replaced per instance, never mutated)
+
+    #: running count of deduplication ids over all streams (None: recount; a class attribute so
+    #: that older checkpoints restore)
+    _dedup_total: int | None = None
+
+    def _inflight(self) -> int:
+        """Request records held in memory: open, and finished but waiting for their window to
+        close (up to width + allowed_lateness after they finish). The in-flight caps count these,
+        because they bound memory, not concurrency (review 02, defect 1)."""
+        if self._inflight_total is None:
+            self._inflight_total = sum(len(s.records) for s in self.streams.values())
+        return self._inflight_total
+
+    def _dedup(self) -> int:
+        if self._dedup_total is None:
+            self._dedup_total = sum(len(s.retired) for s in self.streams.values())
+        return self._dedup_total
 
     def __init__(self, cfg: EngineConfig, slos: SLOConfig | None = None,
                  detectors: Mapping[str, Detector] | None = None) -> None:  # fmt: skip
@@ -294,15 +332,52 @@ class Engine:
         if len(self.streams) >= self.cfg.max_streams:
             return "stream_limit"
         assert self.next_k is not None
-        det = None
+        det, source = None, None
         for pattern, tmpl in self._detector_templates.items():
             if fnmatch.fnmatchcase(name, pattern):
-                det = _clone_detector(tmpl)
+                det, source = _clone_detector(tmpl), self._detector_sources.get(pattern)
                 break
         specs = self.slos.for_stream(name) if self.slos is not None else ()
         st = _Stream(name, self.next_k, specs, self.cfg, det)
+        st.detector_source = source
         self.streams[name] = st
         return st
+
+    def set_detectors(self, templates: Mapping[str, Detector],
+                      sources: Mapping[str, str]) -> list[str]:  # fmt: skip
+        """Install the configured detectors (pattern -> fitted detector, and the bundle each came
+        from) on a running or restored engine, and return what changed (review 05, R7: a new
+        detector used to reach only streams created after it, so a monitor had to start from
+        an empty state to use one).
+
+        Per existing stream: a detector from the same bundle keeps its state; a missing, failed
+        or different one is replaced by a fresh copy of the configured detector (its threshold
+        and pending labels start again, and ``DetectorFailed`` clears); a detector no pattern
+        configures any more is removed. A detector restored from a checkpoint that predates the
+        recorded source is kept and adopts the configured source."""
+        changes = []
+        self._detector_templates = dict(templates)
+        self._detector_sources = dict(sources)
+        for name, st in self.streams.items():
+            pattern = next((p for p in templates if fnmatch.fnmatchcase(name, p)), None)
+            if pattern is None:
+                if st.detector is not None or st.detector_error is not None:
+                    st.detector, st.detector_error, st.detector_source = None, None, None
+                    st.pending_labels.clear()
+                    changes.append(f"stream {name}: detector removed")
+                continue
+            source = sources.get(pattern)
+            if st.detector is not None and st.detector_source in (source, None):
+                st.detector_source = source  # unchanged (or of unknown origin): keeps its state
+                continue
+            why = ("replaced: bundle changed" if st.detector is not None
+                   else "re-attached after a failure" if st.detector_error is not None
+                   else "attached")  # fmt: skip
+            st.detector = _clone_detector(templates[pattern])
+            st.detector_error, st.detector_source = None, source
+            st.pending_labels.clear()
+            changes.append(f"stream {name}: detector {why} (fresh state)")
+        return changes
 
     def _init_clock(self, t: float) -> None:
         if self.next_k is None:
@@ -351,6 +426,12 @@ class Engine:
                 return "late"
             if len(st.records) >= self.cfg.max_inflight_per_stream:
                 return "inflight_full"
+            total = self._inflight()
+            if total >= self.cfg.max_inflight_total:
+                return "inflight_full"
+            if self._dedup() >= self.cfg.max_dedup_total:
+                return "inflight_full"
+            self._inflight_total = total + 1
             rec = st.records[rid] = RequestRecord(ev.t)
             k_exp = max(self.window_of(ev.t + timeout), self.next_k)
             st.expiry_index.setdefault(k_exp, []).append(rid)
@@ -465,20 +546,30 @@ class Engine:
             r.outcome = Outcome.MISSING
             finished.append(r)
             del st.records[rid]
+            if self._inflight_total is not None:
+                self._inflight_total -= 1
             st.retired[rid] = (retain, True)
             st.retire_index.setdefault(retain, []).append(rid)
+            if self._dedup_total is not None:
+                self._dedup_total += 1
         for rid in st.term_index.pop(k, ()):
             r = st.records.pop(rid, None)
             if r is None:
                 continue
+            if self._inflight_total is not None:
+                self._inflight_total -= 1
             exp.pop(rid, None)
             finished.append(r)
             st.retired[rid] = (retain, False)
             st.retire_index.setdefault(retain, []).append(rid)
+            if self._dedup_total is not None:
+                self._dedup_total += 1
         for rid in st.retire_index.pop(k, ()):
             got = st.retired.get(rid)
             if got is not None and got[0] == k:
                 del st.retired[rid]
+                if self._dedup_total is not None:
+                    self._dedup_total -= 1
 
         counts = dict.fromkeys((o.value for o in _OUTCOMES), 0)
         sk = {m: DDSketch(cfg.sketch_eps) for m in ("e2e", "ttft", "queue")}
@@ -669,6 +760,8 @@ class Engine:
         ttl = self.cfg.stream_idle_ttl_s
         for name in [n for n, s in self.streams.items()
                      if not s.records and s.last_event_t < t_end - ttl and s.windows > 0]:  # fmt: skip
+            if self._dedup_total is not None:
+                self._dedup_total -= len(self.streams[name].retired)
             del self.streams[name]
             self.retired_streams += 1
 

@@ -204,11 +204,24 @@ def load_day(stratum: str, day: int) -> pd.DataFrame:
     return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
 
 
+#: How a request without a recorded TTFT enters the windows. ``drop`` is the registered rule
+#: (PROTOCOL_P4: excluded, the window p95 describes the requests that have one). ``deadline`` is a
+#: post hoc sensitivity analysis (reviews 07 and 08): such a request is counted as slow, with a
+#: TTFT of MISSING_DEADLINE_S (above every stratum's SLO), observed when that deadline passes.
+MISSING = "drop"
+MISSING_DEADLINE_S = 120.0
+
+
 def to_records(raw: pd.DataFrame, stratum: str) -> pd.DataFrame:
     """Common record format (``sit.records``): ``ok`` when a TTFT is finite and non-negative."""
     ttft = raw["ttft"].to_numpy(float)
     start = raw["t_start"].to_numpy(float)
     ok = np.isfinite(ttft) & (ttft >= 0)
+    if MISSING == "deadline":
+        ttft = np.where(ok, ttft, MISSING_DEADLINE_S)
+        ok = np.ones_like(ok)
+    elif MISSING != "drop":
+        raise ValueError(f"unknown missing-TTFT rule {MISSING!r}")
     return pd.DataFrame({
         "request_id": [f"{stratum}:{i}" for i in range(len(raw))],
         "t_start": start,

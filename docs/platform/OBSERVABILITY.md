@@ -17,8 +17,10 @@ from code and provisioned into Grafana.
 
 **Cardinality.** The gateway's labels are bounded by the number of backends and outcomes. The
 engine's per-stream series are exported for at most `metrics.max_streams` streams (200 in the
-reference configuration), chosen by recent traffic; the rest are still monitored and alerted on,
-only not exported as series. Request ids and trace ids never become labels.
+reference configuration): the configured `metrics.priority_streams` first, then the others in
+name order (not by traffic: a busy stream named late in the alphabet can be left out). The rest
+are still monitored and alerted on, only not exported as series. Request ids and trace ids never
+become labels.
 
 ## Traces
 

@@ -10,6 +10,13 @@
 #                                                  # released image, unchanged, into Artifact
 #                                                  # Registry and deploy it by digest; the model
 #                                                  # image stays the one already deployed
+#   BOOTSTRAP=1 scripts/cloud/deploy-gke.sh build  # owner, with an admin identity, once and after
+#                                                  # any change to a cluster-scoped object
+#
+# Cluster-scoped objects (Namespace, ClusterRoles and their bindings, PriorityClass) are applied
+# only with BOOTSTRAP=1: the deploy workflow's identity (roles/container.developer) cannot change
+# RBAC, and a routine deploy refuses to run if those objects differ from the cluster's (review 09,
+# R4). If a rollout does not become ready, every deployment and the monitor are rolled back.
 #
 # Registry, cluster and the backup identity come from `terraform output` unless REGISTRY,
 # CLUSTER, LOCATION and BACKUP_SA are set (the deploy workflow sets them from its environment).
@@ -64,16 +71,62 @@ if ! kubectl -n sit get secret -o name 2>/dev/null | grep -q sit-secrets; then
 else
   mkdir -p "$ov/.secrets"
   current=$(kubectl -n sit get secret -o name | grep sit-secrets | tail -1)
-  for k in ingest-token operator-token checkpoint-key gateway-admin-token grafana-admin-password; do
-    kubectl -n sit get "$current" -o "jsonpath={.data.$k}" | base64 -d > "$ov/.secrets/$k"
+  for k in ingest-token operator-token webhook-token checkpoint-key gateway-admin-token grafana-admin-password; do
+    v=$(kubectl -n sit get "$current" -o "jsonpath={.data.$k}")
+    if [ -n "$v" ]; then printf '%s' "$v" | base64 -d > "$ov/.secrets/$k"; fi
   done
+  scripts/local/make-secrets.sh "$ov/.secrets" >/dev/null  # creates any key the cluster lacks
 fi
 (cd "$ov" && kustomize edit set image "sit=$SIT_IMAGE" "sit-model=$MODEL_IMAGE")
 sed -i "s#BACKUP_SERVICE_ACCOUNT#$BACKUP_SA#" "$ov/kustomization.yaml"
 kubectl kustomize --load-restrictor LoadRestrictionsNone "$ov" > "$work/manifests.yaml"
 python3 scripts/ci/check_manifests.py --namespace sit "$work/manifests.yaml"
-kubectl apply --server-side --force-conflicts -f "$work/manifests.yaml"
+python3 - "$work/manifests.yaml" "$work/cluster.yaml" "$work/namespaced.yaml" <<'PY'
+import sys, yaml
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+scoped = {"Namespace", "ClusterRole", "ClusterRoleBinding", "PriorityClass",
+          "CustomResourceDefinition"}
+cluster = [d for d in docs if d["kind"] in scoped]
+yaml.safe_dump_all(cluster, open(sys.argv[2], "w"))
+yaml.safe_dump_all([d for d in docs if d["kind"] not in scoped], open(sys.argv[3], "w"))
+PY
+if [ -n "${BOOTSTRAP:-}" ]; then
+  kubectl apply --server-side -f "$work/cluster.yaml"
+else
+  # read-only comparison (a server-side dry run would need the write permission it checks)
+  python3 - "$work/cluster.yaml" <<'PY'
+import json, subprocess, sys, yaml
+KEYS = {"ClusterRole": ("rules",), "ClusterRoleBinding": ("roleRef", "subjects"),
+        "PriorityClass": ("value", "globalDefault", "preemptionPolicy"), "Namespace": ()}
+bad = []
+for d in yaml.safe_load_all(open(sys.argv[1])):
+    if not d:
+        continue
+    kind, name = d["kind"], d["metadata"]["name"]
+    r = subprocess.run(["kubectl", "get", kind, name, "-o", "json"], capture_output=True, text=True)
+    if r.returncode != 0:
+        bad.append(f"{kind}/{name}: missing or unreadable")
+        continue
+    live = json.loads(r.stdout)
+    for k in KEYS.get(kind, ()):
+        if live.get(k) != d.get(k):
+            bad.append(f"{kind}/{name}: {k} differs")
+if bad:
+    sys.exit("cluster-scoped objects differ from the cluster's (the owner runs BOOTSTRAP=1 "
+             "first):\n  " + "\n  ".join(bad))
+PY
+fi
+# without --force-conflicts: a field another manager owns (an autoscaler's replicas, an engaged
+# kill switch) makes the apply fail instead of being overwritten
+kubectl apply --server-side -f "$work/namespaced.yaml"
+rolled_back() {
+  echo "a rollout did not become ready: rolling everything back" >&2
+  for r in deployment/gateway deployment/llm-stable deployment/llm-canary statefulset/monitor; do
+    kubectl -n sit rollout undo "$r" || true
+  done
+  exit 1
+}
 for r in statefulset/monitor deployment/gateway deployment/llm-stable deployment/llm-canary; do
-  kubectl -n sit rollout status "$r" --timeout=900s
+  kubectl -n sit rollout status "$r" --timeout=900s || rolled_back
 done
 echo "deployed $SIT_IMAGE"
