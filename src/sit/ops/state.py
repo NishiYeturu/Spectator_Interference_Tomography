@@ -31,7 +31,7 @@ import pickle
 import tempfile
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +39,15 @@ from sit.checkpoint import AUTH, CheckpointError, _check_key, _mac, _Unpickler
 from sit.ops.engine import Engine
 from sit.ops.journal import Journal, JournalRecord
 
-__all__ = ["STATE_SCHEMA", "Recovered", "list_checkpoints", "load_state", "recover", "save_state"]
+__all__ = [
+    "STATE_SCHEMA",
+    "Recovered",
+    "RecoveryError",
+    "list_checkpoints",
+    "load_state",
+    "recover",
+    "save_state",
+]
 
 log = logging.getLogger("sit.ops.state")
 FORMAT = "sit-engine-state"
@@ -147,12 +155,26 @@ class Recovered:
     checkpoint_seq: int
     replayed: int
     skipped_checkpoints: list[str]
+    failed_records: list[int] = field(default_factory=list)  #: records whose replay raised
+
+
+class RecoveryError(RuntimeError):
+    """The state cannot be rebuilt faithfully (a gap between the checkpoint and the journal)."""
 
 
 def recover(directory: str | Path, journal: Journal, fresh: Callable[[], Engine],
             apply: Callable[[Engine, JournalRecord], None],
-            key: bytes | None = None) -> Recovered:  # fmt: skip
-    """Newest loadable checkpoint (or ``fresh()``), then every journal record after it."""
+            key: bytes | None = None, allow_gap: bool = False) -> Recovered:  # fmt: skip
+    """Newest loadable checkpoint (or ``fresh()``), then every journal record after it.
+
+    The first replayed record must follow the checkpoint (or be record 1 when no checkpoint
+    loads): a journal compacted past every usable checkpoint would otherwise rebuild the state
+    from a suffix of its inputs, silently losing requests, budgets and incidents. That raises
+    :class:`RecoveryError` unless ``allow_gap`` (``SIT_ALLOW_JOURNAL_GAP=1``), which an
+    operator sets only after deciding a partial state is better than restoring a backup.
+
+    A record whose replay raises is logged, counted and skipped, exactly as the live service
+    skipped it when it raised there, so one bad record cannot block recovery."""
     skipped: list[str] = []
     engine: Engine | None = None
     used: Path | None = None
@@ -168,7 +190,23 @@ def recover(directory: str | Path, journal: Journal, fresh: Callable[[], Engine]
     if engine is None:
         engine = fresh()
     n = 0
+    failed: list[int] = []
+    expected = seq + 1
     for rec in journal.read(after_seq=seq):
-        apply(engine, rec)
+        if n == 0 and rec.seq != expected:
+            msg = (f"journal gap: the first record after "
+                   f"{'checkpoint ' + str(seq) if used else 'an empty state'} is {rec.seq}, "
+                   f"expected {expected} (records were compacted away). Restore a backup "
+                   "(docs/operations/DISASTER_RECOVERY.md) or set SIT_ALLOW_JOURNAL_GAP=1 to "
+                   "start from a partial state")  # fmt: skip
+            if not allow_gap:
+                raise RecoveryError(msg)
+            log.error("%s; continuing because SIT_ALLOW_JOURNAL_GAP is set", msg)
+        try:
+            apply(engine, rec)
+        except Exception as e:
+            log.error("journal record %d (%s) failed on replay and is skipped: %s",
+                      rec.seq, rec.kind, e)  # fmt: skip
+            failed.append(rec.seq)
         n += 1
-    return Recovered(engine, used, seq, n, skipped)
+    return Recovered(engine, used, seq, n, skipped, failed)

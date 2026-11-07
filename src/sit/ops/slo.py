@@ -54,6 +54,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -124,8 +125,12 @@ class BurnRule:
     burn_rate: float
     severity: str
 
-    @property
+    @cached_property
     def name(self) -> str:
+        # cached: read for every rule of every SLO of every stream at every window close (8% of
+        # the engine's time before it was cached; docs/platform/BENCHMARKS.md, profile). A
+        # cached_property is computed on first use, so engines restored from checkpoints written
+        # before the cache existed work unchanged.
         return f"{_fmt_duration(self.long_s)}-{_fmt_duration(self.short_s)}"
 
 

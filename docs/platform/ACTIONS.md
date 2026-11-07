@@ -68,7 +68,7 @@ records it as `interrupted` and never retries it automatically.
 | Maximum resource change | `bounds: {min, max, max_step}`; HTTP actions may only send their declared body | `test_enforce_respects_bounds_steps_and_verifies`, invariant `stays_within_bounds_and_steps` |
 | Idempotency key | hash of incident, action and parameters; each key executes at most once | invariant `each_execution_key_runs_once` |
 | Audit record | every decision appended, before the next step, to a hash-chained JSON-lines log; `sit audit verify` detects an edit, deletion or reordering | `test_tampering_with_the_audit_log_is_detected`, invariant `audit_log_verifies` |
-| Outcome check | read-back verification until `verify_timeout` | `test_failed_verification_rolls_back` |
+| Outcome check | read-back verification until `verify_timeout`; a failed verification's record carries the last value read or the read's error (`last_read`) | `test_failed_verification_rolls_back`, `test_kubernetes_scale_to_zero_is_verified` |
 | Rollback or compensating action | the previous value is restored when verification fails (`rollback: true`) | `test_failed_verification_rolls_back`, drill C5 |
 | Timeout | `timeout` on every read and write, `verify_timeout` on verification | `test_write_failure_is_recorded_not_raised` |
 | Failure handling | failed reads, writes and rollbacks are recorded, never raised into the monitor; interrupted executions are never retried | `test_write_failure_is_recorded_not_raised`, `test_interrupted_execution_is_never_retried`, drill C6 |

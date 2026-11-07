@@ -19,7 +19,8 @@ TOKEN = "i" * 32
 OPER = "o" * 32
 
 
-def _write_config(d: Path, queue: int = 64, revision: str = "t1", **extra: str) -> Path:
+def _write_config(d: Path, queue: int = 64, revision: str = "t1", grace: str = "0s",
+                  **extra: str) -> Path:  # fmt: skip
     (d / "ingest").write_text(TOKEN)
     (d / "oper").write_text(OPER)
     (d / "slo.yaml").write_text("""\
@@ -54,7 +55,7 @@ policy: {{group_wait: 0s, group_interval: 1s}}
 slo_file: slo.yaml
 actions_file: actions.yaml
 storage: {{dir: state, fsync: always, checkpoint_interval: 1h}}
-server: {{listen: "127.0.0.1:0", tick: 0.1s, queue_batches: {queue}}}
+server: {{listen: "127.0.0.1:0", tick: 0.1s, queue_batches: {queue}, startup_grace: {grace}}}
 auth: {{ingest_token_file: ingest, operator_token_file: oper}}
 """
     for k, v in extra.items():
@@ -174,6 +175,8 @@ def test_incidents_operator_auth_kill_switch_and_restart(tmp_path: Path) -> None
         assert svc2.engine is not None
         st = svc2.engine.stats()
         assert svc2.m_recovered._value.get() == 0  # the final checkpoint covered everything
+        # the API kill switch engaged before the restart is still engaged after it
+        assert svc2.controller is not None and svc2.controller.kill.engaged()[0] is True
         return st
 
     after = arun(again())
@@ -463,3 +466,87 @@ def test_tracing_exports_spans_over_otlp(tmp_path: Path, monkeypatch) -> None:  
             await s.close()
 
     arun(go())
+
+
+def test_inputs_that_would_fail_never_reach_the_journal(tmp_path: Path) -> None:
+    """A malformed Alertmanager payload or a command for an unknown incident used to be
+    journaled and then fail on every replay, so the monitor could not restart (review 05, M2)."""
+
+    async def go() -> None:
+        svc = MonitorService(_write_config(tmp_path))
+        c = await _client(svc)
+        assert svc.journal is not None
+        before = svc.journal.last_seq
+        r = await c.post("/v1/alertmanager", json={"alerts": [1]},
+                         headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+        assert r.status == 400
+        r = await c.post("/v1/incidents/INC-99999/ack", json={},
+                         headers={"Authorization": f"Bearer {OPER}"})  # fmt: skip
+        assert r.status == 400 and "no incident" in (await r.json())["error"]
+        await asyncio.sleep(0.3)
+        recs = [x for x in svc.journal.read(after_seq=before) if x.kind != "tick"]
+        assert recs == []
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_inputs_refused_total{kind="op"} 1.0' in m
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())
+    svc2 = MonitorService(tmp_path / "sit.yaml")
+    svc2.recover()  # and the state recovers
+    assert svc2.m_replay_failed._value.get() == 0
+
+
+def test_a_new_state_starts_its_clock_from_wall_time(tmp_path: Path) -> None:
+    """The first event no longer sets the window grid: an event a day old is late, and the
+    engine's statuses reach Prometheus (reviews 05 and 06)."""
+
+    async def go() -> str:
+        svc = MonitorService(_write_config(tmp_path))
+        c = await _client(svc)
+        assert svc.engine is not None and svc.engine.next_k is not None
+        old = _events(1, time.time() - 86_400)
+        r = await c.post("/v1/events", json=old, headers={"Authorization": f"Bearer {TOKEN}"})
+        assert r.status == 200
+        await asyncio.sleep(0.3)
+        m = await (await c.get("/metrics")).text()
+        await svc.shutdown()
+        await c.close()
+        return m
+
+    m = arun(go())
+    assert 'sit_ingest_records_total{status="late"} 3.0' in m
+
+
+def test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry(tmp_path: Path) -> None:
+    """After a restart the first tick used to close every window of the outage before the
+    gateways delivered what they buffered, which was then dropped as late (review 06, R4)."""
+    cfg = _write_config(tmp_path, grace="3s")
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+
+    async def first() -> float:
+        svc = MonitorService(cfg)
+        c = await _client(svc)
+        await asyncio.sleep(0.5)
+        t_down = time.time()
+        await svc.shutdown()
+        await c.close()
+        return t_down
+
+    t_down = arun(first())
+
+    async def second() -> str:
+        await asyncio.sleep(2.0)  # the outage: the gateways buffer
+        svc = MonitorService(cfg)
+        c = await _client(svc)
+        r = await c.post("/v1/events", json=_events(5, t_down + 1.0), headers=auth)
+        assert (await r.json())["accepted"] == 15
+        await asyncio.sleep(3.5)  # past the grace: the windows close with the buffered data
+        m = await (await c.get("/metrics")).text()
+        await svc.shutdown()
+        await c.close()
+        return m
+
+    m = arun(second())
+    assert 'sit_ingest_records_total{status="applied"} 15.0' in m
+    assert 'status="late"' not in m

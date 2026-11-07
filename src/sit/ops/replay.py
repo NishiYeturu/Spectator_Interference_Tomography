@@ -18,7 +18,18 @@ from sit.ops.engine import Engine
 from sit.ops.events import Event, parse_record
 from sit.ops.journal import Journal, JournalRecord
 
-__all__ = ["apply_record", "notification_from_alertmanager", "output_digest", "replay_events"]
+__all__ = [
+    "RecordError",
+    "apply_record",
+    "check_record",
+    "notification_from_alertmanager",
+    "output_digest",
+    "replay_events",
+]
+
+
+class RecordError(ValueError):
+    """An input the engine would refuse; it is rejected before it reaches the journal."""
 
 
 def notification_from_alertmanager(payload: Mapping[str, Any], t: float) -> Notification:
@@ -28,10 +39,22 @@ def notification_from_alertmanager(payload: Mapping[str, Any], t: float) -> Noti
     severity is the highest among the *firing* alerts (a group can mix pages and tickets); only
     firing alerts are listed. A payload whose status is ``resolved`` resolves the group."""
     rank = {"info": 0, "ticket": 1, "page": 2}
-    group = {k: str(v) for k, v in (payload.get("groupLabels") or {}).items() if k != "severity"}
+    gl = payload.get("groupLabels") or {}
+    raw_alerts = payload.get("alerts") or []
+    if (
+        not isinstance(gl, Mapping)
+        or not isinstance(raw_alerts, list)
+        or not all(
+            isinstance(a, Mapping) and isinstance(a.get("labels") or {}, Mapping)
+            for a in raw_alerts
+        )
+    ):
+        raise RecordError("not an Alertmanager webhook payload (groupLabels must be an object, "
+                          "alerts a list of objects with object labels)")  # fmt: skip
+    group = {k: str(v) for k, v in gl.items() if k != "severity"}
     alerts: list[tuple[str, Labels]] = []
     severity = "info"
-    for a in payload.get("alerts") or []:
+    for a in raw_alerts:
         lb = {str(k): str(v) for k, v in (a.get("labels") or {}).items()}
         sev = lb.pop("severity", "ticket")
         name = lb.pop("alertname", "unknown")
@@ -50,14 +73,62 @@ def notification_from_alertmanager(payload: Mapping[str, Any], t: float) -> Noti
     return Notification(t, labels_of(group), severity, kind, tuple(sorted(alerts)))
 
 
-def apply_record(engine: Engine, rec: JournalRecord) -> list[Any]:
-    """Apply one journal record; return the engine's outputs (window records, alerts...)."""
+_OPS = ("ack", "note", "resolve", "classify", "action_event")
+
+
+def check_record(engine: Engine, kind: str, data: Any) -> None:
+    """Raise :class:`RecordError` if applying the record would fail. The service checks every
+    input with this before journaling it, so the journal holds only records that replay without
+    an error (a record that failed on replay used to make the state unrecoverable)."""
+    if kind == "events":
+        for obj in data:
+            parse_record(obj)
+    elif kind == "tick":
+        now = float(data["now"]) if isinstance(data, Mapping) else float(data)
+        if now != now or now in (float("inf"), float("-inf")):
+            raise RecordError("a tick needs a finite time")
+        if engine.advance_limit(now) != now:
+            raise RecordError("the tick would close more than max_close_per_advance windows")
+    elif kind == "am":
+        notification_from_alertmanager(data["payload"], float(data["t"]))
+    elif kind == "op":
+        op = data.get("op")
+        if op not in _OPS:
+            raise RecordError(f"unknown operator command {op!r}")
+        if op == "action_event":
+            return
+        try:
+            inc = engine.incidents.get(str(data["incident"]))
+        except ValueError as e:
+            raise RecordError(str(e)) from e
+        if op == "ack" and inc.state == "resolved":
+            raise RecordError(f"{inc.id} is resolved")
+        if op == "note" and not 1 <= len(str(data.get("text", ""))) <= 4000:
+            raise RecordError("a note must have 1-4000 characters")
+        if op == "classify":
+            from sit.ops.incidents import CLASSES
+
+            if data.get("classification") not in CLASSES:
+                raise RecordError(f"classification must be one of {CLASSES}")
+    elif kind != "config":
+        raise RecordError(f"unknown journal record kind {kind!r}")
+
+
+def apply_record(engine: Engine, rec: JournalRecord,
+                 stats: dict[str, int] | None = None) -> list[Any]:  # fmt: skip
+    """Apply one journal record; return the engine's outputs (window records, alerts...).
+    ``stats`` receives the ingest statuses of an events record (applied, late, future...)."""
     kind, data = rec.kind, rec.data
     if kind == "events":
         events = [ev for obj in data for ev in parse_record(obj)]
-        engine.ingest(events)
+        st = engine.ingest(events)
+        if stats is not None:
+            for k, v in st.items():
+                stats[k] = stats.get(k, 0) + v
         return []
     if kind == "tick":
+        if isinstance(data, Mapping):  # {"now": t, "close": bool} (a start-up grace tick)
+            return engine.advance(float(data["now"]), close=bool(data.get("close", True)))
         return engine.advance(float(data))
     if kind == "am":
         n = notification_from_alertmanager(data["payload"], float(data["t"]))

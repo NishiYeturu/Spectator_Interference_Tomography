@@ -63,7 +63,12 @@ from sit.ops.config import ServiceConfig, ServiceConfigError, load_service_confi
 from sit.ops.engine import Engine, LabelRecord, WindowRecord
 from sit.ops.events import EventError, parse_record
 from sit.ops.journal import Journal, JournalRecord
-from sit.ops.replay import apply_record
+from sit.ops.replay import (
+    RecordError,
+    apply_record,
+    check_record,
+    notification_from_alertmanager,
+)
 from sit.ops.sharding import shard_of
 from sit.ops.state import recover, save_state
 
@@ -242,6 +247,7 @@ class MonitorService:
         self.cum_requests: dict[str, dict[str, int]] = {}
         self.cum_slo: dict[tuple[str, str, str], int] = {}
         self.heartbeat = time.monotonic()
+        self.grace_until = 0.0  #: monotonic time until which ticks close no window
         self.last_checkpoint_seq = 0
         self.ingest_token = _read_secret(self.cfg.ingest_token_file)
         self.operator_token = _read_secret(self.cfg.operator_token_file)
@@ -299,6 +305,11 @@ class MonitorService:
         self.m_recovered = Gauge("sit_recovery_replayed_records",
                                  "Journal records replayed at start-up", registry=r)  # fmt: skip
         self.m_recovery_s = Gauge("sit_recovery_seconds", "Start-up recovery time", registry=r)
+        self.m_replay_failed = Gauge("sit_recovery_failed_records",
+                                     "Journal records that failed on replay and were skipped",
+                                     registry=r)  # fmt: skip
+        self.m_refused = Counter("sit_inputs_refused", "Inputs refused before the journal "
+                                 "(they would fail to apply)", ["kind"], registry=r)  # fmt: skip
         self.m_reload = Counter("sit_config_reloads", "Configuration reloads", ["result"],
                                 registry=r)  # fmt: skip
         self.m_info = Gauge("sit_config_info", "Active configuration revisions",
@@ -331,10 +342,20 @@ class MonitorService:
         self.journal = Journal(d / "journal", fsync=self.cfg.fsync,
                                interval_ms=self.cfg.fsync_interval_ms).open()  # fmt: skip
         rec = recover(d / "checkpoints", self.journal, self._fresh_engine, self._replay_apply,
-                      key=self.checkpoint_key)  # fmt: skip
+                      key=self.checkpoint_key,
+                      allow_gap=os.environ.get("SIT_ALLOW_JOURNAL_GAP") == "1")  # fmt: skip
         self.engine = rec.engine
         self.last_checkpoint_seq = rec.checkpoint_seq
         self.m_recovered.set(rec.replayed)
+        self.m_replay_failed.set(len(rec.failed_records))
+        if self.engine.next_k is None:
+            # a new state: start the clock from wall time before any event can arrive, so the
+            # first event cannot set the window grid (an old or mis-scaled first timestamp used to
+            # make every later tick fail: reviews 05 and 06)
+            now = self._now()
+            seq = self.journal.append("tick", {"now": now, "close": False})
+            apply_record(self.engine, JournalRecord(seq, "tick", {"now": now, "close": False}))
+        self.grace_until = time.monotonic() + self.cfg.startup_grace_s
         self.m_recovery_s.set(time.monotonic() - t0)
         if (self.engine.cfg != self.cfg.engine
                 or (self.engine.slos.digest if self.engine.slos else None)
@@ -368,8 +389,9 @@ class MonitorService:
 
         specs = load_action_specs(yaml.safe_load(self.cfg.actions_file.read_text()))
         audit = AuditLog(self.cfg.storage_dir / "audit" / "actions.jsonl")
-        self.controller = ActionController(specs, build_executors(specs), audit,
-                                           KillSwitch(self.cfg.kill_switch_file),
+        kill = KillSwitch(self.cfg.kill_switch_file,
+                          state_path=self.cfg.storage_dir / "actions" / "kill-switch.json")  # fmt: skip
+        self.controller = ActionController(specs, build_executors(specs), audit, kill,
                                            report=self._action_report)  # fmt: skip
 
     def _action_report(self, incident: str, phase: str, detail: Mapping[str, Any]) -> None:
@@ -395,10 +417,24 @@ class MonitorService:
                     await self._checkpoint()
                     result: Any = None
                 else:
+                    if kind == "tick" and not isinstance(data, Mapping):
+                        # after a long outage, catch up in steps the engine accepts
+                        data = self.engine.advance_limit(float(data))
+                    try:
+                        # only records that apply cleanly reach the journal, so replay cannot
+                        # fail on one (reviews 05 and 06)
+                        check_record(self.engine, kind, data)
+                    except Exception:
+                        self.m_refused.labels(kind).inc()
+                        raise
                     seq = self.journal.append(kind, data)
                     t0 = time.perf_counter()
-                    outs = apply_record(self.engine, JournalRecord(seq, kind, data))
+                    stats: dict[str, int] = {}
+                    outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats)
                     self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
+                    for status, n in stats.items():
+                        if n:
+                            self.m_records.labels(status).inc(n)
                     for o in outs:
                         self._observe(o, live=True)
                     result = seq
@@ -441,7 +477,8 @@ class MonitorService:
             return
         stream = dict(inc.key).get("stream", "")
         names = [a for a, _ in inc.alerts]
-        self._spawn(self.controller.handle(inc.id, stream, inc.severity, names))
+        self._spawn(self.controller.handle(inc.id, stream, inc.severity, names,
+                                           incident_uid=f"{inc.id}@{inc.opened_at!r}"))  # fmt: skip
 
     def _spawn(self, coro: Any) -> None:
         task = asyncio.get_running_loop().create_task(coro)
@@ -453,8 +490,12 @@ class MonitorService:
             await asyncio.sleep(self.cfg.tick_s)
             if self.draining:
                 continue
+            # during the start-up grace the clock moves but no window closes (``startup_grace``)
+            tick: Any = self._now()
+            if time.monotonic() < self.grace_until:
+                tick = {"now": tick, "close": False}
             with contextlib.suppress(asyncio.QueueFull):
-                self.queue.put_nowait(("tick", self._now(), None))
+                self.queue.put_nowait(("tick", tick, None))
             self.m_tick_age.set(time.monotonic() - self.heartbeat)
             if self.engine is not None:
                 newest = max((s.last_event_t for s in self.engine.streams.values()),
@@ -618,12 +659,20 @@ class MonitorService:
             return web.json_response({"error": "invalid JSON"}, status=400)
         if not isinstance(payload, dict):
             return web.json_response({"error": "expected an object"}, status=400)
+        try:
+            notification_from_alertmanager(payload, self._now())  # refuse it here, not on replay
+        except (RecordError, TypeError, ValueError, AttributeError) as e:
+            self.m_refused.labels("am").inc()
+            return web.json_response({"error": str(e)}, status=400)
         fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
         try:
             self.queue.put_nowait(("am", {"payload": payload, "t": self._now()}, fut))
         except asyncio.QueueFull:
             return web.json_response({"error": "queue full"}, status=429)
-        await fut
+        try:
+            await fut
+        except Exception as e:
+            return web.json_response({"error": str(e)}, status=400)
         if self.cfg.incident_source == "alertmanager" and payload.get("status") == "firing":
             await self._actions_from_am(payload)
         return web.json_response({"ok": True})
@@ -636,7 +685,8 @@ class MonitorService:
         if inc is not None:
             names = [a for a, _ in inc.alerts]
             self._spawn(self.controller.handle(inc.id, dict(inc.key).get("stream", ""),
-                                               inc.severity, names))  # fmt: skip
+                                               inc.severity, names,
+                                               incident_uid=f"{inc.id}@{inc.opened_at!r}"))  # fmt: skip
 
     async def h_metrics(self, request: web.Request) -> web.Response:
         if self.journal is not None:
@@ -722,7 +772,11 @@ class MonitorService:
         body = await request.json()
         engage = bool(body.get("engaged", True))
         reason = str(body.get("reason", ""))[:200]
-        self.controller.kill.api_engaged, self.controller.kill.api_reason = engage, reason
+        try:
+            self.controller.kill.set_api(engage, reason)  # saved: survives a restart
+        except OSError as e:
+            return web.json_response({"error": f"kill switch not saved: {e}",
+                                      **self.controller.status()}, status=500)  # fmt: skip
         self.controller.audit.append({"event": "kill_switch", "engaged": engage, "reason": reason,
                                       "actor": str(body.get("actor", "operator"))[:64]})  # fmt: skip
         return web.json_response(self.controller.status())
@@ -733,7 +787,9 @@ class MonitorService:
         if self.controller is None:
             return web.json_response({"error": "no action controller configured"}, status=404)
         body = await request.json()
-        self.controller.approve(str(body["key"]), str(body.get("actor", "operator"))[:64])
+        ok, why = self.controller.approve(str(body["key"]), str(body.get("actor", "operator"))[:64])
+        if not ok:
+            return web.json_response({"error": why}, status=409)
         return web.json_response({"ok": True})
 
     async def h_audit(self, request: web.Request) -> web.Response:

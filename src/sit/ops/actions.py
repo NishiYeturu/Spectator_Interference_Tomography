@@ -76,17 +76,37 @@ class AuditLog:
 
     GENESIS = "0" * 64
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, clock: Callable[[], float] = time.time) -> None:
         self.path = Path(path)
+        self.clock = clock  #: the controller sets its own, so record times and decisions agree
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.repaired_bytes = self._repair_torn_tail()
         ok, n, last_hash, problem = verify_audit_log(self.path)
         if not ok:
             raise RuntimeError(f"audit log {self.path} fails verification: {problem}")
         self.seq = n
         self.last_hash = last_hash
 
+    def _repair_torn_tail(self) -> int:
+        """Drop a last line that a crash left unfinished (no newline). It was never completed,
+        so nothing was acknowledged: a torn ``intent`` was never executed, and a torn later
+        record leaves an open intent that start-up records as ``interrupted``. Damage anywhere
+        else still fails verification (review 05)."""
+        if not self.path.exists():
+            return 0
+        data = self.path.read_bytes()
+        if not data or data.endswith(b"\n"):
+            return 0
+        keep = data.rfind(b"\n") + 1
+        with open(self.path, "r+b") as f:
+            f.truncate(keep)
+            os.fsync(f.fileno())
+        log.warning("audit log %s: dropped an unfinished last record (%d bytes)", self.path,
+                    len(data) - keep)  # fmt: skip
+        return len(data) - keep
+
     def append(self, record: Mapping[str, Any]) -> dict[str, Any]:
-        rec = {"seq": self.seq + 1, "wall": time.time(), "prev": self.last_hash, **record}
+        rec = {"seq": self.seq + 1, "wall": self.clock(), "prev": self.last_hash, **record}
         rec["hash"] = hashlib.sha256(self.last_hash.encode() + _canon(rec)).hexdigest()
         with open(self.path, "ab") as f:
             f.write(_canon(rec) + b"\n")
@@ -129,12 +149,42 @@ def verify_audit_log(path: str | Path) -> tuple[bool, int, str, str]:
 
 
 class KillSwitch:
-    """Engaged when the file exists and does not read ``off``, or when set through the API."""
+    """Engaged when the file exists and does not read ``off``, or when set through the API.
 
-    def __init__(self, path: str | Path | None = None) -> None:
+    The API switch is kept in ``state_path`` (on the monitor's volume) and read back at start-up,
+    so a restart never releases it (it used to live only in memory: reviews 05, 09 and 10). An
+    unreadable state file counts as engaged."""
+
+    def __init__(self, path: str | Path | None = None,
+                 state_path: str | Path | None = None) -> None:  # fmt: skip
         self.path = Path(path) if path else None
+        self.state_path = Path(state_path) if state_path else None
         self.api_engaged = False
         self.api_reason = ""
+        if self.state_path is not None and self.state_path.exists():
+            try:
+                st = json.loads(self.state_path.read_text())
+                self.api_engaged = bool(st["engaged"])
+                self.api_reason = str(st.get("reason", ""))
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                self.api_engaged = True
+                self.api_reason = f"kill-switch state {self.state_path} unreadable ({e})"
+
+    def set_api(self, engaged: bool, reason: str) -> None:
+        """Engage or release the API switch durably. Engaging takes effect even if saving fails
+        (the error is raised after); releasing takes effect only once it is saved."""
+        if engaged:
+            self.api_engaged, self.api_reason = True, reason
+        if self.state_path is not None:
+            self.state_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self.state_path.with_suffix(".tmp")
+            with open(tmp, "w") as f:
+                json.dump({"engaged": engaged, "reason": reason, "at": time.time()}, f)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, self.state_path)
+        if not engaged:
+            self.api_engaged, self.api_reason = False, reason
 
     def engaged(self) -> tuple[bool, str]:
         if self.api_engaged:
@@ -156,10 +206,14 @@ class Authorization:
 
     def valid_at(self, now: float) -> tuple[bool, str]:
         try:
-            exp = datetime.fromisoformat(self.expires).timestamp()
-            datetime.fromisoformat(self.at)
+            exp_dt = datetime.fromisoformat(self.expires.replace("Z", "+00:00"))
+            at_dt = datetime.fromisoformat(self.at.replace("Z", "+00:00"))
         except ValueError as e:
             return False, f"authorization dates unreadable: {e}"
+        if exp_dt.tzinfo is None or at_dt.tzinfo is None:
+            # a naive time would be read in the host's zone, which a container may not share
+            return False, "authorization dates need a time zone (e.g. 2026-11-07T08:00:00Z)"
+        exp = exp_dt.timestamp()
         if not self.by or not self.scope:
             return False, "authorization lacks 'by' or 'scope'"
         if now > exp:
@@ -391,7 +445,11 @@ class KubernetesScaleExecutor:
             h["Content-Type"] = "application/merge-patch+json"
         return h
 
-    def _ssl(self) -> ssl.SSLContext:
+    def _ssl(self) -> ssl.SSLContext | None:
+        # plain HTTP only for a local `kubectl proxy` (and tests); the in-cluster API is HTTPS
+        # verified against the service account's CA
+        if self.api.startswith("http://"):
+            return None
         return ssl.create_default_context(cafile=str(self.ca_path))
 
     async def read(self) -> int:
@@ -404,7 +462,24 @@ class KubernetesScaleExecutor:
             if r.status != 200:
                 raise RuntimeError(f"GET scale returned HTTP {r.status}: {(await r.text())[:200]}")
             body = await r.json()
-            return int(body["spec"]["replicas"])
+            # autoscaling/v1 Scale declares spec.replicas `omitempty`: a deployment scaled to zero
+            # comes back as "spec": {}. Reading that as an error made every scale-to-zero action
+            # fail its verification and roll itself back (found by drill 4; OPERATING_RECORD.md)
+            return int((body.get("spec") or {}).get("replicas", 0))
+
+    async def observed(self) -> int:
+        """Pods that exist for the deployment now (``status.replicas`` of the scale subresource):
+        after a scale-down they are gone, after a scale-up they have been created."""
+        import aiohttp
+
+        async with (
+            aiohttp.ClientSession() as s,
+            s.get(self._url(), headers=self._headers(), ssl=self._ssl()) as r,
+        ):
+            if r.status != 200:
+                raise RuntimeError(f"GET scale returned HTTP {r.status}: {(await r.text())[:200]}")
+            body = await r.json()
+            return int((body.get("status") or {}).get("replicas", 0))
 
     async def write(self, value: Any) -> None:
         import aiohttp
@@ -501,6 +576,7 @@ class ActionController:
         if missing:
             raise ValueError(f"no executor for action(s) {missing}")
         self.audit = audit
+        self.audit.clock = clock
         self.kill = kill
         self.report = report or (lambda *_: None)
         self.clock = clock
@@ -523,9 +599,15 @@ class ActionController:
             ev = rec.get("event")
             if not key:
                 continue
+            if ev == "awaiting_approval":
+                self.awaiting.add(key)
+            if ev == "approved":
+                self.approvals.add(key)
             if ev in ("observed", "dry_run", "blocked", "noop", "succeeded", "failed",
                       "rolled_back", "rollback_failed", "interrupted"):  # fmt: skip
                 self.done_keys.add(key)
+                self.awaiting.discard(key)
+                self.approvals.discard(key)
                 open_intents.pop(key, None)
             if ev == "intent":
                 open_intents[key] = rec
@@ -561,15 +643,19 @@ class ActionController:
         return True, ""
 
     async def handle(self, incident: str, stream: str, severity: str,
-                     alert_names: Iterable[str]) -> list[str]:  # fmt: skip
-        """Consider every matching action for an incident; return the final status of each."""
+                     alert_names: Iterable[str], incident_uid: str | None = None) -> list[str]:  # fmt: skip
+        """Consider every matching action for an incident; return the final status of each.
+
+        ``incident_uid`` identifies this incident for idempotency (the service passes the id and
+        the opening time): incident ids restart at INC-00001 after a state reset while the audit
+        log, which remembers finished executions, is kept."""
         out = []
         for spec in self.candidates(incident, stream, severity, alert_names):
-            out.append(await self.run(spec, incident))
+            out.append(await self.run(spec, incident, incident_uid))
         return out
 
-    async def run(self, spec: ActionSpec, incident: str) -> str:
-        key = self.key_of(incident, spec)
+    async def run(self, spec: ActionSpec, incident: str, incident_uid: str | None = None) -> str:
+        key = self.key_of(incident_uid or incident, spec)
         if key in self.done_keys:
             return "already_done"
         async with self._lock:
@@ -628,8 +714,10 @@ class ActionController:
 
     def _finish(self, base: Mapping[str, Any], key: str, event: str, incident: str,
                 detail: Mapping[str, Any]) -> str:  # fmt: skip
+        self.done_keys.add(key)  # first: a failed append must not leave the key runnable
+        self.approvals.discard(key)
+        self.awaiting.discard(key)
         self.audit.append({**base, "event": event, **detail})
-        self.done_keys.add(key)
         self.counts[event if event in self.counts else "failed"] += 1
         phase = {"observed": "observed", "dry_run": "dry_run", "blocked": "blocked",
                  "noop": "noop"}.get(event, event)  # fmt: skip
@@ -651,36 +739,57 @@ class ActionController:
                                 {"step": "write", "error": f"{type(e).__name__}: {e}"})  # fmt: skip
         self.history.append((self.clock(), spec.name, ex.describe()))
         self.audit.append({**base, "event": "applied", "desired": desired})
-        if await self._verify(spec, ex, desired):
+        verified, last_read = await self._verify(spec, ex, desired)
+        if verified:
             return self._finish(base, key, "succeeded", incident,
                                 {"previous": current, "now": desired})  # fmt: skip
         if not spec.rollback:
             return self._finish(base, key, "failed", incident,
-                                {"step": "verify", "error": "target did not reach the state"})  # fmt: skip
+                                {"step": "verify", "error": "target did not reach the state",
+                                 "last_read": last_read})  # fmt: skip
         engaged, why = self.kill.engaged()
         if engaged:
             return self._finish(base, key, "failed", incident,
-                                {"step": "verify", "rollback": f"skipped: {why}"})  # fmt: skip
+                                {"step": "verify", "rollback": f"skipped: {why}",
+                                 "last_read": last_read})  # fmt: skip
         try:
             await asyncio.wait_for(ex.write(current), spec.timeout_s)
         except Exception as e:
             return self._finish(base, key, "rollback_failed", incident,
-                                {"error": f"{type(e).__name__}: {e}"})  # fmt: skip
+                                {"error": f"{type(e).__name__}: {e}", "last_read": last_read})  # fmt: skip
         return self._finish(base, key, "rolled_back", incident,
-                            {"restored": current, "reason": "verification failed"})  # fmt: skip
+                            {"restored": current, "reason": "verification failed",
+                             "last_read": last_read})  # fmt: skip
 
-    async def _verify(self, spec: ActionSpec, ex: Executor, desired: Any) -> bool:
+    async def _verify(self, spec: ActionSpec, ex: Executor, desired: Any) -> tuple[bool, str]:
+        """Whether the target reached ``desired`` within the verify timeout, and the last thing
+        read from it (a value or the read's error), which goes into the audit record of a failed
+        verification so its cause is visible there and not only in a log.
+
+        An executor that can observe the target's actual state (``observed``: for a Deployment,
+        the number of pods that exist) must show it too: reading back the value just written
+        proves only that the write was stored (review 09)."""
         deadline = self.clock() + spec.verify_timeout_s
         delay = 0.5
+        last = "nothing read"
+        observe = getattr(ex, "observed", None)
         while True:
             try:
                 got = await asyncio.wait_for(ex.read(), spec.timeout_s)
-                if got == desired:
-                    return True
+                if got == desired and observe is not None:
+                    seen = await asyncio.wait_for(observe(), spec.timeout_s)
+                    if seen == desired:
+                        return True, f"read {json.dumps(got)}, observed {json.dumps(seen)}"
+                    last = f"read {json.dumps(got)}, observed {json.dumps(seen, default=str)}"[:200]
+                elif got == desired:
+                    return True, json.dumps(got, default=str)[:200]
+                else:
+                    last = "read " + json.dumps(got, default=str)[:200]
             except Exception as e:
                 log.warning("verification read failed: %s", e)
+                last = f"read failed: {type(e).__name__}: {e}"[:200]
             if self.clock() >= deadline:
-                return False
+                return False, last
             await self.sleep(delay)
             delay = min(delay * 2, 5.0)
 
@@ -714,10 +823,19 @@ class ActionController:
                                                       else None) for n, s in new.items()}})  # fmt: skip
         return changes
 
-    def approve(self, key: str, actor: str) -> None:
-        self.approvals.add(key)
-        self.audit.append({"event": "approved", "key": key, "actor": actor})
-        self.done_keys.discard(key)
+    def approve(self, key: str, actor: str) -> tuple[bool, str]:
+        """Approve an execution that is awaiting approval. A finished execution is never
+        re-armed (a repeated approval used to run an action twice: review 05, M4)."""
+        if key in self.done_keys:
+            why = "this execution has already finished"
+        elif key not in self.awaiting:
+            why = "no execution with this key is awaiting approval"
+        else:
+            self.approvals.add(key)
+            self.audit.append({"event": "approved", "key": key, "actor": actor})
+            return True, ""
+        self.audit.append({"event": "approval_refused", "key": key, "actor": actor, "reason": why})
+        return False, why
 
     def status(self) -> dict[str, Any]:
         engaged, why = self.kill.engaged()

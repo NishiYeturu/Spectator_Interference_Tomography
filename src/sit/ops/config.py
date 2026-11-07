@@ -57,6 +57,9 @@ class ServiceConfig:
     tick_s: float = 1.0
     ack: str = "durable"
     drain_timeout_s: float = 20.0
+    #: after start-up, the clock moves but no window closes for this long, so telemetry the
+    #: gateways buffered while the monitor was down still counts (0 disables)
+    startup_grace_s: float = 60.0
     incident_source: str = "internal"
     ingest_token_file: Path | None = None
     operator_token_file: Path | None = None
@@ -156,7 +159,8 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
     sto = _section(doc, "storage", {"dir", "fsync", "fsync_interval", "checkpoint_interval",
                                     "keep_checkpoints"}, p)  # fmt: skip
     srv = _section(doc, "server", {"listen", "max_body_bytes", "max_records_per_batch",
-                                   "queue_batches", "tick", "ack", "drain_timeout"}, p)  # fmt: skip
+                                   "queue_batches", "tick", "ack", "drain_timeout",
+                                   "startup_grace"}, p)  # fmt: skip
     auth = _section(doc, "auth", {"ingest_token_file", "operator_token_file",
                                   "checkpoint_key_file"}, p)  # fmt: skip
     am = _section(doc, "alertmanager", {"url", "push_interval"}, p)
@@ -331,6 +335,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         queue_batches=_int(srv, "queue_batches", 256, "server", p, lo=1),
         tick_s=_dur(srv, "tick", 1.0, "server", p), ack=str(ack),
         drain_timeout_s=_dur(srv, "drain_timeout", 20.0, "server", p),
+        startup_grace_s=_dur(srv, "startup_grace", 60.0, "server", p, allow_zero=True),
         incident_source=str(source),
         ingest_token_file=_path(base, auth.get("ingest_token_file")),
         operator_token_file=_path(base, auth.get("operator_token_file")),

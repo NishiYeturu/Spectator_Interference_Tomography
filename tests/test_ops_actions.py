@@ -15,6 +15,7 @@ from sit.ops.actions import (
     ActionController,
     AuditLog,
     KillSwitch,
+    KubernetesScaleExecutor,
     MemoryExecutor,
     load_action_specs,
     verify_audit_log,
@@ -125,6 +126,62 @@ def test_failed_verification_rolls_back(tmp_path) -> None:  # type: ignore[no-un
     c = _controller(tmp_path, _policy(), ex, clock)
     assert _run(c, "INC-1") == "rolled_back"
     assert ex.writes == [4, 2] and ex.value == 2
+    # the audit record says what verification last saw, so the cause is not only in a log
+    assert c.audit.records()[-1]["last_read"] == "read 2"
+
+
+def test_kubernetes_scale_to_zero_is_verified(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The API server omits ``spec.replicas`` when it is 0 (autoscaling/v1 declares it
+    ``omitempty``). Read as an error, that made every scale-to-zero action fail verification and
+    roll itself back on the cluster (drill 4, OPERATING_RECORD.md); this server answers the way
+    the real one does."""
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+
+    state = {"replicas": 1}
+    auth: list[str | None] = []
+
+    async def scale(request: web.Request) -> web.Response:
+        auth.append(request.headers.get("Authorization"))
+        if request.method == "PATCH":
+            assert request.headers["Content-Type"] == "application/merge-patch+json"
+            state["replicas"] = int((await request.json())["spec"]["replicas"])
+        spec = {"replicas": state["replicas"]} if state["replicas"] else {}
+        return web.json_response({"kind": "Scale", "apiVersion": "autoscaling/v1",
+                                  "spec": spec, "status": {"replicas": state["replicas"]}})  # fmt: skip
+
+    async def main() -> tuple[list[str], list[str]]:
+        app = web.Application()
+        app.router.add_route("*", "/apis/apps/v1/namespaces/sit/deployments/llm-canary/scale",
+                             scale)  # fmt: skip
+        server = TestServer(app, host="127.0.0.1")
+        await server.start_server()
+        try:
+            token = tmp_path / "token"
+            token.write_text("t0k\n")
+            ex = KubernetesScaleExecutor("sit", "llm-canary",
+                                         api=f"http://127.0.0.1:{server.port}", token_path=token)  # fmt: skip
+            specs = load_action_specs({"apiVersion": "sit/v1", "kind": "ActionPolicy", "actions": [{
+                "name": "rollback-canary", "kind": "k8s_scale",
+                "target": {"namespace": "sit", "deployment": "llm-canary"}, "desired": 0,
+                "bounds": {"min": 0, "max": 2, "max_step": 2},
+                "trigger": {"alerts": ["*BurnRate"], "streams": ["chat/*"]},
+                "mode": "enforce", "authorization": _auth(), "max_per_hour": 2,
+                "cooldown": "10m", "verify_timeout": "30s"}]})  # fmt: skip
+            clock = Clock()
+            audit = AuditLog(tmp_path / "audit.jsonl")
+            c = ActionController(specs, {"rollback-canary": ex}, audit, KillSwitch(),
+                                 clock=clock, sleep=clock.sleep)  # fmt: skip
+            out = await c.handle("INC-1", "chat/canary", "page", ["AvailabilityBurnRate"])
+            assert await ex.read() == 0
+            return out, [r["event"] for r in audit.records()]
+        finally:
+            await server.close()
+
+    out, events = asyncio.run(main())
+    assert out == ["succeeded"] and state["replicas"] == 0
+    assert events == ["intent", "applied", "succeeded"]
+    assert auth and set(auth) == {"Bearer t0k"}
 
 
 def test_write_failure_is_recorded_not_raised(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -266,3 +323,103 @@ ControllerMachine.TestCase.settings = settings(max_examples=40, stateful_step_co
                                                deadline=None,
                                                suppress_health_check=[HealthCheck.too_slow])  # fmt: skip
 TestController = ControllerMachine.TestCase
+
+
+def test_api_kill_switch_survives_a_restart(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    state = tmp_path / "actions" / "kill-switch.json"
+    k = KillSwitch(state_path=state)
+    assert k.engaged()[0] is False
+    k.set_api(True, "incident review")
+    k2 = KillSwitch(state_path=state)  # a new process reads it back
+    assert k2.engaged() == (True, "engaged through the API: incident review")
+    k2.set_api(False, "review done")
+    assert KillSwitch(state_path=state).engaged()[0] is False
+    state.write_text("{not json")
+    assert KillSwitch(state_path=state).engaged()[0] is True  # unreadable: fail safe
+
+
+def test_a_repeated_approval_never_reruns_an_action(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(requires_approval=True), ex, clock)
+    assert _run(c, "INC-1") == "awaiting_approval"
+    key = c.key_of("INC-1", c.specs["scale-up"])
+    assert c.approve("not-a-key", "alice")[0] is False
+    assert c.approve(key, "alice") == (True, "")
+    assert _run(c, "INC-1") == "succeeded"
+    ok, why = c.approve(key, "alice")  # again, after it ran
+    assert not ok and "already finished" in why
+    assert _run(c, "INC-1") == "already_done" and ex.writes == [4]
+    # a restart rebuilds the pending approvals from the audit log
+    clock.t += 3601  # past the cooldown and the hourly limit of the first execution
+    c2 = _controller(tmp_path, _policy(requires_approval=True), MemoryExecutor(2), clock)
+    assert _run(c2, "INC-2") == "awaiting_approval"
+    c3 = _controller(tmp_path, _policy(requires_approval=True), MemoryExecutor(2), clock)
+    assert c3.approve(c3.key_of("INC-2", c3.specs["scale-up"]), "bob")[0] is True
+
+
+def test_incident_ids_reused_after_a_state_reset_still_act(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Incident numbering restarts with a new engine state while the audit log is kept; the
+    execution key includes the incident's opening time, so INC-00001 of the new state is not
+    mistaken for the one that already ran (review 05, M4)."""
+    clock = Clock()
+    c = _controller(tmp_path, _policy(), MemoryExecutor(2), clock)
+    out = asyncio.run(c.handle("INC-00001", "chat/a", "page", ["AvailabilityBurnRate"],
+                               incident_uid="INC-00001@1000.0"))  # fmt: skip
+    assert out == ["succeeded"]
+    clock.t += 3601  # past the cooldown and the hourly limit
+    c2 = _controller(tmp_path, _policy(), MemoryExecutor(2), clock)
+    out = asyncio.run(c2.handle("INC-00001", "chat/a", "page", ["AvailabilityBurnRate"],
+                                incident_uid="INC-00001@9000.0"))  # fmt: skip
+    assert out == ["succeeded"]
+
+
+def test_authorization_times_need_a_time_zone() -> None:
+    from sit.ops.actions import Authorization
+
+    t = NOW.timestamp()
+    naive = Authorization("ayaan", "2026-11-07T00:00:00", "tests", "2026-11-07T02:00:00")
+    assert naive.valid_at(t)[0] is False and "time zone" in naive.valid_at(t)[1]
+    zulu = Authorization("ayaan", "2026-11-07T00:00:00Z", "tests", "2026-11-07T02:00:00Z")
+    assert zulu.valid_at(t) == (True, "")
+    assert zulu.valid_at(t + 3 * 3600)[0] is False
+
+
+def test_verification_waits_for_the_observed_state(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A Deployment's pods take time to go: verification reads both the stored value and the
+    pods that exist, and rolls back (saying what it saw) if they never agree (review 09)."""
+
+    class Pods(MemoryExecutor):
+        def __init__(self, value: int, lag: int) -> None:
+            super().__init__(value)
+            self.pods, self.lag = value, lag
+
+        async def observed(self) -> int:
+            if self.lag > 0:
+                self.lag -= 1
+                return self.pods
+            self.pods = self.value
+            return self.pods
+
+    clock = Clock()
+    ex = Pods(2, lag=3)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    assert _run(c, "INC-1") == "succeeded" and ex.pods == 4
+    stuck = Pods(2, lag=10_000)
+    c2 = _controller(tmp_path / "b", _policy(), stuck, Clock())
+    assert _run(c2, "INC-1") == "rolled_back"
+    assert c2.audit.records()[-1]["last_read"] == "read 4, observed 2"
+
+
+def test_an_unfinished_last_audit_record_is_dropped_not_fatal(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A crash in the middle of an append used to stop the monitor from starting (review 05)."""
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    assert _run(c, "INC-1") == "succeeded"
+    path = tmp_path / "audit.jsonl"
+    whole = path.read_bytes()
+    path.write_bytes(whole + b'{"seq": 4, "event": "inte')  # torn by a crash
+    log = AuditLog(path)
+    assert log.repaired_bytes > 0 and log.seq == 3 and path.read_bytes() == whole
+    path.write_bytes(whole.replace(b'"succeeded"', b'"failed"'))  # damage inside: still refused
+    with pytest.raises(RuntimeError, match="fails verification"):
+        AuditLog(path)

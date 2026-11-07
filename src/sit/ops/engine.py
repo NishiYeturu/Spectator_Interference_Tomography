@@ -359,8 +359,24 @@ class Engine:
         assert res == ORDER
         return "order"
 
-    def advance(self, now: float) -> list[Any]:
+    def advance_limit(self, now: float) -> float:
+        """The latest time not after ``now`` that :meth:`advance` accepts: one that closes at
+        most ``max_close_per_advance`` windows. A service catching up after a long outage ticks
+        to this time repeatedly instead of being refused (every tick it journals is valid)."""
+        if self.next_k is None or not math.isfinite(now):
+            return now
+        target = self.window_of(now - self.cfg.allowed_lateness_s)
+        if target - self.next_k <= self.cfg.max_close_per_advance:
+            return now
+        return max(self.clock, self.window_start(self.next_k + self.cfg.max_close_per_advance)
+                   + self.cfg.allowed_lateness_s)  # fmt: skip
+
+    def advance(self, now: float, close: bool = True) -> list[Any]:
         """Move the processing clock to ``now`` and close every window the watermark passed.
+
+        With ``close=False`` only the clock moves (so events newer than it are not refused as
+        future) and no window closes: a recovering service holds its windows open this way for
+        a grace period, so telemetry the gateways buffered during the outage still counts.
 
         Returns the outputs in order: :class:`WindowRecord`, :class:`LabelRecord`,
         :class:`~sit.ops.alerting.AlertTransition`, :class:`~sit.ops.alerting.Notification`."""
@@ -371,6 +387,9 @@ class Engine:
         if self.next_k is None:
             self._init_clock(now)
         assert self.next_k is not None
+        if not close:
+            self.clock = now
+            return []
         target = self.window_of(now - self.cfg.allowed_lateness_s)  # windows < target close
         n = target - self.next_k
         if n > self.cfg.max_close_per_advance:
@@ -458,13 +477,10 @@ class Engine:
                         sk[m].add(v)
                         sums[m] += v
                 out_tokens += r.output_tokens or 0
-            for i, s in enumerate(st.slo_states):
-                slo_counts[i][s.spec.classify(o, e2e, ttft, queue, applicable)] += 1
-            if o is Outcome.OK and all(
-                st.slo_states[i].spec.classify(o, e2e, ttft, queue, applicable)
-                != Classification.BAD
-                for i in latency_slos
-            ):
+            cls = [s.spec.classify(o, e2e, ttft, queue, applicable) for s in st.slo_states]
+            for i, ci in enumerate(cls):
+                slo_counts[i][ci] += 1
+            if o is Outcome.OK and all(cls[i] != Classification.BAD for i in latency_slos):
                 good_req += 1
                 good_tok += r.output_tokens or 0
 

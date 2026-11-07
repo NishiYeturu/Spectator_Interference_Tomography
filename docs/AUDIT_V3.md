@@ -80,7 +80,8 @@ overhead.
 ### Source-code quality
 ruff and `mypy --strict` clean on 46 source files; 630 tests. The platform tests run on Python
 3.10 and 3.13. Two classes of defect were invisible to the unit tests and found only by deploying
-(I4-I8) and by running drills (I9-I12): the lesson is recorded in the issue register.
+(I4-I8) and by running drills (I9-I12, I25): the worst of them, I25, made every automatic
+mitigation undo itself, and every unit test of the action path passed throughout.
 
 ### Reproducibility
 Research: byte-for-byte reproduction in the pinned authoring environment. Platform: images built
@@ -125,7 +126,7 @@ Status: **fixed** (commit), **open**, **owner** (needs the owner's decision or a
 | I8 | moderate | Kubernetes | Requests did not fit a two-vCPU node | `de82524` | fixed |
 | I9 | major | actions | A configuration reload did not reload the action policy, so authorizations never took effect | `2be873b` | fixed; test |
 | I10 | major | actions | A drill authorization outlived its drill; after a sandbox restart the monitor acted on it | OPERATING_RECORD Run 2, audit records 2-4 | fixed: authorizations expire with the drill; harness resets faults |
-| I11 | major | serving | llama.cpp's default 8 GiB host prompt cache vs a 1.5 GiB container limit: memory grew to 96% of the limit in 80 minutes | ContainerMemoryNearLimit, OPERATING_RECORD Run 2 | fixed: `--cache-ram 128` |
+| I11 | major | serving | llama.cpp's default 8 GiB host prompt cache vs a 1.5 GiB container limit: memory grew to 96% of the limit in 80 minutes, then the kernel OOM-killed the stable server twice (05:30:48 and 05:51:08) | ContainerMemoryNearLimit; kernel log in `results/operations/kind-2026-11-07/2026-11-07T0540-oom-llm-stable/`; OPERATING_RECORD Run 2 | fixed: `--cache-ram 128` |
 | I12 | moderate | alerting | On a 95% latency objective no burn-rate rule fires in under 43 minutes even at 100% slow requests; a low-traffic stream never has a determined window for TailLatencyBreach | ALERTS.md, drill 9 | documented; fast signals and SIT carry fast detection; low-traffic canaries remain a gap |
 | I13 | moderate | security | Read endpoints of the monitor and the gateway's admin reads needed no token | `2be873b`, `c84fe8a` | fixed; authorization matrix test |
 | I14 | moderate | operations | Zero-token completions were counted as missing TTFT (false TelemetryLoss) | Compose Run 1 | fixed; test |
@@ -139,3 +140,5 @@ Status: **fixed** (commit), **open**, **owner** (needs the owner's decision or a
 | I22 | minor | operations | No egress NetworkPolicy | FINDINGS.md F27 | open |
 | I23 | minor | operations | Monitor is a single replica per shard | ARCHITECTURE.md section 7 | open (designed: shards; not HA) |
 | I24 | minor | documentation | A legacy report linked a missing figure | `8b0393a` | fixed |
+| I25 | critical | actions | No scale-to-zero action could ever pass verification: the API server omits `spec.replicas` when it is 0 (`omitempty`) and the executor read that as an error, then rolled the change back after 60 s. Both enforce-mode actions scale to zero, so no automatic mitigation could stick on the cluster; the unit tests used an in-memory executor and missed it | audit records 2-4 and 14-16; `results/drills/superseded/README.md` | fixed: missing means 0; test against a server that answers like the API server; a failed verification's audit record now carries the last read |
+| I26 | moderate | drills | The drill harness held its samples in memory: a crash at the end of a drill lost its whole record (it happened once, after the operator moved the drill's directory during the run) | `results/drills/superseded/README.md` | fixed: samples appended to `samples.jsonl` as they are taken |

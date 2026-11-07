@@ -15,7 +15,7 @@ from sit.checkpoint import CheckpointError
 from sit.ops.engine import Engine, EngineConfig
 from sit.ops.journal import Journal, JournalCorrupt, JournalRecord
 from sit.ops.replay import apply_record, output_digest
-from sit.ops.state import list_checkpoints, load_state, recover, save_state
+from sit.ops.state import RecoveryError, list_checkpoints, load_state, recover, save_state
 
 CFG = EngineConfig(width_s=10.0, allowed_lateness_s=5.0, request_timeout_s=120.0,
                    dedup_retention_s=150.0)  # fmt: skip
@@ -152,14 +152,55 @@ def test_sigkill_during_writes_never_corrupts_the_journal(tmp_path) -> None:  # 
             i += 1
             j.append("events", [{{"stream": "s", "id": str(i), "phase": "arrived", "t": i}}] * 20)
     """)  # fmt: skip
+    import time
+
     for _ in range(3):
+        before = sum(f.stat().st_size for f in tmp_path.glob("journal-*.jsonl"))
         p = subprocess.Popen([sys.executable, "-c", script])
-        try:
-            p.wait(timeout=0.7)
-        except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
+        # kill it mid-stream: once it has written something (interpreter start-up can take
+        # longer than a fixed wait on a loaded machine, which made this test flaky)
+        deadline = time.monotonic() + 20
+        while (
+            time.monotonic() < deadline
+            and p.poll() is None
+            and sum(f.stat().st_size for f in tmp_path.glob("journal-*.jsonl")) < before + 20_000
+        ):
+            time.sleep(0.02)
+        p.kill()
+        p.wait()
         j = Journal(tmp_path).open()
         seqs = [r.seq for r in j.read()]
         assert seqs == list(range(1, len(seqs) + 1)) and seqs
         j.close()
+
+
+def test_recovery_refuses_a_journal_gap_unless_allowed(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """No usable checkpoint and a journal compacted past record 1: rebuilding from the suffix
+    would silently lose requests, budgets and incidents (review 05, M3)."""
+    recs = list(_records(workload(3, n=40)))
+    j = Journal(tmp_path / "j", fsync="never", max_segment_bytes=2000).open()
+    for kind, data in recs[:60]:
+        j.append(kind, data)
+    save_state(Engine(CFG), tmp_path / "ck", 30, keep=1)
+    assert j.compact(30) >= 1
+    j.close()
+    for p in list_checkpoints(tmp_path / "ck"):
+        p.write_bytes(b"damaged")  # the only checkpoint is unusable
+    with pytest.raises(RecoveryError, match="journal gap"):
+        recover(tmp_path / "ck", Journal(tmp_path / "j").open(), lambda: Engine(CFG),
+                lambda e, r: apply_record(e, r))  # fmt: skip
+    rec = recover(tmp_path / "ck", Journal(tmp_path / "j").open(), lambda: Engine(CFG),
+                  lambda e, r: apply_record(e, r), allow_gap=True)  # fmt: skip
+    assert rec.checkpoint is None and rec.replayed > 0
+
+
+def test_a_record_that_fails_on_replay_is_skipped_not_fatal(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    j = Journal(tmp_path / "j", fsync="never").open()
+    j.append("tick", 1_800_000_000.0)
+    j.append("op", {"op": "ack", "incident": "INC-99999", "t": 1_800_000_001.0})  # unknown
+    j.append("tick", 1_800_000_100.0)
+    j.close()
+    rec = recover(tmp_path / "ck", Journal(tmp_path / "j").open(), lambda: Engine(CFG),
+                  lambda e, r: apply_record(e, r))  # fmt: skip
+    assert rec.replayed == 3 and rec.failed_records == [2]
+    assert rec.engine.clock == 1_800_000_100.0  # the records after it were applied
