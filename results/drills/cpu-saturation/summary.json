@@ -1,0 +1,101 @@
+{
+ "scenario": "cpu-saturation",
+ "number": "1",
+ "title": "Sudden CPU saturation (noisy neighbour)",
+ "scope": "node CPU and memory bandwidth: two batch-cpu pods (sit noise, memory-bandwidth mode, ramping to full duty cycle over 4 minutes) next to the inference servers",
+ "duration_s": 600,
+ "expected_failure": "TTFT and end-to-end latency of chat/stable rise",
+ "expected_monitoring": "latency burn-rate alerts on chat/stable; the pause-batch-tier action (enforce, drill authorization) scales batch-cpu to 0",
+ "safety_limits": "batch-cpu <= 2 replicas, at most 10 minutes",
+ "stop_conditions": "the action scaled batch-cpu to 0, or the duration elapsed",
+ "recovery_procedure": "scale deployment/batch-cpu to 0",
+ "fault_start": "2026-11-07T06:52:48Z",
+ "fault_end": "2026-11-07T07:02:51Z",
+ "seconds_from_fault_start": {
+  "degradation": 173.4,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 670.1
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 406.2545454545454,
+   "error": null,
+   "timeout": 0.0,
+   "rejected": null,
+   "cancelled": null,
+   "client_error": null
+  },
+  "ttft_over_2s": 4.072727272727263
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 1.000659393939394,
+  "latency|chat/stable": 1.000659393939394,
+  "ttft|chat/stable": 5.00329696969697
+ },
+ "budget_consumed_after": {
+  "availability|chat/canary": 16.741071428571413,
+  "ttft|chat/canary": 0.5031446540880499,
+  "latency|chat/canary": 0.0970873786407766,
+  "availability|chat/stable": 9.108689578094431,
+  "ttft|chat/stable": 0.24790083966413415,
+  "latency|chat/stable": 0.011702750146284366
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.5,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "AvailabilityBurnRate|chat/stable|3d-6h"
+ ],
+ "alerts_seen": [],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [
+    "pause-batch-tier: mode enforce -> dry_run",
+    "pause-batch-tier: authorization changed"
+   ],
+   "event": "policy_reloaded",
+   "hash": "422c0115e51e885c73eef2f49162be4cb28561fdea461ed09bb8d6da5f809d23",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "2b7452297f71360d4ab0c77b7e536e2412d510dc93a01e867038b85992c2a6de",
+   "seq": 31,
+   "wall": 1794035025.0017138
+  }
+ ],
+ "verdict": "fail",
+ "unmet_expectations": [
+  "none of the expected alerts ['TailLatencyBreach|chat/stable', 'TTFTBurnRate|chat/stable', 'LatencyBurnRate|chat/stable']",
+  "no incident opened",
+  "no change applied"
+ ],
+ "samples": 131,
+ "build": {
+  "commit": "acc12382a6fdc2b71eb675684ce6a54e75005705",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-69f9fc9db5-42k45/gateway": "sha256:b9fe60032d7127b3590777e7696e1ee92f069d7013a4c968d815f9879154a622",
+   "gateway-69f9fc9db5-rptqr/gateway": "sha256:b9fe60032d7127b3590777e7696e1ee92f069d7013a4c968d815f9879154a622",
+   "llm-canary-6bb786b766-b7kzl/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-798b77b679-qkfgr/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:b9fe60032d7127b3590777e7696e1ee92f069d7013a4c968d815f9879154a622"
+  }
+ }
+}

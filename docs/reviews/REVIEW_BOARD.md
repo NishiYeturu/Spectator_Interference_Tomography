@@ -99,10 +99,10 @@ report).
 
 | Requirement | Status |
 |---|---|
-| 1 per-run bounds in the abstract and Section 7; the 5%-matched FreeInference result | open: paper revision |
+| 1 per-run bounds in the abstract and Section 7; the 5%-matched FreeInference result | **fixed** in v0.3 (`9b7c7a2`, `paper/v3/REVISION.md`); v0.2 unchanged |
 | 2 platform breach semantics | **documented** `192c2b4` |
 | 3 one-year trace with missing TTFT imputed as slow | open: post hoc sensitivity analysis |
-| 4 Figure 1's bootstrap intervals | open: paper revision |
+| 4 Figure 1's bootstrap intervals | **fixed** in v0.3: caption and discussion flag the under-coverage |
 | 5 start condition stated with NaN and infinite scores; tests | open |
 | 6 GUARANTEE.md and the `tracking_bound` docstring at v2 | open |
 | 7 the young-series model in `burn_detection_times.py` | open |
@@ -112,7 +112,7 @@ report).
 
 | Requirement | Status |
 |---|---|
-| R1-R5 rescope the abstract, introduction and conclusion; dependence; missing-data sensitivity; tracking against a re-fit baseline; below-chance recall | open: paper revision (Part 21) |
+| R1-R5 rescope the abstract, introduction and conclusion; dependence; missing-data sensitivity; tracking against a re-fit baseline; below-chance recall | partial in v0.3 (`9b7c7a2`): R1 and R5 (the exclusion no longer leads; chance level stated), R2's claim corrected (the one-year trace is outside the coverage simulation), no recommendation over re-fitting; the missing-data analysis (R3) and the re-fit comparison (R4) are open |
 | R6 claims tracing extended to v2 and P4 | open |
 | R7 reopen I1; stop citing absent files | **fixed** (I1 reopened in AUDIT_V3; BENCHMARKS.md written) / partial (DRILLS.md follows the drills) |
 | R8 what the paper may claim from the platform | accepted as the rule for the revision |
@@ -129,7 +129,7 @@ report).
 | R5 termination budgets and probe timeouts | **fixed** `733cf5d` |
 | R6 autoscaling on kind; alerts on idle autoscalers and failed actions | **fixed** `def2401`, `c041b34` |
 | R7 unique image tags; an alert receiver that does not depend on the monitor | partial: content-tagged images (`def2401`); the only receivers are the monitor and the UIs (documented open) |
-| R8 documentation: Run 2, dangling references, unrecorded claims | partial: follows the drills |
+| R8 documentation: Run 2, dangling references, unrecorded claims | partial: Run 2 written from captured evidence (`734586a`); CAPACITY.md (`e6e7c3c`) and BENCHMARKS.md exist; DRILLS.md and the ownership report follow the drills |
 
 ### 10 Security and platform
 
@@ -146,7 +146,7 @@ report).
 | R9 hash-locked installs in deploy and release; deploy identity in Terraform | open |
 | R10 kubelet scraping through `nodes/metrics`; namespace-scoped discovery; no `--web.enable-lifecycle` | open |
 | R11 refuse to start without tokens unless explicitly insecure | open |
-| R12 correct THREAT_MODEL D1, D2, S2, T1, E1, E4 and FINDINGS F9 | open |
+| R12 correct THREAT_MODEL D1, D2, S2, T1, E1, E4 and FINDINGS F9 | **fixed** `e6e7c3c` (each now states its residual risk as the review found it; D2 says "not met") |
 
 ## Disagreements
 

@@ -83,7 +83,7 @@ than a minute, a model server restarts for a reason other than the fault, or the
 for other work during the episode. Any departure from this protocol is listed below with its
 time and reason before the analysis is written.
 
-## Amendments before the first episode (2026-11-07, 06:35-06:52 UTC)
+## Amendments before the first episode (2026-11-07, 06:35-07:08 UTC)
 
 Made after the protocol's commit and before any E1 episode (training or evaluation) ran; each
 follows from a problem found while preparing the experiment.
@@ -117,6 +117,20 @@ follows from a problem found while preparing the experiment.
    `ignore_eos` (`--ignore-eos`), so every request generates its 24 tokens and has a first
    token. The rate, the split and `n_min` are unchanged. The second attempt at the pilot
    (06:35-06:47, before its fault) was stopped for this change.
+
+7. **The pilot and a check of the chosen fault (07:07 UTC).** The pilot (drill 1,
+   `results/drills/cpu-saturation/`, K = 2) drove the stable stream's window p95 TTFT to at
+   most 1.77 s, below 2 s (`results/experiments/e1/pilot.json`), so the rule gives K = 4.
+   The rule never observes K = 4, and an experiment whose fault does not breach the SLO cannot
+   compare trigger policies, so one fault-only check at K = 4 is run before the training
+   episodes (`e1.py check`: the same steady-state rule, ramp and 10-minute fault, every action
+   in its committed mode, `results/experiments/e1/check-k4.json`). Decided before the check:
+   if some window's p95 exceeds 2 s, the experiment runs as designed at K = 4; if none does,
+   the load generator's rate rises from 0.5 to 0.8 requests per second for the experiment (the
+   split and everything else unchanged) and the check is repeated once at K = 4; if that also
+   fails, E1 is reported as not runnable on this host and no episode is run. (Before the check,
+   kube-state-metrics was redeployed to also export ReplicaSets; nothing on the serving or
+   monitoring path changed.)
 
 ## Deviations
 

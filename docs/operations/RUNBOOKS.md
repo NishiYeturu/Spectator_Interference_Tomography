@@ -195,7 +195,10 @@ lost while checkpoints fail.
 `blocked`.
 **Check.** Who engaged it and why: `curl -H "Authorization: Bearer $(cat $OPTOK)"
 :18080/v1/audit?n=20`, or `k exec monitor-0 -- sit audit show /var/lib/sit/audit/actions.jsonl`;
-the kill-switch file in the ConfigMap `sit-kill-switch`.
+the kill-switch file in the ConfigMap `sit-kill-switch`. The API switch is saved on the
+monitor's volume (`/var/lib/sit/actions/kill-switch.json`) and survives restarts; if that file
+cannot be read, the switch counts as engaged. An engaged ConfigMap switch makes the next
+`kind-up` apply fail on the conflicting field instead of being reset; release it first.
 **Mitigate.** Release it when the reason is gone (`sit kill-switch off --reason "..."`).
 
 ## Watchdog
