@@ -200,6 +200,14 @@ report).
   two-vCPU machine at under one request per second (0.8 after amendment 7), and it will be reported as a descriptive pilot
   with no claim of benefit, as the reviewer's R8 allows. The integrator agrees with the
   reviewer that E1 is not evidence that SIT helps.
+* **What the in-flight bounds count (02 R3, 06 R5).** Both reviewers would count only open
+  requests toward the in-flight bounds. The integrator kept counting every record held, open or
+  finished and waiting up to 90 s for its window, because the bounds exist to cap the monitor's
+  memory, and a finished record costs as much memory as an open one (BENCHMARKS.md, third harness:
+  bytes per record); counting open records only would leave the finished ones unbounded at high
+  rates. The cost the reviewers name stands: the bounds refuse at a request rate well below what
+  "in flight" suggests, so CAPACITY.md now states that rate (about 1,360 requests/s at 4:1) and
+  `MonitorAtCapacity` tickets when refusals start. Review 02 allowed this alternative.
 * **Severity of 09's reject.** The reviewer's reject rested mainly on defects 1-3 (actions that
   could not hold, redeploys that reset them, a kill switch lost on restart). Those are fixed; the
   cloud path (defect 4) remains unexercised and is reported as validated only, never deployed.
