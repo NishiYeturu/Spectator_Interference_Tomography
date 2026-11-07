@@ -103,7 +103,7 @@ reason, not by default.
 
 ## 5. Failure modes
 
-Each line is exercised by a drill or chaos experiment ([../operations/DRILLS.md](../operations/DRILLS.md)).
+Each line names what the design does; the drills ([../operations/DRILLS.md](../operations/DRILLS.md)) say which of them held when exercised, and where one did not, the line says so.
 
 | Failure | What happens | Detection |
 |---|---|---|
@@ -114,8 +114,8 @@ Each line is exercised by a drill or chaos experiment ([../operations/DRILLS.md]
 | Alertmanager down | no notifications, so no incidents from either path; the monitor's push fails and is counted | `sit_alertmanager_pushes_total{result="error"}` |
 | Collector down | spans are dropped by the batch processor; serving and metrics are unaffected | collector absent from targets |
 | Kubernetes API denies the action | the write fails, the audit log records it, the incident stays open for a human | audit `failed`, incident timeline |
-| a second actor fights the action | verification fails, the controller rolls back instead of fighting | audit `rolled_back` |
-| clocks disagree | events too far in the future are refused as `future`; events behind the watermark are `late` | ingest counters by status, `TelemetryLoss` |
+| a second actor fights the action | designed: verification fails and the controller rolls back instead of fighting. In drill C5 verification accepted the target in the 2 s before the second actor's next write, so the action recorded `succeeded`; the drift detector then saw the revert and raised `MitigationReverted`, and nothing fought back (AUDIT_V3 I55, open) | audit `drift`, `MitigationReverted` |
+| clocks disagree | events too far in the future are refused as `future`; events behind the watermark are `late` | `TelemetryFromTheFuture` (since drill C3, I54), ingest counters by status |
 | model server down | the gateway's health checks eject it within two intervals; traffic goes to the healthy backend | `BackendEjected` |
 
 ## 6. Security boundaries

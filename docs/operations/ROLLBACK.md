@@ -12,7 +12,7 @@ been undone in drills. Prefer the narrowest rollback that removes the bad change
 | gateway routing | `PUT /admin/routing` with the previous weights (admin token) | Compose run 1 |
 | gateway fault hooks | `PUT /admin/faults` with zeros, or restart the gateway pods | every drill's recovery |
 | SLOs, thresholds, action policy | restore the file from Git into the ConfigMap, `POST /v1/config/reload` | drills 12, 13 |
-| an action the controller took | it rolls itself back when verification fails; otherwise scale the target back by hand (the audit record has the previous value) | drill C5 |
+| an action the controller took | it rolls itself back when verification fails (unit tests); if the change is later undone or must be undone, scale the target back by hand (the audit record has the previous value). Drill C5 did not show a self-rollback: verification passed before a second actor reverted the change, and only `MitigationReverted` followed (I55) | `test_failed_verification_rolls_back`; drill C5 (fail) |
 | NetworkPolicies, RBAC | `k apply -f deploy/k8s/base/networkpolicies.yaml` / `.../monitor/rbac.yaml` | drills C4, C7 |
 | a whole release on GKE | the deploy workflow rolls back automatically when the smoke test or SLO gate fails; by hand, run it again with the previous release's digest | not exercised (no GKE environment) |
 
