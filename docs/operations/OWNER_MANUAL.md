@@ -75,7 +75,10 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 
 - Changes go through [RELEASE_PROCESS.md](RELEASE_PROCESS.md); configuration changes through a
   validated reload.
-- Drills only while the error budget consumed is under 50%; they are labelled in every record.
+- With real users, drills only while the error budget consumed is under 50%; they are labelled
+  in every record. On the local test cluster (synthetic traffic, less than the 30 days of history
+  a budget needs) the consumed budget is mostly the drills' own and does not gate them; the
+  ownership report says so next to the figures.
 - Actions stay in `dry_run` unless an authorization naming its targets, with an expiry at most
   7 days away, is written for a specific purpose (so far: drills and experiment E1 on the local
   cluster only).

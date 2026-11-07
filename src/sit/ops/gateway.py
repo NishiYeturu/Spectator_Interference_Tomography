@@ -346,7 +346,8 @@ class Gateway:
                     except asyncio.TimeoutError:
                         outcome = "timeout"
                         self._event(backend, stream, rid, "timed_out", clock())
-                        span.event("first_token_timeout" if t_first is None else "timeout")
+                        span.event("first_token_timeout" if streaming and t_first is None
+                                   else "timeout")  # fmt: skip
                         break
                     now = clock()
                     buf += chunk

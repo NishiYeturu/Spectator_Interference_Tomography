@@ -838,6 +838,8 @@ class ActionController:
         set (review 09, R2: a redeploy or a person undoing a mitigation mid-incident must not
         go unnoticed). The first time an action drifts, an audit record says so; a mitigation
         whose incident is closed is no longer watched. Never writes anything."""
+        if self._lock.locked():  # an action is changing a target right now: check next time
+            return dict(self.drifting)
         open_ids = set(open_incidents)
         found: dict[str, Any] = {}
         for action, (incident, value) in list(self.holding.items()):

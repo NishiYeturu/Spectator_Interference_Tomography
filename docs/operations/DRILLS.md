@@ -13,8 +13,8 @@ them; none of this is a production outage.
 1. **Reset.** Undo anything an earlier run could have left: the batch tier, the canary's replicas,
    Prometheus and the Collector, burst jobs, the stable autoscaler's maximum, RBAC,
    NetworkPolicies, the gateway's fault hooks, the committed SLOs and action policy.
-2. **Authorize** only the actions the drill tests (`enforce` with an authorization that expires
-   with the drill); every other action stays in `dry_run`.
+2. **Authorize** only the actions the drill tests (`enforce` with an authorization that names
+   their targets and expires with the drill); every other action stays in `dry_run`.
 3. **Steady state.** Inject only after three consecutive healthy samples (at least 20 s, at most
    15 minutes): SLIs healthy, both monitoring paths up, and no fast alert or burn-rate page firing
    on a stream the drill touches. The record says whether it got there and how long it waited.
