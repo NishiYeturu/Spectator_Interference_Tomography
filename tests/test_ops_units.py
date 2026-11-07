@@ -407,3 +407,40 @@ def test_incident_table_is_bounded() -> None:
     assert len(inc.timeline) == im_mod.MAX_TIMELINE and inc.timeline_dropped > 0
     im.resolve(inc.id, "ayaan", 9_999)  # transitions are always recorded
     assert inc.timeline[-1]["type"] == "resolved" and inc.summary()["timeline_dropped"] > 0
+
+
+def test_scheduled_jobs_retry_a_refused_connection_not_an_http_error(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A new job pod's first connection can be refused while its network policy is programmed
+    (OPERATING_RECORD Run 2): the probe and the backup retry a failed connection, never an HTTP
+    error answer, and the probe reports every check even when reading the status fails."""
+    import io
+    import time as time_mod
+    from urllib import error as urlerror
+
+    from sit.ops import cli
+
+    calls: list[str] = []
+
+    def flaky(req, timeout):  # type: ignore[no-untyped-def]
+        calls.append("x")
+        if len(calls) < 3:
+            raise urlerror.URLError(ConnectionRefusedError(111, "Connection refused"))
+        return io.BytesIO(b'{"ok": true}')
+
+    monkeypatch.setattr(cli.urlrequest, "urlopen", flaky)
+    monkeypatch.setattr(time_mod, "sleep", lambda s: None)
+    assert cli._http("GET", "http://monitor:8080/v1/status", attempts=3) == {"ok": True}
+    assert len(calls) == 3
+    calls.clear()
+    with pytest.raises(SystemExit, match="cannot reach"):
+        cli._http("GET", "http://monitor:8080/v1/status", attempts=2)
+
+    def http_error(req, timeout):  # type: ignore[no-untyped-def]
+        calls.append("h")
+        raise urlerror.HTTPError("http://m", 503, "not ready", {}, io.BytesIO(b"no"))  # type: ignore[arg-type]
+
+    calls.clear()
+    monkeypatch.setattr(cli.urlrequest, "urlopen", http_error)
+    with pytest.raises(SystemExit, match="HTTP 503"):
+        cli._http("GET", "http://monitor:8080/v1/status", attempts=3)
+    assert calls == ["h"]
