@@ -41,6 +41,14 @@ The operations platform, and a revision of the manuscript's summaries.
 - Found by drill 12: every counter series an alert rule takes a rate of now exists at zero from
   start-up. Before, a labelled series appeared at its first increment, so `increase()` missed the
   first bad reload, failed action or timeout and `ConfigReloadFailed` never fired (I50).
+- Also from the drills: the incident flow's Alertmanager group interval is 1 minute (a ticket
+  joining a known group waited up to 5, past drill C4's fault: I53); a `TelemetryFromTheFuture`
+  ticket for events refused as stamped ahead (drill C3's clock skew raised nothing for ten
+  minutes: I54); the drill harness returns a changed Deployment to its exact revision (I51) and
+  runs its load as Jobs that pod security admits, stopping when a fault does not apply (I52).
+- From review 12 (portfolio claims): tests for every action-controller safety requirement, the
+  affected stream in every audit record, a manifest check for llama.cpp's cache bound, and
+  portfolio figures written from the drill records.
 - Fixes found by running the platform, each with a test: a zero replica count omitted by the
   Kubernetes API that undid every scale-to-zero action, inputs that could make the monitor
   unrecoverable, llama.cpp's prompt cache growing into its memory limit, and others listed in

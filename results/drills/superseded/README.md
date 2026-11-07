@@ -109,3 +109,8 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   stream's first alert was silenced by a silence an earlier drill set for its lingering slow-burn
   tickets, and the next one waited for Alertmanager's 5-minute group interval. The group interval is
   now 1 minute and the drill was run again.
+- `clock-skew-1750/` (17:50:31-17:53:4x UTC, fault window): drill C3 on the image built from
+  `f06a3f1`. The fault worked as designed (the monitor refused 180 of the canary's events as
+  stamped in its future), but no alert fired within the drill: the rules that could see it needed
+  ten minutes (AUDIT_V3 I54). A `TelemetryFromTheFuture` ticket was added, and the drill was run
+  again after it was deployed.
