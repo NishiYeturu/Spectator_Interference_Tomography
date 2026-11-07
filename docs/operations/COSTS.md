@@ -30,6 +30,13 @@ to its per-Pod minimums, so the estimate gives both ends:
 | per day | about $3.3 | about $5.2 |
 | per month on Spot Pods | about $30 | about $47 |
 
+Cloud NAT (the private nodes pull six public images through it; `enable_nat` in the
+Terraform): $0.0014 per hour per VM using the gateway, $0.005 per hour per external IP, and
+$0.045 per GiB processed, as listed on 2026-11-07
+([source](https://cloud.google.com/nat/pricing)). With a few Autopilot nodes, one address and
+the images pulled once (a few GiB), that is about $5 to $8 a month: under 10% of the estimate
+above. Mirroring every image into Artifact Registry would remove it.
+
 Not priced here (small at this size, but not looked up): persistent disks (6 GiB: monitor 1,
 Prometheus 4, backups 1), Artifact Registry storage (about 1 GB of images), the backup bucket,
 Cloud Logging, and network egress (none expected: no external traffic).

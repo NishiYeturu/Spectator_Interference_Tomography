@@ -28,3 +28,8 @@ output "github_workload_identity_provider" {
 output "ci_service_account" {
   value = google_service_account.ci.email
 }
+
+output "deploy_service_account" {
+  description = "Set as the GitHub environment variable GCP_DEPLOY_SA."
+  value       = google_service_account.deploy.email
+}
