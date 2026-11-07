@@ -872,6 +872,10 @@ def sample(sc: Scenario, t0: float) -> dict[str, Any]:
     s["rejected_1m"] = prom_scalar(
         'sum(increase(sit_gateway_requests_total{outcome="rejected"}[1m]))'
     )
+    # the instruments' own delay (review 04, M5): the gateway's loop lag is the error of every TTFT
+    # it reports; the monitor's is how long it stalled
+    s["gateway_loop_lag_max_s"] = prom_scalar("max(sit_gateway_event_loop_lag_max_seconds)")
+    s["monitor_loop_lag_max_s"] = prom_scalar("max(sit_event_loop_lag_max_seconds)")
     s["prom_up"] = prom_scalar("up") is not None
     alerts = prom('ALERTS{alertstate="firing"}')
     s["prom_alerts"] = sorted({alert_id(a["metric"]["alertname"], a["metric"]) for a in alerts
@@ -1078,6 +1082,9 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
         "unmet_expectations": verdict(sc.name, first, alerts_seen, false_pos,
                                       [a for a in audit_all if a.get("wall", 0) >= t_fault])[1],
         "samples": len(samples),
+        "instrument_delay_s": {
+            k: max((x.get(k) or 0.0 for x in samples if x.get("t", 0) >= t_fault), default=None)
+            for k in ("gateway_loop_lag_max_s", "monitor_loop_lag_max_s")},
         "build": build,
     }  # fmt: skip
     # Close the drill like an operator would: resolve its incidents, so the next drill's alerts
@@ -1158,11 +1165,12 @@ def matrix(out: Path) -> str:
                      f.get("sit_alert"), f.get("incident"), f.get("action_decision"),
                      f.get("mitigation"), f.get("recovery"), round(failed), round(bad),
                      len(s["failed_actions"]), len(s["false_positive_alerts"]),
-                     s.get("verdict", "")))  # fmt: skip
+                     s.get("verdict", ""),
+                     (s.get("instrument_delay_s") or {}).get("gateway_loop_lag_max_s")))  # fmt: skip
     head = ("| # | Drill | degradation | conventional alert | SIT alert | incident | action decision "
             "| change applied | recovery | failed requests | SLO-bad events | failed actions "
-            "| false-positive alerts | verdict |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")  # fmt: skip
+            "| false-positive alerts | verdict | gateway loop lag, max |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")  # fmt: skip
 
     def f(x: Any) -> str:
         return "-" if x is None else f"{x:g} s" if isinstance(x, float) else str(x)
@@ -1172,7 +1180,9 @@ def matrix(out: Path) -> str:
         + " | ".join(str(r[0:2][k]) for k in range(2))
         + " | "
         + " | ".join(f(x) for x in r[2:9])
-        + f" | {r[9]} | {r[10]} | {r[11]} | {r[12]} | {r[13]} |\n"
+        + f" | {r[9]} | {r[10]} | {r[11]} | {r[12]} | {r[13]} | "
+        + ("-" if r[14] is None else f"{r[14] * 1000:.0f} ms")
+        + " |\n"
         for r in rows
     )
 
