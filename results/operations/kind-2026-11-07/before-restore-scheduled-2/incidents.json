@@ -1,0 +1,336 @@
+[
+ {
+  "id": "INC-00001",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794042415.0865197,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794043961.6337144,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "AvailabilityBurnRate{'backend': 'canary', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '3d-6h'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00002",
+  "key": {},
+  "severity": "info",
+  "state": "resolved",
+  "opened_at": 1794046915.0212462,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794047257.6160061,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00003",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794049411.0972946,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794050040.0,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "policy",
+  "alerts": [
+   "TailLatencyBreach{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 4,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00004",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794052651.4729357,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794053280.0,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "policy",
+  "alerts": [
+   "TailLatencyBreach{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00005",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794060836.368858,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794062974.3553257,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "StreamSilent{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 4,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00006",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794060836.382065,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794062974.3640492,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "StreamSilent{'source': 'sit-engine', 'stream': 'chat/canary'}"
+  ],
+  "timeline_entries": 4,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00007",
+  "key": {},
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794060860.6696599,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794062974.3679965,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "BackupStale{'cronjob': 'monitor-backup', 'instance': 'kube-state-metrics:8080', 'job': 'kube-state-metrics', 'namespace': 'sit', 'source': 'prometheus'}",
+   "ScheduledCheckFailing{'cronjob': 'health-check', 'instance': 'kube-state-metrics:8080', 'job': 'kube-state-metrics', 'namespace': 'sit', 'source': 'prometheus'}",
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 4,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00008",
+  "key": {},
+  "severity": "page",
+  "state": "resolved",
+  "opened_at": 1794063080.6858668,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794063719.9599516,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "BackendEjected{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.226:8000', 'job': 'sit-gateway', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-g4crp', 'source': 'prometheus'}",
+   "BackendEjected{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.229:8000', 'job': 'sit-gateway', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-6f6vc', 'source': 'prometheus'}",
+   "FaultInjectionActive{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.226:8000', 'job': 'sit-gateway', 'kind': 'error_rate', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-g4crp', 'source': 'prometheus'}",
+   "FaultInjectionActive{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.229:8000', 'job': 'sit-gateway', 'kind': 'error_rate', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-6f6vc', 'source': 'prometheus'}",
+   "MitigationReverted{'action': 'rollback-canary', 'source': 'prometheus'}",
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 8,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00009",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "page",
+  "state": "resolved",
+  "opened_at": 1794063150.9190073,
+  "acknowledged_at": null,
+  "mitigation_started_at": 1794063150.928284,
+  "resolved_at": 1794063719.9651408,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "AvailabilityBurnRate{'backend': 'canary', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '1h-5m'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '1h-5m'}",
+   "HighErrorRate{'backend': 'canary', 'source': 'prometheus', 'stream': 'chat/canary'}"
+  ],
+  "timeline_entries": 7,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00010",
+  "key": {},
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794064850.6813319,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794065261.2150006,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "PodCrashLooping{'container': 'llm', 'instance': 'kube-state-metrics:8080', 'job': 'kube-state-metrics', 'namespace': 'sit', 'pod': 'llm-canary-b99b49857-rngrh', 'source': 'prometheus', 'uid': '05b3b931-20d4-42f5-95d5-29267cd3f039'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00011",
+  "key": {},
+  "severity": "info",
+  "state": "resolved",
+  "opened_at": 1794066380.694563,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794066745.9833608,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "FaultInjectionActive{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.226:8000', 'job': 'sit-gateway', 'kind': 'delay_ms', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-g4crp', 'source': 'prometheus'}",
+   "FaultInjectionActive{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.229:8000', 'job': 'sit-gateway', 'kind': 'delay_ms', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-6f6vc', 'source': 'prometheus'}",
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00012",
+  "key": {},
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794066890.7055285,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794067227.1186588,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "PodCrashLooping{'container': 'llm', 'instance': 'kube-state-metrics:8080', 'job': 'kube-state-metrics', 'namespace': 'sit', 'pod': 'llm-canary-5d6f9d8bdf-2wgbw', 'source': 'prometheus', 'uid': '145635ef-632e-468a-8e75-030b8f134873'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00013",
+  "key": {},
+  "severity": "info",
+  "state": "resolved",
+  "opened_at": 1794067580.6980908,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794067949.2026057,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "FaultInjectionActive{'app': 'gateway', 'backend': 'stable', 'instance': '10.244.0.226:8000', 'job': 'sit-gateway', 'kind': 'drop_terminal', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-g4crp', 'source': 'prometheus'}",
+   "FaultInjectionActive{'app': 'gateway', 'backend': 'stable', 'instance': '10.244.0.229:8000', 'job': 'sit-gateway', 'kind': 'drop_terminal', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-6f6vc', 'source': 'prometheus'}",
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 4,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00014",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794067651.375854,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794067949.2074828,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "TelemetryLoss{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00015",
+  "key": {},
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794068120.6856437,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794068374.2631717,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "BackendEjected{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.226:8000', 'job': 'sit-gateway', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-g4crp', 'source': 'prometheus'}",
+   "BackendEjected{'app': 'gateway', 'backend': 'canary', 'instance': '10.244.0.229:8000', 'job': 'sit-gateway', 'namespace': 'sit', 'pod': 'gateway-7bff47d845-6f6vc', 'source': 'prometheus'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00016",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794068251.5195026,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794068374.2673771,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "HighErrorRate{'source': 'sit-engine', 'stream': 'chat/canary'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ }
+]
