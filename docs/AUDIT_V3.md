@@ -1,0 +1,141 @@
+# Audit at the start of the production-systems work (2026-11-07)
+
+Part 1 of the production directive: reconstruct what exists, check what is genuinely correct,
+and rank what is wrong, before building on it. Scope: the research (paper, library, experiments,
+data) as left by the v0.2 remediation on `v2/audit` (`7f15f86`), and the operations platform
+built on top of it in this phase (branch `engineering/sit-production-platform`). This is an
+internal review by the AI system that did the work, with evidence links; it is not independent
+human review, and the items marked **[human]** need one.
+
+Severity: **critical** changes or removes a headline conclusion or makes the system unsafe to
+run; **major** materially weakens a claim or a guarantee of the system; **moderate** affects
+interpretation, a secondary claim or operability; **minor** is presentation.
+
+## 1. What exists (reconstructed)
+
+| Component | Evidence | Checked how |
+|---|---|---|
+| The research library `src/sit` (detectors, calibration, sketches, windows, checkpoints, baselines) | 530 research tests; `mypy --strict` | full test suite passed on 2026-11-07 (Python 3.13); the platform tests also on 3.10 |
+| The paper (45 pages, `paper/v2`) and its claims trace (`paper/CLAIMS.md`) | `docs/RESULTS_V2.md`, `docs/LIMITATIONS_V2.md` | not re-derived in this phase; the v0.2 verification logs (`docs/logs/verify_all.json`, 2026-11-06) are the latest end-to-end check |
+| Proofs (delayed-feedback tracking, run bounds, spread propositions) | `docs/PROOFS_V2.md`, `docs/MATH_VERIFICATION.md`, exhaustive and property tests | internal review A; **[human]** verification outstanding |
+| Statistics (registered tests, dependence, power) | `docs/STATS_VERIFICATION.md` | internal review B; **[human]** statistician outstanding |
+| Data (testbed campaigns, RCAEval, FreeInference, coding-agent traces, the one-year dataset) | `docs/DATASETS.md`, `docs/DATA_ACCESS.md`, `data/*/files.sha256` | provenance table; publisher checksums where they exist |
+| Reproduction | `experiments/reproduce_all.py --check`, `results/MANIFEST.sha256`, `scripts/verify_all.py` | byte-for-byte on the authoring environment (2026-11-06) |
+| GPU study | `docs/GPU_EXPERIMENT.md`, `scripts/gpu_experiment/` | harness verified on the CPU fake engine; **not executed** (no GPU, no authorization) |
+| Streaming monitor in the library (`sit.windows.StreamingWindower`, `Detector`, checkpoints) | `experiments/bench.py`, `results/bench/` | detector benchmarks from v0.2 |
+| **New:** operations platform `src/sit/ops` (engine, service, gateway, actions, incidents, backups) | 100 platform tests; [platform/SEMANTICS.md](platform/SEMANTICS.md) | this phase |
+| **New:** deployments (Compose, kind, GKE Terraform), drills, CI/CD, security | `deploy/`, `results/drills/`, `docs/operations/`, `docs/security/` | this phase |
+
+## 2. Findings by area
+
+### Architecture
+The research library is a set of functions over window series plus a streaming detector, with no
+service around it: nothing measured requests, delivered telemetry, alerted, or acted. The
+platform adds those (ARCHITECTURE.md). Structural risks found and how they stand: the monitor is a
+single replica per shard, so a crash stops engine alerting for the restart (the conventional path
+continues; drill 14); per-stream state is dominated by exact burn-rate ring buffers (about
+240 KB per stream with three SLOs at 60 s windows; I2, BENCHMARKS.md).
+
+### Algorithms
+The detector, tracker and sketch are unchanged and covered by the v0.2 tests. The new engine's
+semantics (event time, watermarks, idempotent lifecycle, missing data, burn rates) are specified
+in SEMANTICS.md and property-tested against a reference model (agreement, determinism, duplicates,
+reordering, prefix closure, checkpoint equivalence). Window p95 breach equals window burn above 1
+for the order-statistic quantile (property test). Known algorithmic limits carried over from the
+paper: weak finite-window calibration on sparse streams; baselines with documented weaknesses
+(`docs/REMEDIATION.md`, C4-C11).
+
+### Mathematical proofs
+Re-derived in v0.2 (review A, `docs/MATH_VERIFICATION.md`): run bounds corrected by one window,
+the spread proposition narrowed. No new theorems were added in this phase. **[human]**: an
+independent probabilist should check Theorem 1 and the appendix proofs.
+
+### Experimental methodology
+Pre-registration with dated deviations (D1-D7 and the later protocols), equal tuning budgets,
+matched calibration, Holm-corrected exact tests. The main methodological limit stands: the testbed
+held 6 eligible breach episodes, too few to separate detectors; the production results depend on
+how dependence among episodes is treated (LIMITATIONS_V2.md, item 1).
+
+### Data provenance
+Local digests are distinguished from publisher checksums (`docs/DATASETS.md`, F13). The one-year
+dataset has severe missing-TTFT periods; the platform's semantics make the same point
+operational: a missing TTFT is reported, never counted as fast.
+
+### Scientific claims
+Negative and mixed results are preserved: the spread did not consistently improve the ridge
+forecaster; the p95 baseline often matched or beat the learned forecasters; calibration is weak
+on sparse streams; the GPU study is unexecuted. Nothing in this phase changes a research claim;
+new platform results are reported separately and labelled as engineering measurements.
+
+### Statistical assumptions
+Bounds are labelled with their independence assumption; cluster-robust analyses were post hoc
+(F06, F07). **[human]**: a statistician's review of the dependence analysis.
+
+### Performance measurements
+Detector benchmarks exist (`results/bench`). The platform's were missing; they are now measured
+([platform/BENCHMARKS.md](platform/BENCHMARKS.md)): engine ingest per event, window-close cost,
+memory and checkpoint size per stream up to 10,000 streams, HTTP ingest per fsync mode, gateway
+overhead.
+
+### Source-code quality
+ruff and `mypy --strict` clean on 46 source files; 630 tests. The platform tests run on Python
+3.10 and 3.13. Two classes of defect were invisible to the unit tests and found only by deploying
+(I4-I8) and by running drills (I9-I12): the lesson is recorded in the issue register.
+
+### Reproducibility
+Research: byte-for-byte reproduction in the pinned authoring environment. Platform: images built
+from hash-locked requirements on a digest-pinned base; manifests rendered and checked in CI; the
+local cluster rebuilt from the repository several times. Drills are scripted and their records
+machine-generated.
+
+### Security
+[security/THREAT_MODEL.md](security/THREAT_MODEL.md), [security/FINDINGS.md](security/FINDINGS.md).
+Before this phase the library's checkpoints already had an HMAC and an allowlisting unpickler
+(F14). Platform findings fixed in this phase: unauthenticated read endpoints, open gateway admin
+reads, URL schemes, pip in the image, an enabled Prometheus admin API, NetworkPolicies not
+enforced on the development host.
+
+### Reliability
+Drills and chaos experiments ([operations/DRILLS.md](operations/DRILLS.md)) with machine-checked
+expectations; failure modes in ARCHITECTURE.md section 5.
+
+### Operational readiness
+An owner-operated demonstration environment with SLOs, alerts, runbooks, incident records,
+backups with a tested restore, scheduled health checks and an operating record. Not production:
+no users, no on-call rotation, a few hours of operating history, one machine.
+
+### Open-source documentation
+README, CONTRIBUTING, SECURITY, CHANGELOG exist from v0.2; the platform documentation is new in
+this phase (docs/platform, docs/operations, docs/security).
+
+## 3. Ranked issue register
+
+Status: **fixed** (commit), **open**, **owner** (needs the owner's decision or action), **[human]**
+(needs an independent expert), **blocked** (environment).
+
+| # | Severity | Area | Issue | Evidence | Status |
+|---|---|---|---|---|---|
+| I1 | critical | operations | No way to verify that SIT helps in operation: the paper is observe-only, with no service, incidents or mitigation around it | this audit | **fixed**: the platform; closed-loop experiment E1 ([../results/experiments/](../results/experiments/)) |
+| I2 | major | performance | Engine state about 240 KB per stream (exact 3-day burn-rate ring buffers in int64 for three SLOs): about 2.4 GB and multi-second checkpoints at 10,000 streams | BENCHMARKS.md | see BENCHMARKS.md for the measured change |
+| I3 | major | operations | Python 3.10 (supported by `pyproject.toml`) broke the platform: `asyncio.TimeoutError` is not the builtin before 3.11, so the gateway's telemetry emitter died on its first idle wait | `f41f434` | fixed; tests on 3.10 |
+| I4 | major | Kubernetes | Overlay Secret created in `default`; pods referenced the unhashed name and never started | `de82524` | fixed; `check_manifests.py` |
+| I5 | major | Kubernetes | Gateway pods could not read their secret files (no fsGroup); crash loop | `de82524` | fixed; checked |
+| I6 | moderate | Kubernetes | Model image directory created 0444 by `COPY --chmod`; init container failed | `de82524` | fixed |
+| I7 | major | security | NetworkPolicies not enforced on the development host (kindnet needs nftables queue; kernel lacks it) | `de82524` | fixed for kind (kube-router add-on), verified 8/8 |
+| I8 | moderate | Kubernetes | Requests did not fit a two-vCPU node | `de82524` | fixed |
+| I9 | major | actions | A configuration reload did not reload the action policy, so authorizations never took effect | `2be873b` | fixed; test |
+| I10 | major | actions | A drill authorization outlived its drill; after a sandbox restart the monitor acted on it | OPERATING_RECORD Run 2, audit records 2-4 | fixed: authorizations expire with the drill; harness resets faults |
+| I11 | major | serving | llama.cpp's default 8 GiB host prompt cache vs a 1.5 GiB container limit: memory grew to 96% of the limit in 80 minutes | ContainerMemoryNearLimit, OPERATING_RECORD Run 2 | fixed: `--cache-ram 128` |
+| I12 | moderate | alerting | On a 95% latency objective no burn-rate rule fires in under 43 minutes even at 100% slow requests; a low-traffic stream never has a determined window for TailLatencyBreach | ALERTS.md, drill 9 | documented; fast signals and SIT carry fast detection; low-traffic canaries remain a gap |
+| I13 | moderate | security | Read endpoints of the monitor and the gateway's admin reads needed no token | `2be873b`, `c84fe8a` | fixed; authorization matrix test |
+| I14 | moderate | operations | Zero-token completions were counted as missing TTFT (false TelemetryLoss) | Compose Run 1 | fixed; test |
+| I15 | moderate | operations | One shared admission limit let a slow backend starve the other | Compose Run 1 | fixed: bulkheads; test |
+| I16 | moderate | operations | `crictl rmi --prune` in the node removed the volume provisioner's helper image; new volumes could not be provisioned | OPERATING_RECORD Run 2 | fixed by reloading the image; documented: never prune the node's images wholesale |
+| I17 | moderate | CI | GitHub Actions blocked by the account's billing: no workflow has run on GitHub | `docs/TEST_REPORT.md` | **owner** |
+| I18 | moderate | cloud | No GKE deployment: Terraform validated only | COSTS.md | **owner** (authorization and budget) |
+| I19 | moderate | research | GPU study unexecuted | GPU_EXPERIMENT.md | **blocked** (hardware) / **owner** |
+| I20 | moderate | research | Testbed underpowered (6 eligible episodes); production conclusions depend on dependence assumptions | LIMITATIONS_V2.md | **[human]** statistician; stated in the paper |
+| I21 | minor | security | Research environment pins Pillow 12.3.0 (39 advisories) for byte-for-byte figure reproduction | FINDINGS.md F7 | **owner** |
+| I22 | minor | operations | No egress NetworkPolicy | FINDINGS.md F27 | open |
+| I23 | minor | operations | Monitor is a single replica per shard | ARCHITECTURE.md section 7 | open (designed: shards; not HA) |
+| I24 | minor | documentation | A legacy report linked a missing figure | `8b0393a` | fixed |
