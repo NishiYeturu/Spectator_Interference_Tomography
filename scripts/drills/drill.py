@@ -268,22 +268,20 @@ def set_actions(enforce: bool | tuple[str, ...], minutes: float = 45.0) -> None:
             + "\n"
             + yaml.safe_dump(doc, sort_keys=False)
         )
-    name = monitor_configmap()
-    data = json.loads(kubectl("get", "configmap", name, "-o", "json"))
-    data["data"]["actions.yaml"] = text
-    for k in ("resourceVersion", "uid", "creationTimestamp", "managedFields"):
-        data["metadata"].pop(k, None)
-    subprocess.run(["kubectl", "--context", CTX, "-n", NS, "replace", "-f", "-"],
-                   input=json.dumps(data), text=True, check=True, capture_output=True)  # fmt: skip
+    previous = _push_actions(text)
     # the kubelet refreshes ConfigMap volumes within about a minute; reload until it is seen
     want = ("# drill authorization: " + ", ".join(names)) if enforce else "mode: dry_run"
-    for _ in range(40):
-        got = kubectl("exec", "monitor-0", "--", "cat", "/etc/sit/config/actions.yaml", check=False)
-        if want in got and (enforce or "mode: enforce" not in got):
-            break
-        time.sleep(3)
-    http("POST", f"http://127.0.0.1:{PORTS['monitor'][0]}/v1/config/reload",
-         token=secret("operator-token"))  # fmt: skip
+    _wait_for_actions(want, enforce=bool(enforce))
+    try:
+        http("POST", f"http://127.0.0.1:{PORTS['monitor'][0]}/v1/config/reload",
+             token=secret("operator-token"))  # fmt: skip
+    except Exception:
+        # The monitor refused the policy (drill C6's first attempt: the repository's policy had a
+        # key the running image did not know, I59). Put back what it runs, so that neither a
+        # restart nor a later reload picks up a drill's enforce policy, then stop the drill.
+        _push_actions(previous)
+        _wait_for_actions(previous.splitlines()[0] if previous else "", enforce=False)
+        raise
     # The precondition of an enforce drill: the monitor really runs the policy just written (the
     # first drill ran in dry run because a reload did not reload the action policy).
     st = monitor("/v1/status") or {}
@@ -291,6 +289,27 @@ def set_actions(enforce: bool | tuple[str, ...], minutes: float = 45.0) -> None:
     expected = {n: ("enforce" if n in names else "dry_run") for n in modes}
     if not modes or modes != expected:
         raise RuntimeError(f"action policy not active: modes {modes}, wanted {expected}")
+
+
+def _push_actions(text: str) -> str:
+    """Replace the action policy in the monitor's ConfigMap; return the policy it held."""
+    name = monitor_configmap()
+    data = json.loads(kubectl("get", "configmap", name, "-o", "json"))
+    previous = str(data["data"].get("actions.yaml", ""))
+    data["data"]["actions.yaml"] = text
+    for k in ("resourceVersion", "uid", "creationTimestamp", "managedFields"):
+        data["metadata"].pop(k, None)
+    subprocess.run(["kubectl", "--context", CTX, "-n", NS, "replace", "-f", "-"],
+                   input=json.dumps(data), text=True, check=True, capture_output=True)  # fmt: skip
+    return previous
+
+
+def _wait_for_actions(want: str, enforce: bool) -> None:
+    for _ in range(40):
+        got = kubectl("exec", "monitor-0", "--", "cat", "/etc/sit/config/actions.yaml", check=False)
+        if want in got and (enforce or "mode: enforce" not in got):
+            return
+        time.sleep(3)
 
 
 def monitor_configmap() -> str:
@@ -638,13 +657,17 @@ scenario(
 )  # fmt: skip
 scenario(
     name="network-partition", number="C7", title="Network partition between gateway and monitor",
-    scope="a NetworkPolicy blocks the gateway from reaching the monitor for 3 minutes",
-    duration_s=180, expected_failure="telemetry cannot be delivered",
-    expected_monitoring="the gateway buffers (sit_gateway_telemetry_pending grows), then delivers "
-                        "on heal; events older than the lateness are counted late; TelemetryLoss",
+    scope="a NetworkPolicy blocks the gateways (only) from reaching the monitor for 12 minutes, and "
+          "their established connections are cut",
+    duration_s=720, expected_failure="telemetry cannot be delivered",
+    expected_monitoring="the gateways buffer (sit_gateway_telemetry_pending grows) and deliver on "
+                        "heal, where events older than the lateness are counted late; the monitor "
+                        "sees no traffic: MonitorNotIngesting (about 10 minutes) or StreamSilent "
+                        "(10 empty windows)",
     safety_limits="telemetry only", stop_conditions="duration elapsed",
     recovery="re-apply the committed NetworkPolicies",
     inject=lambda: _partition(True), recover=lambda: _partition(False),
+    affected=("chat/stable", "chat/canary"),
 )  # fmt: skip
 scenario(
     name="storage-interruption", number="C8", title="Storage interruption (checkpoints not writable)",
@@ -755,8 +778,10 @@ EXPECT: dict[str, dict[str, Any]] = {
     # the HPA may add the one extra replica once and must not remove it while the load oscillates
     # (scale-down stabilisation 300 s); counted from the Running llm-stable pods in the samples
     "autoscaling-instability": {"max_scale_ups": 1, "max_scale_downs_in_fault": 0},
+    # the first run's 3-minute fault was shorter than both alerts' designed detection times, and
+    # its policy did not cut the gateways' established connection (AUDIT_V3 I60)
     "network-partition": {
-        "alerts_any": ["TelemetryLoss", "MonitorNotIngesting", "StreamSilent"],
+        "alerts_any": ["MonitorNotIngesting", "StreamSilent", "TelemetryLoss"],
         "no_mitigation": True,
     },
     "storage-interruption": {"no_mitigation": True},
@@ -832,17 +857,40 @@ def _kill_monitor_when_action_starts() -> None:
 
 
 def _partition(on: bool) -> None:
+    """Cut the gateways off the monitor: the committed ``monitor-ingress`` policy without the
+    gateway, then the node's connection-tracking entries to the monitor's port deleted, because a
+    NetworkPolicy is checked only for new connections and the first run's gateways kept sending
+    on theirs (AUDIT_V3 I60); raise unless the monitor's applied ingest then stops."""
     if on:
-        pol = {"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
-               "metadata": {"name": "monitor-ingress", "namespace": NS},
-               "spec": {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "monitor"}},
-                        "policyTypes": ["Ingress"],
-                        "ingress": [{"from": [
-                            {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "alertmanager"}}},
-                            {"podSelector": {"matchLabels": {"app.kubernetes.io/name": "prometheus"}}}],
-                            "ports": [{"port": 8080}]}]}}  # fmt: skip
+        import yaml
+
+        docs = yaml.safe_load_all((ROOT / "deploy/k8s/base/networkpolicies.yaml").read_text())
+        pol = next(x for x in docs if x and x["metadata"]["name"] == "monitor-ingress")
+        pol["metadata"]["namespace"] = NS
+        for rule in pol["spec"]["ingress"]:
+            rule["from"] = [f for f in rule["from"] if f.get("podSelector", {}).get(
+                "matchLabels", {}).get("app.kubernetes.io/name") != "gateway"]  # fmt: skip
         subprocess.run(["kubectl", "--context", CTX, "apply", "-f", "-"], input=json.dumps(pol),
                        text=True, check=True, capture_output=True)  # fmt: skip
+        ip = kubectl("get", "pod", "monitor-0", "-o", "jsonpath={.status.podIP}").strip()
+        node = kubectl("get", "pod", "monitor-0", "-o", "jsonpath={.spec.nodeName}").strip()
+        time.sleep(2)  # let the policy reach the node's rules first
+        for _ in range(3):  # exit status 1 only means no entry matched
+            subprocess.run(["docker", "exec", node, "conntrack", "-D", "-p", "tcp", "--orig-dst",
+                            ip, "--orig-port-dst", "8080"], capture_output=True)  # fmt: skip
+            time.sleep(1)
+
+        def applied() -> int:
+            st = monitor("/v1/status") or {}
+            return int((st.get("counts") or {}).get("applied", -1))
+
+        time.sleep(5)
+        first = applied()
+        time.sleep(20)
+        grew = applied() - first
+        if first < 0 or grew != 0:
+            raise RuntimeError(f"fault not applied: the monitor applied {grew} records in the 20 s "
+                               "after the partition (or its status could not be read)")  # fmt: skip
     else:
         subprocess.run(["kubectl", "--context", CTX, "-n", NS, "apply", "-f",
                         str(ROOT / "deploy/k8s/base/networkpolicies.yaml")], check=True,

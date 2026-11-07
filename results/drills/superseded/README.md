@@ -122,3 +122,20 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   again. The `TailLatencyBreach` on the stable stream at 13 s, and the ticket it opened, did not
   come from this fault, which touches no stream; the record does not show the cause (the stable
   server runs near its knee, and the platform had been redeployed two minutes earlier).
+- `network-partition-1903/` (19:03:15-19:06:21 UTC, fault window): drill C7 on the image built
+  from `cb77455`. The NetworkPolicy it applied is checked only for new connections, so the
+  gateways kept delivering telemetry on their established connection to the monitor through the
+  whole fault: the monitor applied about 4 records/s throughout and the gateways' pending
+  telemetry stayed at 0 to 4 (`partition-metrics.json`, from Prometheus). Only new connections
+  were refused, among them the 19:05 backup job's. No expected alert fired; the 3-minute fault
+  was also shorter than `MonitorNotIngesting`'s and `StreamSilent`'s designed detection times
+  (about 10 minutes each), and the drill started after its full 15-minute steady-state wait
+  without the platform settling after drill 16. Its record shows uncommitted changes in the tree
+  at its start (paper, documents and table generators, committed 90 s later as `6dd2753`).
+  AUDIT_V3 I60: the harness now cuts only the gateways, deletes the node's connection-tracking
+  entries to the monitor's port, checks that ingest stopped, and holds the fault for 12 minutes;
+  the drill was run again on the final image.
+- `controller-restart-1918/` (19:18:24 UTC, no fault): drill C6 on the image built from
+  `cb77455` stopped at its set-up, before any sample: the monitor refused the action policy the
+  harness pushed, which carried `verify_hold`, a key committed for the next image (`93b75e3`).
+  AUDIT_V3 I59; the drill was run on the final image.
