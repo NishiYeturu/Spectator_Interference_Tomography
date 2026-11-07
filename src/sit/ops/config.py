@@ -48,6 +48,10 @@ class ServiceConfig:
     fsync_interval_ms: float = 200.0
     checkpoint_interval_s: float = 60.0
     keep_checkpoints: int = 3
+    #: the window-outputs file is rotated past this size, keeping ``outputs_keep`` older files
+    #: (review 02, defect 4: it grew without bound on the state volume); 0 never rotates
+    outputs_max_bytes: int = 32 << 20
+    outputs_keep: int = 3
     # all interfaces: a container service; NetworkPolicies limit who connects
     listen_host: str = "0.0.0.0"  # nosec B104
     listen_port: int = 8080
@@ -156,7 +160,8 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
 
     e = _section(doc, "engine", {"window", "allowed_lateness", "request_timeout",
                                  "dedup_retention", "max_future", "max_streams",
-                                 "max_inflight_per_stream", "max_inflight_total", "streams",
+                                 "max_inflight_per_stream", "max_inflight_total",
+                                 "max_dedup_total", "streams",
                                  "stream_idle_ttl", "sketch_eps", "t0", "budget_bucket"}, p)  # fmt: skip
     a = _section(doc, "alerts", {"latency_metric", "window_slo", "window_quantile", "n_min",
                                  "error_rate_window", "error_rate_threshold",
@@ -169,7 +174,8 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
     inc = _section(doc, "incidents", {"source", "resolve_after", "reopen_window",
                                       "ack_timeout"}, p)  # fmt: skip
     sto = _section(doc, "storage", {"dir", "fsync", "fsync_interval", "checkpoint_interval",
-                                    "keep_checkpoints"}, p)  # fmt: skip
+                                    "keep_checkpoints", "outputs_max_bytes", "outputs_keep"},
+                   p)  # fmt: skip
     srv = _section(doc, "server", {"listen", "max_body_bytes", "webhook_max_bytes",
                                    "queue_events", "max_records_per_batch", "queue_batches",
                                    "tick", "ack", "drain_timeout", "startup_grace"}, p)  # fmt: skip
@@ -262,6 +268,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         max_streams=_int(e, "max_streams", 10_000, "engine", p, lo=1),
         max_inflight_per_stream=_int(e, "max_inflight_per_stream", 100_000, "engine", p, lo=1),
         max_inflight_total=_int(e, "max_inflight_total", 500_000, "engine", p, lo=1),
+        max_dedup_total=_int(e, "max_dedup_total", 1_000_000, "engine", p, lo=1),
         stream_patterns=tuple(streams),
         stream_idle_ttl_s=_dur(e, "stream_idle_ttl", 86_400.0, "engine", p),
         sketch_eps=_num(e, "sketch_eps", 0.01, "engine", p),
@@ -346,6 +353,8 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         fsync=str(fsync), fsync_interval_ms=_dur(sto, "fsync_interval", 0.2, "storage", p) * 1000,
         checkpoint_interval_s=_dur(sto, "checkpoint_interval", 60.0, "storage", p),
         keep_checkpoints=_int(sto, "keep_checkpoints", 3, "storage", p, lo=1),
+        outputs_max_bytes=_int(sto, "outputs_max_bytes", 32 << 20, "storage", p),
+        outputs_keep=_int(sto, "outputs_keep", 3, "storage", p),
         listen_host=host, listen_port=int(port_s),
         max_body_bytes=_int(srv, "max_body_bytes", 4 << 20, "server", p, lo=1024),
         webhook_max_bytes=_int(srv, "webhook_max_bytes", 1 << 20, "server", p, lo=1024),

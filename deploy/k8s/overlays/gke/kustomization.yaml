@@ -43,3 +43,16 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources
         value: {requests: {cpu: "1", memory: 2Gi}, limits: {memory: 2Gi}}
+  # The same for the monitor and Prometheus, whose base requests (256Mi) are below their 1Gi
+  # limits: on Autopilot they would get 256Mi, too little for the monitor's checkpoint copies
+  # (docs/operations/CAPACITY.md) and for Prometheus's head block (review 02)
+  - target: {kind: StatefulSet, name: monitor}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 100m, memory: 1Gi}, limits: {memory: 1Gi}}
+  - target: {kind: StatefulSet, name: prometheus}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 100m, memory: 1Gi}, limits: {memory: 1Gi}}

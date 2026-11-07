@@ -36,7 +36,9 @@ import json
 import logging
 import math
 import os
+import shutil
 import signal
+import tempfile
 import time
 from collections.abc import Mapping
 from pathlib import Path
@@ -69,6 +71,7 @@ from sit.ops.replay import (
     check_record,
     notification_from_alertmanager,
 )
+from sit.ops.runtime import GCTimer, LoopLagProbe
 from sit.ops.sharding import shard_of
 from sit.ops.state import recover, save_state
 
@@ -142,6 +145,54 @@ def build_executors(specs: list[ActionSpec]) -> dict[str, Executor]:
         else:
             ex[s.name] = MemoryExecutor(s.target.get("initial", 1))
     return ex
+
+
+class RotatingOutputs:
+    """The window-outputs file (JSON lines), rotated by size: ``windows.ndjson`` becomes
+    ``windows.ndjson.1`` and so on up to ``.<keep>``; the oldest is deleted. Read them oldest
+    first (``windows.ndjson.<keep>`` ... ``.1``, then the current file) for the full record."""
+
+    def __init__(self, path: Path, max_bytes: int, keep: int) -> None:
+        self.path, self.max_bytes, self.keep = path, max_bytes, keep
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._f = open(path, "a")  # noqa: SIM115 - closed by close()
+        self.size = self._f.tell()
+        self.rotations = 0
+        self.on_rotate: Any = None
+
+    def write(self, line: str) -> None:
+        # the lines are ASCII (json.dumps escapes the rest), so characters are bytes
+        if self.max_bytes and self.size and self.size + len(line) > self.max_bytes:
+            self._rotate()
+            if self.on_rotate is not None:
+                self.on_rotate()
+        self._f.write(line)
+        self.size += len(line)
+
+    def _rotate(self) -> None:
+        self._f.close()
+        name = self.path.name
+        if self.keep > 0:
+            for i in range(self.keep, 0, -1):
+                src = self.path if i == 1 else self.path.with_name(f"{name}.{i - 1}")
+                if src.exists():
+                    os.replace(src, self.path.with_name(f"{name}.{i}"))
+        else:
+            self.path.unlink(missing_ok=True)
+        self._f = open(self.path, "a")  # noqa: SIM115
+        self.size = 0
+        self.rotations += 1
+
+    def files(self) -> list[Path]:
+        """Every outputs file, oldest first."""
+        old = [self.path.with_name(f"{self.path.name}.{i}") for i in range(self.keep, 0, -1)]
+        return [p for p in [*old, self.path] if p.exists()]
+
+    def flush(self) -> None:
+        self._f.flush()
+
+    def close(self) -> None:
+        self._f.close()
 
 
 class _EngineCollector(Collector):
@@ -374,6 +425,17 @@ class MonitorService:
         self.m_build.labels(__version__).set(1)
         self.m_tick_age = Gauge("sit_heartbeat_age_seconds", "Seconds since the engine loop ran",
                                 registry=r)  # fmt: skip
+        self.m_rotations = Counter("sit_outputs_rotations", "Rotations of the window-outputs file",
+                                   registry=r)  # fmt: skip
+        self.m_vol_free = Gauge("sit_state_volume_free_bytes",
+                                "Free bytes on the state volume (journal, checkpoints, outputs)",
+                                registry=r)  # fmt: skip
+        self.m_vol_size = Gauge("sit_state_volume_size_bytes", "Size of the state volume",
+                                registry=r)  # fmt: skip
+        self.m_outputs_bytes = Gauge("sit_outputs_bytes", "Bytes of the window-outputs files "
+                                     "(current and rotated)", registry=r)  # fmt: skip
+        self.gc_timer = GCTimer(r, "sit")
+        self.lag_probe = LoopLagProbe(r, "sit", 0.1, self.gc_timer)
         r.register(_EngineCollector(self))
 
     # -- start-up ------------------------------------------------------------------------------------
@@ -425,8 +487,12 @@ class MonitorService:
             "torn_bytes": self.journal.repaired_bytes, "seconds": time.monotonic() - t0}})  # fmt: skip
         self._init_controller()
         if self.cfg.outputs_file is not None:
-            self.cfg.outputs_file.parent.mkdir(parents=True, exist_ok=True)
-            self._outputs = open(self.cfg.outputs_file, "a")  # noqa: SIM115
+            self._outputs = RotatingOutputs(self.cfg.outputs_file, self.cfg.outputs_max_bytes,
+                                            self.cfg.outputs_keep)  # fmt: skip
+            self._outputs.on_rotate = self.m_rotations.inc
+        self._volume_metrics()
+        # a backup interrupted by a crash leaves its temporary archive behind
+        shutil.rmtree(d / ".backup-tmp", ignore_errors=True)
         self.ready = True
 
     def _replay_apply(self, engine: Engine, rec: JournalRecord) -> None:
@@ -464,14 +530,16 @@ class MonitorService:
         while True:
             kind, data, fut = await self.queue.get()
             self.heartbeat = time.monotonic()
+            parsed = None
             if kind == "events":
+                data, parsed = data  # the wire form (journaled) and the events parsed at intake
                 self._queued_events -= len(data)
             try:
                 if kind == "checkpoint":
                     await self._checkpoint()
                     result: Any = None
                 else:
-                    result = self._apply_input(kind, data)
+                    result = self._apply_input(kind, data, parsed)
                 if fut is not None and not fut.done():
                     fut.set_result(result)
             except Exception as e:
@@ -492,31 +560,39 @@ class MonitorService:
                     self._apply_input("tick", tick)
                 except Exception:
                     log.exception("engine input failed", extra={"fields": {"kind": "tick"}})
+            # ``Queue.get`` returns at once while items wait, so without this a backlog (a close, a
+            # queued checkpoint, many batches) ran as one uninterrupted step and starved the
+            # HTTP handlers, the ticker and the probes (review 04, M4 and R5)
+            await asyncio.sleep(0)
 
-    def _apply_input(self, kind: str, data: Any) -> int:
+    def _apply_input(self, kind: str, data: Any, parsed: list[Any] | None = None) -> int:
         """Validate, journal and apply one input (events, a tick or an operation); return its
-        journal sequence number."""
+        journal sequence number. ``parsed``: an events batch's events, parsed at intake from the
+        wire form being journaled (they are not parsed again; replay parses the wire form)."""
         assert self.engine is not None and self.journal is not None
         if kind == "tick" and not isinstance(data, Mapping):
             # after a long outage, catch up in steps the engine accepts
             data = self.engine.advance_limit(float(data))
-        try:
-            # only records that apply cleanly reach the journal, so replay cannot fail on one
-            # (reviews 05 and 06)
-            check_record(self.engine, kind, data)
-        except Exception:
-            self.m_refused.labels(kind).inc()
-            raise
+        if parsed is None:
+            try:
+                # only records that apply cleanly reach the journal, so replay cannot fail on one
+                # (reviews 05 and 06); an events batch with ``parsed`` was checked at intake
+                check_record(self.engine, kind, data)
+            except Exception:
+                self.m_refused.labels(kind).inc()
+                raise
         seq = self.journal.append(kind, data)
         t0 = time.perf_counter()
         stats: dict[str, int] = {}
-        outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats)
+        outs = apply_record(self.engine, JournalRecord(seq, kind, data), stats, events=parsed)
         self.m_apply_s.labels(kind).observe(time.perf_counter() - t0)
         for status, n in stats.items():
             if n:
                 self.m_records.labels(status).inc(n)
         for o in outs:
             self._observe(o, live=True)
+        if outs and self._outputs is not None:
+            self._outputs.flush()  # readers (exports, drills) see every closed window
         return seq
 
     def _prune_streams(self) -> None:
@@ -647,9 +723,24 @@ class MonitorService:
         removed = self.journal.compact(int(read_header(oldest)["seq"]))
         self.m_journal_bytes.set(self.journal.size_bytes())
         self.m_journal_seq.set(seq)
+        self._volume_metrics()
         log.info("checkpoint", extra={"fields": {"seq": seq, "path": path.name,
                                                  "seconds": time.perf_counter() - t0,
                                                  "segments_removed": removed}})  # fmt: skip
+
+    def _volume_metrics(self) -> None:
+        """Free space on the state volume and the outputs' size (review 02, R5: the volume holds
+        the journal, the checkpoints and the outputs; StateVolumeFillingUp projects it)."""
+        with contextlib.suppress(OSError):
+            st = os.statvfs(self.cfg.storage_dir)
+            self.m_vol_free.set(st.f_bavail * st.f_frsize)
+            self.m_vol_size.set(st.f_blocks * st.f_frsize)
+        if isinstance(self._outputs, RotatingOutputs):
+            total = 0
+            for f in self._outputs.files():
+                with contextlib.suppress(OSError):
+                    total += f.stat().st_size
+            self.m_outputs_bytes.set(total)
 
     async def _alert_pusher(self) -> None:
         if not self.cfg.alertmanager_url:
@@ -706,6 +797,10 @@ class MonitorService:
             self.m_batches.labels("unavailable").inc()
             return web.json_response({"error": "not ready"}, status=503,
                                      headers={"Retry-After": "2"})  # fmt: skip
+        if self.queue.full() or self._queued_events >= self.cfg.queue_events:
+            # refused before the body is read or parsed: an overloaded monitor spends nothing on
+            # records it cannot queue (review 04, R5 and V6)
+            return self._backpressure()
         try:
             text = await request.text()
             if request.content_type == "application/x-ndjson":
@@ -721,7 +816,10 @@ class MonitorService:
             return web.json_response(
                 {"error": f"at most {self.cfg.max_records_per_batch} records per batch"},
                 status=413)  # fmt: skip
+        if self._queued_events + len(objs) > self.cfg.queue_events:
+            return self._backpressure()  # every record is at least one event: checked unparsed
         accepted: list[Any] = []
+        parsed: list[Any] = []
         errors: list[dict[str, Any]] = []
         wrong_shard = 0
         for i, obj in enumerate(objs):
@@ -737,21 +835,17 @@ class MonitorService:
                 self.m_records.labels("wrong_shard").inc()
                 continue
             accepted.extend(ev.to_wire() for ev in evs)
+            parsed.extend(evs)
         if accepted:
             fut: asyncio.Future[Any] | None = None
             if self.cfg.ack == "durable":
                 fut = asyncio.get_running_loop().create_future()
             if self._queued_events + len(accepted) > self.cfg.queue_events:
-                # bounded in events, not only in batches (review 06, R6)
-                self.m_batches.labels("backpressure").inc()
-                return web.json_response({"error": "queue full, retry later"}, status=429,
-                                         headers={"Retry-After": "1"})  # fmt: skip
+                return self._backpressure()  # bounded in events, not only batches (review 06, R6)
             try:
-                self.queue.put_nowait(("events", accepted, fut))
+                self.queue.put_nowait(("events", (accepted, parsed), fut))
             except asyncio.QueueFull:
-                self.m_batches.labels("backpressure").inc()
-                return web.json_response({"error": "queue full, retry later"}, status=429,
-                                         headers={"Retry-After": "1"})  # fmt: skip
+                return self._backpressure()
             self._queued_events += len(accepted)
             self.m_queue.set(self.queue.qsize())
             if fut is not None:
@@ -766,6 +860,11 @@ class MonitorService:
         return web.json_response({"accepted": len(accepted), "rejected": len(errors),
                                   "wrong_shard": wrong_shard, "errors": errors[:50]},
                                  status=202 if self.cfg.ack == "queued" else 200)  # fmt: skip
+
+    def _backpressure(self) -> web.Response:
+        self.m_batches.labels("backpressure").inc()
+        return web.json_response({"error": "queue full, retry later"}, status=429,
+                                 headers={"Retry-After": "1"})  # fmt: skip
 
     async def h_alertmanager(self, request: web.Request) -> web.Response:
         if not self._authorized(request, self.webhook_token):
@@ -923,34 +1022,60 @@ class MonitorService:
         n = min(int(request.query.get("n", "100")), 1000)
         return web.json_response(self.controller.audit.records()[-n:])
 
-    async def h_backup(self, request: web.Request) -> web.Response:
-        """A consistent backup of the state (``sit/ops/backup.py``): a fresh checkpoint, the
-        journal after it and the audit log, built in the event loop so nothing changes under it."""
+    async def h_backup(self, request: web.Request) -> web.StreamResponse:
+        """A consistent backup of the state (``sit/ops/backup.py``): a fresh checkpoint, then a
+        snapshot of the files taken in the event loop (nothing changes under it), archived in a
+        worker thread into a temporary file on the state volume and streamed to the client. The
+        loop never holds the state's files in memory or compresses them (review 02, defect 3)."""
         if not self._authorized(request, self.operator_token) or self.operator_token is None:
             return self._deny()
-        from sit.ops.backup import BackupError, build_backup
+        from sit.ops.backup import BackupError, snapshot, write_archive
 
         fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
         await self.queue.put(("checkpoint", None, fut))
         await fut
         assert self.journal is not None
+        tmpdir = self.cfg.storage_dir / ".backup-tmp"
+        tmp: Path | None = None
         try:
-            data = build_backup(self.cfg.storage_dir, meta={
-                "config_revision": self.cfg.revision,
-                "slo_revision": self.cfg.slos.revision if self.cfg.slos else None,
-                "journal_last_seq": self.journal.last_seq},
-                include_outputs=request.query.get("outputs") == "1")  # fmt: skip
+            # no await between reading last_seq and opening the files: a consistent snapshot
+            snap = snapshot(self.cfg.storage_dir, request.query.get("outputs") == "1",
+                            self.cfg.outputs_file)  # fmt: skip
+            meta = {"config_revision": self.cfg.revision,
+                    "slo_revision": self.cfg.slos.revision if self.cfg.slos else None,
+                    "journal_last_seq": self.journal.last_seq}  # fmt: skip
+            try:
+                tmpdir.mkdir(parents=True, exist_ok=True)
+                fd, name = tempfile.mkstemp(dir=tmpdir, suffix=".tar.gz")
+                tmp = Path(name)
+                with os.fdopen(fd, "wb") as out:
+                    await asyncio.to_thread(write_archive, snap, out, meta)
+            finally:
+                snap.close()
+            size = tmp.stat().st_size
         except (BackupError, OSError) as e:
+            if tmp is not None:
+                with contextlib.suppress(OSError):
+                    tmp.unlink()
             self.m_backups.labels("error").inc()
             log.error("backup failed", extra={"fields": {"error": str(e)}})
             return web.json_response({"error": str(e)}, status=500)
+        try:
+            resp = web.StreamResponse(headers={
+                "Content-Type": "application/gzip",
+                "Content-Disposition": 'attachment; filename="sit-backup.tar.gz"'})  # fmt: skip
+            resp.content_length = size
+            await resp.prepare(request)
+            with open(tmp, "rb") as f:
+                while chunk := f.read(1 << 20):
+                    await resp.write(chunk)
+            await resp.write_eof()
+        finally:
+            with contextlib.suppress(OSError):
+                tmp.unlink()
         self.m_backups.labels("ok").inc()
-        log.info("backup served", extra={"fields": {"bytes": len(data)}})
-        return web.Response(
-            body=data,
-            content_type="application/gzip",
-            headers={"Content-Disposition": 'attachment; filename="sit-backup.tar.gz"'},
-        )
+        log.info("backup served", extra={"fields": {"bytes": size}})
+        return resp
 
     async def h_reload(self, request: web.Request) -> web.Response:
         if not self._authorized(request, self.operator_token) or self.operator_token is None:
@@ -1030,9 +1155,11 @@ class MonitorService:
 
     async def start_background(self) -> None:
         loop = asyncio.get_running_loop()
+        self.gc_timer.install()
         self._tasks += [loop.create_task(self._consumer()), loop.create_task(self._ticker()),
                         loop.create_task(self._checkpointer()),
-                        loop.create_task(self._alert_pusher())]  # fmt: skip
+                        loop.create_task(self._alert_pusher()),
+                        loop.create_task(self.lag_probe.run())]  # fmt: skip
 
     async def shutdown(self) -> None:
         self.draining = True
@@ -1055,6 +1182,7 @@ class MonitorService:
             self._outputs.close()
         if self._am_session is not None:
             await self._am_session.close()
+        self.gc_timer.uninstall()
         log.info("stopped")
 
 

@@ -51,11 +51,12 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from aiohttp import ClientError, ClientSession, ClientTimeout, web
+from aiohttp import ClientError, ClientSession, ClientTimeout, TCPConnector, web
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from prometheus_client.registry import Collector
 
 from sit.ops.emitter import Emitter
+from sit.ops.runtime import GCTimer, LoopLagProbe
 from sit.ops.telemetry import Tracer
 
 __all__ = ["Gateway", "GatewayConfig", "main"]
@@ -185,6 +186,11 @@ class Gateway:
         self.m_healthy = Gauge("sit_gateway_backend_healthy", "1 when the backend passes health checks",
                                ["backend"], registry=r)  # fmt: skip
         r.register(_TelemetryCollector(self))
+        # the gateway timestamps first tokens in its event loop: its lag is the instrument's error
+        # (review 04, M5 and R4)
+        self.gc_timer = GCTimer(r, "sit_gateway")
+        self.lag_probe = LoopLagProbe(r, "sit_gateway", 0.1, self.gc_timer)
+        self._lag_task: asyncio.Task[None] | None = None
         for b, w in cfg.weights.items():
             self.m_weight.labels(b).set(w)
             self.m_limit.labels(b).set(cfg.max_concurrency)
@@ -331,8 +337,10 @@ class Gateway:
                     "X-Request-Id": rid, "X-Backend": backend})  # fmt: skip
                 await resp.prepare(request)
                 buf = b""
+                sse = _SSESplitter()
                 usage: int | None = None
                 ft_deadline = t_arr + self.cfg.first_token_timeout_s
+                now = t_arr
                 chunks = up.content.iter_any().__aiter__()
                 while True:
                     # a real first-token deadline: keep-alive or role-only chunks do not extend
@@ -350,11 +358,8 @@ class Gateway:
                                    else "timeout")  # fmt: skip
                         break
                     now = clock()
-                    buf += chunk
                     if streaming:
-                        buf = _normalize_newlines(buf)
-                        *events, buf = buf.split(b"\n\n")
-                        for evt in events:
+                        for evt in sse.feed(chunk):
                             has_output, used = _sse_info(evt)
                             if used is not None:
                                 usage = used
@@ -364,7 +369,22 @@ class Gateway:
                                     t_first = now
                                     self._event(backend, stream, rid, "first_token", now)
                                     span.event("first_token")
+                    else:
+                        buf += chunk
                     await resp.write(chunk)
+                if streaming and outcome != "timeout":
+                    # an event the server did not end with a blank line still reached the client:
+                    # count it (it often carries the final usage; review 04, R7)
+                    for evt in sse.close():
+                        has_output, used = _sse_info(evt)
+                        if used is not None:
+                            usage = used
+                        if has_output:
+                            tokens += 1
+                            if t_first is None:
+                                t_first = now
+                                self._event(backend, stream, rid, "first_token", now)
+                                span.event("first_token")
                 if outcome != "timeout":
                     t_end = clock()
                     outcome = "ok"
@@ -536,7 +556,12 @@ class Gateway:
             await asyncio.sleep(self.cfg.health_interval_s)
 
     async def _startup(self, app: web.Application) -> None:
-        self.session = ClientSession()
+        # no connection-pool limit: the per-backend bulkheads bound concurrency, and a pool
+        # smaller than them (aiohttp's default is 100, max_concurrency allows 4,096) would queue
+        # requests invisibly, inside what is measured as the backend's TTFT (review 04)
+        self.session = ClientSession(connector=TCPConnector(limit=0))
+        self.gc_timer.install()
+        self._lag_task = asyncio.get_running_loop().create_task(self.lag_probe.run())
         if self.emitter is not None:
             self.emitter.start()
         if self.cfg.health_interval_s > 0:
@@ -545,6 +570,9 @@ class Gateway:
     async def _cleanup(self, app: web.Application) -> None:
         if self._health_task is not None:
             self._health_task.cancel()
+        if self._lag_task is not None:
+            self._lag_task.cancel()
+        self.gc_timer.uninstall()
         if self.emitter is not None:
             await self.emitter.stop()
         if self.session is not None:
@@ -574,14 +602,31 @@ class _TelemetryCollector(Collector):
         yield from (c, g, f)
 
 
-def _normalize_newlines(buf: bytes) -> bytes:
-    """SSE allows CRLF, LF or CR line endings; make them LF. A trailing CR is kept as it is, since
-    the LF of a CRLF may arrive in the next chunk."""
-    if b"\r" not in buf:
-        return buf
-    tail = b"\r" if buf.endswith(b"\r") else b""
-    body = buf[:-1] if tail else buf
-    return body.replace(b"\r\n", b"\n").replace(b"\r", b"\n") + tail
+class _SSESplitter:
+    """Splits a server-sent-events byte stream into events (blank-line separated). Lines may end
+    with CRLF, LF or CR. A CR that ends a chunk ends its line at once; an LF that starts the next
+    chunk is then the rest of that CRLF and is dropped. (Holding a trailing CR until the next
+    chunk, as before, recognised every event of a CR-only stream one chunk late: review 04, R7.)"""
+
+    def __init__(self) -> None:
+        self.buf = b""
+        self._skip_lf = False
+
+    def feed(self, chunk: bytes) -> list[bytes]:
+        if self._skip_lf and chunk.startswith(b"\n"):
+            chunk = chunk[1:]
+        if chunk:
+            self._skip_lf = chunk.endswith(b"\r")
+        if b"\r" in chunk:
+            chunk = chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        self.buf += chunk
+        *events, self.buf = self.buf.split(b"\n\n")
+        return events
+
+    def close(self) -> list[bytes]:
+        """The last event if the stream ended without its blank line."""
+        rest, self.buf = self.buf, b""
+        return [rest] if rest.strip() else []
 
 
 def _sse_info(evt: bytes) -> tuple[bool, int | None]:

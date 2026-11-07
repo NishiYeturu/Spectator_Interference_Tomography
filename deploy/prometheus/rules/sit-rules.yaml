@@ -650,12 +650,13 @@ groups:
       runbook_url: docs/operations/RUNBOOKS.md#scheduledcheckfailing
   - alert: BackupStale
     expr: time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"}
-      > 7200
+      > 4500
     labels:
       severity: ticket
       source: prometheus
     annotations:
-      summary: no successful backup of the monitor's state for 2 hours
+      summary: no successful backup of the monitor's state for 75 minutes (the recovery point objective
+        is one hour)
       runbook_url: docs/operations/RUNBOOKS.md#backupstale
   - alert: BackendEjected
     expr: sit_gateway_backend_healthy == 0
@@ -713,3 +714,42 @@ groups:
     annotations:
       summary: volume {{ $labels.persistentvolumeclaim }} is over 90% full
       runbook_url: docs/operations/RUNBOOKS.md#resourceexhaustion
+  - alert: StateVolumeFillingUp
+    expr: predict_linear(sit_state_volume_free_bytes[6h], 12 * 3600) < 0
+    for: 1h
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: the monitor's state volume will be full within 12 hours at the current rate
+      runbook_url: docs/operations/RUNBOOKS.md#statevolumefillingup
+  - alert: MonitorAtCapacity
+    expr: sum by (status) (rate(sit_ingest_records_total{status=~"inflight_full|stream_limit"}[5m])) >
+      0
+    for: 2m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: 'the monitor refuses lifecycle events at a capacity bound ({{ $labels.status }}): those
+        requests are missing from every SLO'
+      runbook_url: docs/operations/RUNBOOKS.md#monitoratcapacity
+  - alert: MonitorLoopStalled
+    expr: sit_event_loop_lag_max_seconds > 1
+    for: 10m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: the monitor's event loop stalled for over a second, repeatedly, for 10 minutes
+      runbook_url: docs/operations/RUNBOOKS.md#monitorloopstalled
+  - alert: GatewayLoopLag
+    expr: sit_gateway_event_loop_lag_max_seconds > 0.1
+    for: 10m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: 'gateway {{ $labels.instance }} event loop lags over 100 ms: its TTFT and latency timestamps
+        are off by up to that much'
+      runbook_url: docs/operations/RUNBOOKS.md#gatewaylooplag

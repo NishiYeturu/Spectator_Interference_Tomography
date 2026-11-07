@@ -114,14 +114,15 @@ def _backup(a: argparse.Namespace) -> int:
                                       + ("?outputs=1" if a.outputs else "")))  # fmt: skip
     req.add_header("Authorization", f"Bearer {_token(a.token_file)}")
     try:
+        # streamed to disk and verified there: the job's memory does not grow with the state
+        # (review 02, defect 4)
         with _open(req, 300, attempts=3) as r:
-            data = r.read()
-        path = write_backup(data, a.out, keep=a.keep)
+            path = write_backup(r, a.out, keep=a.keep)
         manifest = verify_backup(path)
     except (urlerror.URLError, OSError, BackupError) as e:
         print(f"error: backup failed: {e}", file=sys.stderr)
         return 1
-    print(json.dumps({"path": str(path), "bytes": len(data),
+    print(json.dumps({"path": str(path), "bytes": path.stat().st_size,
                       "checkpoint_seq": manifest["checkpoint"]["seq"],
                       "journal_last_seq": manifest.get("journal_last_seq"),
                       "files": len(manifest["files"])}))  # fmt: skip

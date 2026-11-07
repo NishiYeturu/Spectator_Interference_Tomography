@@ -106,6 +106,12 @@ class EngineConfig:
     #: in-flight request records across all streams; a new request beyond it is refused as
     #: ``inflight_full`` (review 10, R3: the per-stream cap alone allowed 10,000 x 100,000)
     max_inflight_total: int = 500_000
+    #: request ids kept for deduplication across all streams (about 200 B each); a new request
+    #: beyond it is refused as ``inflight_full`` (review 02, R3: the map was unbounded and held
+    #: lambda x 10-11 minutes of ids). Each finished request stays in the map for
+    #: ``dedup_retention`` after its window closes, so the bound caps the sustained request rate
+    #: near ``max_dedup_total / (duration + width + allowed_lateness + dedup_retention)``.
+    max_dedup_total: int = 1_000_000
     max_close_per_advance: int = 100_000
     stream_patterns: tuple[str, ...] = ("*",)
     stream_idle_ttl_s: float = 86_400.0
@@ -137,7 +143,7 @@ class EngineConfig:
                 "request_timeout_s (otherwise a late duplicate can create a phantom request)"
             )
         for name in ("max_streams", "max_inflight_per_stream", "max_inflight_total",
-                     "max_close_per_advance"):  # fmt: skip
+                     "max_dedup_total", "max_close_per_advance"):  # fmt: skip
             v = getattr(self, name)
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
                 out.append(f"{name} must be a positive integer")
@@ -273,10 +279,22 @@ class Engine:
     #: checkpoints
     _detector_sources: dict[str, str] = {}  # noqa: RUF012 (replaced per instance, never mutated)
 
+    #: running count of deduplication ids over all streams (None: recount; a class attribute so
+    #: that older checkpoints restore)
+    _dedup_total: int | None = None
+
     def _inflight(self) -> int:
+        """Request records held in memory: open, and finished but waiting for their window to
+        close (up to width + allowed_lateness after they finish). The in-flight caps count these,
+        because they bound memory, not concurrency (review 02, defect 1)."""
         if self._inflight_total is None:
             self._inflight_total = sum(len(s.records) for s in self.streams.values())
         return self._inflight_total
+
+    def _dedup(self) -> int:
+        if self._dedup_total is None:
+            self._dedup_total = sum(len(s.retired) for s in self.streams.values())
+        return self._dedup_total
 
     def __init__(self, cfg: EngineConfig, slos: SLOConfig | None = None,
                  detectors: Mapping[str, Detector] | None = None) -> None:  # fmt: skip
@@ -411,6 +429,8 @@ class Engine:
             total = self._inflight()
             if total >= self.cfg.max_inflight_total:
                 return "inflight_full"
+            if self._dedup() >= self.cfg.max_dedup_total:
+                return "inflight_full"
             self._inflight_total = total + 1
             rec = st.records[rid] = RequestRecord(ev.t)
             k_exp = max(self.window_of(ev.t + timeout), self.next_k)
@@ -530,6 +550,8 @@ class Engine:
                 self._inflight_total -= 1
             st.retired[rid] = (retain, True)
             st.retire_index.setdefault(retain, []).append(rid)
+            if self._dedup_total is not None:
+                self._dedup_total += 1
         for rid in st.term_index.pop(k, ()):
             r = st.records.pop(rid, None)
             if r is None:
@@ -540,10 +562,14 @@ class Engine:
             finished.append(r)
             st.retired[rid] = (retain, False)
             st.retire_index.setdefault(retain, []).append(rid)
+            if self._dedup_total is not None:
+                self._dedup_total += 1
         for rid in st.retire_index.pop(k, ()):
             got = st.retired.get(rid)
             if got is not None and got[0] == k:
                 del st.retired[rid]
+                if self._dedup_total is not None:
+                    self._dedup_total -= 1
 
         counts = dict.fromkeys((o.value for o in _OUTCOMES), 0)
         sk = {m: DDSketch(cfg.sketch_eps) for m in ("e2e", "ttft", "queue")}
@@ -734,6 +760,8 @@ class Engine:
         ttl = self.cfg.stream_idle_ttl_s
         for name in [n for n, s in self.streams.items()
                      if not s.records and s.last_event_t < t_end - ttl and s.windows > 0]:  # fmt: skip
+            if self._dedup_total is not None:
+                self._dedup_total -= len(self.streams[name].retired)
             del self.streams[name]
             self.retired_streams += 1
 

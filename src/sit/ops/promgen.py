@@ -213,10 +213,14 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the scheduled health check has not passed for 15 minutes",
                          "runbook_url": "docs/operations/RUNBOOKS.md#scheduledcheckfailing"}},
+        # hourly backups (cronjobs.yaml, minute 17) give a one-hour RPO: one missed backup is
+        # already a breach, so the alert fires 15 minutes after the next one was due (it fired
+        # after 2 hours: review 02)
         {"alert": "BackupStale",
-         "expr": 'time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"} > 7200',
+         "expr": 'time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"} > 4500',
          "labels": {"severity": "ticket", "source": "prometheus"},
-         "annotations": {"summary": "no successful backup of the monitor's state for 2 hours",
+         "annotations": {"summary": "no successful backup of the monitor's state for 75 minutes "
+                                    "(the recovery point objective is one hour)",
                          "runbook_url": "docs/operations/RUNBOOKS.md#backupstale"}},
         {"alert": "BackendEjected", "expr": "sit_gateway_backend_healthy == 0", "for": "1m",
          "labels": {"severity": "ticket", "source": "prometheus"},
@@ -249,6 +253,40 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "for": "5m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "volume {{ $labels.persistentvolumeclaim }} is over 90% full",
                          "runbook_url": "docs/operations/RUNBOOKS.md#resourceexhaustion"}},
+        # the monitor reports its own volume (kind's local-path volumes may not export kubelet
+        # volume statistics); a linear projection of the last 6 hours that reaches zero within
+        # 12 hours, for an hour, warns at least 11 hours ahead (review 02, R5 and V5)
+        {"alert": "StateVolumeFillingUp",
+         "expr": "predict_linear(sit_state_volume_free_bytes[6h], 12 * 3600) < 0",
+         "for": "1h", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's state volume will be full within 12 hours at "
+                                    "the current rate",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#statevolumefillingup"}},
+        # records refused at a memory bound are lost to every SLO, while the gateways got HTTP
+        # 200 for them (ingest is journal-first): a ticket within minutes, not after the 1%
+        # threshold of TelemetryDropped (review 04, section 6)
+        {"alert": "MonitorAtCapacity",
+         "expr": 'sum by (status) (rate(sit_ingest_records_total{status=~"inflight_full|stream_limit"}[5m])) > 0',
+         "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor refuses lifecycle events at a capacity bound "
+                                    "({{ $labels.status }}): those requests are missing from "
+                                    "every SLO", "runbook_url": "docs/operations/RUNBOOKS.md#monitoratcapacity"}},
+        # one event loop runs the monitor's ingest, closes, checkpoints and probes; a long stall
+        # delays all of them (review 04, R4)
+        {"alert": "MonitorLoopStalled",
+         "expr": "sit_event_loop_lag_max_seconds > 1",
+         "for": "10m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's event loop stalled for over a second, "
+                                    "repeatedly, for 10 minutes",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#monitorloopstalled"}},
+        # the gateway timestamps first tokens in its loop: its lag is TTFT measurement error
+        {"alert": "GatewayLoopLag",
+         "expr": "sit_gateway_event_loop_lag_max_seconds > 0.1",
+         "for": "10m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "gateway {{ $labels.instance }} event loop lags over 100 "
+                                    "ms: its TTFT and latency timestamps are off by up to that "
+                                    "much",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#gatewaylooplag"}},
     ]  # fmt: skip
     return {"groups": [
         {"name": "sit-slo-recording", "interval": "30s", "rules": rec_rules},

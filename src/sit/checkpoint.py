@@ -157,7 +157,11 @@ def _check_key(key: bytes) -> bytes:
 def _mac(key: bytes, header: dict[str, Any], payload: bytes) -> str:
     """HMAC over the canonical header (without the MAC itself) and the payload."""
     head = json.dumps({k: v for k, v in header.items() if k != "mac"}, sort_keys=True).encode()
-    return hmac.new(key, head + b"\n" + payload, hashlib.sha256).hexdigest()
+    # incremental: the same MAC as over ``head + b"\n" + payload``, without a copy of the payload
+    # (review 04, R10)
+    h = hmac.new(key, head + b"\n", hashlib.sha256)
+    h.update(payload)
+    return h.hexdigest()
 
 
 def save(detector: Detector, path: str | Path, key: bytes | None = None) -> str:
