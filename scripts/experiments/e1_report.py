@@ -95,6 +95,10 @@ def build(root: Path) -> tuple[str, dict[str, Any]]:
             "|---|---|---|",
         ]
         out += [f"| {d['block']} | {d['comparison']} | {d['bad_ttft']:+g} |" for d in diffs]
+    if rows and not any(r["seconds_to_mitigation"] is not None for r in rows):
+        out += ["", "**No trigger acted in any episode.** Every arm ran with the same (absent) "
+                "intervention, so the differences between arms above are variation from episode "
+                "to episode under the same fault, not effects of the policies."]  # fmt: skip
     return "\n".join(out) + "\n", {"episodes": rows, "arms": arms, "within_block": diffs}
 
 

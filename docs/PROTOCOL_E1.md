@@ -158,3 +158,35 @@ follows from a problem found while preparing the experiment.
    and started again as a tracked job at 10:00:51. The first start had already applied arm A1's
    action policy and closed open incidents, which the second start did again. B1-A1's record is
    the second start's.
+3. **The host was not idle in the strict sense during the evaluation (09:06-12:44 UTC).** The
+   abort rule above names "the host is used for other work during the episode". The operator's
+   session kept editing files, linting, committing and pushing throughout, and ran two short
+   commands that used the CPU for a few seconds each: a unit-test run of about 2.5 s at about
+   10:01:05, eight seconds before B1-A1's steady-state check began, and a query of Prometheus's
+   history at about 11:01, during B2-A0's fault. Everything heavier (test suites, the benchmark
+   harness's smoke test) ran between evaluation calls, when no episode was running. The episodes'
+   host-load records (load average 6.7 to 9.1 during the faults, against 6.9 to 8.5 in the
+   training episodes, which ran with no other work) show nothing these commands could explain,
+   so no episode was aborted; the deviation is listed so that a reader can judge.
+
+## Outcome (written after all eight evaluation episodes, 2026-11-07 12:44 UTC)
+
+All eight episodes reached a steady state before their fault. **No trigger acted in any
+episode:** the SIT early warning never fired. The conventional alerts fired three times, each
+time in an arm where they are not a trigger: the window-p95 breach (`TailLatencyBreach`, which
+needs two windows in a row above 2 s) in B2-A0 (no action) and B2-A2 (SIT only), and the TTFT
+burn-rate alert in B1-A2 (SIT only). In the four episodes where they were the trigger (A1, A3) no
+conventional alert fired, although two of them had a single window above 2 s (up to 3.29 s). So
+`pause-batch-tier` was never applied or even proposed (no audit record in any episode). That the
+alerts fired only where they could not act is chance, with two episodes per arm. Requests bad by the TTFT SLO per episode: none
+12 and 11, conventional 6 and 6, SIT 10 and 18, either 6 and 5 (mean and range per arm, and the
+within-block differences, in `results/experiments/e1/report.md`). Since every arm ran without an
+intervention, those differences are variation from episode to episode under the same fault, not
+effects of the policies. What E1 shows is the loop working up to the decision (measurement,
+alerting, routing, an authorized policy ready to act) and that, at this fault strength and load,
+neither trigger fired early enough, or at all, to act within the 15-minute horizon; it shows
+nothing about whether acting earlier would reduce harm. The monitor's own work stayed far below
+anything that could shape the measured latency (applying a tick took 2.3 ms at the 99th
+percentile, a checkpoint 50 ms; `results/operations/e1-monitor-timings.json`), but the gateway's
+own scheduling delay under the fault was not recorded (review 04).
+
