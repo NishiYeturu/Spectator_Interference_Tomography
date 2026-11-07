@@ -24,6 +24,11 @@ E1 paragraph says that the gateway's own delay is inside the measured TTFT (revi
 trace for v0.3 (`python -m experiments.claims_v3 --check` writes `paper/v3/CLAIMS.md` and fails on
 any number without a generated definition).
 
-Still open (listed in `docs/reviews/REVIEW_BOARD.md`): a missing-TTFT sensitivity analysis of the
-one-year trace (review 07, item 3; review 08, R3), and adding the one-year trace to the coverage
-simulation.
+Done on 2026-11-07: the missing-TTFT sensitivity analysis of the one-year trace (review 07, item
+3; review 08, R3), post hoc, in section 7 (`results/production/chutes/test-missing-deadline/`,
+macros `CUMD*` in `numbers_v3.tex`): counted as slow, requests without a TTFT raise the breached
+TEST windows from 27.3% to 47.6%, and SIT-forecast detects fewer episodes early than SIT-level
+(23 against 46 of 1,129; McNemar p = 0.008), so no gain from the spread under either reading.
+
+Still open (listed in `docs/reviews/REVIEW_BOARD.md`): adding the one-year trace to the coverage
+simulation, and tracking against a re-fitting baseline (review 08, R4).

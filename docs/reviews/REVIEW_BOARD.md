@@ -102,7 +102,7 @@ report).
 |---|---|
 | 1 per-run bounds in the abstract and Section 7; the 5%-matched FreeInference result | **fixed** in v0.3 (`9b7c7a2`, `paper/v3/REVISION.md`); v0.2 unchanged |
 | 2 platform breach semantics | **documented** `192c2b4` |
-| 3 one-year trace with missing TTFT imputed as slow | open: post hoc sensitivity analysis |
+| 3 one-year trace with missing TTFT imputed as slow | **done** (post hoc, 2026-11-07): `results/production/chutes/test-missing-deadline/`; section 7 of v0.3: 23 episodes only by SIT-forecast against 46 only by SIT-level of 1,129 (p = 0.008); no gain under either reading |
 | 4 Figure 1's bootstrap intervals | **fixed** in v0.3: caption and discussion flag the under-coverage |
 | 5 start condition stated with NaN and infinite scores; tests | open |
 | 6 GUARANTEE.md and the `tracking_bound` docstring at v2 | open |
@@ -113,7 +113,7 @@ report).
 
 | Requirement | Status |
 |---|---|
-| R1-R5 rescope the abstract, introduction and conclusion; dependence; missing-data sensitivity; tracking against a re-fit baseline; below-chance recall | partial in v0.3 (`9b7c7a2`): R1 and R5 (the exclusion no longer leads; chance level stated), R2's claim corrected (the one-year trace is outside the coverage simulation), no recommendation over re-fitting; the missing-data analysis (R3) and the re-fit comparison (R4) are open |
+| R1-R5 rescope the abstract, introduction and conclusion; dependence; missing-data sensitivity; tracking against a re-fit baseline; below-chance recall | partial in v0.3 (`9b7c7a2`): R1 and R5 (the exclusion no longer leads; chance level stated), R2's claim corrected (the one-year trace is outside the coverage simulation), no recommendation over re-fitting; the missing-data analysis (R3) **done** on 2026-11-07 (post hoc; see 07 item 3); the re-fit comparison (R4) is open |
 | R6 claims tracing extended to v2 and P4 | open |
 | R7 reopen I1; stop citing absent files | **fixed** (I1 reopened in AUDIT_V3; BENCHMARKS.md written) / partial (DRILLS.md follows the drills) |
 | R8 what the paper may claim from the platform | accepted as the rule for the revision |

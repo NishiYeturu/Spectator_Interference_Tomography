@@ -222,7 +222,14 @@ correlation \res{CUIccRunDay}), and the clustered bounds are \res{CUDeffRunDay} 
 \res{CUBootRunDay} points (bootstrap). On each stratum-day's first eligible episode the split was
 \res{CUFirstOnlyForecast} to \res{CUFirstOnlyLevel}. On the stratum-days with at most 10\% of requests missing a
 TTFT the split was \res{CUMissTenOnlyForecast} to \res{CUMissTenOnlyLevel} of \res{CUMissTenN}
-episodes (bound \res{CUMissTenUpper}; post hoc). In two strata selection gave the two forecasters
+episodes (bound \res{CUMissTenUpper}; post hoc). Counting each request without a TTFT as slow instead (post hoc, at
+the registered SLOs: such a request enters its window with a TTFT of 120~s, so a window with more
+than 5\% of them is in breach) raised the share of breached TEST windows from
+\res{CURegBreachShare}\% to \res{CUMDBreachShare}\%; of \res{CUMDEligible} eligible episodes,
+\res{CUMDOnlyForecast} were detected early only by SIT-forecast and \res{CUMDOnlyLevel} only by
+SIT-level (McNemar $\resp{CUMDMcNemarP}$), with a bound on the gain of \res{CUMDUpper} points per
+episode and \res{CUMDDayUpper} with days as the units. Under this reading SIT-forecast falls
+behind, so the absence of a gain does not depend on how a missing first token is treated. In two strata selection gave the two forecasters
 different configurations; with SIT-level's configuration for both, the larger of them
 (Qwen3-235B, \res{CUTopOnlyForecast} to \res{CUTopOnlyLevel} as registered) gives \res{CUMcQwen}
 ($\resp{CUMcQwenP}$; post hoc).
