@@ -138,6 +138,11 @@ follows from a problem found while preparing the experiment.
    requests per second (`deploy/k8s/testing/loadgen.yaml`) and the check repeated once at
    K = 4 (`check-k4-rate0.8.json`).
 
+   **Outcome of the repeated check (07:22:44-07:32:49 UTC).** At 0.8 requests per second two
+   of the eleven windows exceeded 2 s (3.29 s at 07:25 and 2.08 s at 07:29) and nine requests
+   were bad by the TTFT SLO, so E1 runs as designed at K = 4 with the load generator at 0.8
+   requests per second.
+
 ## Deviations
 
 (none yet)
