@@ -114,6 +114,7 @@ actions:
     cooldown: 5m
     timeout: 5s
     verify_timeout: 30s
+    verify_hold: 3s  # short, so the demo does not wait (deployed default: 15s)
     rollback: true
     authorization:
       by: "sit demo (local processes, synthetic traffic)"

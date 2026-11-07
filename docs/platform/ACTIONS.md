@@ -44,16 +44,20 @@ For each action whose trigger matches the incident's stream, severity and alert 
 6. **Kill switch** (a file, mounted from a ConfigMap, or the operator API): if engaged, record
    `blocked`.
 7. **Rate.** At most `max_per_hour` changes per action and `cooldown` between changes to the
-   same target, counted from the `applied` records of the audit log, so a restart does not reset
-   them; otherwise `blocked`.
+   same target, counted from the `intent` records of the audit log (every attempted write,
+   including one that failed, timed out or was interrupted), so a restart does not reset them;
+   otherwise `blocked`.
 8. **Approval** (optional, `requires_approval`): record `awaiting_approval` once and wait for
    `POST /v1/actions/approve` with the key.
 9. Record `intent` with the previous value, check the kill switch again, **write** (bounded by
    `timeout`); a failed write is recorded as `failed` with the error and nothing is retried.
 10. Record `applied`, then **verify**: read the target back until it reaches the desired state
-    or `verify_timeout` expires.
-11. On success record `succeeded`. On failure, if `rollback` is set, write the previous value
-    back (the kill switch is checked first) and record `rolled_back` or `rollback_failed`.
+    or `verify_timeout` expires, then keep reading it about once a second for `verify_hold`
+    (15 s by default): if it leaves the desired state in that time, verification fails. A read
+    that fails during the hold does not fail it.
+11. On success record `succeeded`, with how it was verified (`verified`: what was read and how
+    long it held). On failure, if `rollback` is set, write the previous value back (the kill
+    switch is checked first) and record `rolled_back` or `rollback_failed`.
 
 A crash between `intent` and a final record leaves an open intent; at start-up the controller
 records it as `interrupted` and never retries it automatically.
@@ -70,8 +74,8 @@ records it as `interrupted` and never retries it automatically.
 | Maximum resource change | `bounds: {min, max, max_step}`; HTTP actions may only send their declared body | `test_enforce_respects_bounds_steps_and_verifies`, invariant `stays_within_bounds_and_steps` |
 | Idempotency key | hash of the incident (its id and opening time, so ids reused after a state reset do not collide), action and parameters; each key executes at most once; an approval re-arms nothing that has finished | invariant `each_execution_key_runs_once`, `test_incident_ids_reused_after_a_state_reset_still_act`, `test_a_repeated_approval_never_reruns_an_action` |
 | Audit record | every decision appended, before the next step, to a hash-chained JSON-lines log; `sit audit verify` detects an edit, deletion or reordering made without recomputing the chain (the chain is not keyed, so someone who can write the volume can rewrite it consistently: THREAT_MODEL T1); an unfinished last record left by a crash is dropped at start-up | `test_tampering_with_the_audit_log_is_detected`, `test_an_unfinished_last_audit_record_is_dropped_not_fatal`, invariant `audit_log_verifies` |
-| Outcome check | verification until `verify_timeout` that the stored value **and** the observed state (for a Deployment, the pods that exist and are available, whichever is fewer) reached the target; a failed verification's record carries what was last read (`last_read`) | `test_failed_verification_rolls_back`, `test_verification_waits_for_the_observed_state`, `test_kubernetes_scale_to_zero_is_verified`, `test_a_scale_up_verifies_only_once_the_new_pods_are_available` |
-| Rollback or compensating action | the previous value is restored when verification fails (`rollback: true`) | `test_failed_verification_rolls_back`. Drill C5 failed to show it: verification accepts the first read that matches, so a change a second actor reverts 2 s later is recorded `succeeded` and caught only by the drift detector (I55, open) |
+| Outcome check | verification until `verify_timeout` that the stored value **and** the observed state (for a Deployment, the pods that exist and are available, whichever is fewer) reached the target, and then kept it for `verify_hold`; a failed verification's record carries what was last read (`last_read`), a successful one how it was verified (`verified`) | `test_failed_verification_rolls_back`, `test_verification_waits_for_the_observed_state`, `test_kubernetes_scale_to_zero_is_verified`, `test_a_scale_up_verifies_only_once_the_new_pods_are_available`, `test_a_change_that_holds_succeeds_and_says_how_it_was_verified`, `test_a_failed_read_during_the_hold_is_not_a_mismatch` |
+| Rollback or compensating action | the previous value is restored when verification fails (`rollback: true`), including when another actor undoes the change during the hold | `test_failed_verification_rolls_back`, `test_a_change_undone_during_the_hold_fails_verification_and_is_rolled_back`. Drill C5's first run failed to show it: verification then accepted the first read that matched, so a change a second actor reverted 2 s later was recorded `succeeded` and caught only by the drift detector (I55; fixed by the hold, see below) |
 | Timeout | `timeout` on every read and write, `verify_timeout` on verification | `test_reads_and_writes_that_outlast_the_timeout_fail` (read and write), `test_failed_verification_rolls_back` (verification) |
 | Failure handling | failed reads, writes and rollbacks are recorded, never raised into the monitor; interrupted executions are never retried | `test_write_failure_is_recorded_not_raised`, `test_failed_reads_and_failed_rollbacks_are_recorded_not_raised`, `test_interrupted_execution_is_never_retried`, drill C6 |
 | Emergency disable | kill switch file and API, checked before every change including rollbacks; the API switch is saved on the monitor's volume and survives restarts (an unreadable state counts as engaged); an engaged ConfigMap switch makes a deploy fail rather than be reset; `KillSwitchEngaged` alert | `test_kill_switch_file_and_api`, `test_api_kill_switch_survives_a_restart`, invariant `never_writes_with_the_kill_switch_engaged` |
@@ -82,7 +86,7 @@ restarts and external changes to the target.
 
 **Known gap (AUDIT_V3 I49).** No precondition checks that the receiving server has headroom: `rollback-canary` moves all traffic to the stable server, which on the local cluster runs near its knee (CAPACITY.md, "Inference"); in the error-rate drill the stable stream's 1-minute TTFT p95 reached up to 2.67 s after the rollback. A capacity check before shifting traffic is designed, not built.
 
-**Known gap (AUDIT_V3 I55).** Verification is a point check: it accepts the first read in which the stored value and the observed pods match the target. A change another actor reverts after that read is recorded `succeeded`, and only the drift detector notices (`MitigationReverted`); nothing re-applies or rolls back. Drill C5 showed it. A verification that requires the state to hold for a period is designed, not built; until then, treat `MitigationReverted` as the signal that a mitigation is being fought.
+**Fixed after drill C5 (AUDIT_V3 I55).** Verification used to be a point check: it accepted the first read in which the stored value and the observed pods matched the target, so in drill C5 a change that a second actor reverted every 2 s was recorded `succeeded` 0.54 s after the write, and only the drift detector noticed (`MitigationReverted`). Since then a change must also hold for `verify_hold` (15 s by default; `0s` restores the point check): undone within it, verification fails and the previous value is restored, once. A slower revert, after the hold (a redeploy, a controller that reconciles every few minutes), is still found only by the drift detector: `MitigationReverted` remains the signal that a mitigation is being fought, and nothing re-applies it.
 
 ## Operating it
 

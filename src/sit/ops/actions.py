@@ -19,8 +19,10 @@ every rule here errs toward doing nothing (``docs/platform/ACTIONS.md``):
   its parameters; a key is executed at most once. An execution interrupted by a crash is never
   retried automatically: it is recorded as ``interrupted`` for an operator to review.
 * **Verification and rollback.** After a change the controller reads the target back until it
-  reaches the desired state or ``verify_timeout`` expires; on failure it restores the previous
-  state (when ``rollback`` is set) and records the outcome.
+  reaches the desired state or ``verify_timeout`` expires, and then checks that it keeps that
+  state for ``verify_hold`` (15 s by default; a change another actor undoes within it fails);
+  on failure it restores the previous state (when ``rollback`` is set) and records the outcome.
+  An undo after the hold is found by the drift check, not by verification.
 * **Audit.** Every decision (blocked, observed, dry run, intent, applied, verified, failed,
   rolled back) is appended, before the next step, to a hash-chained log
   (:class:`AuditLog`): each record carries the hash of its predecessor, so an edit, deletion or
@@ -61,6 +63,8 @@ __all__ = [
 
 log = logging.getLogger("sit.ops.actions")
 MODES = ("observe", "dry_run", "enforce")
+#: seconds between the reads that check a verified change holds (``verify_hold``)
+HOLD_READ_S = 1.0
 #: action outcomes that mean the mitigation did not hold (the ActionFailedOrUndone alert)
 ACTION_FAILURE_RESULTS = ("failed", "rolled_back", "rollback_failed")
 _RANK = {"info": 0, "ticket": 1, "page": 2}
@@ -272,6 +276,8 @@ class ActionSpec:
     cooldown_s: float = 600.0
     timeout_s: float = 15.0
     verify_timeout_s: float = 120.0
+    #: once the target first shows the desired state, it must keep showing it this long (I55)
+    verify_hold_s: float = 15.0
     rollback: bool = True
     requires_approval: bool = False
     authorization: Authorization | None = None
@@ -282,8 +288,8 @@ def _problems_of(raw: Mapping[str, Any], i: int) -> tuple[ActionSpec | None, lis
     w = f"actions[{i}]"
     p: list[str] = []
     allowed = {"name", "kind", "target", "trigger", "desired", "mode", "bounds", "max_per_hour",
-               "cooldown", "timeout", "verify_timeout", "rollback", "requires_approval",
-               "authorization", "description"}  # fmt: skip
+               "cooldown", "timeout", "verify_timeout", "verify_hold", "rollback",
+               "requires_approval", "authorization", "description"}  # fmt: skip
     unknown = set(raw) - allowed
     if unknown:
         p.append(f"{w}: unknown key(s) {sorted(unknown)}")
@@ -333,9 +339,14 @@ def _problems_of(raw: Mapping[str, Any], i: int) -> tuple[ActionSpec | None, lis
         cooldown = parse_duration(raw.get("cooldown", "10m"))
         timeout = parse_duration(raw.get("timeout", "15s"))
         vtimeout = parse_duration(raw.get("verify_timeout", "2m"))
+        hold = raw.get("verify_hold", "15s")  # 0 (or "0s") turns the hold off: a point check
+        vhold = 0.0 if hold in (0, "0", "0s") else parse_duration(hold)
     except ValueError as e:
         p.append(f"{w}: {e}")
-        cooldown, timeout, vtimeout = 600.0, 15.0, 120.0
+        cooldown, timeout, vtimeout, vhold = 600.0, 15.0, 120.0, 15.0
+    if not 0 <= vhold <= 600:
+        p.append(f"{w}.verify_hold must be between 0s and 10m")
+        vhold = 15.0
     mph = raw.get("max_per_hour", 2)
     if not isinstance(mph, int) or isinstance(mph, bool) or not 1 <= mph <= 60:
         p.append(f"{w}.max_per_hour must be an integer in [1, 60]")
@@ -363,7 +374,7 @@ def _problems_of(raw: Mapping[str, Any], i: int) -> tuple[ActionSpec | None, lis
     spec = ActionSpec(
         name=str(name), kind=str(kind), target=dict(target), trigger=trigger, desired=desired,
         mode=str(mode), min_value=lo, max_value=hi, max_step=step, max_per_hour=mph,
-        cooldown_s=cooldown, timeout_s=timeout, verify_timeout_s=vtimeout,
+        cooldown_s=cooldown, timeout_s=timeout, verify_timeout_s=vtimeout, verify_hold_s=vhold,
         rollback=bool(raw.get("rollback", True)),
         requires_approval=bool(raw.get("requires_approval", False)), authorization=auth,
         description=str(raw.get("description", "")),
@@ -790,7 +801,8 @@ class ActionController:
             self.holding[spec.name] = (incident, desired)
             self.drifting.pop(spec.name, None)
             return self._finish(base, key, "succeeded", incident,
-                                {"previous": current, "now": desired})  # fmt: skip
+                                {"previous": current, "now": desired,
+                                 "verified": last_read})  # fmt: skip
         if not spec.rollback:
             return self._finish(base, key, "failed", incident,
                                 {"step": "verify", "error": "target did not reach the state",
@@ -810,36 +822,69 @@ class ActionController:
                              "last_read": last_read})  # fmt: skip
 
     async def _verify(self, spec: ActionSpec, ex: Executor, desired: Any) -> tuple[bool, str]:
-        """Whether the target reached ``desired`` within the verify timeout, and the last thing
-        read from it (a value or the read's error), which goes into the audit record of a failed
-        verification so its cause is visible there and not only in a log.
+        """Whether the target reached ``desired`` within the verify timeout and then held it, and
+        what was last read from it (a value or the read's error), which goes into the audit record
+        so the cause of a failed verification is visible there and not only in a log.
 
         An executor that can observe the target's actual state (``observed``: for a Deployment,
         the number of pods that exist) must show it too: reading back the value just written
-        proves only that the write was stored (review 09)."""
+        proves only that the write was stored (review 09).
+
+        Once both show ``desired``, they must keep showing it for ``verify_hold`` (read about
+        every second): a change that another actor undoes within that time fails verification
+        and is rolled back instead of being recorded as a success (AUDIT_V3 I55: in drill C5 a
+        single matching read 0.54 s after the write was accepted although a second actor reset
+        the target every two seconds). A read that fails during the hold is not a mismatch and
+        does not fail it. An undo after the hold is the drift check's to find
+        (``MitigationReverted``)."""
         deadline = self.clock() + spec.verify_timeout_s
         delay = 0.5
-        last = "nothing read"
-        observe = getattr(ex, "observed", None)
         while True:
-            try:
-                got = await asyncio.wait_for(ex.read(), spec.timeout_s)
-                if got == desired and observe is not None:
-                    seen = await asyncio.wait_for(observe(), spec.timeout_s)
-                    if seen == desired:
-                        return True, f"read {json.dumps(got)}, observed {json.dumps(seen)}"
-                    last = f"read {json.dumps(got)}, observed {json.dumps(seen, default=str)}"[:200]
-                elif got == desired:
-                    return True, json.dumps(got, default=str)[:200]
-                else:
-                    last = "read " + json.dumps(got, default=str)[:200]
-            except Exception as e:
-                log.warning("verification read failed: %s", e)
-                last = f"read failed: {type(e).__name__}: {e}"[:200]
+            ok, last = await self._matches(spec, ex, desired)
+            if ok:
+                break
             if self.clock() >= deadline:
                 return False, last
             await self.sleep(delay)
             delay = min(delay * 2, 5.0)
+        if spec.verify_hold_s <= 0:
+            return True, last
+        first = self.clock()
+        end = first + spec.verify_hold_s
+        reads = failed = 0
+        while self.clock() < end:
+            await self.sleep(min(HOLD_READ_S, end - self.clock()))
+            ok, seen = await self._matches(spec, ex, desired)
+            if ok is None:
+                failed += 1
+                continue
+            reads += 1
+            if not ok:
+                after = self.clock() - first
+                return False, f"did not hold: {seen} {after:.1f} s after it first matched"[:200]
+        note = f", {failed} read(s) failed" if failed else ""
+        return True, f"{last}; held {spec.verify_hold_s:g} s ({reads} reads{note})"[:200]
+
+    async def _matches(
+        self, spec: ActionSpec, ex: Executor, desired: Any
+    ) -> tuple[bool | None, str]:
+        """One read, and one observation where the executor has them: ``True`` when both show
+        ``desired``, ``False`` when either does not, ``None`` when a read failed; with what was
+        seen."""
+        observe = getattr(ex, "observed", None)
+        try:
+            got = await asyncio.wait_for(ex.read(), spec.timeout_s)
+            if got != desired:
+                return False, "read " + json.dumps(got, default=str)[:200]
+            if observe is None:
+                return True, json.dumps(got, default=str)[:200]
+            seen = await asyncio.wait_for(observe(), spec.timeout_s)
+            if seen == desired:
+                return True, f"read {json.dumps(got)}, observed {json.dumps(seen)}"
+            return False, f"read {json.dumps(got)}, observed {json.dumps(seen, default=str)}"[:200]
+        except Exception as e:
+            log.warning("verification read failed: %s", e)
+            return None, f"read failed: {type(e).__name__}: {e}"[:200]
 
     async def check_drift(self, open_incidents: Iterable[str]) -> dict[str, Any]:
         """Read every target whose last verified change was made for an incident that is still

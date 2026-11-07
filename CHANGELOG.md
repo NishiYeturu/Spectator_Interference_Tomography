@@ -63,6 +63,17 @@ The operations platform, and a revision of the manuscript's summaries.
   full, each batch parsed once, and a consumer that yields between inputs; CR-only SSE framing
   and an unbounded upstream pool in the gateway; a third benchmark harness that refuses
   uncommitted trees; a restore drill into a new volume; an inference-knee measurement.
+- After the final acceptance review's first round (roles 05 to 08): a failed journal write is
+  truncated away or the journal refuses further appends; `fsync: interval` syncs on a timer, not
+  only inside a later append; a request whose terminal event arrives late is counted late and
+  not also missing; windows behind a clock moved by the start-up grace close in bounded steps;
+  every attempted action write counts against the rate limits.
+- Found by drill C5 (I55): an action's change must hold for `verify_hold` (15 s by default)
+  before verification passes; undone within it, it fails verification and is rolled back once.
+- Research, post hoc after final review 07: a labels-only variant of the one-year trace's
+  missing-TTFT analysis (the detectors see measured TTFTs, the truth counts a missing TTFT as
+  slow) with a check that its decisions equal the registered ones; the guarantee study on the
+  one-year trace (`--only chutes`); a table of per-run and chained bounds for every stratum.
 
 ## Unreleased: v0.2 (November 2026)
 

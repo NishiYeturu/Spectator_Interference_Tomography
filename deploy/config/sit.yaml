@@ -2,7 +2,7 @@
 # /etc/sit). Validate with: sit validate deploy/config/sit.yaml
 apiVersion: sit/v1
 kind: ServiceConfig
-revision: "2026-11-07.5"
+revision: "2026-11-07.6"
 engine:
   window: 60s               # tumbling windows, shared by every stream
   allowed_lateness: 30s     # a window closes 30 s after its end; later terminal events are late

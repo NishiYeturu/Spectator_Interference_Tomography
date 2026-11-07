@@ -75,7 +75,7 @@ def test_the_controller_takes_the_canary_out_of_rotation_through_the_gateway(
                 "trigger": {"alerts": ["*BurnRate"], "streams": ["chat/canary"],
                             "min_severity": "page"},
                 "mode": "enforce", "max_per_hour": 2, "cooldown": "5m", "timeout": "5s",
-                "verify_timeout": "10s", "rollback": True,
+                "verify_timeout": "10s", "verify_hold": "1s", "rollback": True,
                 "authorization": {"by": "test", "at": now.isoformat(), "scope": "a test gateway",
                                   "expires": (now + timedelta(hours=1)).isoformat()}}  # fmt: skip
         specs = load_action_specs({"apiVersion": "sit/v1", "kind": "ActionPolicy",

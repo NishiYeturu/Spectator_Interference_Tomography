@@ -662,3 +662,79 @@ def test_a_write_that_timed_out_or_was_interrupted_counts_against_the_rate_limit
     c2 = _controller(tmp_path, _policy(desired=6, timeout="100ms", cooldown="1s"),
                      MemoryExecutor(3), clock)  # fmt: skip
     assert _run(c2, "INC-4") == "blocked"
+
+
+# --- verification must see the change hold (AUDIT_V3 I55, drill C5) ---------------------------
+
+
+class _Fought(MemoryExecutor):
+    """A second actor that puts the old value back after the controller's write has been read
+    ``after`` times: the change appears, then is undone, as in drill C5."""
+
+    def __init__(self, value: int, after: int) -> None:
+        super().__init__(value)
+        self.after, self.reads = after, 0
+
+    async def read(self):  # type: ignore[no-untyped-def]
+        if self.writes and len(self.writes) == 1:
+            self.reads += 1
+            if self.reads > self.after:
+                self.value = self._old
+        return self.value
+
+
+def test_a_change_undone_during_the_hold_fails_verification_and_is_rolled_back(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Drill C5: a point check accepted a change that a second actor undid two seconds later, and
+    the action recorded ``succeeded``. The change must hold for ``verify_hold``."""
+    clock, ex = Clock(), _Fought(2, after=3)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    t0 = clock.t
+    assert _run(c, "INC-1") == "rolled_back"
+    assert ex.writes == [4, 2] and ex.value == 2
+    last = c.audit.records()[-1]
+    assert last["event"] == "rolled_back"
+    assert last["last_read"].startswith("did not hold: read 2 ") and "after it first matched" in (
+        last["last_read"]
+    )
+    assert clock.t - t0 < 15  # found within the hold, not after it
+    assert c.holding == {}  # nothing left to watch: the change was undone and rolled back
+
+
+def test_a_change_that_holds_succeeds_and_says_how_it_was_verified(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    t0 = clock.t
+    assert _run(c, "INC-1") == "succeeded"
+    assert clock.t - t0 >= 15  # it waited out the hold
+    rec = c.audit.records()[-1]
+    assert rec["verified"] == "4; held 15 s (15 reads)"
+    # an undo later than the hold is the drift check's to find
+    ex.value = 2
+    assert asyncio.run(c.check_drift(["INC-1"])) == {"scale-up": 2}
+
+
+def test_a_failed_read_during_the_hold_is_not_a_mismatch(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    class Flaky(MemoryExecutor):
+        n = 0
+
+        async def read(self):  # type: ignore[no-untyped-def]
+            if self.writes:
+                self.n += 1
+                if self.n == 4:
+                    raise ConnectionError("API server unavailable")
+            return self.value
+
+    clock, ex = Clock(), Flaky(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    assert _run(c, "INC-1") == "succeeded"
+    assert c.audit.records()[-1]["verified"].endswith("(14 reads, 1 read(s) failed)")
+
+
+def test_verify_hold_zero_is_a_point_check_and_its_bounds_are_validated(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    clock, ex = Clock(), _Fought(2, after=1)
+    c = _controller(tmp_path, _policy(verify_hold="0s"), ex, clock)
+    assert _run(c, "INC-1") == "succeeded"  # what drill C5 saw: the undo comes after the check
+    for bad in ("11m", "-1s", "soon"):
+        with pytest.raises(ValueError):
+            _policy(verify_hold=bad)
+

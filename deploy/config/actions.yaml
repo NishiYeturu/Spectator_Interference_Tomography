@@ -25,6 +25,7 @@ actions:
     cooldown: 30m
     timeout: 10s
     verify_timeout: 60s
+    verify_hold: 15s
     rollback: true
   - name: pause-batch-tier
     description: >-
@@ -43,4 +44,5 @@ actions:
     cooldown: 20m
     timeout: 10s
     verify_timeout: 60s
+    verify_hold: 15s
     rollback: true
