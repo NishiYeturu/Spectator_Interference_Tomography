@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import itertools
 import json
 import os
 import signal
@@ -749,7 +750,9 @@ EXPECT: dict[str, dict[str, Any]] = {
     },
     "failed-deployment": {"alerts_any": ["DeploymentRolloutStuck"], "no_mitigation": True},
     "alert-storm": {"alerts_any": ["TTFTBurnRate"]},
-    "autoscaling-instability": {},
+    # the HPA may add the one extra replica once and must not remove it while the load oscillates
+    # (scale-down stabilisation 300 s); counted from the Running llm-stable pods in the samples
+    "autoscaling-instability": {"max_scale_ups": 1, "max_scale_downs_in_fault": 0},
     "network-partition": {
         "alerts_any": ["TelemetryLoss", "MonitorNotIngesting", "StreamSilent"],
         "no_mitigation": True,
@@ -763,10 +766,27 @@ EXPECT: dict[str, dict[str, Any]] = {
 }
 
 
+def replica_changes(samples: list[dict[str, Any]], t0: float, t1: float,
+                    prefix: str = "llm-stable-") -> dict[str, int]:  # fmt: skip
+    """Scale-ups and scale-downs of a Deployment between t0 and t1, from the number of its
+    Running pods in consecutive samples."""
+    counts = [sum(1 for p in x.get("pods", []) if p.startswith(prefix) and "|Running|" in p)
+              for x in samples if t0 <= x.get("t", 0) <= t1]  # fmt: skip
+    pairs = list(itertools.pairwise(counts))
+    return {"ups": sum(b > a for a, b in pairs), "downs": sum(b < a for a, b in pairs),
+            "max": max(counts, default=0)}  # fmt: skip
+
+
 def verdict(name: str, first: dict[str, float | None], alerts_seen: set[str],
-            false_pos: list[str], audit: list[dict[str, Any]]) -> tuple[str, list[str]]:  # fmt: skip
+            false_pos: list[str], audit: list[dict[str, Any]],
+            scaling: dict[str, int] | None = None) -> tuple[str, list[str]]:  # fmt: skip
     e = EXPECT.get(name, {})
     unmet = []
+    ups, downs = (scaling or {}).get("ups", 0), (scaling or {}).get("downs", 0)
+    if "max_scale_ups" in e and ups > e["max_scale_ups"]:
+        unmet.append(f"llm-stable scaled up {ups} times (at most {e['max_scale_ups']})")
+    if "max_scale_downs_in_fault" in e and downs > e["max_scale_downs_in_fault"]:
+        unmet.append(f"llm-stable scaled down {downs} times while the load oscillated")
     if e.get("alerts_any") and not any(a.startswith(tuple(e["alerts_any"])) for a in alerts_seen):
         unmet.append(f"none of the expected alerts {e['alerts_any']}")
     if e.get("incident") and first.get("incident") is None:
@@ -1132,6 +1152,8 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
     def rel(t: float | None) -> float | None:
         return None if t is None else round(t - t_fault, 1)
 
+    scaling = replica_changes(samples, t_fault, t_rec)
+
     summary = {
         "scenario": sc.name, "number": sc.number, "title": sc.title, "scope": sc.scope,
         "duration_s": sc.duration_s, "expected_failure": sc.expected_failure,
@@ -1147,10 +1169,12 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
         "failed_actions": [{"event": a["event"], "action": a.get("action"),
                             "detail": a.get("error") or a.get("reason")} for a in failed_actions],
         "actions": [a for a in audit_all if a.get("wall", 0) >= t_fault],
+        "llm_stable_replicas_in_fault": scaling,
         "verdict": verdict(sc.name, first, alerts_seen, false_pos,
-                           [a for a in audit_all if a.get("wall", 0) >= t_fault])[0],
+                           [a for a in audit_all if a.get("wall", 0) >= t_fault], scaling)[0],
         "unmet_expectations": verdict(sc.name, first, alerts_seen, false_pos,
-                                      [a for a in audit_all if a.get("wall", 0) >= t_fault])[1],
+                                      [a for a in audit_all if a.get("wall", 0) >= t_fault],
+                                      scaling)[1],
         "samples": len(samples),
         "instrument_delay_s": {
             k: max((x.get(k) or 0.0 for x in samples if x.get("t", 0) >= t_fault), default=None)
