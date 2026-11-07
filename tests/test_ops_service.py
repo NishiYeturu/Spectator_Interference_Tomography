@@ -716,3 +716,43 @@ def test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadli
             await s.close()
 
     arun(go())
+
+
+def test_a_reload_attaches_a_new_detector_to_existing_streams(tmp_path: Path) -> None:
+    """Review 05, R7: a detector added by a reload reaches the streams that already exist (it
+    used to need a monitor started from an empty state); a restart keeps it with its state."""
+    from ops_helpers import fitted_detector
+
+    from sit.io import save_bundle
+
+    det = fitted_detector()
+    save_bundle(tmp_path / "d.bundle", det.model, det.calibrator, n_min=det.n_min)
+
+    async def go() -> list[str]:
+        path = _write_config(tmp_path)
+        svc = MonitorService(path)
+        c = await _client(svc)
+        r = await c.post("/v1/events", json=_events(3, time.time()),
+                         headers={"Authorization": f"Bearer {TOKEN}"})  # fmt: skip
+        assert r.status == 200
+        assert svc.engine is not None and svc.engine.streams["chat/a"].detector is None
+        path.write_text(path.read_text() + 'detectors: [{bundle: d.bundle, streams: ["chat/*"]}]\n')
+        r = await c.post("/v1/config/reload", headers={"Authorization": f"Bearer {OPER}"})
+        body = await r.json()
+        assert r.status == 200, body
+        assert svc.engine.streams["chat/a"].detector is not None
+        await svc.shutdown()
+        await c.close()
+        return list(body["changes"])
+
+    changes = arun(go())
+    assert "stream chat/a: detector attached (fresh state)" in changes
+    svc2 = MonitorService(tmp_path / "sit.yaml")
+    svc2.recover()
+    assert svc2.engine is not None
+    st = svc2.engine.streams["chat/a"]
+    assert (
+        st.detector is not None
+        and st.detector_source
+        and st.detector_source.startswith("d.bundle@")
+    )

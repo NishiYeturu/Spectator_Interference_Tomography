@@ -346,3 +346,32 @@ def test_a_global_cap_bounds_in_flight_records_across_streams() -> None:
     old = pickle.loads(pickle.dumps(eng))
     del old.__dict__["_inflight_total"]  # as a checkpoint written before the cap existed
     assert old._inflight() == eng._inflight() == 2
+
+
+def test_detectors_are_installed_on_a_running_engine() -> None:
+    """Review 05, R7: a detector configured after a stream existed used to reach only new
+    streams, and a failed one stayed off until the state was reset. set_detectors attaches,
+    keeps (same bundle), replaces (changed bundle), re-attaches after a failure and removes."""
+    eng = Engine(CFG, SLOS)
+    eng.ingest([Event(s, "r", Phase.ARRIVED, T0) for s in ("chat/a", "chat/b")])
+    assert all(st.detector is None for st in eng.streams.values())
+    ch = eng.set_detectors({"chat/a": _DET}, {"chat/a": "one.bundle@aaa"})
+    assert ch == ["stream chat/a: detector attached (fresh state)"]
+    a, b = eng.streams["chat/a"], eng.streams["chat/b"]
+    assert a.detector is not None and a.detector is not _DET and b.detector is None
+    kept = a.detector
+    assert eng.set_detectors({"chat/a": _DET}, {"chat/a": "one.bundle@aaa"}) == []
+    assert a.detector is kept  # same bundle: the detector keeps its state
+    ch = eng.set_detectors({"chat/*": _DET}, {"chat/*": "two.bundle@bbb"})
+    assert sorted(ch) == ["stream chat/a: detector replaced: bundle changed (fresh state)",
+                          "stream chat/b: detector attached (fresh state)"]  # fmt: skip
+    b.detector, b.detector_error = None, "ValueError: boom"  # as after a failed update
+    ch = eng.set_detectors({"chat/*": _DET}, {"chat/*": "two.bundle@bbb"})
+    assert ch == ["stream chat/b: detector re-attached after a failure (fresh state)"]
+    assert b.detector_error is None and b.detector is not None
+    assert eng.ingest([Event("chat/c", "r", Phase.ARRIVED, T0)])["applied"] == 1
+    assert eng.streams["chat/c"].detector_source == "two.bundle@bbb"
+    ch = eng.set_detectors({}, {})
+    assert len(ch) == 3 and all(st.detector is None for st in eng.streams.values())
+    restored = pickle.loads(pickle.dumps(eng))
+    assert restored.streams["chat/a"].detector_source is None

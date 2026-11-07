@@ -82,9 +82,11 @@ quantiles, or is it a lone spike? Is anything else degrading (queue, CPU)?
 **Meaning.** A detector update raised; the engine dropped the detector for the stream (its state
 was undefined) and keeps monitoring the stream's SLOs.
 **Check.** `k logs monitor-0 | grep -i detector`; `sit status` shows the error.
-**Mitigate.** Restart the monitor to reload the detector bundle from its configuration
-(`k delete pod monitor-0`; recovery restores everything else from the checkpoint and journal), or
-remove the stream from `detectors` and reload.
+**Mitigate.** Reload the configuration (`POST /v1/config/reload`, or restart the monitor):
+the configured detector is installed again on the stream with a fresh state, and the alert
+clears (the reload's answer lists "detector re-attached after a failure"). If the same input
+makes it fail again, remove the stream from `detectors` and reload, and keep the window that
+failed (`/v1/streams`, the monitor's log) for the bug report.
 
 ## ServiceUnavailable
 

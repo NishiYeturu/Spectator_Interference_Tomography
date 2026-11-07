@@ -230,6 +230,10 @@ def _expiry_of(st: _Stream) -> dict[str, int]:
 class _Stream:
     """All state of one monitored stream."""
 
+    #: which configured detector bundle the stream's detector came from (``name@sha256``); a
+    #: class attribute so that checkpoints written before it existed restore (None: unknown)
+    detector_source: str | None = None
+
     def __init__(self, name: str, first_k: int, slos: Sequence[SLOSpec], cfg: EngineConfig,
                  detector: Detector | None) -> None:  # fmt: skip
         self.name = name
@@ -265,6 +269,9 @@ class Engine:
     #: running count of in-flight records over all streams; None until first needed, so that a
     #: checkpoint written before the global cap existed restores and recounts (a class attribute)
     _inflight_total: int | None = None
+    #: detector pattern -> the bundle it was loaded from (``name@sha256``); class default for old
+    #: checkpoints
+    _detector_sources: dict[str, str] = {}  # noqa: RUF012 (replaced per instance, never mutated)
 
     def _inflight(self) -> int:
         if self._inflight_total is None:
@@ -307,15 +314,52 @@ class Engine:
         if len(self.streams) >= self.cfg.max_streams:
             return "stream_limit"
         assert self.next_k is not None
-        det = None
+        det, source = None, None
         for pattern, tmpl in self._detector_templates.items():
             if fnmatch.fnmatchcase(name, pattern):
-                det = _clone_detector(tmpl)
+                det, source = _clone_detector(tmpl), self._detector_sources.get(pattern)
                 break
         specs = self.slos.for_stream(name) if self.slos is not None else ()
         st = _Stream(name, self.next_k, specs, self.cfg, det)
+        st.detector_source = source
         self.streams[name] = st
         return st
+
+    def set_detectors(self, templates: Mapping[str, Detector],
+                      sources: Mapping[str, str]) -> list[str]:  # fmt: skip
+        """Install the configured detectors (pattern -> fitted detector, and the bundle each came
+        from) on a running or restored engine, and return what changed (review 05, R7: a new
+        detector used to reach only streams created after it, so a monitor had to start from
+        an empty state to use one).
+
+        Per existing stream: a detector from the same bundle keeps its state; a missing, failed
+        or different one is replaced by a fresh copy of the configured detector (its threshold
+        and pending labels start again, and ``DetectorFailed`` clears); a detector no pattern
+        configures any more is removed. A detector restored from a checkpoint that predates the
+        recorded source is kept and adopts the configured source."""
+        changes = []
+        self._detector_templates = dict(templates)
+        self._detector_sources = dict(sources)
+        for name, st in self.streams.items():
+            pattern = next((p for p in templates if fnmatch.fnmatchcase(name, p)), None)
+            if pattern is None:
+                if st.detector is not None or st.detector_error is not None:
+                    st.detector, st.detector_error, st.detector_source = None, None, None
+                    st.pending_labels.clear()
+                    changes.append(f"stream {name}: detector removed")
+                continue
+            source = sources.get(pattern)
+            if st.detector is not None and st.detector_source in (source, None):
+                st.detector_source = source  # unchanged (or of unknown origin): keeps its state
+                continue
+            why = ("replaced: bundle changed" if st.detector is not None
+                   else "re-attached after a failure" if st.detector_error is not None
+                   else "attached")  # fmt: skip
+            st.detector = _clone_detector(templates[pattern])
+            st.detector_error, st.detector_source = None, source
+            st.pending_labels.clear()
+            changes.append(f"stream {name}: detector {why} (fresh state)")
+        return changes
 
     def _init_clock(self, t: float) -> None:
         if self.next_k is None:

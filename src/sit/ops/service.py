@@ -107,16 +107,28 @@ def _read_secret(path: Path | None) -> bytes | None:
 
 
 def load_detectors(cfg: ServiceConfig) -> dict[str, Any]:
+    """Pattern -> fitted detector for every configured bundle."""
+    return detector_sources(cfg)[0]
+
+
+def detector_sources(cfg: ServiceConfig) -> tuple[dict[str, Any], dict[str, str]]:
+    """Pattern -> fitted detector, and pattern -> the bundle it came from (``name@sha256``,
+    which tells a restarted or reloaded engine whether a stream's detector changed)."""
+    import hashlib
+
     from sit.detector import Detector
     from sit.io import load_bundle
 
-    out: dict[str, Any] = {}
+    dets: dict[str, Any] = {}
+    srcs: dict[str, str] = {}
     for ref in cfg.detectors:
         model, calib, n_min = load_bundle(str(ref.bundle))
         det = Detector(model, calib, slo=model.features.slo, n_min=n_min, horizon=model.horizon)
+        digest = hashlib.sha256(Path(ref.bundle).read_bytes()).hexdigest()[:16]
         for pattern in ref.streams:
-            out[pattern] = det
-    return out
+            dets[pattern] = det
+            srcs[pattern] = f"{Path(ref.bundle).name}@{digest}"
+    return dets, srcs
 
 
 def build_executors(specs: list[ActionSpec]) -> dict[str, Executor]:
@@ -359,7 +371,10 @@ class MonitorService:
     # -- start-up ------------------------------------------------------------------------------------
 
     def _fresh_engine(self) -> Engine:
-        return Engine(self.cfg.engine, self.cfg.slos, load_detectors(self.cfg))
+        dets, srcs = detector_sources(self.cfg)
+        eng = Engine(self.cfg.engine, self.cfg.slos, dets)
+        eng.set_detectors(dets, srcs)
+        return eng
 
     def recover(self) -> None:
         t0 = time.monotonic()
@@ -390,6 +405,10 @@ class MonitorService:
                                            "changes": changes})  # fmt: skip
             log.info("configuration changed since the checkpoint",
                      extra={"fields": {"changes": changes}})  # fmt: skip
+        det_changes = self.engine.set_detectors(*detector_sources(self.cfg))
+        if det_changes:  # a detector configured since the checkpoint, or one that had failed
+            self.journal.append("config", {"revision": self.cfg.revision, "changes": det_changes})
+            log.info("detectors installed", extra={"fields": {"changes": det_changes}})
         self.m_info.labels(self.cfg.revision,
                            self.cfg.slos.revision if self.cfg.slos else "").set(1)  # fmt: skip
         log.info("recovered", extra={"fields": {
@@ -907,10 +926,16 @@ class MonitorService:
             return False, {"error": "invalid configuration", "problems": e.problems}
         assert self.engine is not None and self.journal is not None
         try:
+            dets = detector_sources(new)
+        except Exception as e:  # an unreadable or invalid bundle refuses the whole reload
+            self.m_reload.labels("invalid").inc()
+            return False, {"error": "invalid detector bundle", "problems": [str(e)]}
+        try:
             changes = self.engine.reconfigure(new.engine, new.slos)
         except Exception as e:
             self.m_reload.labels("refused").inc()
             return False, {"error": str(e)}
+        changes += self.engine.set_detectors(*dets)
         if specs is not None:
             if self.controller is None:
                 self.cfg = new

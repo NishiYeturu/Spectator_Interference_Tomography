@@ -197,6 +197,18 @@ If a detector update fails, the detector's state is undefined: the engine drops 
 stream, raises `DetectorFailed` (stays firing) and keeps monitoring the stream's SLOs
 (`test_a_failing_detector_degrades_visibly`).
 
+The configured detectors are installed again at every start and every configuration reload
+(`Engine.set_detectors`): a stream whose detector came from the same bundle (file name and
+SHA-256) keeps it with its state; a stream with no detector, a failed one or one from another
+bundle gets a fresh copy of the configured detector (its threshold tracking and pending labels
+start again, and `DetectorFailed` clears); a detector no entry configures any more is removed.
+Each change is journaled as a `config` record and listed in the reload's answer
+(`test_detectors_are_installed_on_a_running_engine`,
+`test_a_reload_attaches_a_new_detector_to_existing_streams`). Like every reconfiguration, the
+change takes effect where it happens and is not replayed at that point: recovering from a
+checkpoint older than a reload replays the later inputs under the configuration current at the
+recovery (section 8).
+
 ## 8. Determinism, checkpoints and recovery (`sit/ops/journal.py`, `sit/ops/state.py`)
 
 The engine's outputs are a pure function of its input sequence (event batches and clock ticks).
