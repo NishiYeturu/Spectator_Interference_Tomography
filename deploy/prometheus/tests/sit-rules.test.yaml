@@ -26,22 +26,22 @@ tests:
       - eval_time: 75m
         alertname: AvailabilityBurnRate
         exp_alerts:
-          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: page,
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: page,
                          slo: availability, window: 1h-5m, source: prometheus}
             exp_annotations:
               summary: availability on canary burns its error budget faster than 14.4x over 1h and 5m
               runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
-          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: page,
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: page,
                          slo: availability, window: 6h-30m, source: prometheus}
             exp_annotations:
               summary: availability on canary burns its error budget faster than 6.0x over 6h and 30m
               runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
-          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: ticket,
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: ticket,
                          slo: availability, window: 1d-2h, source: prometheus}
             exp_annotations:
               summary: availability on canary burns its error budget faster than 3.0x over 1d and 2h
               runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
-          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, severity: ticket,
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: ticket,
                          slo: availability, window: 3d-6h, source: prometheus}
             exp_annotations:
               summary: availability on canary burns its error budget faster than 1.0x over 3d and 6h
@@ -62,7 +62,7 @@ tests:
       - eval_time: 7h
         alertname: AvailabilityBurnRate
         exp_alerts:
-          - exp_labels: {alertname: AvailabilityBurnRate, backend: stable, severity: ticket,
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: stable, stream: chat/stable, severity: ticket,
                          slo: availability, window: 3d-6h, source: prometheus}
             exp_annotations:
               summary: availability on stable burns its error budget faster than 1.0x over 3d and 6h
@@ -102,22 +102,22 @@ tests:
       - eval_time: 2h
         alertname: TTFTBurnRate
         exp_alerts:
-          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: page, slo: ttft,
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: page, slo: ttft,
                          window: 1h-5m, source: prometheus}
             exp_annotations:
               summary: ttft on canary burns its error budget faster than 14.4x over 1h and 5m
               runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
-          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: page, slo: ttft,
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: page, slo: ttft,
                          window: 6h-30m, source: prometheus}
             exp_annotations:
               summary: ttft on canary burns its error budget faster than 6.0x over 6h and 30m
               runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
-          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: ticket, slo: ttft,
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: ticket, slo: ttft,
                          window: 1d-2h, source: prometheus}
             exp_annotations:
               summary: ttft on canary burns its error budget faster than 3.0x over 1d and 2h
               runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
-          - exp_labels: {alertname: TTFTBurnRate, backend: canary, severity: ticket, slo: ttft,
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: ticket, slo: ttft,
                          window: 3d-6h, source: prometheus}
             exp_annotations:
               summary: ttft on canary burns its error budget faster than 1.0x over 3d and 6h
@@ -132,7 +132,7 @@ tests:
       - eval_time: 6m
         alertname: ServiceUnavailable
         exp_alerts:
-          - exp_labels: {alertname: ServiceUnavailable, backend: b3, severity: page,
+          - exp_labels: {alertname: ServiceUnavailable, backend: b3, stream: chat/b3, severity: page,
                          source: prometheus}
             exp_annotations:
               summary: b3 has traffic but no successful requests

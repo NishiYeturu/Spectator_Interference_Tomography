@@ -1,0 +1,14 @@
+# kind cluster for the SIT platform (scripts/local/kind-up.sh). One node, Kubernetes 1.33.
+# restrict_oom_score_adj: this environment's runtime lacks CAP_SYS_RESOURCE, so containerd must
+# not try to lower OOM scores (docs/operations/OWNER_MANUAL.md, "Local cluster"); it is the same
+# setting rootless clusters use, and costs only the kubelet's OOM-kill ordering.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: sit
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.33.1@sha256:050072256b9a903bd914c0b2866828150cb229cea0efe5892e2b644d5dd3b34f
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.grpc.v1.cri"]
+      restrict_oom_score_adj = true

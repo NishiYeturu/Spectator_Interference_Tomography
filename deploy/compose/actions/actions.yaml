@@ -1,0 +1,17 @@
+# Action policy of the Compose stack (one gateway process, so its in-memory routing weights are
+# the routing state). dry_run: the controller records what it would do and changes nothing.
+apiVersion: sit/v1
+kind: ActionPolicy
+actions:
+  - name: rollback-canary
+    description: Send no traffic to the canary when its own SLOs burn at page level.
+    kind: http_json
+    target: {url: "http://gateway:8000/admin/routing", token_file: /etc/sit/secrets/gateway-admin-token}
+    desired: {weights: {canary: 0}}
+    trigger: {alerts: ["*BurnRate", "ServiceUnavailable"], streams: ["chat/canary"], min_severity: page}
+    mode: dry_run
+    max_per_hour: 2
+    cooldown: 30m
+    timeout: 5s
+    verify_timeout: 30s
+    rollback: true

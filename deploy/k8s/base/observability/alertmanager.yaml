@@ -1,0 +1,51 @@
+# Alertmanager routes every alert (Prometheus rules and the SIT engine) to the monitor's incident
+# webhook (deploy/alertmanager/alertmanager.yml, generated). No external pager is configured.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  labels: {app.kubernetes.io/name: alertmanager, app.kubernetes.io/component: observability}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: alertmanager}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: alertmanager, app.kubernetes.io/component: observability}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager
+          args: ["--config.file=/etc/alertmanager/config/alertmanager.yml", "--storage.path=/alertmanager"]
+          ports: [{name: http, containerPort: 9093}]
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          readinessProbe: {httpGet: {path: /-/ready, port: http}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /-/healthy, port: http}, periodSeconds: 20}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/alertmanager/config}
+            - {name: secrets, mountPath: /etc/alertmanager/secrets, readOnly: true}
+            - {name: data, mountPath: /alertmanager}
+      volumes:
+        - {name: config, configMap: {name: alertmanager-config}}
+        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440, items: [{key: ingest-token, path: ingest-token}]}}
+        - {name: data, emptyDir: {sizeLimit: 128Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+spec:
+  selector: {app.kubernetes.io/name: alertmanager}
+  ports: [{name: http, port: 9093, targetPort: http}]

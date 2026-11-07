@@ -5,7 +5,6 @@ global:
 route:
   receiver: sit-info
   group_by:
-  - backend
   - stream
   group_wait: 30s
   group_interval: 300s
@@ -45,7 +44,7 @@ receivers:
 - name: sit-page
   webhook_configs:
   - &id001
-    url: http://sit-monitor:8080/v1/alertmanager
+    url: http://monitor:8080/v1/alertmanager
     send_resolved: true
     http_config:
       authorization:

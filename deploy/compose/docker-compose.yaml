@@ -1,0 +1,124 @@
+# The whole platform on one machine with Docker Compose (docs/operations/OWNER_MANUAL.md):
+#   scripts/local/make-secrets.sh deploy/compose/.secrets
+#   MODEL_DIR=/path/to/gguf/models docker compose -f deploy/compose/docker-compose.yaml up -d
+#   docker compose -f deploy/compose/docker-compose.yaml --profile load up -d loadgen
+# Grafana: http://localhost:3000 (anonymous viewer), Prometheus :9090, Alertmanager :9093.
+# The inference servers run a small real model (llama.cpp, CPU). Images are pinned by digest.
+name: sit
+
+x-llama: &llama
+  image: ghcr.io/ggml-org/llama.cpp@sha256:ba68b6996ba6d27a49a9864452194128e118a1fcb96dd663f223a13e0a2857a8
+  volumes: ["${MODEL_DIR:?set MODEL_DIR to the directory holding the gguf model}:/models:ro"]
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+    interval: 10s
+    timeout: 3s
+    retries: 30
+  read_only: true
+  user: "65534:65534"
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-sit: &sit
+  image: ${SIT_IMAGE:-sit:dev}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  llm-stable:
+    <<: *llama
+    command: ["-m", "/models/${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}", "--host", "0.0.0.0",
+              "--port", "8080", "-c", "4096", "-np", "2", "-t", "1", "--metrics", "--no-webui"]
+    cpus: 1.0
+  llm-canary:
+    <<: *llama
+    command: ["-m", "/models/${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}", "--host", "0.0.0.0",
+              "--port", "8080", "-c", "4096", "-np", "2", "-t", "1", "--metrics", "--no-webui"]
+    cpus: 1.0
+
+  gateway:
+    <<: *sit
+    command: ["gateway", "--listen", "0.0.0.0:8000",
+              "--backend", "stable=http://llm-stable:8080", "--backend", "canary=http://llm-canary:8080",
+              "--weight", "stable=4", "--weight", "canary=1", "--stream-prefix", "chat",
+              "--monitor", "http://monitor:8080", "--monitor-token-file", "/run/sit/ingest-token",
+              "--admin-token-file", "/run/sit/gateway-admin-token",
+              "--max-concurrency", "4", "--max-queue", "32", "--total-timeout", "120"]
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./.secrets:/run/sit:ro"]
+    depends_on: [llm-stable, llm-canary, monitor]
+
+  monitor:
+    <<: *sit
+    command: ["serve", "--config", "/etc/sit/config/sit.yaml",
+              "--actions-file", "/etc/sit/actions/actions.yaml"]
+    ports: ["127.0.0.1:8080:8080"]
+    volumes:
+      - ../config:/etc/sit/config:ro
+      - ./actions:/etc/sit/actions:ro
+      - ./.secrets:/etc/sit/secrets:ro
+      - ./kill-switch:/etc/sit/kill-switch:ro
+      - monitor-state:/var/lib/sit
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  prometheus:
+    image: prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus",
+              "--storage.tsdb.retention.time=15d", "--web.enable-lifecycle"]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ../prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager@sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    ports: ["127.0.0.1:9093:9093"]
+    volumes:
+      - ../alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./.secrets:/etc/alertmanager/secrets:ro
+      - alertmanager-data:/alertmanager
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana@sha256:a1701c2180249361737a99a01bc770db39381640e4d631825d38ff4535efa47d
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/sit/grafana-admin-password
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/etc/grafana/dashboards:ro
+      - ./.secrets:/run/sit:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+  loadgen:
+    <<: *sit
+    profiles: [load]
+    restart: "no"
+    command: ["loadgen", "--target", "http://gateway:8000", "--rate", "${LOAD_RATE:-0.5}",
+              "--duration", "${LOAD_DURATION:-3600}", "--max-tokens", "24", "--prompt-chars", "300"]
+    depends_on: [gateway]
+
+volumes:
+  monitor-state: {}
+  prometheus-data: {}
+  alertmanager-data: {}
+  grafana-data: {}

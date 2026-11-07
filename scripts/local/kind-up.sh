@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Bring up the SIT platform on a local kind cluster, from images built or verified on this host.
+#   MODEL_DIR=/path/to/models scripts/local/kind-up.sh
+# Steps: host check, cluster, images (third-party ones verified against deploy/k8s/images.lock),
+# secrets, metrics-server, the kind overlay, rollout waits. Idempotent: re-running updates.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+CLUSTER=${CLUSTER:-sit}
+MODEL_DIR=${MODEL_DIR:?set MODEL_DIR to the directory holding the gguf model}
+MODEL_FILE=${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}
+CTX="kind-$CLUSTER"
+log() { printf '[kind-up %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
+
+# cgroup v1 hosts: kubelet expects every controller the kernel lists to be mounted.
+if [ -f /sys/fs/cgroup/cpu/cpu.shares ] || [ -d /sys/fs/cgroup/cpu ]; then
+  for c in hugetlb perf_event; do
+    if grep -q "^$c" /proc/cgroups && ! mountpoint -q "/sys/fs/cgroup/$c" 2>/dev/null; then
+      log "mounting the $c cgroup controller (cgroup v1 host)"
+      mkdir -p "/sys/fs/cgroup/$c" && mount -t cgroup -o "$c" cgroup "/sys/fs/cgroup/$c"
+    fi
+  done
+fi
+
+if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+  log "creating cluster $CLUSTER"
+  kind create cluster --config deploy/kind/cluster.yaml --wait 240s
+fi
+
+log "building images"
+docker image inspect sit:dev >/dev/null 2>&1 || docker build -f deploy/docker/Dockerfile -t sit:dev .
+docker image inspect "sit-model:smollm2-360m-q8" >/dev/null 2>&1 || \
+  docker build -f deploy/docker/Dockerfile.model --build-arg "MODEL_FILE=$MODEL_FILE" \
+    -t sit-model:smollm2-360m-q8 "$MODEL_DIR"
+
+log "verifying third-party images against deploy/k8s/images.lock"
+grep -v '^#' deploy/k8s/images.lock | while read -r ref digest; do
+  [ -z "$ref" ] && continue
+  repo="${ref%:*}"
+  docker image inspect "$ref" >/dev/null 2>&1 || docker pull "$repo@$digest" >/dev/null
+  docker image inspect "$ref" >/dev/null 2>&1 || docker tag "$repo@$digest" "$ref"
+  got=$(docker image inspect "$ref" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -c "$digest" || true)
+  if [ "$got" -lt 1 ]; then echo "image $ref does not match $digest" >&2; exit 1; fi
+done
+
+log "loading images into the node"
+for img in sit:dev sit-model:smollm2-360m-q8 $(grep -v '^#' deploy/k8s/images.lock | awk '{print $1}' | grep -v busybox); do
+  kind load docker-image --name "$CLUSTER" "$img" >/dev/null
+done
+
+log "secrets"
+scripts/local/make-secrets.sh deploy/k8s/overlays/kind/.secrets >/dev/null
+
+log "metrics-server and the platform"
+kubectl --context "$CTX" apply --server-side -f deploy/k8s/cluster-addons/metrics-server.yaml >/dev/null
+kubectl --context "$CTX" kustomize --load-restrictor LoadRestrictionsNone deploy/k8s/overlays/kind \
+  | kubectl --context "$CTX" apply --server-side --force-conflicts -f - >/dev/null
+
+log "waiting for rollouts"
+for r in statefulset/monitor deployment/gateway deployment/llm-stable deployment/llm-canary \
+         statefulset/prometheus deployment/alertmanager deployment/grafana deployment/kube-state-metrics; do
+  kubectl --context "$CTX" -n sit rollout status "$r" --timeout=600s
+done
+log "up. Port-forward with: scripts/local/kind-forward.sh"

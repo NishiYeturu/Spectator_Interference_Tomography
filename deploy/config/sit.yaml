@@ -29,7 +29,9 @@ policy:
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 4h
-incidents: {source: internal, resolve_after: 5m, reopen_window: 30m, ack_timeout: 15m}
+# Alertmanager routes every alert (Prometheus's and this engine's) and its webhook opens
+# incidents: one router, one incident flow (docs/platform/ARCHITECTURE.md).
+incidents: {source: alertmanager, resolve_after: 5m, reopen_window: 30m, ack_timeout: 15m}
 slo_file: slo.yaml
 actions_file: actions.yaml
 storage: {dir: /var/lib/sit, fsync: interval, fsync_interval: 200ms, checkpoint_interval: 60s,

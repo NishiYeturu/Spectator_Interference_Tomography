@@ -22,18 +22,31 @@ __all__ = ["apply_record", "notification_from_alertmanager", "output_digest", "r
 
 
 def notification_from_alertmanager(payload: Mapping[str, Any], t: float) -> Notification:
-    """Convert an Alertmanager webhook payload (version 4) into a :class:`Notification`."""
-    group = dict(payload.get("groupLabels") or {})
-    common = dict(payload.get("commonLabels") or {})
-    severity = str(common.get("severity") or group.get("severity") or "ticket")
-    group["severity"] = severity
+    """Convert an Alertmanager webhook payload (version 4) into a :class:`Notification`.
+
+    The group is the payload's ``groupLabels`` (``stream`` in the generated configuration); the
+    severity is the highest among the *firing* alerts (a group can mix pages and tickets); only
+    firing alerts are listed. A payload whose status is ``resolved`` resolves the group."""
+    rank = {"info": 0, "ticket": 1, "page": 2}
+    group = {k: str(v) for k, v in (payload.get("groupLabels") or {}).items() if k != "severity"}
     alerts: list[tuple[str, Labels]] = []
+    severity = "info"
     for a in payload.get("alerts") or []:
-        lb = dict(a.get("labels") or {})
-        name = str(lb.pop("alertname", "unknown"))
-        lb.pop("severity", None)
+        lb = {str(k): str(v) for k, v in (a.get("labels") or {}).items()}
+        sev = lb.pop("severity", "ticket")
+        name = lb.pop("alertname", "unknown")
+        if a.get("status", "firing") != "firing":
+            continue
+        if rank.get(sev, 1) > rank.get(severity, 0):
+            severity = sev
         alerts.append((name, labels_of(lb)))
-    kind = "resolved" if payload.get("status") == "resolved" else "update"
+    resolved = payload.get("status") == "resolved" or not alerts
+    if resolved:
+        common = (payload.get("commonLabels") or {}).get("severity")
+        severity = str(common) if common in rank else "ticket"
+    # the group stays as Alertmanager formed it (without severity), so the firing and the
+    # resolved notifications of one group match whatever their severities
+    kind = "resolved" if resolved else "update"
     return Notification(t, labels_of(group), severity, kind, tuple(sorted(alerts)))
 
 

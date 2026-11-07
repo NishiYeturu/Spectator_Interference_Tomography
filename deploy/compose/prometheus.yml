@@ -1,0 +1,21 @@
+# Prometheus for the Compose stack: scrapes the gateway, the monitor, the inference servers,
+# Alertmanager and itself; evaluates the generated SLO rules; sends alerts to Alertmanager.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+rule_files: [/etc/prometheus/rules/*.yaml]
+alerting:
+  alertmanagers: [{static_configs: [{targets: ["alertmanager:9093"]}]}]
+scrape_configs:
+  - job_name: sit-gateway
+    static_configs: [{targets: ["gateway:8000"]}]
+  - job_name: sit-monitor
+    static_configs: [{targets: ["monitor:8080"]}]
+  - job_name: llm
+    static_configs:
+      - {targets: ["llm-stable:8080"], labels: {pod: llm-stable, backend: stable}}
+      - {targets: ["llm-canary:8080"], labels: {pod: llm-canary, backend: canary}}
+  - job_name: alertmanager
+    static_configs: [{targets: ["alertmanager:9093"]}]
+  - job_name: prometheus
+    static_configs: [{targets: ["localhost:9090"]}]

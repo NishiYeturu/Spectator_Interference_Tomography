@@ -1,0 +1,75 @@
+# The monitor is a singleton per shard: its state (journal, checkpoints, audit log) lives on a
+# PersistentVolume and is recovered on restart. It is not in the request path: while it restarts
+# the gateway buffers telemetry and Prometheus's own SLO alerts keep working.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: monitor
+  labels: {app.kubernetes.io/name: monitor, app.kubernetes.io/component: monitoring}
+spec:
+  serviceName: monitor-headless
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: monitor}
+  updateStrategy: {type: RollingUpdate}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: monitor, app.kubernetes.io/component: monitoring}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+    spec:
+      serviceAccountName: monitor
+      terminationGracePeriodSeconds: 45   # drain (20 s) + final checkpoint
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: monitor
+          image: sit
+          imagePullPolicy: IfNotPresent
+          args: ["serve", "--config", "/etc/sit/config/sit.yaml"]
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          startupProbe:   # recovery replays the journal; allow it up to 5 minutes
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop: {sleep: {seconds: 3}}   # let endpoints update before draining
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/sit/config, readOnly: true}
+            - {name: secrets, mountPath: /etc/sit/secrets, readOnly: true}
+            - {name: kill-switch, mountPath: /etc/sit/kill-switch, readOnly: true}
+            - {name: state, mountPath: /var/lib/sit}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: config, configMap: {name: sit-config}}
+        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440}}
+        - {name: kill-switch, configMap: {name: sit-kill-switch}}
+        - {name: tmp, emptyDir: {sizeLimit: 64Mi}}
+  volumeClaimTemplates:
+    - metadata: {name: state}
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: {requests: {storage: 1Gi}}

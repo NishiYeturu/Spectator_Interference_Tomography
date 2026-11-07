@@ -1,0 +1,58 @@
+# Base of the SIT platform on Kubernetes (namespace "sit"). Overlays add images, secrets and
+# environment specifics: overlays/kind (local cluster, tested), overlays/gke (cloud, validated
+# only). Build with:  kubectl kustomize --load-restrictor LoadRestrictionsNone overlays/kind
+# (the restrictor lets the ConfigMap generator read the shared files in deploy/config).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sit
+labels:
+  - pairs: {app.kubernetes.io/part-of: sit}
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - monitor/serviceaccount.yaml
+  - monitor/rbac.yaml
+  - monitor/statefulset.yaml
+  - monitor/service.yaml
+  - monitor/pdb.yaml
+  - gateway/deployment.yaml
+  - gateway/service.yaml
+  - gateway/pdb.yaml
+  - gateway/hpa.yaml
+  - inference/llm.yaml
+  - inference/hpa.yaml
+  - batch/batch.yaml
+  - observability/prometheus.yaml
+  - observability/alertmanager.yaml
+  - observability/grafana.yaml
+  - observability/kube-state-metrics.yaml
+  - networkpolicies.yaml
+configMapGenerator:
+  - name: sit-config
+    files:
+      - ../../config/sit.yaml
+      - ../../config/slo.yaml
+      - ../../config/actions.yaml
+  - name: sit-kill-switch   # a stable name operators can patch: kubectl -n sit patch cm sit-kill-switch ...
+    literals: [state=off]
+    options: {disableNameSuffixHash: true}
+  - name: prometheus-rules
+    files: [../../prometheus/rules/sit-rules.yaml]
+  - name: alertmanager-config
+    files: [alertmanager.yml=../../alertmanager/alertmanager.yml]
+  - name: grafana-dashboards
+    files:
+      - ../../grafana/dashboards/overview.json
+      - ../../grafana/dashboards/slo.json
+      - ../../grafana/dashboards/latency.json
+      - ../../grafana/dashboards/detector.json
+      - ../../grafana/dashboards/compare.json
+      - ../../grafana/dashboards/inference.json
+      - ../../grafana/dashboards/kubernetes.json
+      - ../../grafana/dashboards/incidents.json
+      - ../../grafana/dashboards/capacity.json
+      - ../../grafana/dashboards/efficiency.json
+  - name: grafana-provisioning
+    files:
+      - datasources.yaml=../../grafana/provisioning/datasources/prometheus.yaml
+      - dashboards.yaml=../../grafana/provisioning/dashboards/sit.yaml

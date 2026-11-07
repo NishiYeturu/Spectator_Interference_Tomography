@@ -5,248 +5,276 @@ groups:
   interval: 30s
   rules:
   - record: sit:slo_error_ratio:rate5m
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[5m])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[5m])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[5m])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[5m]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate5m
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[5m]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[5m])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate30m
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[30m])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[30m])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[30m])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[30m]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate30m
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[30m]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[30m])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate1h
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[1h])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1h])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[1h])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1h]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate1h
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1h]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1h])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate2h
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[2h])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[2h])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[2h])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[2h]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate2h
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[2h]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[2h])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate6h
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[6h])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[6h])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[6h])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[6h]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate6h
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[6h]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[6h])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate1d
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[1d])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1d])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[1d])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1d]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate1d
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1d]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[1d])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate3d
-    expr: (sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[3d])))
-      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[3d])))
+    expr: label_replace((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[3d])))
+      / (sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[3d]))),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_valid:rate3d
-    expr: sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[3d]))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_requests_total{outcome!~"cancelled|client_error"}[3d])),
+      "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: availability
   - record: sit:slo_error_ratio:rate5m
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[5m])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[5m]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[5m])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[5m])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[5m])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate5m
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[5m])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[5m]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate30m
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[30m])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[30m]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[30m])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[30m])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[30m])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate30m
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[30m])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[30m]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate1h
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[1h])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[1h]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[1h])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[1h])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[1h])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate1h
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[1h])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1h]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate2h
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[2h])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[2h]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[2h])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[2h])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[2h])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate2h
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[2h])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[2h]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate6h
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[6h])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[6h]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[6h])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[6h])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[6h])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate6h
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[6h])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[6h]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate1d
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[1d])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[1d]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[1d])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[1d])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[1d])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate1d
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[1d])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[1d]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate3d
-    expr: ((sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d])) - sum by (backend) (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[3d])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d])) - sum by (backend)
+      (rate(sit_gateway_ttft_seconds_bucket{le="2.0"}[3d]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d]))
+      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[3d])) * 0))) / (sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d])) or (sum by (backend)
-      (rate(sit_gateway_ttft_seconds_count[3d])) * 0)))
+      (rate(sit_gateway_ttft_seconds_count[3d])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_valid:rate3d
-    expr: sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d]))
-      or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[3d])) or (sum by (backend) (rate(sit_gateway_ttft_seconds_count[3d]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: ttft
   - record: sit:slo_error_ratio:rate5m
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[5m])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[5m]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[5m])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[5m])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[5m])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate5m
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[5m]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[5m])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[5m]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_error_ratio:rate30m
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[30m])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[30m]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[30m])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[30m])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[30m])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate30m
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[30m]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[30m])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[30m]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_error_ratio:rate1h
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[1h])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[1h]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[1h])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[1h])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[1h])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate1h
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1h]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[1h])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1h]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_error_ratio:rate2h
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[2h])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[2h]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[2h])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[2h])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[2h])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate2h
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[2h]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[2h])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[2h]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_error_ratio:rate6h
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[6h])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[6h]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[6h])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[6h])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[6h])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate6h
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[6h]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[6h])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[6h]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_error_ratio:rate1d
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[1d])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[1d]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[1d])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[1d])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[1d])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate1d
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[1d]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[1d])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[1d]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_error_ratio:rate3d
-    expr: ((sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d])) - sum by (backend) (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[3d])))
+    expr: label_replace(((sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d])) - sum by (backend)
+      (rate(sit_gateway_e2e_seconds_bucket{le="10.0"}[3d]))) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d]))
+      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d]))
       + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[3d])) * 0))) / (sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d]))
-      + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d])) or (sum by (backend)
-      (rate(sit_gateway_e2e_seconds_count[3d])) * 0)))
+      (rate(sit_gateway_e2e_seconds_count[3d])) * 0))), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
   - record: sit:slo_valid:rate3d
-    expr: sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d])) + (sum by (backend) (rate(sit_gateway_requests_total{outcome="timeout"}[3d]))
-      or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d])) * 0))
+    expr: label_replace(sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d])) + (sum by (backend)
+      (rate(sit_gateway_requests_total{outcome="timeout"}[3d])) or (sum by (backend) (rate(sit_gateway_e2e_seconds_count[3d]))
+      * 0)), "stream", "chat/$1", "backend", "(.+)")
     labels:
       slo: latency
 - name: sit-slo-alerts
@@ -428,9 +456,10 @@ groups:
   interval: 30s
   rules:
   - alert: ServiceUnavailable
-    expr: 'sum by (backend) (rate(sit_gateway_requests_total[3m])) > 0.05
+    expr: 'label_replace((sum by (backend) (rate(sit_gateway_requests_total[3m])) > 0.05
 
-      unless sum by (backend) (rate(sit_gateway_requests_total{outcome="ok"}[3m])) > 0'
+      unless sum by (backend) (rate(sit_gateway_requests_total{outcome="ok"}[3m])) > 0), "stream", "chat/$1",
+      "backend", "(.+)")'
     for: 1m
     labels:
       severity: page
@@ -439,12 +468,12 @@ groups:
       summary: '{{ $labels.backend }} has traffic but no successful requests'
       runbook_url: docs/operations/RUNBOOKS.md#serviceunavailable
   - alert: HighErrorRate
-    expr: '(sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[5m]))
+    expr: 'label_replace(((sum by (backend) (rate(sit_gateway_requests_total{outcome=~"error|timeout|rejected"}[5m]))
 
       / sum by (backend) (rate(sit_gateway_requests_total{outcome!~"client_error|cancelled"}[5m])) > 0.05)
 
       and sum by (backend) (rate(sit_gateway_requests_total{outcome!~"client_error|cancelled"}[5m])) >
-      0.05'
+      0.05), "stream", "chat/$1", "backend", "(.+)")'
     for: 2m
     labels:
       severity: ticket

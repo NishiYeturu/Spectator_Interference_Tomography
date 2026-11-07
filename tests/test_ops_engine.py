@@ -274,3 +274,14 @@ def test_config_problems_are_listed() -> None:
     probs = bad.problems()
     assert any("width_s" in p for p in probs) and any("dedup_retention" in p for p in probs)
     assert any("sketch_eps" in p for p in probs)
+
+
+def test_a_completion_without_output_tokens_has_no_ttft_to_miss() -> None:
+    eng = _engine()
+    eng.ingest([Event("chat/a", "x", Phase.ARRIVED, T0, streaming=True),
+                Event("chat/a", "x", Phase.COMPLETED, T0 + 1, output_tokens=0),
+                Event("chat/a", "y", Phase.ARRIVED, T0, streaming=True),
+                Event("chat/a", "y", Phase.COMPLETED, T0 + 1, output_tokens=3)])  # fmt: skip
+    w = _at(eng.advance(T0 + 30), T0 + 1)
+    assert w.ttft_missing == 1  # only "y", which produced tokens without a first-token event
+    assert w.slo["ttft"] == (0, 0, 1, 1)  # good, bad, missing, excluded

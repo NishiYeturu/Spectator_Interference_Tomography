@@ -44,7 +44,7 @@ def _http(method: str, url: str, token: str | None = None, body: Any = None) -> 
 def _serve(a: argparse.Namespace) -> int:
     from sit.ops.service import main
 
-    return main(a.config, a.log_level)
+    return main(a.config, a.log_level, a.actions_file)
 
 
 def _gateway(a: argparse.Namespace) -> int:
@@ -224,7 +224,7 @@ def _gen(a: argparse.Namespace) -> int:
     from sit.ops import promgen
 
     if a.what == "prometheus-rules":
-        text = promgen.prometheus_rules_yaml(a.slo, a.config)
+        text = promgen.prometheus_rules_yaml(a.slo, a.stream_prefix)
     elif a.what == "alertmanager":
         text = promgen.alertmanager_yaml(a.config, a.webhook_url)
     else:
@@ -254,6 +254,7 @@ def add_commands(sub: Any) -> None:
 
     p = sub.add_parser("serve", help="run the monitoring service")
     p.add_argument("--config", required=True)
+    p.add_argument("--actions-file", help="use this action policy instead of the config's")
     common(p)
     p.set_defaults(func=_serve)
 
@@ -348,6 +349,7 @@ def add_commands(sub: Any) -> None:
     p.add_argument("--slo", default="deploy/config/slo.yaml")
     p.add_argument("--config", default="deploy/config/sit.yaml")
     p.add_argument("--webhook-url", default="http://sit-monitor:8080/v1/alertmanager")
+    p.add_argument("--stream-prefix", default="chat", help="the gateway's --stream-prefix")
     p.add_argument("--out")
     p.set_defaults(func=_gen)
 

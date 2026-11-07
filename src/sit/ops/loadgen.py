@@ -39,6 +39,32 @@ class Result:
     error: str = ""
 
 
+#: Short, ordinary prompts (a degenerate prompt such as "yyyy..." makes a small model stop at once,
+#: which says nothing about serving; found in the first live run).
+PROMPTS = (
+    "Explain in two sentences why the sky is blue.",
+    "Write a short poem about a lighthouse in winter.",
+    "List three tips for writing clear technical documentation.",
+    "Summarize the plot of a heist movie in one paragraph.",
+    "What are the main differences between a list and a tuple in Python?",
+    "Describe a sunrise over the mountains for a travel brochure.",
+    "Give a recipe idea that uses rice, beans and peppers.",
+    "Why do programmers use version control? Answer briefly.",
+    "Write a friendly reminder email about a team meeting on Friday.",
+    "Explain what a hash table is to a beginner.",
+    "Suggest names for a small coffee shop near a library.",
+    "What should someone pack for a three-day hiking trip?",
+)
+
+
+def prompt_of(rng: random.Random, chars: int) -> str:
+    """A prompt of about ``chars`` characters: ordinary instructions, repeated as context."""
+    text = rng.choice(PROMPTS)
+    while len(text) < chars:
+        text = rng.choice(PROMPTS) + " " + text
+    return text[-max(1, chars) :]
+
+
 def parse_schedule(text: str | None, rate: float) -> list[tuple[float, float]]:
     if not text:
         return [(0.0, rate)]
@@ -133,8 +159,8 @@ async def run_load(target: str, duration_s: float, schedule: list[tuple[float, f
                 not_sent += 1
                 continue
             res = Result(rid=uuid.uuid4().hex, t_send=time.time())
-            body = {"prompt": "y" * max(1, int(rng.gauss(prompt_chars, prompt_chars / 4))),
-                    "max_tokens": max_tokens, "stream": True}  # fmt: skip
+            body = {"prompt": prompt_of(rng, prompt_chars), "max_tokens": max_tokens,
+                    "stream": True}  # fmt: skip
             results.append(res)
             task = asyncio.get_running_loop().create_task(_one(session, url, body, res, timeout_s))
             tasks.add(task)

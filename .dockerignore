@@ -1,0 +1,10 @@
+# Only what the image needs: pyproject, README, LICENSE, src and the lock file.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!src/
+!deploy/docker/requirements-service.lock
+!deploy/docker/requirements-build.lock
+**/__pycache__
+**/*.pyc

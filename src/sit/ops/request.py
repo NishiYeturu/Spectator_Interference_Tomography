@@ -103,9 +103,14 @@ class RequestRecord:
         return None if a is None or s is None else s - a
 
     def ttft_applicable(self) -> bool:
-        """TTFT applies to streaming requests; when the producer did not say, a first-token event
-        shows it streamed, and its absence is treated as missing telemetry (never as fast)."""
-        return self.streaming is not False
+        """TTFT applies to streaming requests that produced output. A request the producer marked
+        as not streaming, or one that completed with zero output tokens (the model stopped at
+        once), has no first token to time. Otherwise a missing first-token event is missing
+        telemetry, never a fast request. (Found in the first live run: 19 of 80 completions of a
+        degenerate prompt returned no token and were wrongly reported as telemetry loss.)"""
+        if self.streaming is False:
+            return False
+        return not (self.outcome is Outcome.OK and self.output_tokens == 0)
 
     def started_by(self, t: float) -> bool:
         s = self.times[_STA]

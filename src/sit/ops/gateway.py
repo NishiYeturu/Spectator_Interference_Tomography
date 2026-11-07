@@ -58,7 +58,8 @@ class GatewayConfig:
                  monitor_token_file: str | None = None, admin_token_file: str | None = None,
                  max_concurrency: int = 8, max_queue: int = 32, queue_timeout_s: float = 10.0,
                  first_token_timeout_s: float = 30.0, total_timeout_s: float = 120.0,
-                 seed: int | None = None) -> None:  # fmt: skip
+                 seed: int | None = None, health_interval_s: float = 2.0,
+                 health_path: str = "/health") -> None:  # fmt: skip
         if not backends:
             raise ValueError("at least one backend is needed")
         unknown = set(weights) - set(backends)
@@ -76,6 +77,8 @@ class GatewayConfig:
         self.first_token_timeout_s = first_token_timeout_s
         self.total_timeout_s = total_timeout_s
         self.rng = random.Random(seed)
+        self.health_interval_s = health_interval_s  #: 0 disables active health checks
+        self.health_path = health_path
 
 
 class _Admission:
@@ -147,6 +150,13 @@ class Gateway:
         self.m_limit.set(cfg.max_concurrency)
         self._admin_token = (Path(cfg.admin_token_file).read_text().strip().encode()
                              if cfg.admin_token_file else None)  # fmt: skip
+        self.healthy = dict.fromkeys(cfg.backends, True)
+        self._fails = dict.fromkeys(cfg.backends, 0)
+        self._health_task: asyncio.Task[None] | None = None
+        self.m_healthy = Gauge("sit_gateway_backend_healthy", "1 when the backend passes health checks",
+                               ["backend"], registry=r)  # fmt: skip
+        for b in cfg.backends:
+            self.m_healthy.labels(b).set(1)
 
     # -- telemetry ----------------------------------------------------------------------------------
 
@@ -156,9 +166,13 @@ class Gateway:
                                **{k: v for k, v in extra.items() if v is not None}})  # fmt: skip
 
     def _choose(self) -> str:
+        """A backend at random by weight, among healthy ones (all of them if none is healthy:
+        failing open sends traffic somewhere rather than nowhere, and the errors are measured)."""
         items = [(b, w) for b, w in self.cfg.weights.items() if w > 0]
         if not items:
             raise RuntimeError("every backend has weight 0")
+        healthy = [(b, w) for b, w in items if self.healthy.get(b, True)]
+        items = healthy or items
         total = sum(w for _, w in items)
         x = self.cfg.rng.random() * total
         for b, w in items:
@@ -345,12 +359,38 @@ class Gateway:
         a.on_cleanup.append(self._cleanup)
         return a
 
+    async def _health_loop(self) -> None:
+        """Active health checks: two failures in a row eject a backend, one success restores it.
+        A canary scaled to zero replicas is ejected within two intervals."""
+        assert self.session is not None
+        while True:
+            for b, url in self.cfg.backends.items():
+                ok = False
+                try:
+                    async with self.session.get(url + self.cfg.health_path,
+                                                timeout=ClientTimeout(total=1.5)) as r:  # fmt: skip
+                        ok = r.status == 200
+                except Exception:
+                    ok = False
+                self._fails[b] = 0 if ok else self._fails[b] + 1
+                was = self.healthy[b]
+                self.healthy[b] = ok or (was and self._fails[b] < 2)
+                if self.healthy[b] != was:
+                    log.warning("backend %s is now %s", b,
+                                "healthy" if self.healthy[b] else "ejected")  # fmt: skip
+                self.m_healthy.labels(b).set(1 if self.healthy[b] else 0)
+            await asyncio.sleep(self.cfg.health_interval_s)
+
     async def _startup(self, app: web.Application) -> None:
         self.session = ClientSession()
         if self.emitter is not None:
             self.emitter.start()
+        if self.cfg.health_interval_s > 0:
+            self._health_task = asyncio.get_running_loop().create_task(self._health_loop())
 
     async def _cleanup(self, app: web.Application) -> None:
+        if self._health_task is not None:
+            self._health_task.cancel()
         if self.emitter is not None:
             await self.emitter.stop()
         if self.session is not None:

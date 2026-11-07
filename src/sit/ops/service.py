@@ -225,9 +225,10 @@ class _EngineCollector:
 
 
 class MonitorService:
-    def __init__(self, config_path: str | Path) -> None:
+    def __init__(self, config_path: str | Path, actions_file: str | Path | None = None) -> None:
         self.config_path = Path(config_path)
-        self.cfg = load_service_config(self.config_path)
+        self.actions_override = Path(actions_file) if actions_file else None
+        self.cfg = self._load()
         self.engine: Engine | None = None
         self.journal: Journal | None = None
         self.queue: asyncio.Queue[tuple[str, Any, asyncio.Future[Any] | None]] = asyncio.Queue(
@@ -250,6 +251,20 @@ class MonitorService:
         self._resolved_to_push: list[AlertTransition] = []
         self.controller: ActionController | None = None
         self._init_metrics()
+
+    def _load(self) -> ServiceConfig:
+        cfg = load_service_config(self.config_path)
+        if self.actions_override is not None:
+            import dataclasses
+
+            import yaml
+
+            try:
+                load_action_specs(yaml.safe_load(self.actions_override.read_text()))
+            except (OSError, ValueError, yaml.YAMLError) as e:
+                raise ServiceConfigError([f"actions file {self.actions_override}: {e}"]) from e
+            cfg = dataclasses.replace(cfg, actions_file=self.actions_override)
+        return cfg
 
     # -- metrics ----------------------------------------------------------------------------------
 
@@ -726,7 +741,7 @@ class MonitorService:
 
     async def reload(self) -> tuple[bool, dict[str, Any]]:
         try:
-            new = load_service_config(self.config_path)
+            new = self._load()
         except ServiceConfigError as e:
             self.m_reload.labels("invalid").inc()
             log.error("configuration reload refused", extra={"fields": {"problems": e.problems}})
@@ -803,8 +818,8 @@ def _iso(t: float) -> str:
     return datetime.fromtimestamp(t, UTC).isoformat().replace("+00:00", "Z")
 
 
-async def _serve(config: str) -> int:
-    svc = MonitorService(config)
+async def _serve(config: str, actions_file: str | None = None) -> int:
+    svc = MonitorService(config, actions_file)
     svc.recover()
     runner = web.AppRunner(svc.app(), access_log=None)
     await runner.setup()
@@ -832,6 +847,6 @@ async def _serve(config: str) -> int:
     return 0
 
 
-def main(config: str, log_level: str = "INFO") -> int:
+def main(config: str, log_level: str = "INFO", actions_file: str | None = None) -> int:
     setup_logging(log_level)
-    return asyncio.run(_serve(config))
+    return asyncio.run(_serve(config, actions_file))

@@ -113,6 +113,9 @@ class EngineConfig:
     alerts: AlertThresholds = field(default_factory=AlertThresholds)
     policy: AlertPolicy = field(default_factory=_default_policy)
     incidents: IncidentPolicy = field(default_factory=IncidentPolicy)
+    #: False when Alertmanager routes every alert and its webhook opens incidents (so that
+    #: engine and Prometheus alerts reach one incident flow through one router)
+    incidents_from_notifications: bool = True
     revision: str = "default"
 
     def problems(self) -> list[str]:
@@ -394,8 +397,9 @@ class Engine:
         notes: list[Notification] = self.alerts.notify(t_end)
         out.extend(transitions)
         out.extend(notes)
-        for n in notes:
-            self.incidents.on_notification(n, at=self.clock)
+        if self.cfg.incidents_from_notifications:
+            for n in notes:
+                self.incidents.on_notification(n, at=self.clock)
         self.incidents.tick(t_end, at=self.clock)
         self._retire_idle(t_end)
         return out

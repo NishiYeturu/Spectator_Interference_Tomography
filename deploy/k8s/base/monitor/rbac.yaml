@@ -1,0 +1,23 @@
+# Least privilege for the action controller: read and change the scale of exactly the
+# deployments its policy names (deploy/config/actions.yaml), nothing else.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: monitor-actions
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: ["llm-canary", "batch-cpu"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: monitor-actions
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: monitor-actions
+subjects:
+  - kind: ServiceAccount
+    name: monitor

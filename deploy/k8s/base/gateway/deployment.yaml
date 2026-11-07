@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/component: ingress}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app.kubernetes.io/name: gateway}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/component: ingress}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 130   # longer than the total request timeout (120 s)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app.kubernetes.io/name: gateway}}
+      containers:
+        - name: gateway
+          image: sit
+          imagePullPolicy: IfNotPresent
+          args: ["gateway", "--listen", "0.0.0.0:8000",
+                 "--backend", "stable=http://llm-stable:8080",
+                 "--backend", "canary=http://llm-canary:8080",
+                 "--weight", "stable=4", "--weight", "canary=1",
+                 "--stream-prefix", "chat", "--monitor", "http://monitor:8080",
+                 "--monitor-token-file", "/etc/sit/secrets/ingest-token",
+                 "--admin-token-file", "/etc/sit/secrets/gateway-admin-token",
+                 "--max-concurrency", "4", "--max-queue", "32", "--total-timeout", "120"]
+          ports: [{name: http, containerPort: 8000}]
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop: {sleep: {seconds: 5}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: secrets, mountPath: /etc/sit/secrets, readOnly: true}
+      volumes:
+        - {name: secrets, secret: {secretName: sit-secrets, defaultMode: 0440}}

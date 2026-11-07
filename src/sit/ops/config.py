@@ -246,6 +246,7 @@ def parse_service_config(doc: Any, base: Path = Path(".")) -> ServiceConfig:
         t0=_num(e, "t0", 0.0, "engine", p),
         budget_bucket_s=_dur(e, "budget_bucket", 3600.0, "engine", p),
         alerts=thresholds, policy=policy, incidents=ipol, revision=str(revision),
+        incidents_from_notifications=source != "alertmanager",
     )  # fmt: skip
     p.extend(engine.problems())
 
