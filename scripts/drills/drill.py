@@ -580,7 +580,9 @@ scenario(
 scenario(
     name="failed-deployment", number="11", title="Failed deployment (gateway image missing)",
     scope="the gateway Deployment is updated to an image that does not exist",
-    duration_s=240, expected_failure="the new gateway pod cannot start; the rollout stalls",
+    # the alert needs the 120 s progress deadline, its own 2 minutes and a scrape and an
+    # evaluation; the first run's 240 s ended just before it could fire (18:03, superseded)
+    duration_s=360, expected_failure="the new gateway pod cannot start; the rollout stalls",
     expected_monitoring="the old pods keep serving (maxUnavailable 0); DeploymentRolloutStuck "
                         "after the progress deadline (120 s); no user impact",
     safety_limits="rollout undone afterwards", stop_conditions="duration elapsed",
