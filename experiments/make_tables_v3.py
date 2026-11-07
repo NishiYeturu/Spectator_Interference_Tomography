@@ -178,22 +178,36 @@ def e1() -> None:
 
 
 def drills() -> None:
-    rows = []
-    for p in sorted((RES / "drills").glob("*/summary.json")):
-        s = json.loads(p.read_text())
-        rows.append(s)
+    """The drill records (``results/drills/<drill>/summary.json``; superseded runs are not
+    counted) against the expectations the harness checks (``scripts/drills/drill.py``)."""
+    import statistics
+    import sys
+
+    sys.path.insert(0, str(REPO / "scripts" / "drills"))
+    from drill import EXPECT  # the expectations set before the drills ran
+
+    rows = [json.loads(p.read_text()) for p in sorted((RES / "drills").glob("*/summary.json"))]
     if not rows:
         return
     m("DRRun", integer(len(rows)))
     m("DRPassed", integer(sum(s.get("verdict") == "pass" for s in rows)))
+    want_alert = [s for s in rows if EXPECT.get(s["scenario"], {}).get("alerts_any")]
+    m("DRExpectAlert", integer(len(want_alert)))
+    m("DRExpectedAlertSeen", integer(sum(
+        not any(u.startswith("none of the expected alerts") for u in s["unmet_expectations"])
+        for s in want_alert)))  # fmt: skip
     f = [s["seconds_from_fault_start"] for s in rows]
     det = [min(x for x in (r.get("conventional_alert"), r.get("sit_alert"), r.get("incident"))
                if x is not None)
            for r in f if any(r.get(k) is not None for k in ("conventional_alert", "sit_alert"))]  # fmt: skip
     m("DRDetected", integer(len(det)))
     if det:
-        m("DRDetectMedianS", integer(sorted(det)[len(det) // 2]))
+        m("DRDetectMedianS", integer(round(statistics.median(det))))
+    on_purpose = {n for n, e in EXPECT.items()
+                  if e.get("failed_action") or e.get("rolled_back") or e.get("interrupted")}  # fmt: skip
     m("DRFailedActions", integer(sum(len(s["failed_actions"]) for s in rows)))
+    m("DRFailedActionsOnPurpose", integer(sum(len(s["failed_actions"]) for s in rows
+                                              if s["scenario"] in on_purpose)))  # fmt: skip
     m("DRFalsePositives", integer(sum(len(s["false_positive_alerts"]) for s in rows)))
     applied = [r["mitigation"] for r in f if r.get("mitigation") is not None]
     m("DRMitigated", integer(len(applied)))
