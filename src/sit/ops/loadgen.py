@@ -133,7 +133,8 @@ def _content(evt: bytes) -> bool:
 async def run_load(target: str, duration_s: float, schedule: list[tuple[float, float]],
                    max_tokens: int = 32, prompt_chars: int = 200, seed: int = 1,
                    max_outstanding: int = 256, timeout_s: float = 150.0,
-                   path: str = "/v1/completions") -> tuple[list[Result], int]:  # fmt: skip
+                   path: str = "/v1/completions",
+                   ignore_eos: bool = False) -> tuple[list[Result], int]:  # fmt: skip
     import aiohttp
 
     rng = random.Random(seed)
@@ -159,8 +160,12 @@ async def run_load(target: str, duration_s: float, schedule: list[tuple[float, f
                 not_sent += 1
                 continue
             res = Result(rid=uuid.uuid4().hex, t_send=time.time())
-            body = {"prompt": prompt_of(rng, prompt_chars), "max_tokens": max_tokens,
-                    "stream": True}  # fmt: skip
+            body: dict[str, Any] = {"prompt": prompt_of(rng, prompt_chars),
+                                    "max_tokens": max_tokens, "stream": True}  # fmt: skip
+            if ignore_eos:
+                # about a third of the plain completions ended at once with no token, so they had
+                # no time to first token and most windows had too few TTFT samples to judge
+                body["ignore_eos"] = True
             results.append(res)
             task = asyncio.get_running_loop().create_task(_one(session, url, body, res, timeout_s))
             tasks.add(task)

@@ -254,6 +254,12 @@ def deploy_detector() -> int:
                              "--load-restrictor", "LoadRestrictionsNone",
                              str(ROOT / "deploy/k8s/overlays/kind-e1")],
                             capture_output=True, text=True, check=True).stdout  # fmt: skip
+    # keep the image the platform runs (kind-up deploys sit:<image id>, not the sit:dev tag the
+    # overlay names), so applying the overlay changes only the monitor's configuration
+    image = d.kubectl("get", "statefulset", "monitor", "-o",
+                      "jsonpath={.spec.template.spec.containers[0].image}").strip()  # fmt: skip
+    if image.startswith("sit:"):
+        render = render.replace("image: sit:dev\n", f"image: {image}\n")
     subprocess.run(["kubectl", "--context", d.CTX, "apply", "--server-side", "--force-conflicts",
                     "-f", "-"], input=render, text=True, check=True, capture_output=True)  # fmt: skip
     d.kubectl("scale", "statefulset/monitor", "--replicas=1")

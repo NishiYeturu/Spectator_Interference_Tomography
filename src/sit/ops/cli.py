@@ -75,7 +75,8 @@ def _loadgen(a: argparse.Namespace) -> int:
     from sit.ops.loadgen import main
 
     return main(a.target, a.rate, a.duration, a.out, a.schedule, max_tokens=a.max_tokens,
-                prompt_chars=a.prompt_chars, seed=a.seed, max_outstanding=a.max_outstanding)  # fmt: skip
+                prompt_chars=a.prompt_chars, seed=a.seed, max_outstanding=a.max_outstanding,
+                ignore_eos=a.ignore_eos)  # fmt: skip
 
 
 def _noise(a: argparse.Namespace) -> int:
@@ -409,6 +410,9 @@ def add_commands(sub: Any) -> None:
     p.add_argument("--prompt-chars", type=int, default=200)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--max-outstanding", type=int, default=256)
+    p.add_argument("--ignore-eos", action="store_true",
+                   help="ask the server to generate all --max-tokens tokens (llama.cpp's "
+                        "ignore_eos), so every request has a first token")  # fmt: skip
     p.add_argument("--out")
     p.set_defaults(func=_loadgen)
 

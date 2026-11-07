@@ -1,0 +1,653 @@
+[
+ {
+  "alert": "PodCrashLooping",
+  "severity": "ticket",
+  "stream": "gateway-6f9c65cc68-4jjfm",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:20:30Z",
+  "last_firing_sample": "2026-11-07T04:29:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "PodCrashLooping",
+   "alertstate": "firing",
+   "container": "gateway",
+   "instance": "kube-state-metrics:8080",
+   "job": "kube-state-metrics",
+   "namespace": "sit",
+   "pod": "gateway-6f9c65cc68-4jjfm",
+   "severity": "ticket",
+   "source": "prometheus",
+   "uid": "00cb3952-5c5c-4124-9445-c2e20ad3b860"
+  }
+ },
+ {
+  "alert": "PodCrashLooping",
+  "severity": "ticket",
+  "stream": "gateway-6f9c65cc68-k5sqx",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:20:30Z",
+  "last_firing_sample": "2026-11-07T04:29:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "PodCrashLooping",
+   "alertstate": "firing",
+   "container": "gateway",
+   "instance": "kube-state-metrics:8080",
+   "job": "kube-state-metrics",
+   "namespace": "sit",
+   "pod": "gateway-6f9c65cc68-k5sqx",
+   "severity": "ticket",
+   "source": "prometheus",
+   "uid": "ead424e6-b288-4f4b-9d9d-edeb627d3eab"
+  }
+ },
+ {
+  "alert": "Watchdog",
+  "severity": "info",
+  "stream": "",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:20:30Z",
+  "last_firing_sample": "2026-11-07T06:45:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "Watchdog",
+   "alertstate": "firing",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "MonitorDown",
+  "severity": "page",
+  "stream": "monitor-0",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:39:30Z",
+  "last_firing_sample": "2026-11-07T04:47:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "MonitorDown",
+   "alertstate": "firing",
+   "app": "monitor",
+   "instance": "10.244.0.31:8080",
+   "job": "sit-monitor",
+   "namespace": "sit",
+   "pod": "monitor-0",
+   "severity": "page",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:49:30Z",
+  "last_firing_sample": "2026-11-07T04:56:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.35:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-rw42t",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:50:00Z",
+  "last_firing_sample": "2026-11-07T04:56:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.34:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-r59fj",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/canary",
+  "window": "3d-6h",
+  "first_firing_sample": "2026-11-07T04:52:30Z",
+  "last_firing_sample": "2026-11-07T06:45:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "3d-6h"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/canary",
+  "window": "1d-2h",
+  "first_firing_sample": "2026-11-07T04:53:00Z",
+  "last_firing_sample": "2026-11-07T06:45:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "1d-2h"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "page",
+  "stream": "chat/canary",
+  "window": "6h-30m",
+  "first_firing_sample": "2026-11-07T04:54:30Z",
+  "last_firing_sample": "2026-11-07T06:23:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "page",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "6h-30m"
+  }
+ },
+ {
+  "alert": "HighErrorRate",
+  "severity": "ticket",
+  "stream": "chat/canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T04:55:00Z",
+  "last_firing_sample": "2026-11-07T05:59:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "HighErrorRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "ticket",
+   "source": "prometheus",
+   "stream": "chat/canary"
+  }
+ },
+ {
+  "alert": "ContainerMemoryNearLimit",
+  "severity": "ticket",
+  "stream": "llm-stable-c697f5ff-n5lpd",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:00:30Z",
+  "last_firing_sample": "2026-11-07T05:06:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "ContainerMemoryNearLimit",
+   "alertstate": "firing",
+   "container": "llm",
+   "id": "/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podef9381ae_6e87_4a00_97a3_f484fbf7fb3c.slice/cri-containerd-fe1d938f1cb54bedd8cfa5768377470af7e575b5083e840007442755ede0c92f.scope",
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b12098",
+   "instance": "sit-control-plane",
+   "job": "kubelet-cadvisor",
+   "name": "fe1d938f1cb54bedd8cfa5768377470af7e575b5083e840007442755ede0c92f",
+   "namespace": "sit",
+   "pod": "llm-stable-c697f5ff-n5lpd",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/stable",
+  "window": "3d-6h",
+  "first_firing_sample": "2026-11-07T05:07:00Z",
+  "last_firing_sample": "2026-11-07T06:45:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/stable",
+   "window": "3d-6h"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:07:30Z",
+  "last_firing_sample": "2026-11-07T05:08:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.4:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-r59fj",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:07:30Z",
+  "last_firing_sample": "2026-11-07T05:08:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.9:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-rw42t",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "stable",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:07:30Z",
+  "last_firing_sample": "2026-11-07T05:08:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "stable",
+   "instance": "10.244.0.4:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-r59fj",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "stable",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:07:30Z",
+  "last_firing_sample": "2026-11-07T05:08:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "stable",
+   "instance": "10.244.0.9:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-rw42t",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "page",
+  "stream": "chat/canary",
+  "window": "1h-5m",
+  "first_firing_sample": "2026-11-07T05:08:00Z",
+  "last_firing_sample": "2026-11-07T05:59:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "page",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "1h-5m"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/stable",
+  "window": "1d-2h",
+  "first_firing_sample": "2026-11-07T05:08:00Z",
+  "last_firing_sample": "2026-11-07T05:59:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/stable",
+   "window": "1d-2h"
+  }
+ },
+ {
+  "alert": "PodCrashLooping",
+  "severity": "ticket",
+  "stream": "gateway-8c9fb84b8-r59fj",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:08:00Z",
+  "last_firing_sample": "2026-11-07T05:12:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "PodCrashLooping",
+   "alertstate": "firing",
+   "container": "gateway",
+   "instance": "kube-state-metrics:8080",
+   "job": "kube-state-metrics",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-r59fj",
+   "severity": "ticket",
+   "source": "prometheus",
+   "uid": "c7aa69c3-acf0-4411-b4a1-4f5c74f445e9"
+  }
+ },
+ {
+  "alert": "PodCrashLooping",
+  "severity": "ticket",
+  "stream": "gateway-8c9fb84b8-rw42t",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:08:00Z",
+  "last_firing_sample": "2026-11-07T05:12:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "PodCrashLooping",
+   "alertstate": "firing",
+   "container": "gateway",
+   "instance": "kube-state-metrics:8080",
+   "job": "kube-state-metrics",
+   "namespace": "sit",
+   "pod": "gateway-8c9fb84b8-rw42t",
+   "severity": "ticket",
+   "source": "prometheus",
+   "uid": "4e6c9ab7-7a97-486f-81a0-cb9646b85780"
+  }
+ },
+ {
+  "alert": "ServiceUnavailable",
+  "severity": "page",
+  "stream": "chat/stable",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:08:00Z",
+  "last_firing_sample": "2026-11-07T05:08:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "ServiceUnavailable",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "page",
+   "source": "prometheus",
+   "stream": "chat/stable"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "page",
+  "stream": "chat/stable",
+  "window": "6h-30m",
+  "first_firing_sample": "2026-11-07T05:08:30Z",
+  "last_firing_sample": "2026-11-07T05:10:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "page",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/stable",
+   "window": "6h-30m"
+  }
+ },
+ {
+  "alert": "HighErrorRate",
+  "severity": "ticket",
+  "stream": "chat/stable",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:08:30Z",
+  "last_firing_sample": "2026-11-07T05:12:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "HighErrorRate",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "ticket",
+   "source": "prometheus",
+   "stream": "chat/stable"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:12:30Z",
+  "last_firing_sample": "2026-11-07T05:19:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.21:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-644c69dd44-86qld",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:12:30Z",
+  "last_firing_sample": "2026-11-07T05:19:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.22:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-644c69dd44-2vm74",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "ContainerMemoryNearLimit",
+  "severity": "ticket",
+  "stream": "llm-stable-c697f5ff-n5lpd",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:26:30Z",
+  "last_firing_sample": "2026-11-07T05:35:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "ContainerMemoryNearLimit",
+   "alertstate": "firing",
+   "container": "llm",
+   "id": "/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podef9381ae_6e87_4a00_97a3_f484fbf7fb3c.slice/cri-containerd-b602236ca735aa9a960476ee853e6d5da84eeed54b8556fe3130829cd260b2b5.scope",
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b12098",
+   "instance": "sit-control-plane",
+   "job": "kubelet-cadvisor",
+   "name": "b602236ca735aa9a960476ee853e6d5da84eeed54b8556fe3130829cd260b2b5",
+   "namespace": "sit",
+   "pod": "llm-stable-c697f5ff-n5lpd",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "ContainerMemoryNearLimit",
+  "severity": "ticket",
+  "stream": "llm-stable-c697f5ff-n5lpd",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:47:00Z",
+  "last_firing_sample": "2026-11-07T05:51:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "ContainerMemoryNearLimit",
+   "alertstate": "firing",
+   "container": "llm",
+   "id": "/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podef9381ae_6e87_4a00_97a3_f484fbf7fb3c.slice/cri-containerd-cc7803dab8ae517309c1566ba9d35325a5e0fcda61782dda7647e37c493205bd.scope",
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b12098",
+   "instance": "sit-control-plane",
+   "job": "kubelet-cadvisor",
+   "name": "cc7803dab8ae517309c1566ba9d35325a5e0fcda61782dda7647e37c493205bd",
+   "namespace": "sit",
+   "pod": "llm-stable-c697f5ff-n5lpd",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:48:30Z",
+  "last_firing_sample": "2026-11-07T05:55:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.27:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-fd7cbfd7d-4s6z7",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:48:30Z",
+  "last_firing_sample": "2026-11-07T05:55:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.31:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-fd7cbfd7d-j2tsd",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:52:30Z",
+  "last_firing_sample": "2026-11-07T05:52:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.31:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-fd7cbfd7d-j2tsd",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T06:23:30Z",
+  "last_firing_sample": "2026-11-07T06:25:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.55:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-5b8b6fcbd5-pbs8m",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T06:23:30Z",
+  "last_firing_sample": "2026-11-07T06:25:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.57:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-5b8b6fcbd5-569ld",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ }
+]

@@ -1,0 +1,446 @@
+[
+ {
+  "action": "rollback-canary",
+  "current": 1,
+  "event": "dry_run",
+  "hash": "056c5c9fbaedcbe8ef23e41e68d917de935dadd0de9c67d5083ae3a2dd2e058a",
+  "incident": "INC-00002",
+  "key": "9f629c63f2f3ebb3bdbb74b7f4b66f68",
+  "mode": "dry_run",
+  "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+  "seq": 1,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794027172.7836008,
+  "would_set": 0
+ },
+ {
+  "action": "rollback-canary",
+  "desired": 0,
+  "event": "intent",
+  "hash": "16f9175c1194e628065e60c10e5a79293c7bdef6211a2558e57c8cb9732fb3c1",
+  "incident": "INC-00004",
+  "key": "1783d7c46684df446208566c5e8da797",
+  "mode": "enforce",
+  "prev": "056c5c9fbaedcbe8ef23e41e68d917de935dadd0de9c67d5083ae3a2dd2e058a",
+  "previous": 1,
+  "seq": 2,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794027962.9379551
+ },
+ {
+  "action": "rollback-canary",
+  "desired": 0,
+  "event": "applied",
+  "hash": "1be85e7f0c807dedb586eb229038c9266e860038fa4483d40a2719987ac13349",
+  "incident": "INC-00004",
+  "key": "1783d7c46684df446208566c5e8da797",
+  "mode": "enforce",
+  "prev": "16f9175c1194e628065e60c10e5a79293c7bdef6211a2558e57c8cb9732fb3c1",
+  "seq": 3,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794027963.3305144
+ },
+ {
+  "action": "rollback-canary",
+  "event": "rolled_back",
+  "hash": "41205530b3d0e3e7a04f802d048a65dcebe05e06ac484d54b1654361a58761b7",
+  "incident": "INC-00004",
+  "key": "1783d7c46684df446208566c5e8da797",
+  "mode": "enforce",
+  "prev": "1be85e7f0c807dedb586eb229038c9266e860038fa4483d40a2719987ac13349",
+  "reason": "verification failed",
+  "restored": 1,
+  "seq": 4,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794028027.505904
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [],
+  "event": "policy_reloaded",
+  "hash": "157787188cb47890d427f8e3bcc5caec5ab0f930e5a7cffa2ce15d3cd3f8e864",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "41205530b3d0e3e7a04f802d048a65dcebe05e06ac484d54b1654361a58761b7",
+  "seq": 5,
+  "wall": 1794028270.480845
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": "drill harness (scripts/drills/drill.py)",
+   "rollback-canary": "drill harness (scripts/drills/drill.py)"
+  },
+  "changes": [
+   "pause-batch-tier: mode dry_run -> enforce",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode dry_run -> enforce",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "1742cb69c7ec31b165c2b92a3be5f7f45a2ba32840de50a059dbf991c36e6102",
+  "modes": {
+   "pause-batch-tier": "enforce",
+   "rollback-canary": "enforce"
+  },
+  "prev": "157787188cb47890d427f8e3bcc5caec5ab0f930e5a7cffa2ce15d3cd3f8e864",
+  "seq": 6,
+  "wall": 1794028300.5528815
+ },
+ {
+  "action": "rollback-canary",
+  "event": "blocked",
+  "hash": "2e74b989c4055b0c0894b40405987d8a56a61046cdbc655c0413eb7862d63f31",
+  "incident": "INC-00007",
+  "key": "eee448affc731a7db36ac0fe9f19964a",
+  "mode": "enforce",
+  "prev": "1742cb69c7ec31b165c2b92a3be5f7f45a2ba32840de50a059dbf991c36e6102",
+  "reason": "cooldown: last change to deployment sit/llm-canary 600s ago",
+  "seq": 7,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794028562.8489368
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [
+   "pause-batch-tier: mode enforce -> dry_run",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode enforce -> dry_run",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "a19266a72604c51b1ca46d82f2b5249f5818eaf7681d4b21998560e5b27e398a",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "2e74b989c4055b0c0894b40405987d8a56a61046cdbc655c0413eb7862d63f31",
+  "seq": 8,
+  "wall": 1794028782.2881992
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": "drill harness (scripts/drills/drill.py)",
+   "rollback-canary": "drill harness (scripts/drills/drill.py)"
+  },
+  "changes": [
+   "pause-batch-tier: mode dry_run -> enforce",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode dry_run -> enforce",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "95170924bad7828e67dc36992ff381da2d7659f2ced7856703f3fca3f2df345d",
+  "modes": {
+   "pause-batch-tier": "enforce",
+   "rollback-canary": "enforce"
+  },
+  "prev": "a19266a72604c51b1ca46d82f2b5249f5818eaf7681d4b21998560e5b27e398a",
+  "seq": 9,
+  "wall": 1794029003.4539392
+ },
+ {
+  "action": "rollback-canary",
+  "event": "blocked",
+  "hash": "cdca9d44a05f0bd8f8444993e93db818706462b0d742270b9013205a10daed36",
+  "incident": "INC-00009",
+  "key": "e1263e16d1b0d037ede450964888f7ad",
+  "mode": "enforce",
+  "prev": "95170924bad7828e67dc36992ff381da2d7659f2ced7856703f3fca3f2df345d",
+  "reason": "cooldown: last change to deployment sit/llm-canary 1200s ago",
+  "seq": 10,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794029162.8515105
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [
+   "pause-batch-tier: mode enforce -> dry_run",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode enforce -> dry_run",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "b9f504fbf1db415d75f8b568b4cdd91fb9b59d183b1ac0142b8b0018dc67d147",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "cdca9d44a05f0bd8f8444993e93db818706462b0d742270b9013205a10daed36",
+  "seq": 11,
+  "wall": 1794029320.5750132
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [],
+  "event": "policy_reloaded",
+  "hash": "e91ea8491480d2485b2e06a280b96e3a34914a27852115af8e487bf8465565a0",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "b9f504fbf1db415d75f8b568b4cdd91fb9b59d183b1ac0142b8b0018dc67d147",
+  "seq": 12,
+  "wall": 1794029608.1173785
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": "drill harness (scripts/drills/drill.py)",
+   "rollback-canary": "drill harness (scripts/drills/drill.py)"
+  },
+  "changes": [
+   "pause-batch-tier: mode dry_run -> enforce",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode dry_run -> enforce",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "4b187d8ff1d7de8ce6e6b89457a853dced2938f508d08ff0b5bb9ba35b065b37",
+  "modes": {
+   "pause-batch-tier": "enforce",
+   "rollback-canary": "enforce"
+  },
+  "prev": "e91ea8491480d2485b2e06a280b96e3a34914a27852115af8e487bf8465565a0",
+  "seq": 13,
+  "wall": 1794029687.6600645
+ },
+ {
+  "action": "rollback-canary",
+  "desired": 0,
+  "event": "intent",
+  "hash": "adf2f2314411efa10e090f717086a9650b9c8f7bda19be72fa21905a57dc9ccf",
+  "incident": "INC-00013",
+  "key": "2a635c2d2ac7f6a1681d119e01553da3",
+  "mode": "enforce",
+  "prev": "4b187d8ff1d7de8ce6e6b89457a853dced2938f508d08ff0b5bb9ba35b065b37",
+  "previous": 1,
+  "seq": 14,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794030662.8501806
+ },
+ {
+  "action": "rollback-canary",
+  "desired": 0,
+  "event": "applied",
+  "hash": "01dad914d7283530f6e2abe1898618bc73be4e3ca25de26b2c2ed043a22ff764",
+  "incident": "INC-00013",
+  "key": "2a635c2d2ac7f6a1681d119e01553da3",
+  "mode": "enforce",
+  "prev": "adf2f2314411efa10e090f717086a9650b9c8f7bda19be72fa21905a57dc9ccf",
+  "seq": 15,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794030662.8593278
+ },
+ {
+  "action": "rollback-canary",
+  "event": "rolled_back",
+  "hash": "d3f6bca9fe0287c9622bc18b88064cb2592cccc821d002688ac10fac94984628",
+  "incident": "INC-00013",
+  "key": "2a635c2d2ac7f6a1681d119e01553da3",
+  "mode": "enforce",
+  "prev": "01dad914d7283530f6e2abe1898618bc73be4e3ca25de26b2c2ed043a22ff764",
+  "reason": "verification failed",
+  "restored": 1,
+  "seq": 16,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794030725.5426831
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [
+   "pause-batch-tier: mode enforce -> dry_run",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode enforce -> dry_run",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "c2e2d51cfe20aadb41aa80569245a6c65aae717b7856831523b131c739cf3d1a",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "d3f6bca9fe0287c9622bc18b88064cb2592cccc821d002688ac10fac94984628",
+  "seq": 17,
+  "wall": 1794030948.6480637
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [],
+  "event": "policy_reloaded",
+  "hash": "10906ffd2dcc577d64e79f62ef620ebb6be4a3627fdfe91f6c8815680b29919a",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "c2e2d51cfe20aadb41aa80569245a6c65aae717b7856831523b131c739cf3d1a",
+  "seq": 18,
+  "wall": 1794031237.1270962
+ },
+ {
+  "action": "rollback-canary",
+  "current": 1,
+  "event": "dry_run",
+  "hash": "16bb38fb5f4535b7d9ff0303d28199ea4ec58f1f03d2173fbe901013984f7492",
+  "incident": "INC-00014",
+  "key": "41acfdb99ff4b54166456d5623d90122",
+  "mode": "dry_run",
+  "prev": "10906ffd2dcc577d64e79f62ef620ebb6be4a3627fdfe91f6c8815680b29919a",
+  "seq": 19,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794031262.8506203,
+  "would_set": 0
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [],
+  "event": "policy_reloaded",
+  "hash": "e1a5a896494215d3d01dee1ade7dddab6ec91b6d4b112d415b721c4e95216f22",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "16bb38fb5f4535b7d9ff0303d28199ea4ec58f1f03d2173fbe901013984f7492",
+  "seq": 20,
+  "wall": 1794032254.4999607
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": "drill harness (scripts/drills/drill.py)",
+   "rollback-canary": "drill harness (scripts/drills/drill.py)"
+  },
+  "changes": [
+   "pause-batch-tier: mode dry_run -> enforce",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode dry_run -> enforce",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "54e5ab630db8d4554fbd9494698e2496aaca4f9ffca5159754ce59c1cedf49ad",
+  "modes": {
+   "pause-batch-tier": "enforce",
+   "rollback-canary": "enforce"
+  },
+  "prev": "e1a5a896494215d3d01dee1ade7dddab6ec91b6d4b112d415b721c4e95216f22",
+  "seq": 21,
+  "wall": 1794032293.3970125
+ },
+ {
+  "action": "rollback-canary",
+  "desired": 0,
+  "event": "intent",
+  "hash": "bf0cfe1b15154398f24d8e61ad61a7afde0bfeed6ffe49516c1cc540b82a8c43",
+  "incident": "INC-00017",
+  "key": "d36c9039859337f58aae4fc04998d757",
+  "mode": "enforce",
+  "prev": "54e5ab630db8d4554fbd9494698e2496aaca4f9ffca5159754ce59c1cedf49ad",
+  "previous": 1,
+  "seq": 22,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794032515.0308309
+ },
+ {
+  "action": "rollback-canary",
+  "desired": 0,
+  "event": "applied",
+  "hash": "8e74e5132fe11a90166c4987cbe58b500b7f9d01167b7b7d5fdb26e910ccdf82",
+  "incident": "INC-00017",
+  "key": "d36c9039859337f58aae4fc04998d757",
+  "mode": "enforce",
+  "prev": "bf0cfe1b15154398f24d8e61ad61a7afde0bfeed6ffe49516c1cc540b82a8c43",
+  "seq": 23,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794032515.0391972
+ },
+ {
+  "action": "rollback-canary",
+  "event": "succeeded",
+  "hash": "ec2a33c112b16ded5f2b24c76e22f9880cd7dce45f337613ecdc3588c40403df",
+  "incident": "INC-00017",
+  "key": "d36c9039859337f58aae4fc04998d757",
+  "mode": "enforce",
+  "now": 0,
+  "prev": "8e74e5132fe11a90166c4987cbe58b500b7f9d01167b7b7d5fdb26e910ccdf82",
+  "previous": 1,
+  "seq": 24,
+  "target": "deployment sit/llm-canary",
+  "wall": 1794032515.047449
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [
+   "pause-batch-tier: mode enforce -> dry_run",
+   "pause-batch-tier: authorization changed",
+   "rollback-canary: mode enforce -> dry_run",
+   "rollback-canary: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "c85418cb054c3e1385edc7e321dab89762138d1d63a1eef08863a4b8d1345e9f",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "ec2a33c112b16ded5f2b24c76e22f9880cd7dce45f337613ecdc3588c40403df",
+  "seq": 25,
+  "wall": 1794032793.1309986
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": null,
+   "rollback-canary": null
+  },
+  "changes": [],
+  "event": "policy_reloaded",
+  "hash": "050b6dc40cf292950d5d0c32def48eeb76a9336a95afb5516ef81e027f589b81",
+  "modes": {
+   "pause-batch-tier": "dry_run",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "c85418cb054c3e1385edc7e321dab89762138d1d63a1eef08863a4b8d1345e9f",
+  "seq": 26,
+  "wall": 1794033294.3271143
+ },
+ {
+  "authorizations": {
+   "pause-batch-tier": "drill harness (scripts/drills/drill.py)",
+   "rollback-canary": null
+  },
+  "changes": [
+   "pause-batch-tier: mode dry_run -> enforce",
+   "pause-batch-tier: authorization changed"
+  ],
+  "event": "policy_reloaded",
+  "hash": "ff641183b340057b04a910c026c2b21651b721c833990f991edea0e9cbc43336",
+  "modes": {
+   "pause-batch-tier": "enforce",
+   "rollback-canary": "dry_run"
+  },
+  "prev": "050b6dc40cf292950d5d0c32def48eeb76a9336a95afb5516ef81e027f589b81",
+  "seq": 27,
+  "wall": 1794033376.9620802
+ }
+]

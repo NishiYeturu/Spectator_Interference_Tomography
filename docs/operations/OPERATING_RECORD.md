@@ -43,3 +43,41 @@ What changed because of it: finding 1 above; finding 2 led to per-backend admiss
 
 What it did not show: the SIT detector (none was configured in this run), automatic
 mitigation (dry run only), and anything about multi-day behaviour.
+
+## Run 2: the local kind cluster, 2026-11-07 from 04:18
+
+Environment: one kind node (Kubernetes 1.33) in the sandbox, the kind overlay of `deploy/k8s`
+with kube-router enforcing NetworkPolicies, the same llama.cpp servers (SmolLM2-360M Q8, one CPU
+each), Prometheus, Alertmanager, Grafana, the OpenTelemetry Collector, scheduled health checks
+and hourly backups; synthetic load from `deploy/k8s/testing/loadgen.yaml` (0.5 requests/s, 4:1
+stable to canary). Evidence: `results/operations/kind-2026-11-07/2026-11-07T0415-run2/`
+(Prometheus alert history, request outcomes per minute, restarts, all 17 incidents, the 27-record
+action audit log) and `.../2026-11-07T0540-oom-llm-stable/` (kernel OOM-kill lines, events);
+drill records in `results/drills/` and `results/drills/superseded/`. Times UTC; alert times are
+Prometheus's first and last firing samples (15 s resolution).
+
+| Time | Event | Source |
+|---|---|---|
+| 04:18:53 | platform deployed (`scripts/local/kind-up.sh`) | object creation times |
+| 04:20:30-04:29:15 | **finding:** `PodCrashLooping` on both gateways: they could not read their mounted secrets (no `fsGroup`); fixed in `de82524` (I5) | Prometheus alerts |
+| 04:39:30-04:47:45 | **`MonitorDown` (page):** after a rebuild the monitor pod could not pull its image for ten minutes (the StatefulSet deletes the old pod first; review 09 defect 7); incidents could not open while the monitor was down; Prometheus paged. Content-tagged images since `def2401` | Prometheus alerts |
+| 04:48-04:59 | drill 4 (error rate on the canary), run 1: the action ran in `dry_run` because a reload did not reload the action policy (I9); superseded | `results/drills/superseded/error-rate-run1` |
+| 05:00:30-05:06:45 | `ContainerMemoryNearLimit` on `llm-stable` (I11) | Prometheus alerts |
+| about 05:02 | **the sandbox container restarted** (kernel boot 05:02:39) during drill 1 run 1; the kind node restarted with it and the drill's fault and authorization were left in place | `range.json` (node boot time) |
+| 05:06:02-05:07:07 | **unintended real action:** the monitor reloaded the interrupted drill's three-hour authorization and `rollback-canary` scaled the canary to 0 for an incident the restart caused; verification failed and the controller put one replica back (audit 2-4). Cause of the failed verification found later: I25. Authorizations now expire with their drill (I10) | audit log |
+| 05:07:30-05:12:15 | `BackendEjected` (both backends), `ServiceUnavailable` and availability pages on `chat/stable`, `PodCrashLooping` on both gateways (1 s liveness timeouts on the recovering node; fixed in `733cf5d`) | Prometheus alerts |
+| 05:11-05:28 | drill 4 run 2 (action blocked by the cooldown of the 05:06 change) and drill 1 run 3 (stopped by hand); superseded | audit 5-11 |
+| 05:26:30-05:35:15 | `ContainerMemoryNearLimit` on `llm-stable`, then at **05:30:48 the kernel OOM-killed `llama-server`** (anon RSS 1.57 GB at the pod's limit) | kernel log, Prometheus |
+| 05:33-05:59 | drill 4 run 4: `rollback-canary` applied at 05:51:02 and undone at 05:52:05 (I25); the record was lost when the harness crashed (I26) | audit 12-17 |
+| 05:47:00-05:51:15 | `ContainerMemoryNearLimit` again, then the **second OOM kill at 05:51:08**; the stable stream kept answering (no errors in that minute; the gateway's queue absorbed the restart) | kernel log, requests per minute |
+| 06:03, 06:06 | redeployed with `--cache-ram 128` (I11) and the scale-executor fix (I25) | `kind-up` |
+| 06:09:24-06:10:34, 06:11:55-06:16:54 | **cluster paused** (`docker pause`) for the benchmarks; nothing was monitored. Afterwards the availability page on `chat/stable` that the restarts and pauses left kept drill 1 from reaching a steady state | benchmark log |
+| 06:20, 06:25 | **two scheduled health checks failed** ("connection refused" from a new pod to the monitor's Service) while the monitor was ready and scraped throughout; the 06:30 check passed. Most likely the NetworkPolicy controller had not yet admitted the new pods after the pause (its heartbeat was missed at 06:16:54); not confirmed | job logs, Prometheus |
+| 06:21:55 | **the first mitigation that held:** `rollback-canary` (enforce, under drill 1's authorization) scaled the canary to 0 and verified it (audit 22-24), but the authorization should not have covered that action; drill 1 was stopped and drills now authorize only the actions they test | audit log |
+| 06:32 | redeployed with the first review wave's fixes (`c7ec2a9` onward); the monitor recovered from its checkpoint (sequence 13836, nothing to replay, 0.19 s) | monitor log |
+
+What this run showed, beyond the fixes listed: the alerting caught every injected and
+unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
+memory growth before both OOM kills), but no automatic mitigation held until 06:21, and every
+early drill was confounded by the one before it or by the environment. Those are the reasons
+for the harness changes recorded with the drills.

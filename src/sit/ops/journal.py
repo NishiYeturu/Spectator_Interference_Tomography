@@ -128,8 +128,9 @@ class Journal:
                     break  # a write torn by a crash, at the end of the newest segment
                 raise JournalCorrupt(
                     f"{path.name}: record at byte {pos} is damaged or out of sequence (expected "
-                    f"seq {last + 1}); refusing to skip it. Restore the file or truncate it with "
-                    "'sit journal repair' after deciding what to lose"
+                    f"seq {last + 1}); refusing to skip it. Restore the state from a backup "
+                    "(docs/operations/DISASTER_RECOVERY.md); to keep what is before the damage "
+                    f"instead, truncate the file at byte {pos} by hand after deciding what to lose"
                 )
             last = rec.seq
             pos += len(line)

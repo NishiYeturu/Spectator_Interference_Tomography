@@ -26,10 +26,12 @@ spec:
         - name: loadgen
           image: sit:dev
           imagePullPolicy: IfNotPresent
-          # 0.5 requests/s, 24 output tokens: about half of one CPU of SmolLM2-360M on this host.
-          # The generator exits after a week and the Deployment restarts it.
+          # 0.5 requests/s, 24 output tokens each (--ignore-eos: without it about a third of the
+          # completions ended with no token, leaving most windows with fewer than the 20 TTFT
+          # samples a window p95 needs). The generator exits after a week and the Deployment
+          # restarts it.
           args: ["loadgen", "--target", "http://gateway:8000", "--rate", "0.5",
-                 "--duration", "604800", "--max-tokens", "24", "--seed", "7"]
+                 "--duration", "604800", "--max-tokens", "24", "--seed", "7", "--ignore-eos"]
           resources:
             requests: {cpu: 10m, memory: 48Mi}
             limits: {memory: 128Mi}
