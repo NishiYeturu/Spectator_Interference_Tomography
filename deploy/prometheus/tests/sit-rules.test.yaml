@@ -297,3 +297,25 @@ tests:
             exp_annotations:
               summary: "the monitor refuses lifecycle events at a capacity bound (inflight_full): those requests are missing from every SLO"
               runbook_url: docs/operations/RUNBOOKS.md#monitoratcapacity
+
+  # 14. Completed streams with no generated token (review 03, R2): from minute 10, one in seven
+  #     of the stable backend's completed streams finishes properly without a token. Above 5% of
+  #     completions for 15 minutes is a ticket; nothing fires before that.
+  - interval: 1m
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="ok"}'
+        values: '0+6x60'
+      - series: 'sit_gateway_empty_completions_total{backend="stable"}'
+        values: '0x10 0+1x50'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EmptyCompletions
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: EmptyCompletions
+        exp_alerts:
+          - exp_labels: {alertname: EmptyCompletions, backend: stable, stream: chat/stable,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: "stable: 16.67% of completed streams carried no generated token"
+              runbook_url: docs/operations/RUNBOOKS.md#emptycompletions

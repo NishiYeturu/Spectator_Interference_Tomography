@@ -964,6 +964,8 @@ def test_streams_that_break_off_or_report_an_error_are_failed_generations(tmp_pa
                 assert b"upstream_incomplete" not in body  # the server's own error reached it
             elif name == "empty":
                 assert ph[-1] == "completed" and done is not None and done["output_tokens"] == 0
+                # counted, so EmptyCompletions can ticket (promtool scenario 14)
+                assert 'sit_gateway_empty_completions_total{backend="stable"} 1.0' in m
             else:
                 assert ph[-1] == "completed" and done is not None and done["output_tokens"] == 1
                 assert b'"error"' not in body

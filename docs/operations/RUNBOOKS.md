@@ -107,6 +107,20 @@ ticket that usually precedes an availability page by minutes.
 **Check / mitigate.** As AvailabilityBurnRate.
 **Verified by:** drill 4.
 
+## EmptyCompletions
+
+**Meaning.** More than 5% of a backend's completed streams over 15 minutes finished properly
+(finish reason or `[DONE]`) without one generated token. They count as successes for
+availability and have no TTFT, so the latency SLIs lose their samples while availability looks
+better (review 03, M1 and R2).
+**Check.** `sit_gateway_empty_completions_total` against `sit_gateway_requests_total{outcome="ok"}`;
+the requests' prompts and `max_tokens` (a model that stops at once on some prompts, as the load
+generator's did before `--ignore-eos`), and the model server's logs (context overflow, a bad
+template).
+**Mitigate.** Fix the cause on the server or the client; if the backend is broken, take it out of
+rotation (`rollback-canary` for the canary).
+**Verified by:** promtool scenario 14 only; no drill injects it.
+
 ## QueueBuildup
 
 **Meaning.** Requests are waiting for admission (more than `alerts.max_queue` in the engine, or

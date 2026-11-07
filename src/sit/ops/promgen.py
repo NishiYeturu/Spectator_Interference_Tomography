@@ -125,6 +125,15 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "for": "2m", "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "{{ $labels.backend }}: {{ $value | humanizePercentage }} failed",
                          "runbook_url": "docs/operations/RUNBOOKS.md#higherrorrate"}},
+        {"alert": "EmptyCompletions",
+         "expr": _stream('(sum by (backend) (rate(sit_gateway_empty_completions_total[15m]))\n'
+                         f'/ sum by (backend) (rate({req}{{outcome="ok"}}[15m])) > 0.05)\n'
+                         f'and sum by (backend) (rate({req}{{outcome="ok"}}[15m])) > 0.02',
+                         stream_prefix),
+         "for": "15m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "{{ $labels.backend }}: {{ $value | humanizePercentage }} of "
+                                    "completed streams carried no generated token",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#emptycompletions"}},
         {"alert": "QueueBuildup", "expr": "sit_gateway_waiting > 16", "for": "2m",
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "{{ $value }} requests waiting for admission",

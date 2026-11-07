@@ -60,6 +60,7 @@ over the gateway's counters and histograms.
 | `QueueBuildup` | both | more requests waiting for admission than `alerts.max_queue` | 2 min | ticket |
 | `HighConcurrency` | engine | more in-flight requests than `alerts.max_inflight` | 2 min | ticket |
 | `AdmissionSaturated` | Prometheus | a backend's admission limit reached for 5 min | 5 min | ticket |
+| `EmptyCompletions` | Prometheus | more than 5% of a backend's completed streams over 15 min finished without a generated token (at least 0.02 completions/s) | 15 min | ticket |
 | `TelemetryLoss` | both | engine: more than 5% of finished requests without a terminal event or TTFT; Prometheus: the gateway drops telemetry | 2 min | ticket |
 | `StreamSilent` | engine | a stream that had traffic has had no finished request for `alerts.silent_windows` windows | none | ticket |
 | `BackendEjected` | Prometheus | the gateway's health checks ejected a backend | 1 min | ticket |

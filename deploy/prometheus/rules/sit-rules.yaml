@@ -481,6 +481,21 @@ groups:
     annotations:
       summary: '{{ $labels.backend }}: {{ $value | humanizePercentage }} failed'
       runbook_url: docs/operations/RUNBOOKS.md#higherrorrate
+  - alert: EmptyCompletions
+    expr: 'label_replace((sum by (backend) (rate(sit_gateway_empty_completions_total[15m]))
+
+      / sum by (backend) (rate(sit_gateway_requests_total{outcome="ok"}[15m])) > 0.05)
+
+      and sum by (backend) (rate(sit_gateway_requests_total{outcome="ok"}[15m])) > 0.02, "stream", "chat/$1",
+      "backend", "(.+)")'
+    for: 15m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: '{{ $labels.backend }}: {{ $value | humanizePercentage }} of completed streams carried
+        no generated token'
+      runbook_url: docs/operations/RUNBOOKS.md#emptycompletions
   - alert: QueueBuildup
     expr: sit_gateway_waiting > 16
     for: 2m

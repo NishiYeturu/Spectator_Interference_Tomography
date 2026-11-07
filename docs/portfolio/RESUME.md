@@ -25,8 +25,8 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
 
 - Directed the design and build of a streaming SLO monitor for LLM serving: per-request lifecycle
   telemetry from an OpenAI-compatible gateway, event-time windows with a lateness bound and
-  deduplication, multiwindow burn-rate alerting (85 generated Prometheus rules checked by
-  13 promtool scenarios, a runbook for every alert), and a write-ahead journal with
+  deduplication, multiwindow burn-rate alerting (86 generated Prometheus rules checked by
+  14 promtool scenarios, a runbook for every alert), and a write-ahead journal with
   authenticated checkpoints, so a crash loses no acknowledged event.
 - Operated it on a local Kubernetes cluster with CPU-served llama.cpp model servers and
   synthetic traffic, and ran {{DRILLS_RUN}} scripted failure drills with machine-generated
@@ -42,7 +42,7 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
 
 | Claim | Source |
 |---|---|
-| 85 rules, 13 scenarios | `deploy/prometheus/rules/sit-rules.yaml`, `deploy/prometheus/tests/sit-rules.test.yaml` (`scripts/ci/check-prometheus.sh`) |
+| 86 rules, 14 scenarios | `deploy/prometheus/rules/sit-rules.yaml`, `deploy/prometheus/tests/sit-rules.test.yaml` (`scripts/ci/check-prometheus.sh`) |
 | drills | `docs/operations/DRILLS.md` (matrix generated from `results/drills/*/summary.json`) |
 | replica-count defect; OOM kills | `docs/AUDIT_V3.md` I25 and I11; `docs/operations/OPERATING_RECORD.md` Run 2 |
 | safety requirements | `docs/platform/ACTIONS.md`, "The thirteen safety requirements" |

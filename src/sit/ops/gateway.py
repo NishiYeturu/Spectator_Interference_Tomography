@@ -176,6 +176,9 @@ class Gateway:
                                 ["backend"], registry=r,
                                 buckets=(0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2,
                                          0.3, 0.5, 1.0))  # fmt: skip
+        self.m_empty = Counter("sit_gateway_empty_completions",
+                               "Streams that finished properly without one generated token",
+                               ["backend"], registry=r)  # fmt: skip
         self.m_queue_s = Histogram("sit_gateway_queue_seconds", "Time waiting for admission",
                                    ["backend"], buckets=LATENCY_BUCKETS, registry=r)  # fmt: skip
         self.m_inflight = Gauge("sit_gateway_inflight", "Admitted requests in flight",
@@ -456,6 +459,8 @@ class Gateway:
                         outcome = "ok"
                         if usage is not None:
                             tokens = usage  # the server's own count, when it reports one
+                        if t_first is None:  # finished, but nothing generated (review 03, R2)
+                            self.m_empty.labels(backend).inc()
                         self._complete(backend, stream, rid, t_arr, t_end, t_first, tokens, span)
                 with contextlib.suppress(ConnectionResetError):
                     await resp.write_eof()
