@@ -2,10 +2,11 @@
 \label{sec:intro}
 
 Interactive LLM services promise a tail-latency objective, typically on the 95th percentile of
-time to first token (TTFT) over short windows.\footnote{Use of AI tools: an AI system wrote most of
-the software, designed the fourth production study, ran the experiments and analyses, and drafted
-the protocols, proofs and text under the authors' direction; its reviews of the work are internal checks, not independent review. The
-section ``Use of AI Tools'' after the conclusion gives the details.} An alert on that percentile
+time to first token (TTFT) over short windows.\footnote{Use of AI tools: the research question
+is the first author's; under the authors' direction an AI system wrote nearly all of the software,
+designed and ran every study, formulated and proved the theorems, and drafted the protocols and
+text. Its reviews of the work are internal checks; no person has yet checked the work
+independently. The section ``Use of AI Tools'' after the conclusion gives the details.} An alert on that percentile
 fires when the objective is already broken. Operators would rather be warned a few minutes
 earlier, while load can still be shed, rerouted or scaled. A natural intuition says such a
 warning should be visible in the shape of the latency distribution: contention first stretches

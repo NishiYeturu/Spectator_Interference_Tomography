@@ -100,9 +100,9 @@ report).
 
 | Requirement | Status |
 |---|---|
-| 1 per-run bounds in the abstract and Section 7; the 5%-matched FreeInference result | **fixed** in v0.3 (`9b7c7a2`, `paper/v3/REVISION.md`); v0.2 unchanged |
+| 1 per-run bounds in the abstract and Section 7; the 5%-matched FreeInference result | **partly fixed** in v0.3 (`9b7c7a2`): the matched FreeInference result is in the abstract; the per-run bound is discussed for two sources in the discussion, not in the abstract or Section 7, and was never computed for the one-year trace (final review 07); [corrected 2026-11-07: this row first said "fixed"] |
 | 2 platform breach semantics | **documented** `192c2b4` |
-| 3 one-year trace with missing TTFT imputed as slow | **done** (post hoc, 2026-11-07): `results/production/chutes/test-missing-deadline/`; section 7 of v0.3: 23 episodes only by SIT-forecast against 46 only by SIT-level of 1,129 (p = 0.008); no gain under either reading |
+| 3 one-year trace with missing TTFT imputed as slow | **partly done** (post hoc, 2026-11-07): one reading only (missing as a 120 s TTFT), which changes the features as well as the labels (`results/production/chutes/test-missing-deadline/`; 23 episodes only by SIT-forecast against 46 only by SIT-level of 1,129, p = 0.008). Section 7 now says so; the +infinity reading and a labels-only variant were not run (final review 07) |
 | 4 Figure 1's bootstrap intervals | **fixed** in v0.3: caption and discussion flag the under-coverage |
 | 5 start condition stated with NaN and infinite scores; tests | open |
 | 6 GUARANTEE.md and the `tracking_bound` docstring at v2 | open |
@@ -113,11 +113,11 @@ report).
 
 | Requirement | Status |
 |---|---|
-| R1-R5 rescope the abstract, introduction and conclusion; dependence; missing-data sensitivity; tracking against a re-fit baseline; below-chance recall | partial in v0.3 (`9b7c7a2`): R1 and R5 (the exclusion no longer leads; chance level stated), R2's claim corrected (the one-year trace is outside the coverage simulation), no recommendation over re-fitting; the missing-data analysis (R3) **done** on 2026-11-07 (post hoc; see 07 item 3); the re-fit comparison (R4) is open |
+| R1-R5 rescope the abstract, introduction and conclusion; dependence; missing-data sensitivity; tracking against a re-fit baseline; below-chance recall | partial in v0.3 (`9b7c7a2`): R1 and R5 (the exclusion no longer leads; chance level stated), R2's claim corrected (the one-year trace is outside the coverage simulation), no recommendation over re-fitting; the missing-data analysis (R3) **done** on 2026-11-07 (post hoc; see 07 item 3); the re-fit comparison (R4) is open; after final review 08: the abstract and conclusion now state that the calibration hypothesis failed in 8 of 17 strata, and R3 is **partly done** (one missing-TTFT reading; the busiest stream's spread analysis was not repeated under it) |
 | R6 claims tracing extended to v2 and P4 | open |
 | R7 reopen I1; stop citing absent files | **fixed** (I1 reopened in AUDIT_V3; BENCHMARKS.md written) / partial (DRILLS.md follows the drills) |
 | R8 what the paper may claim from the platform | accepted as the rule for the revision |
-| R9 what E1 must have to count as evidence | partial **disagree** (below) |
+| R9 what E1 must have to count as evidence | partial **disagree** (below). V7 was right and was not acted on before the pilot: E1's SIT tracker started at the top of its range (23 calibration windows) and could not alarm in any episode; found in final review 08 and now stated in PROTOCOL_E1, appendix F and AUDIT_V3 I56 |
 
 ### 09 Kubernetes architecture
 

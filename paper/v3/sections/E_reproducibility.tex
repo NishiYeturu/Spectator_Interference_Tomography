@@ -52,6 +52,10 @@ regenerates the first study's results (Campaign A) and compares them byte for by
     \texttt{python -m experiments.production.ghcp all}), with \texttt{--width} and
     \texttt{--slo-q} for the secondary and sensitivity runs, then
     \texttt{experiments.production.analyze}, for the production traces;
+  \item \texttt{python -m experiments.production.chutes} (download and extraction), then
+    \texttt{experiments.production.run chutes --test}, \texttt{experiments.production.analyze} and
+    \texttt{experiments.production.day\_level} on its output, for the one-year trace; its post-hoc
+    missing-TTFT reading adds \texttt{--chutes-missing deadline --primary-alpha-only};
   \item \texttt{python -m experiments.production.guarantee} for the exploratory study of what the
     guarantee is worth in operation; \texttt{experiments.production.ghcp\_days},
     \texttt{episode\_lengths} and \texttt{spread\_vs\_static} for the descriptive and post-hoc
@@ -61,10 +65,14 @@ regenerates the first study's results (Campaign A) and compares them byte for by
   \item \texttt{python -m experiments.mixture}, \texttt{experiments.bench},
     \texttt{experiments.reliability} and \texttt{experiments.production.gentd26} for the rest.
 \end{itemize}
-\texttt{python -m experiments.make\_tables\_v2} and \texttt{make\_figures\_v2} rebuild every table
-and figure of this paper and every number computed from its data. The exceptions are constants of
-the theorems, which follow from their formulas, and a few development-data facts quoted from the
-protocols, which the text marks as such.
+\texttt{python -m experiments.make\_tables\_v2} and \texttt{make\_figures\_v2} rebuild the tables,
+figures and numbers this version shares with v0.2, and \texttt{python -m experiments.make\_tables\_v3}
+the numbers it adds (the post-hoc missing-TTFT reading, appendix F's benchmarks, E1 and the drills).
+\texttt{python -m experiments.claims\_v3 --check} lists every use of a generated number in the text
+and fails on one without a definition. Numbers written in the text as literals are not traced by
+it: constants of the theorems, which follow from their formulas, a few development-data facts
+quoted from the protocols, which the text marks as such, and a handful of counts restated from the
+tables.
 Two repeated FreeInference TEST runs reproduced every output file byte for byte apart from
 wall-clock timing, and the exploratory replay reproduced the committed TEST decisions of all
 \res{GUReplayStrata} production strata \res{GUReplayExact}. Wall-clock timings are
@@ -93,8 +101,9 @@ regenerated file is identical byte for byte: on the authoring machine for all fo
 continuous integration for Campaign B (the production traces are not redistributed, so continuous
 integration regenerates only their analyses, as in (2)). With the newest library versions, every
 decision and reported number is identical and some floating-point values differ in the last bits
-(\texttt{results/reverify/}). (4) A new experiment:
-none; the GPU study has not run. The remediation that led to these checks is recorded in
+(\texttt{results/reverify/}). (4) A new experiment: the closed-loop engineering pilot E1 of
+appendix F, with its protocol committed before its first episode; it tests no hypothesis of the
+paper. The GPU study has not run. The remediation that led to these checks is recorded in
 \texttt{docs/REMEDIATION.md}.
 
 \paragraph{The GPU study (not executed).} No GPU measurement exists in this paper. A GPU study (two

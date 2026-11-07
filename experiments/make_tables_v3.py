@@ -54,6 +54,9 @@ def missing_ttft() -> None:
     summ = load_json(root / "summary.json")
     if summ:
         m("CUMDNotEvaluable", integer(sum("not_evaluable" in v for v in summ["strata"].values())))
+    reg = load_json(RES / "production" / "chutes" / "test" / "equivalence.json")
+    if reg:  # the registered run's discordant episodes (final review 07: 26 is one side of them)
+        m("CUDiscordant", integer(reg["pooled"]["only_forecast"] + reg["pooled"]["only_level"]))
     for prefix, folder in (("CUMD", root), ("CUReg", RES / "production" / "chutes" / "test")):
         got = breach_share(folder)
         if got is not None:
@@ -175,6 +178,39 @@ def e1() -> None:
         if worst is not None:
             m("EOneWorstTTFT", num(worst[0], 2))
             m("EOneWorstQueueP", num(worst[1], 2))
+    e1_tracker()
+
+
+def e1_tracker() -> None:
+    """Why E1's SIT arm could not alarm (final review 08): the tracker started at the top of its
+    range, where a clipped score never exceeds the threshold, and stayed near it."""
+    root = RES / "experiments" / "e1"
+    bundle = load_json(root / "detector.bundle")
+    export = load_json(root / "export.json")
+    outs = root / "outputs-eval.ndjson"
+    if not bundle or not outs.exists():
+        return
+    cal = bundle["calibrator"]
+    lo, hi, tau0 = float(cal["lo"]), float(cal["hi"]), float(cal["tau"])
+    if export:
+        m("EOneCalWindows", integer(export["cal"]["windows"]))
+    m("EOneTauStartsAtTop", "yes" if tau0 >= hi else "no")
+    taus, gaps, alarms = [], [], 0
+    for line in outs.read_text().splitlines():
+        r = json.loads(line)
+        if r.get("type") != "WindowRecord" or r.get("threshold") is None:
+            continue
+        taus.append(float(r["threshold"]))
+        sc = r.get("score")
+        if sc is not None and sc == sc:
+            gaps.append(float(r["threshold"]) - float(sc))
+        alarms += bool(r.get("alarm"))
+    if taus:
+        m("EOneEvalWindows", integer(len(taus)))
+        m("EOneTauFallPct", pct((hi - min(taus)) / (hi - lo)))
+        m("EOneSITAlarms", integer(alarms))
+    if gaps:
+        m("EOneMinGap", num(min(gaps), 3))
 
 
 def drills() -> None:
@@ -211,6 +247,20 @@ def drills() -> None:
     m("DRFalsePositives", integer(sum(len(s["false_positive_alerts"]) for s in rows)))
     applied = [r["mitigation"] for r in f if r.get("mitigation") is not None]
     m("DRMitigated", integer(len(applied)))
+
+    def undone_in_fault(s: dict[str, Any]) -> bool:  # the change was reverted while it mattered
+        from datetime import datetime
+
+        def ts(x: str) -> float:
+            return datetime.fromisoformat(x.replace("Z", "+00:00")).timestamp()
+
+        t0, t1 = ts(s["fault_start"]), ts(s["fault_end"])
+        return any(a.get("event") == "drift" and t0 <= float(a.get("wall", 0)) <= t1
+                   for a in s.get("actions", []))  # fmt: skip
+
+    m("DRMitigationUndone", integer(sum(undone_in_fault(s) for s in rows
+                                        if s["seconds_from_fault_start"].get("mitigation")
+                                        is not None)))  # fmt: skip
 
 
 def main() -> None:

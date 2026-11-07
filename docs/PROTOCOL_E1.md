@@ -184,8 +184,19 @@ within-block differences, in `results/experiments/e1/report.md`). Since every ar
 intervention, those differences are variation from episode to episode under the same fault, not
 effects of the policies. What E1 shows is the loop working up to the decision (measurement,
 alerting, routing, an authorized policy ready to act) and that, at this fault strength and load,
-neither trigger fired early enough, or at all, to act within the 15-minute horizon; it shows
-nothing about whether acting earlier would reduce harm. The monitor's own work stayed far below
+the conventional trigger did not fire early enough, or at all, to act within the 15-minute
+horizon; it shows nothing about whether acting earlier would reduce harm.
+
+**The SIT arm could not alarm (found after the pilot, final review 08, 2026-11-07).** The
+detector's tracker was calibrated on 23 windows, too few normal ones for its 5% target: its
+conformal start lay above every calibration score and was clipped to the top of its range
+(`detector.bundle`: `tau` equals `hi`, 0.0235), where a clipped score can never exceed it
+(`sit.calibrate`, strict `>`). Over the 217 evaluation windows the threshold fell to -0.080, only
+16% of its range, and stayed at least 0.059 above every score: no alarm and no quiet-period
+warning was possible, whatever the fault. Review 08 had predicted this before the analysis
+(`docs/reviews/08-systems-research.md`, V7); the pilot ran without acting on it. So the SIT arms
+(A2, A3) say nothing about the early warning; they ran as no-action and conventional-only arms.
+Figures: `experiments/make_tables_v3.py` (macros `EOne*`), from the committed records. The monitor's own work stayed far below
 anything that could shape the measured latency (applying a tick took 2.3 ms at the 99th
 percentile, a checkpoint 50 ms; `results/operations/e1-monitor-timings.json`), but the gateway's
 own scheduling delay under the fault was not recorded (review 04).

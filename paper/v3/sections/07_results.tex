@@ -228,8 +228,13 @@ than 5\% of them is in breach) raised the share of breached TEST windows from
 \res{CURegBreachShare}\% to \res{CUMDBreachShare}\%; of \res{CUMDEligible} eligible episodes,
 \res{CUMDOnlyForecast} were detected early only by SIT-forecast and \res{CUMDOnlyLevel} only by
 SIT-level (McNemar $\resp{CUMDMcNemarP}$), with a bound on the gain of \res{CUMDUpper} points per
-episode and \res{CUMDDayUpper} with days as the units. Under this reading SIT-forecast falls
-behind, so the absence of a gain does not depend on how a missing first token is treated. In two strata selection gave the two forecasters
+episode and \res{CUMDDayUpper} with days as the units. This reading changes the features as well
+as the labels: the 120~s value enters every window quantile, so in a window where more than about a
+quarter of the requests lack a TTFT the p90--p75 spread is zero by construction and measures the
+missing share, not latency, and SIT-forecast falling behind may come from that. It is the only
+alternative reading that was run; a variant with features from measured TTFTs and labels that
+count missing requests as slow was not, so how missing first tokens are treated remains a
+limitation of this source, not a settled question. In two strata selection gave the two forecasters
 different configurations; with SIT-level's configuration for both, the larger of them
 (Qwen3-235B, \res{CUTopOnlyForecast} to \res{CUTopOnlyLevel} as registered) gives \res{CUMcQwen}
 ($\resp{CUMcQwenP}$; post hoc).

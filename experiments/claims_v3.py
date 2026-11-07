@@ -27,7 +27,8 @@ SOURCES = {"numbers.tex": "experiments/make_tables.py",
            "numbers_v2.tex": "experiments/make_tables_v2.py",
            "numbers_v3.tex": "experiments/make_tables_v3.py"}  # fmt: skip
 DEF = re.compile(r"\\newcommand\{\\([A-Za-z]+)\}\{(.*)\}\s*$")
-RES = re.compile(r"\\res\{([A-Za-z]+)\}")
+# \res{} numbers and \resp{} p-values (final review 07: the p-values were missing)
+RES = re.compile(r"\\resp?\{([A-Za-z]+)\}")
 
 
 def definitions() -> tuple[dict[str, tuple[str, str]], list[str]]:

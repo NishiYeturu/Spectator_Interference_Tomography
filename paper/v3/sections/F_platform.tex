@@ -45,8 +45,9 @@ samples the platform through its own interfaces, removes the fault, and writes a
 record (\texttt{results/drills/}). Of \res{DRRun} drills, \res{DRPassed} met every expectation
 set before they ran. Of the \res{DRExpectAlert} that expected an alert, \res{DRExpectedAlertSeen}
 raised one during the drill; \res{DRDetected} drills raised an alert while their fault was still
-applied, at a median of \res{DRDetectMedianS}\,s after it started. \res{DRMitigated} ended with an
-automatic change applied; \res{DRFailedActions} actions failed (\res{DRFailedActionsOnPurpose} in
+applied, at a median of \res{DRDetectMedianS}\,s after it started. In \res{DRMitigated} an
+automatic change was applied, and in \res{DRMitigationUndone} of them a second actor reverted it
+during the fault, which the controller recorded only as drift; \res{DRFailedActions} actions failed (\res{DRFailedActionsOnPurpose} in
 drills that make them fail on purpose), and \res{DRFalsePositives} alerts fired on streams a drill
 did not touch. Running the drills found defects that unit tests had not: counters whose first
 increment no alert could see, a recovery step that rolled a deployment back too far, and drill
@@ -68,13 +69,19 @@ evaluation episodes, the requests counted bad by the TTFT SLO were, by arm (mean
 none \res{EOneNoneBadMean} (\res{EOneNoneBadMin}--\res{EOneNoneBadMax}), conventional
 \res{EOneConvBadMean} (\res{EOneConvBadMin}--\res{EOneConvBadMax}), SIT \res{EOneSITBadMean}
 (\res{EOneSITBadMin}--\res{EOneSITBadMax}), both \res{EOneBothBadMean}
-(\res{EOneBothBadMin}--\res{EOneBothBadMax}). No trigger acted in any episode: the early warning
-never fired, and the conventional alerts fired \res{EOneConvFired} times, each in an arm where
-they were not the trigger, so the action was never applied and the differences between arms are
-variation between episodes under the same fault. With two episodes per arm on one machine, E1
-shows the loop working up to the decision (measurement, alerting, routing, an authorized policy
-ready to act) and that at this fault strength neither trigger fired within the horizon where it
-could act; it is not evidence about whether acting earlier reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
+(\res{EOneBothBadMin}--\res{EOneBothBadMax}). No trigger acted in any episode. The early warning
+could not have: its tracker was calibrated on \res{EOneCalWindows} windows, too few normal ones
+for a 5\% target, so its threshold started at the top of its range, where a clipped score never
+exceeds it, and over the \res{EOneEvalWindows} evaluation windows it fell only
+\res{EOneTauFallPct}\% of that range and stayed at least \res{EOneMinGap} above every score
+(\res{EOneSITAlarms} alarms; review 08 had predicted this, and the pilot was run without fixing
+it). The conventional alerts fired \res{EOneConvFired} times, each in an arm where they were not
+the trigger, so the action was never applied and the differences between arms are variation
+between episodes under the same fault. With two episodes per arm on one machine, E1 shows the loop
+working up to the decision (measurement, alerting, routing, an authorized policy ready to act); it
+says nothing about the SIT trigger, which its calibration made inert, and at this fault strength
+the conventional trigger did not fire where it could act. It is not evidence about whether acting
+earlier reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
 the two vCPUs with the fault, and part of it was spent before a request reached the model server:
 in the worst window (p95 TTFT \res{EOneWorstTTFT}\,s) the time from arrival to forwarding had a p95
 of \res{EOneWorstQueueP}\,s,
