@@ -74,3 +74,19 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   lowered only the canary's memory limit, to 200Mi, below the 768Mi it requests since the OOM fix,
   and the API server refused the change, so no fault was applied and only the steady-state
   samples exist. The drill now lowers the request too; batch A was restarted from drill 2.
+- `queue-overload-1528/` (15:28:37-15:31:41 UTC): drill 3 on the image built from `2e95580`
+  (harness at `66f94ad`). Its burst asked for short completions that ended at the model's
+  end-of-sequence token, so requests finished before the gateway's admission queue filled: no
+  request was shed (`rejected_1m` stayed empty), no expected alert fired and the machine verdict
+  is "fail". The finding is about the drill, not the system: the burst now asks for its full
+  token count (`--ignore-eos`, as experiment E1's load does), and the drill was run again on the
+  later image.
+- `bad-slo-config-1620/` (16:20:48-16:21:54 UTC): drill 12 on the image built from `2e95580`
+  (harness at `cf79091`). The monitor refused the invalid SLO file as designed (the reload
+  answered 422 and the running configuration stayed), but `ConfigReloadFailed` never fired:
+  `sit_config_reloads_total{result="invalid"}` was created at that first refusal with the value
+  1, and Prometheus's `increase()` sees no increase in a series that first appears at 1. The
+  same defect hid the first failed action, timeout, error and empty completion per backend from
+  their rules. Fixed in `adfa57b` (every rated series exists at zero from start-up, with a test
+  derived from the generated rules; AUDIT_V3 I50); the drill was run again on the image built
+  with the fix.

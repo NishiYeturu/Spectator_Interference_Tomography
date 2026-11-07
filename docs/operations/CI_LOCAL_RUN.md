@@ -72,5 +72,5 @@ environment). The local cluster kept running its synthetic load during the run.
 | `bandit -q -r src -ll` | passed (no medium or high findings) |
 | `pip-audit --strict --require-hashes -r deploy/docker/requirements-service.lock` | passed: no known vulnerabilities |
 | `python3 scripts/ci/check_links.py` | 4 broken links of 119 files, all to `OWNERSHIP_REPORT.md` and `reviews/2026-11-07.md`, which are written after the drills |
-| container job | CONTAINER_RESULT |
+| container job | image built from `f06a3f1` (`sit:1afef7aab1f9`); smoke test: `--help` passed, `validate /etc/sit/config/sit.yaml` failed because no configuration is baked into the image (the job allows this step to fail), the user is uid 10001: passed. trivy and the SBOM step need their actions and were not run |
 | `reproduce-smoke`, `test-slow`, `test-e2e`, dependency floors, authoring reproduction, trivy, SBOM | not run in this pass |
