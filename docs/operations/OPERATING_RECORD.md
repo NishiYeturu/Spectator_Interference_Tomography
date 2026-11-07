@@ -123,6 +123,9 @@ Prometheus's first and last firing samples (15 s resolution).
 | 17:30:04 | drill 15: the newest checkpoint corrupted and the process killed; recovery rejected it (MAC check), fell back to the previous checkpoint and replayed 228 journal records in 0.55 s, none failed (pass) | `results/drills/checkpoint-corruption/` (with the monitor's recovery log lines) |
 | 17:35:08-17:39:13 | drill C1: Prometheus scaled to 0 for four minutes; serving and the monitor's own evaluation carried on, Prometheus's alerts returned within 13 s of its restart; nothing outside the cluster noticed the silent Watchdog, because no external dead man's switch is configured (pass) | `results/drills/loss-of-prometheus/` |
 | 17:43:25-17:46:30 | drill C2: the OpenTelemetry Collector scaled to 0; no effect on serving, metrics or alerts (pass) | `results/drills/loss-of-collector/` |
+| 17:50:31-17:53:36 | drill C3: the canary's gateway stamped its events 300 s ahead and the monitor refused 180 of them as future; no alert fired within the drill (I54); the record superseded and a `TelemetryFromTheFuture` ticket added | `results/drills/superseded/clock-skew-1750/` |
+| 17:57-17:59 | the one-year trace's missing-TTFT sensitivity analysed (no drill running) | `results/production/chutes/test-missing-deadline/` |
+| 18:00:41-18:01:51 | image rebuilt from `cb77455` (`sit:c9797d04e8c4`: the affected stream in every audit record, the clock-skew rule) and the kind-e1 overlay applied with configuration revision 2026-11-07.5-e1 (Alertmanager group interval 1 minute); gateway, monitor, Prometheus, Alertmanager and the load generator rolled; no apply conflicts. Batch C of the drills runs on this | `scripts/local/kind-up.sh` |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
