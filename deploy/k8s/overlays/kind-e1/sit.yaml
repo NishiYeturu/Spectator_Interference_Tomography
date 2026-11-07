@@ -2,7 +2,7 @@
 # /etc/sit). Validate with: sit validate deploy/config/sit.yaml
 apiVersion: sit/v1
 kind: ServiceConfig
-revision: "2026-11-07.4-e1"
+revision: "2026-11-07.5-e1"
 engine:
   window: 60s               # tumbling windows, shared by every stream
   allowed_lateness: 30s     # a window closes 30 s after its end; later terminal events are late
@@ -31,7 +31,10 @@ alerts:
   sit_severity: ticket      # the SIT early warning opens tickets, never pages (docs/platform/ALERTS.md)
 policy:
   group_wait: 30s
-  group_interval: 5m
+  # The receiver is the incident flow, which deduplicates, not a person: an alert joining a
+  # group that already exists waits at most this long. At 5m, drill C4's incident opened two
+  # minutes after its fault ended (docs/AUDIT_V3.md I53).
+  group_interval: 1m
   repeat_interval: 4h
 # Alertmanager routes every alert (Prometheus's and this engine's) and its webhook opens
 # incidents: one router, one incident flow (docs/platform/ARCHITECTURE.md).

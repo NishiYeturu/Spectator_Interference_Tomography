@@ -101,3 +101,11 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   their rules. Fixed in `adfa57b` (every rated series exists at zero from start-up, with a test
   derived from the generated rules; AUDIT_V3 I50); the drill was run again on the image built
   with the fix.
+- `api-unavailable-1720/` (17:20:29-17:25:31 UTC, fault window): drill C4 on the image built from
+  `f06a3f1`. The canary's error alert fired (HighErrorRate at 17:23:53) but the incident opened only
+  at 17:27:43, after the fault had ended and the drill's authorization had been withdrawn, so the
+  controller recorded a dry run, never tried the API the drill had denied it, and the drill failed
+  ("no incident opened", "no failed action recorded"). Why the incident was late (AUDIT_V3 I53): the
+  stream's first alert was silenced by a silence an earlier drill set for its lingering slow-burn
+  tickets, and the next one waited for Alertmanager's 5-minute group interval. The group interval is
+  now 1 minute and the drill was run again.

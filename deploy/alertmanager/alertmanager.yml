@@ -7,7 +7,7 @@ route:
   group_by:
   - stream
   group_wait: 30s
-  group_interval: 300s
+  group_interval: 60s
   repeat_interval: 14400s
   routes:
   - receiver: sit-page

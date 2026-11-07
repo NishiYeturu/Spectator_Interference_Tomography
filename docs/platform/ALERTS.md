@@ -168,8 +168,13 @@ is then covered only by the burn rates, slowly. The drills measured this
 
 ## Grouping, inhibition and routing
 
-Alertmanager groups by `stream` (`group_wait` 30 s, `group_interval` 5 min, `repeat_interval`
-4 h). Inhibition: a firing burn-rate page suppresses burn-rate tickets with the same `stream`,
+Alertmanager groups by `stream` (`group_wait` 30 s, `group_interval` 1 min, `repeat_interval`
+4 h). The group interval is short because the receiver is the incident flow, which deduplicates,
+not a person: an alert that joins a group Alertmanager has already flushed waits for the group's
+next flush, and at 5 minutes that put drill C4's incident, and its mitigation, after the fault
+(AUDIT_V3 I53). A silence matches labels, not alert instances: silencing a stream's lingering
+slow-burn tickets after an incident also hides the next incident's slow-burn tickets on that stream
+until the silence expires, so keep such silences short and prefer resolving the incident. Inhibition: a firing burn-rate page suppresses burn-rate tickets with the same `stream`,
 `backend` and `slo`; `ServiceUnavailable` suppresses the latency alerts of its `stream` and
 `backend` (`LatencyBurnRate`, `TTFTBurnRate`, `TailLatencyBreach`, `SITEarlyWarning`: a
 service that answers nothing has no latency worth reporting). The `equal`

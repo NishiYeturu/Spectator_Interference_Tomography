@@ -235,7 +235,7 @@ def test_the_alertmanager_config_follows_the_services_alert_policy(
     assert cli_main(["gen", "alertmanager", "--config", str(cfg), "--out", str(out)]) == 0
     route = yaml.safe_load(out.read_text())["route"]
     assert route["group_wait"] == "10s" and route["repeat_interval"] == "7200s"
-    assert route["group_interval"] == "300s" and route["group_by"] == ["stream"]
+    assert route["group_interval"] == "60s" and route["group_by"] == ["stream"]
 
 
 def test_rules_need_a_histogram_bucket_bound_and_a_gateway_metric(tmp_path: Path) -> None:

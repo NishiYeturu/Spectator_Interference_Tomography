@@ -1,0 +1,116 @@
+{
+ "scenario": "api-unavailable",
+ "number": "C4",
+ "title": "Kubernetes API unavailable to the controller",
+ "scope": "the monitor's RoleBinding is deleted while a page-level incident needs an action",
+ "duration_s": 300,
+ "expected_failure": "the action cannot read or change the deployment",
+ "expected_monitoring": "the action is recorded as failed (HTTP 403) in the audit log; nothing crashes; the incident stays open for a human",
+ "safety_limits": "RBAC restored afterwards",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "re-apply the RoleBinding; clear the fault; scale llm-canary to 1",
+ "fault_start": "2026-11-07T17:20:29Z",
+ "fault_end": "2026-11-07T17:25:31Z",
+ "seconds_from_fault_start": {
+  "degradation": 44.5,
+  "sit_alert": null,
+  "conventional_alert": 112.1,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 347.8
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 393.2743315508022,
+   "error": 19.79681639928699,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 2.0969696969697225
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 20.292196078431374,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 2.0352941176470587
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.04219706027146772,
+  "ttft|chat/stable": 0.4179272497009776,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 1.7227007502083895,
+  "ttft|chat/canary": 0.3194172036985147,
+  "latency|chat/canary": 0.0056038105912020126
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.8,
+ "pre_existing_alerts": [],
+ "alerts_seen": [
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "FaultInjectionActive|canary",
+  "HighErrorRate|chat/canary"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [
+    "rollback-canary: mode enforce -> dry_run",
+    "rollback-canary: authorization changed"
+   ],
+   "event": "policy_reloaded",
+   "hash": "90f61e30ea4e46bdbdb87b23a294377b3ccf886ac88a943a46e1b78185cdf1ed",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "8a35f9e5487f086e7fbd415fc7063d7a8a0e655156fe528b7c8b44922fe5e1c1",
+   "seq": 35,
+   "wall": 1794072363.5399926
+  },
+  {
+   "action": "rollback-canary",
+   "current": 1,
+   "event": "dry_run",
+   "hash": "9302eda6714bc8fe143f82257dfcfd58387cf675ef9b59053f79f9f3972790bb",
+   "incident": "INC-00019",
+   "key": "4bce75346c1bed70e0681e0a627492a1",
+   "mode": "dry_run",
+   "prev": "90f61e30ea4e46bdbdb87b23a294377b3ccf886ac88a943a46e1b78185cdf1ed",
+   "seq": 36,
+   "target": "deployment sit/llm-canary",
+   "wall": 1794072458.9932585,
+   "would_set": 0
+  }
+ ],
+ "verdict": "fail",
+ "unmet_expectations": [
+  "no incident opened",
+  "no failed action recorded"
+ ],
+ "samples": 83,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.06200917700189165,
+  "monitor_loop_lag_max_s": 0.0903963289951207
+ },
+ "build": {
+  "commit": "72ced29c0b25da42136058716f82f25ff694fc96",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bd47545c7-5cxwt/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "gateway-7bd47545c7-pskdd/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16"
+  }
+ }
+}
