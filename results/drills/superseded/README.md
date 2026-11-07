@@ -70,3 +70,7 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   monitor's status 3 s after readiness, before its port-forward to the new pod worked, so the
   check of the journal sequence had no data and failed. The harness now retries that read; the
   drill was run again after a later hourly backup.
+- `memory-exhaustion-1518/` (15:18 UTC): drill 2 stopped at its injection: `kubectl set resources`
+  lowered only the canary's memory limit, to 200Mi, below the 768Mi it requests since the OOM fix,
+  and the API server refused the change, so no fault was applied and only the steady-state
+  samples exist. The drill now lowers the request too; batch A was restarted from drill 2.

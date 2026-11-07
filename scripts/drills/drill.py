@@ -297,8 +297,10 @@ scenario(
     safety_limits="only llm-canary; limit restored afterwards",
     stop_conditions="duration elapsed",
     recovery="restore the memory limit (kubectl rollout undo deployment/llm-canary)",
+    # the request must not exceed the new limit (the canary requests 768Mi since the OOM fix,
+    # so setting only the limit was refused by the API server at 15:18)
     inject=lambda: kubectl("set", "resources", "deployment/llm-canary", "-c", "llm",
-                           "--limits=memory=200Mi"),
+                           "--requests=memory=128Mi", "--limits=memory=200Mi"),
     recover=lambda: (kubectl("rollout", "undo", "deployment/llm-canary"),
                      kubectl("rollout", "status", "deployment/llm-canary", "--timeout=300s",
                              timeout=320)),
