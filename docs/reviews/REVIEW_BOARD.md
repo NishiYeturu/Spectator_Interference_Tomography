@@ -77,7 +77,7 @@ report).
 | R8 expiry independent of delivery order; independent reference model | **fixed** / partial `192c2b4` (the reference model states the rule itself but keeps the engine's structure) |
 | R9 exact burn-rate comparison | **fixed** `192c2b4` (`test_burn_rate_rules_compare_exactly`) |
 | Minor: torn audit tail blocks start-up; naive authorization times | **fixed** `c7ec2a9` |
-| Minor: dead streams look healthy, retention relation unvalidated, action reports dropped on a full queue, failed checkpoint shipped in a backup, unflushed outputs file, journal append not fail-stop, unbounded incident and controller state | open |
+| Minor: dead streams look healthy, retention relation unvalidated, action reports dropped on a full queue, failed checkpoint shipped in a backup, unflushed outputs file, journal append not fail-stop, unbounded incident and controller state | partial: incident state bounded (`de44471`); the rest open |
 
 ### 06 Streaming algorithms
 
@@ -87,13 +87,14 @@ report).
 | R2 `advance` never fails the service; gap record and alert | partial: the service catches up in accepted steps and replay skips failures (`c7ec2a9`); no gap record or alert yet |
 | R3 export every status; alerts on drops and a stale watermark | partial: exported and `TelemetryDropped` (`c041b34`); no stale-watermark alert |
 | R4 hold the watermark after recovery for buffered telemetry | **fixed** `c7ec2a9` (`server.startup_grace`; `test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry`) |
-| R5 in-flight cap only for open records; global record budget | open |
+| R5 in-flight cap only for open records; global record budget | partial `de44471`: a global budget of in-flight records over all streams; the per-stream cap still counts finished records until their window closes |
 | R6 bound the queue in events and bytes; ticks never dropped | open |
 | R7 indexed inhibition, incremental window close, pickling outside the event loop | open (the pauses are measured in BENCHMARKS.md: 2.3 s and 4.9 s at 10,000 streams) |
 | R8 exact breach count, or document the lower-rank rule | **documented** `192c2b4`; the label stays the paper's sketch-based p95 (disagreement below) |
 | R9 censoring of timeouts and cancellations in the TTFT statistics | documented as a limitation (same section); open |
-| R10 gateway: monotonic intervals, first-token deadline, CR/LF SSE parsing, `usage` token counts | open |
+| R10 gateway: monotonic intervals, first-token deadline, CR/LF SSE parsing, `usage` token counts | **fixed** (worktree commit below; `test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadline`): times are the arrival's wall time plus monotonic elapsed time; keep-alive chunks no longer extend the first-token deadline; CRLF, CR and LF framing parsed linearly; reasoning and tool-call deltas count as output; `usage.completion_tokens` used when reported. SEMANTICS now says the first token is timed on receipt from the model server |
 | R11 BENCHMARKS.md with results, commit and a request-rate sweep | partial `6b54ca3` (no request-rate sweep) |
+| Minor: emitter eviction discarding unsent records, unpruned and uncapped per-stream service state, sketch re-sorting, unvalidated `sketch_eps`, per-replica bulkheads | partial: the emitter takes a batch out while it is in flight and puts a failed one back, dropping its oldest records if the buffer filled (`test_emitter_never_mistakes_newer_records_for_the_batch_in_flight`); service state pruned and capped (`de44471`); the rest open |
 
 ### 07 Probability and statistics
 

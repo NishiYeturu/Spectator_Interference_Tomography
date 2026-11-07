@@ -444,3 +444,51 @@ def test_scheduled_jobs_retry_a_refused_connection_not_an_http_error(monkeypatch
     with pytest.raises(SystemExit, match="HTTP 503"):
         cli._http("GET", "http://monitor:8080/v1/status", attempts=3)
     assert calls == ["h"]
+
+
+def test_emitter_never_mistakes_newer_records_for_the_batch_in_flight() -> None:
+    """Review 06: with the buffer full while a batch was being sent, eviction removed part of the
+    batch and the later popleft(n) discarded unsent newer records. Now the batch leaves the
+    buffer while in flight; a failed batch goes back to the front, and if the buffer filled
+    meanwhile, the batch's oldest records are dropped and counted."""
+    import asyncio
+
+    from sit.ops.emitter import Emitter
+
+    async def go() -> None:
+        em = Emitter(["http://monitor:8080"], batch_size=3, max_buffer=5)
+        delivered: list[int] = []
+        verdicts = iter(["retry", "ok", "ok", "ok", "ok"])
+
+        first = [True]
+
+        async def send(s, url, batch):  # type: ignore[no-untyped-def]
+            if first[0]:  # the gateway keeps emitting while the first batch is in flight
+                first[0] = False
+                for k in range(10, 13):
+                    em.emit({"stream": "chat/a", "id": k})
+            v = next(verdicts)
+            if v == "ok":
+                delivered.extend(r["id"] for r in batch)
+            return v, 0.0
+
+        em._send = send  # type: ignore[method-assign]
+        for k in range(5):
+            em.emit({"stream": "chat/a", "id": k})
+        buf = em.buffers[0]
+        batch = [buf.popleft() for _ in range(3)]  # what _run does before sending
+        verdict, _ = await em._send(None, em.urls[0], batch)
+        assert verdict == "retry" and len(buf) == 5  # filled while the batch was out
+        em._put_back(buf, batch)
+        assert em.dropped == 3 and [r["id"] for r in buf] == [3, 4, 10, 11, 12]
+        while buf:  # the rest is sent in order, nothing newer lost
+            n = min(len(buf), em.batch_size)
+            b = [buf.popleft() for _ in range(n)]
+            assert (await em._send(None, em.urls[0], b))[0] == "ok"
+        assert delivered == [3, 4, 10, 11, 12]
+        room = Emitter(["http://m"], batch_size=3, max_buffer=5)
+        room.emit({"stream": "chat/a", "id": 1})
+        room._put_back(room.buffers[0], [{"stream": "chat/a", "id": 0}])
+        assert [r["id"] for r in room.buffers[0]] == [0, 1] and room.dropped == 0
+
+    asyncio.run(go())

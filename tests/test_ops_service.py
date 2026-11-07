@@ -648,3 +648,71 @@ def test_webhook_size_priority_streams_and_pruning(tmp_path: Path) -> None:
         await c.close()
 
     arun(go())
+
+
+class _Scripted:
+    """A stand-in model server that streams exactly the given byte chunks, with pauses."""
+
+    def __init__(self, chunks: list[tuple[float, bytes]]) -> None:
+        self.chunks = chunks
+
+    def app(self) -> web.Application:
+        async def h(request: web.Request) -> web.StreamResponse:
+            await request.read()
+            resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+            await resp.prepare(request)
+            for pause, data in self.chunks:
+                await asyncio.sleep(pause)
+                await resp.write(data)
+            await resp.write_eof()
+            return resp
+
+        a = web.Application()
+        a.router.add_post("/v1/chat/completions", h)
+        return a
+
+
+def test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadline(
+    tmp_path: Path,
+) -> None:
+    """Review 06: SSE with CRLF framing counts; a reasoning delta is a first token; the server's
+    usage count is the output token count; keep-alive comments do not extend the first-token
+    deadline (sock_read alone was an idle timeout)."""
+    import json as _json
+
+    def ev(obj: dict[str, Any], nl: bytes = b"\r\n") -> bytes:
+        return b"data: " + _json.dumps(obj).encode() + nl + nl
+
+    async def go() -> None:
+        reasoning = {"choices": [{"delta": {"reasoning_content": "hm"}}]}
+        content = {"choices": [{"delta": {"content": "x"}}]}
+        final = {"choices": [{"delta": {}}], "usage": {"completion_tokens": 7}}
+        crlf = _Scripted([(0.0, ev(reasoning)[:9]), (0.01, ev(reasoning)[9:]),  # split mid-event
+                          (0.01, ev(content)), (0.01, ev(content, b"\r")),
+                          (0.01, ev(final)), (0.0, b"data: [DONE]\r\n\r\n")])  # fmt: skip
+        c, cap, servers = await _gateway(tmp_path, crlf)  # type: ignore[arg-type]
+        r = await c.post("/v1/chat/completions", json={"stream": True, "messages": []},
+                         headers={"X-Request-Id": "crlf-1"})  # fmt: skip
+        assert r.status == 200
+        await r.read()
+        await asyncio.sleep(0.3)
+        mine = {e["phase"]: e for e in cap.events if e["id"] == "crlf-1"}
+        assert "first_token" in mine and mine["completed"]["output_tokens"] == 7
+        assert mine["arrived"]["t"] <= mine["first_token"]["t"] <= mine["completed"]["t"]
+        await c.close()
+        for s in servers:
+            await s.close()
+
+        pings = _Scripted([(0.05, b": keep-alive\n\n")] * 12 + [(0.0, ev(content, b"\n"))])
+        c, cap, servers = await _gateway(tmp_path, pings, first_token_timeout_s=0.3)  # type: ignore[arg-type]
+        r = await c.post("/v1/chat/completions", json={"stream": True, "messages": []},
+                         headers={"X-Request-Id": "slow-1"})  # fmt: skip
+        await r.read()
+        await asyncio.sleep(0.3)
+        phases = [e["phase"] for e in cap.events if e["id"] == "slow-1"]
+        assert phases[-1] == "timed_out" and "first_token" not in phases
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
