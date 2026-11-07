@@ -80,6 +80,8 @@ The invariants are checked by a Hypothesis state machine (`ControllerMachine` in
 `tests/test_ops_actions.py`) that interleaves incidents, kill-switch flips, clock jumps,
 restarts and external changes to the target.
 
+**Known gap (AUDIT_V3 I49).** No precondition checks that the receiving server has headroom: `rollback-canary` moves all traffic to the stable server, which on the local cluster runs near its knee (CAPACITY.md, "Inference"); in the error-rate drill the stable stream's p95 TTFT reached 2.5-2.6 s after the rollback. A capacity check before shifting traffic is designed, not built.
+
 ## Operating it
 
 ```bash

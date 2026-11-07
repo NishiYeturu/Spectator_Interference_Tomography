@@ -192,3 +192,5 @@ own scheduling delay under the fault was not recorded (review 04).
 
 Note (2026-11-07, 13:00 UTC): the pilot's record, cited above at `results/drills/cpu-saturation/`, moved to `results/drills/superseded/cpu-saturation-0652-k2/` when drill 1 was rerun at E1's fault strength; its content is unchanged.
 
+Note (2026-11-07, 15:35 UTC, post hoc, review 03): part of the measured TTFT was spent before the request reached the model server. The windows' `queue` latency (arrival to `started`, in the monitor's outputs) had a p95 of 0.95 s in the worst window (10:03, B1-A1, p95 TTFT 3.29 s), and its p99 was above 20 ms in 10 of the 217 stable windows, while no request waited for admission. So the fault slowed the gateway as well as the model server; whether through its event loop or its share of the CPU was not recorded (AUDIT_V3 I48).
+

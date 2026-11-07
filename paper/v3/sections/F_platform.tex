@@ -68,6 +68,8 @@ variation between episodes under the same fault. With two episodes per arm on on
 shows the loop working up to the decision (measurement, alerting, routing, an authorized policy
 ready to act) and that at this fault strength neither trigger fired within the horizon where it
 could act; it is not evidence about whether acting earlier reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
-the two vCPUs with the fault; its own scheduling delay during these episodes was not recorded,
-so part of a slow TTFT may be the instrument's (\texttt{docs/platform/BENCHMARKS.md} measures that
-delay under CPU noise).
+the two vCPUs with the fault, and part of it was spent before a request reached the model server:
+in the worst window (p95 TTFT 3.29\,s) the time from arrival to forwarding had a p95 of 0.95\,s,
+with no request waiting for admission. Whether that was the gateway's event loop or its share of
+the CPU was not recorded, so part of a slow TTFT may be the instrument's
+(\texttt{docs/platform/BENCHMARKS.md} measures the gateway's delay under CPU noise).
