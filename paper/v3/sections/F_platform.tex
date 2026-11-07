@@ -60,4 +60,7 @@ none \res{EOneNoneBadMean} (\res{EOneNoneBadMin}--\res{EOneNoneBadMax}), convent
 (\res{EOneBothBadMin}--\res{EOneBothBadMax}). With at most two episodes per arm on one machine,
 this shows the loop working end to end (measurement, detection, decision, bounded action,
 verification) and describes what each trigger did; it is not evidence that the early warning
-reduces harm, and no test was run.
+reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
+the two vCPUs with the fault; its own scheduling delay during these episodes was not recorded,
+so part of a slow TTFT may be the instrument's (\texttt{docs/platform/BENCHMARKS.md} measures that
+delay under CPU noise).
