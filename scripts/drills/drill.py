@@ -414,13 +414,16 @@ scenario(
 )  # fmt: skip
 scenario(
     name="monitor-crash", number="14", title="Monitor process crash",
-    scope="the monitor pod is killed without a graceful shutdown",
+    scope="the monitor's process is killed with SIGKILL from the node (no shutdown handler, no "
+          "final checkpoint); the container restarts in the same pod",
     duration_s=60, expected_failure="no monitoring for the restart; telemetry buffers in the gateway",
     expected_monitoring="pod restarts; recovery replays the journal after the last checkpoint; "
                         "no double counting; MonitorDown only if down > 2 minutes",
     safety_limits="monitor only", stop_conditions="monitor ready again",
     recovery="automatic (StatefulSet)",
-    inject=lambda: kubectl("delete", "pod", "monitor-0", "--grace-period=0", "--force"),
+    # a forced pod deletion still lets the kubelet send SIGTERM first, and the monitor's graceful
+    # shutdown then writes a final checkpoint, so recovery replays nothing (review 02)
+    inject=lambda: _kill_monitor_process(),
     recover=_noop,
     affected=(),
 )  # fmt: skip
@@ -773,6 +776,23 @@ def _push_slo(old: str, new: str) -> None:
              token=secret("operator-token"))  # fmt: skip
 
 
+def _kill_monitor_process() -> None:
+    """SIGKILL the monitor's main process from the kind node (``kill -9`` from inside the
+    container cannot kill its PID 1)."""
+    cid = (
+        kubectl(
+            "get", "pod", "monitor-0", "-o", "jsonpath={.status.containerStatuses[0].containerID}"
+        )
+        .strip()
+        .split("://")[-1]
+    )
+    node = kubectl("get", "pod", "monitor-0", "-o", "jsonpath={.spec.nodeName}").strip()
+    info = json.loads(subprocess.run(["docker", "exec", node, "crictl", "inspect", cid],
+                                     capture_output=True, text=True, check=True).stdout)  # fmt: skip
+    pid = int(info["info"]["pid"])
+    subprocess.run(["docker", "exec", node, "kill", "-9", str(pid)], check=True)
+
+
 def _corrupt_checkpoint() -> None:
     files = kubectl("exec", "monitor-0", "--", "sh", "-c",
                     "ls -1 /var/lib/sit/checkpoints/state-*.ckpt").split()  # fmt: skip
@@ -780,7 +800,8 @@ def _corrupt_checkpoint() -> None:
     kubectl("exec", "monitor-0", "--", "python", "-c",
             "import sys; p=sys.argv[1]; b=bytearray(open(p,'rb').read()); b[-100]^=0xFF; "
             "open(p,'wb').write(bytes(b))", newest)  # fmt: skip
-    kubectl("delete", "pod", "monitor-0", "--grace-period=0", "--force")
+    # killed, not deleted: a graceful shutdown would write a fresh checkpoint over the damage
+    _kill_monitor_process()
 
 
 def _restore_rbac() -> None:

@@ -83,29 +83,44 @@ def breach_share(root: Path) -> tuple[int, int] | None:
 
 
 def benchmarks() -> None:
-    eng = load_json(RES / "bench-ops" / "engine_scaling.json")
+    """The platform's benchmark figures, from the third harness only (review 04: the first
+    harness measured an uncommitted tree; its HTTP burst is not a capacity figure)."""
+    d = RES / "bench-ops" / "v3"
+    meta = load_json(d / "meta.json")
+    if not meta or meta.get("dirty"):
+        return
+    m("BOCommit", meta["commit"][:7])
+    eng = load_json(d / "engine.json")
     if eng:
-        rates = [r["ingest_events_per_s"] for r in eng if r["streams"] >= 10]
-        m("BOEventsMin", num(min(rates) / 1e6, 1))
-        m("BOEventsMax", num(max(rates) / 1e6, 1))
+        rates = [1e6 / r["ingest_us_per_event"]["median"] for r in eng if r["streams"] >= 10]
+        m("BOEventsMin", num(min(rates) / 1e6, 2))
+        m("BOEventsMax", num(max(rates) / 1e6, 2))
         big = max(eng, key=lambda r: r["streams"])
-        m("BOStateKB", integer(big["state_bytes_per_stream"] / 1000))
-        m("BOCloseMs", num(big["advance_us_per_stream"] / 1000, 2))
-        m("BOCloseAllS", num(big["advance_s_median"], 1))
+        m("BOStateKB", integer(big["state_bytes_per_stream"]["median"] / 1000))
+        m("BOCloseMs", num(big["close_us_per_stream"]["median"] / 1000, 2))
+        m("BOCloseAllS", num(big["close_s"]["median"], 2))
         m("BOMaxStreams", integer(big["streams"]))
-    ck = load_json(RES / "bench-ops" / "checkpoints.json")
+    close = load_json(d / "close.json")
+    if close:
+        top = max((r for r in close if r["slow_streams"] == 0),
+                  key=lambda r: r["requests_per_stream_per_window"])  # fmt: skip
+        m("BOClosePerRequestUs", num(top["close_us_per_request"]["median"], 1))
+        m("BOCloseRequestsPerWindow", integer(top["requests_per_stream_per_window"]))
+    ck = load_json(d / "ckpt.json")
     if ck:
         by = {r["streams"]: r for r in ck}
         if 1000 in by:
-            m("BOCkptThousandS", num(by[1000]["save_s_median"], 1))
-        top = max(by)
-        m("BOCkptMaxS", num(by[top]["save_s_median"], 1))
-    http = load_json(RES / "bench-ops" / "service_ingest.json")
-    if http:
-        always = next((r for r in http if r["fsync"] == "always"), None)
-        if always:
-            m("BOHttpRequests", integer(always["requests_per_s"]))
-            m("BOHttpAckPNinetyNine", integer(always["ack_ms"]["p99"]))
+            m("BOCkptThousandS", num(by[1000]["save"]["seconds"], 1))
+        top_n = max(by)
+        m("BOCkptMaxS", num(by[top_n]["save"]["seconds"], 1))
+        m("BOCkptMaxStreams", integer(top_n))
+    sus = load_json(d / "sustained.json")
+    if sus:
+        ok = [r for r in sus if all(r["pass"].values())]
+        if ok:
+            best = max(ok, key=lambda r: r["offered_req_per_s"])
+            m("BOSustainedRate", integer(best["offered_req_per_s"]))
+            m("BOSustainedMinutes", integer(best["elapsed_s"] / 60))
 
 
 def e1() -> None:
