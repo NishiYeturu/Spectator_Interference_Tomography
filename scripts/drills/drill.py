@@ -316,7 +316,9 @@ scenario(
     recovery="delete the burst job",
     inject=lambda: kubectl("create", "job", "burst", "--image=sit:dev", "--", "sit", "loadgen",
                            "--target", "http://gateway:8000", "--rate", "6", "--duration", "180",
-                           "--max-tokens", "48"),
+                           # every request generates its tokens: without it many stopped at once
+                           # and the burst never queued (the 15:28 run, review 03)
+                           "--max-tokens", "48", "--ignore-eos"),
     recover=lambda: kubectl("delete", "job", "burst", "--ignore-not-found", "--wait=false"),
     affected=("chat/stable", "chat/canary"),
 )  # fmt: skip
