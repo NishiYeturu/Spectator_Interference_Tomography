@@ -20,7 +20,7 @@ request's lifecycle; a streaming monitor turns it into SLOs, burn-rate alerts, t
 warning and incidents; a bounded, audited controller can pause a batch tier or scale down a
 canary, dry run unless a time-limited authorization says otherwise. It runs on a local
 Kubernetes cluster with Prometheus, Alertmanager, Grafana and OpenTelemetry. The repository
-holds its operating record and its drills: <!-- BEGIN:drills -->13 of the 23 scripted drills (15 incident drills and 8 failure experiments on the monitoring plane) have a counted record, and 11 of those met every expectation set before they ran; the 2 that did not are drills 1 (sudden CPU saturation), 9 (network latency spike); not yet run: 11, 13, 16, 3, C3, C4, C5, C6, C7, C8. A GPU drill needs hardware and was not run, and 13 earlier runs are kept as superseded, each with its reason<!-- END:drills -->. It
+holds its operating record and its drills: <!-- BEGIN:drills -->16 of the 23 scripted drills (15 incident drills and 8 failure experiments on the monitoring plane) have a counted record, and 13 of those met every expectation set before they ran; the 3 that did not are drills 1 (sudden CPU saturation), 9 (network latency spike), C5 (partially applied mitigation); not yet run: 11, 3, C3, C4, C6, C7, C8. A GPU drill needs hardware and was not run, and 13 earlier runs are kept as superseded, each with its reason<!-- END:drills -->. It
 also holds a closed-loop pilot (E1) in which, over eight episodes, no trigger acted at the
 injected fault's strength; benchmarks from a harness that refuses uncommitted trees; a threat
 model; and the defects that operating it found (`docs/AUDIT_V3.md`).

@@ -79,6 +79,9 @@ report).
 | Minor: torn audit tail blocks start-up; naive authorization times | **fixed** `c7ec2a9` |
 | Minor: dead streams look healthy, retention relation unvalidated, action reports dropped on a full queue, failed checkpoint shipped in a backup, unflushed outputs file, journal append not fail-stop, unbounded incident and controller state | partial: incident state bounded (`de44471`); the rest open |
 
+| Final review 05 (2026-11-07): C5's result contradicted where operators read; journal append not fail-stop; I50 not on reload; rate limits counted only applied writes; SEMANTICS overstatements | **fixed**: `dbe31cb` (ARCHITECTURE, ROLLBACK, ACTIONS state C5's failure and I55), `6d6476d` (a failed write is truncated away or the journal refuses appends; `test_a_failed_append_is_undone_and_the_journal_stays_readable`; I50 on reload), `4fcf705` (every attempted write counts against the rate limits), `b6a1c10` (SEMANTICS: early refusals, recovery's exception) |
+| Review 05's fsync finding (first wave, never given a row): `fsync: interval` synced only inside a later append | **fixed** `6d6476d`: a timer at half the interval; `test_interval_sync_happens_without_a_further_append`; the documents state the real bound |
+
 ### 06 Streaming algorithms
 
 | Requirement | Status |
@@ -95,6 +98,8 @@ report).
 | R10 gateway: monotonic intervals, first-token deadline, CR/LF SSE parsing, `usage` token counts | **fixed** `a348b12` (`test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadline`): times are the arrival's wall time plus monotonic elapsed time; keep-alive chunks no longer extend the first-token deadline; CRLF, CR and LF framing parsed linearly; reasoning and tool-call deltas count as output; `usage.completion_tokens` used when reported. SEMANTICS now says the first token is timed on receipt from the model server |
 | R11 BENCHMARKS.md with results, commit and a request-rate sweep | partial `6b54ca3`; reviews 02 and 04 found the commit missing too (the runs measured an uncommitted tree): see their rows below |
 | Minor: emitter eviction discarding unsent records, unpruned and uncapped per-stream service state, sketch re-sorting, unvalidated `sketch_eps`, per-replica bulkheads | partial: the emitter takes a batch out while it is in flight and puts a failed one back, dropping its oldest records if the buffer filled (`a348b12`, `test_emitter_never_mistakes_newer_records_for_the_batch_in_flight`); service state pruned and capped (`de44471`); the rest open |
+
+| Final review 06 (2026-11-07): the fsync bound; catch-up refused after a start-up grace; a late terminal event also reported missing; the grace described as waiting for buffered telemetry | **fixed**: `6d6476d` (timer sync), `ab0cf05` (`test_windows_behind_a_grace_moved_clock_close_in_steps`), `cfee91a` (`test_a_late_terminal_event_is_late_and_not_also_missing`; the reference model follows), `b6a1c10` (SEMANTICS: a fixed 60 s grace) |
 
 ### 07 Probability and statistics
 
