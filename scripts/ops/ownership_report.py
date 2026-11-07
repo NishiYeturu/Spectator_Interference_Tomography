@@ -295,7 +295,7 @@ def render(r: dict[str, Any], src: str) -> str:
           f"- Failed rollouts (a ReplicaSet that never had all its desired pods ready within 30 "
           f"minutes, from kube-state-metrics): {dep['failed_rollouts']} of {dep['with_history']} "
           f"with history; change failure rate {pct(cfr, 0) if cfr is not None else '-'}. "
-          "Deliberately failing rollouts of drill 17 count here; changes that needed a later fix "
+          "Deliberately failing rollouts of drill 11 (failed deployment) count here; changes that needed a later fix "
           "are listed by hand in OPERATING_RECORD.md.",
           f"- Manual interventions: {r['manual_interventions']['configuration_reloads']} "
           "configuration reloads, "
