@@ -8,7 +8,9 @@ the rate at the given offsets (seconds). Every request is recorded from the clie
 send time, first streamed token, end, HTTP status, outcome and tokens — which is the ground truth
 the experiments compare the monitor against (the monitor itself only sees what the gateway saw).
 ``--max-outstanding`` bounds open requests; arrivals beyond it are counted as ``not_sent`` (the
-generator's own overload), never silently skipped.
+generator's own overload), never silently skipped. ``--no-keepalive`` opens a new connection for
+every request (for measurements through a proxy that hides the server's closing of idle
+connections, such as ``kubectl port-forward``).
 """
 
 from __future__ import annotations
@@ -133,8 +135,8 @@ def _content(evt: bytes) -> bool:
 async def run_load(target: str, duration_s: float, schedule: list[tuple[float, float]],
                    max_tokens: int = 32, prompt_chars: int = 200, seed: int = 1,
                    max_outstanding: int = 256, timeout_s: float = 150.0,
-                   path: str = "/v1/completions",
-                   ignore_eos: bool = False) -> tuple[list[Result], int]:  # fmt: skip
+                   path: str = "/v1/completions", ignore_eos: bool = False,
+                   keepalive: bool = True) -> tuple[list[Result], int]:  # fmt: skip
     import aiohttp
 
     rng = random.Random(seed)
@@ -142,7 +144,10 @@ async def run_load(target: str, duration_s: float, schedule: list[tuple[float, f
     results: list[Result] = []
     not_sent = 0
     tasks: set[asyncio.Task[None]] = set()
-    conn = aiohttp.TCPConnector(limit=max_outstanding)
+    # keepalive=False opens a connection per request: through `kubectl port-forward`, reused
+    # keep-alive connections that the server had closed failed as ServerDisconnectedError with no
+    # response (the first inference-knee run, OPERATING_RECORD 14:15-14:22)
+    conn = aiohttp.TCPConnector(limit=max_outstanding, force_close=not keepalive)
     async with aiohttp.ClientSession(connector=conn) as session:
         t0 = time.time()
         t_next = 0.0

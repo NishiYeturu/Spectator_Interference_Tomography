@@ -100,7 +100,7 @@ def _loadgen(a: argparse.Namespace) -> int:
 
     return main(a.target, a.rate, a.duration, a.out, a.schedule, max_tokens=a.max_tokens,
                 prompt_chars=a.prompt_chars, seed=a.seed, max_outstanding=a.max_outstanding,
-                ignore_eos=a.ignore_eos)  # fmt: skip
+                ignore_eos=a.ignore_eos, keepalive=not a.no_keepalive)  # fmt: skip
 
 
 def _noise(a: argparse.Namespace) -> int:
@@ -439,6 +439,11 @@ def add_commands(sub: Any) -> None:
     p.add_argument("--ignore-eos", action="store_true",
                    help="ask the server to generate all --max-tokens tokens (llama.cpp's "
                         "ignore_eos), so every request has a first token")  # fmt: skip
+    p.add_argument(
+        "--no-keepalive",
+        action="store_true",
+        help="a new connection per request (measuring through kubectl port-forward)",
+    )
     p.add_argument("--out")
     p.set_defaults(func=_loadgen)
 

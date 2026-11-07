@@ -562,6 +562,36 @@ def test_loadgen_classifies_refusals_errors_and_timeouts_and_counts_what_it_did_
     asyncio.run(go())
 
 
+def test_loadgen_can_open_a_connection_per_request() -> None:
+    """``--no-keepalive``: through ``kubectl port-forward`` reused keep-alive connections failed
+    with no response, so the inference knee opens one connection per request."""
+
+    async def go() -> None:
+        ports: list[int] = []
+
+        async def h(request: web.Request) -> web.Response:
+            await request.read()
+            ports.append(request.transport.get_extra_info("peername")[1])  # type: ignore[union-attr]
+            return web.Response(text='data: {"choices": [{"text": "x"}]}\n\n')
+
+        app = web.Application()
+        app.router.add_post("/v1/completions", h)
+        srv = TestServer(app)
+        await srv.start_server()
+        target = str(srv.make_url("")).rstrip("/")
+        try:
+            res, _ = await run_load(target, 0.6, [(0.0, 30.0)], seed=4, keepalive=False)
+            assert len(res) > 3 and len(set(ports)) == len(res)  # a new connection each time
+            assert all(r.outcome == "ok" and r.tokens == 1 for r in res)
+            ports.clear()
+            res, _ = await run_load(target, 0.6, [(0.0, 30.0)], seed=4)
+            assert len(set(ports)) < len(res)  # the default reuses connections
+        finally:
+            await srv.close()
+
+    asyncio.run(go())
+
+
 def test_loadgen_helpers() -> None:
     assert parse_schedule(None, 2.0) == [(0.0, 2.0)]
     assert parse_schedule("300:6,60:3", 2.0) == [(0.0, 2.0), (60.0, 3.0), (300.0, 6.0)]

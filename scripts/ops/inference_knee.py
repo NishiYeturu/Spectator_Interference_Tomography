@@ -5,7 +5,10 @@ objective (review 02, R7 and V8).
 
 Against `llm-stable` directly (port-forwarded; the gateway's bulkheads are not in the path), with
 the requests the platform's load generator sends (`sit loadgen`: a 200-character prompt, 24
-output tokens with `ignore_eos`, streamed). The in-cluster load generator is scaled to zero for
+output tokens with `ignore_eos`, streamed), each on a new connection (`--no-keepalive`): the
+first run reused keep-alive connections through the port-forward and 2 of 37 and 15 of 67
+requests failed with no response (ServerDisconnectedError), at TTFT p95 under 0.4 s, which
+measured the tunnel, not the server (`results/operations/inference-knee/superseded/`). The in-cluster load generator is scaled to zero for
 the measurement and restored afterwards; nothing else is changed. Each rate runs for `--step-s`
 seconds, then the server drains (all requests finished) before the next; the sweep stops after
 two consecutive rates over the objective. Recorded per rate: requests sent and finished, errors
@@ -49,6 +52,7 @@ def step(rate: float, seconds: float, port: int, out: Path) -> dict[str, Any]:
     r = subprocess.run([sys.executable, "-m", "sit.cli", "loadgen", "--target",
                         f"http://127.0.0.1:{port}", "--rate", str(rate), "--duration", str(seconds),
                         "--max-tokens", "24", "--seed", str(int(rate * 100)), "--ignore-eos",
+                        "--no-keepalive",
                         "--out", str(csv_path)], capture_output=True, text=True)  # fmt: skip
     rows: list[dict[str, str]] = []
     if csv_path.exists():
@@ -81,7 +85,7 @@ def main() -> int:
         ROOT / "results/operations/inference-knee" / time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     )
     out.mkdir(parents=True, exist_ok=True)
-    record: dict[str, Any] = {"target": a.target, "objective_ttft_p95_s": SLO_S,
+    record: dict[str, Any] = {"target": a.target, "objective_ttft_p95_s": SLO_S, "client_keepalive": False,
                               "build": d.build_info(), "steps": []}  # fmt: skip
     replicas = d.kubectl("get", "deployment", "loadgen", "-o", "jsonpath={.spec.replicas}",
                          check=False).strip() or "0"  # fmt: skip

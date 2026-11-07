@@ -1,0 +1,89 @@
+{
+ "target": "svc/llm-stable",
+ "objective_ttft_p95_s": 2.0,
+ "build": {
+  "commit": "2e95580dcf3a242c8e186ed7865b61d0af476dd5",
+  "uncommitted_changes": true,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-6bb786b766-b7kzl/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ },
+ "steps": [
+  {
+   "rate": 0.25,
+   "seconds": 150.0,
+   "sent": 37,
+   "ok": 35,
+   "failed": 2,
+   "failed_share": 0.05405405405405406,
+   "outcomes": {
+    "error": 2,
+    "ok": 35
+   },
+   "ttft_s": {
+    "p50": 0.16916489601135254,
+    "p90": 0.29778599739074707,
+    "p95": 0.3478560447692871,
+    "p99": 1.269139051437378
+   },
+   "e2e_s": {
+    "p50": 1.0186569690704346,
+    "p95": 1.7164709568023682
+   },
+   "wall_s": 148.92945957183838,
+   "loadavg_start": [
+    1.43212890625,
+    2.05029296875,
+    1.06591796875
+   ],
+   "loadavg_end": [
+    0.63037109375,
+    1.44873046875,
+    0.9833984375
+   ],
+   "loadgen_returncode": 0,
+   "within_objective": false
+  },
+  {
+   "rate": 0.5,
+   "seconds": 150.0,
+   "sent": 67,
+   "ok": 52,
+   "failed": 15,
+   "failed_share": 0.22388059701492538,
+   "outcomes": {
+    "error": 15,
+    "ok": 52
+   },
+   "ttft_s": {
+    "p50": 0.1655111312866211,
+    "p90": 0.22451996803283691,
+    "p95": 0.2711951732635498,
+    "p99": 0.49579596519470215
+   },
+   "e2e_s": {
+    "p50": 0.9350240230560303,
+    "p95": 1.3929669857025146
+   },
+   "wall_s": 150.6989824771881,
+   "loadavg_start": [
+    0.380859375,
+    1.30859375,
+    0.951171875
+   ],
+   "loadavg_end": [
+    0.50341796875,
+    1.0458984375,
+    0.9091796875
+   ],
+   "loadgen_returncode": 0,
+   "within_objective": false
+  }
+ ],
+ "loadgen_replicas_before": "1",
+ "knee_rate_req_per_s": null
+}
