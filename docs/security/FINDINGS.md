@@ -38,7 +38,7 @@ audit or penetration test. The threat model is [THREAT_MODEL.md](THREAT_MODEL.md
 | F12 | Secret volumes mounted every key; the gateway pod could not read its 0440 files (no fsGroup) | low | **fixed**: each workload mounts only its keys, with fsGroup; checked by `check_manifests.py` |
 | F13 | NetworkPolicies were not enforced on the development host (kindnet's policy engine needs the nftables queue expression; the kernel lacks it) | high (for that host) | **fixed for kind**: firewall-only kube-router add-on (pinned), verified 8/8; on GKE Dataplane V2 enforces policies |
 | F14 | A drill authorization outlived its drill and the monitor acted on it after a sandbox restart (OPERATING_RECORD.md, Run 2) | medium | **fixed**: drill authorizations expire with the drill; harness resets faults before a run |
-| F15 | gitleaks `generic-api-key` on an exported audit record | - | **false positive**: the controller's idempotency key (a SHA-256 prefix); `.gitleaks.toml` allowlists exactly that field in `results/` evidence files |
+| F15 | gitleaks `generic-api-key` on an exported audit record | - | **false positive**: the controller's idempotency key (a SHA-256 prefix); `.gitleaks.toml` allowlists exactly that field in `results/` evidence files (JSON files only, until F28) |
 | F16 | Release workflow used a third-party action to publish (zizmor `superfluous-actions`) | info | **fixed**: `gh release create`, already on the runner |
 | F17 | zizmor `self-repository`: reusable workflow referenced as `./...` | low | **accepted**: the documented syntax that actionlint and GitHub support |
 | F18 | Checkov CKV_GCP_13: client certificates not explicitly disabled | medium | **fixed**: `issue_client_certificate = false` |
@@ -51,6 +51,7 @@ audit or penetration test. The threat model is [THREAT_MODEL.md](THREAT_MODEL.md
 | F25 | Checkov CKV_K8S_38: ServiceAccount tokens mounted | low | **necessary**: the monitor (actions), Prometheus (discovery) and kube-state-metrics need them; every other pod has `automountServiceAccountToken: false` |
 | F26 | Checkov CKV_K8S_40: Grafana runs as uid 472 | low | **accepted**: the upstream image's user |
 | F27 | No egress NetworkPolicy | low | **open**: DNS, the API server and image pulls would need explicit rules; listed as a reliability-review risk |
+| F28 | gitleaks rerun (local CI run 3, 2026-11-07 16:47 UTC, 454 commits): 23 `generic-api-key` findings, all in the action audit logs saved as JSON lines (`results/operations/kind-2026-11-07/*/actions.jsonl`) | - | **false positives, allowlist fixed**: every flagged value is the controller's 32-hex-digit idempotency key (each checked); F15's allowlist matched `.json` only and now matches `.jsonl` too; the rescan finds no leaks. The CI security job would have failed on these commits |
 
 ## Not done
 
