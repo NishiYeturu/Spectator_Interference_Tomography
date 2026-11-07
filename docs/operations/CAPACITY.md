@@ -52,6 +52,12 @@ From the benchmarks (one process, two vCPUs, cluster paused):
   deployment sends about 2.5 events per second.
 * State: 64 KB per stream (three SLOs, four burn-rate rules each, three days of 60 s windows).
   10,000 streams: 638 MB of state.
+* Requests in flight: about 360 bytes each (record, id and expiry index; `tracemalloc` over
+  100,000 started requests in one stream, 2026-11-07). The engine refuses new requests beyond
+  `engine.max_inflight_total` (500,000 in the deployed configuration, about 180 MB) as well as
+  beyond the per-stream cap. Finished requests are remembered for deduplication for
+  `dedup_retention` (600 s): at the reference load that is negligible, at 10,000 requests per
+  second it would be 6 million ids, which no cap bounds yet (THREAT_MODEL D2).
 * Pauses, the real limit: the engine is single-threaded, so closing a window for every stream
   and writing a checkpoint stop ingestion while they run. At 1,000 streams: 0.21 s per window
   close and 0.39 s per checkpoint. At 10,000 streams: 2.3 s and 4.9 s, every 60 s.
