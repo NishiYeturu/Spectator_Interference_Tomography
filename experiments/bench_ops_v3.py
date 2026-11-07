@@ -38,6 +38,8 @@ What this version adds:
   from the monitor's own counters: applied and refused events by status; also HTTP results,
   acknowledgement latency, event-loop lag, peak resident memory, journal and checkpoint size,
   windows closed and checkpoints taken.
+* **profile**: cProfile of ingest and window close at 1,000 streams, at the named commit (the
+  first harness's archived profile was written after the change it motivated).
 * **gateway** (review 04, R6 and V7): a backend that sleeps (not CPU-bound) and writes its send
   time into each chunk; the gateway with tracing on (to a local OTLP sink) and telemetry to a
   capture endpoint. Measured: the client's TTFT directly and through the gateway, and the
@@ -71,7 +73,7 @@ from experiments.bench_ops import T0, _engine, _free_port, _pcts, _rss_mib, _wai
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = REPO / "results" / "bench-ops" / "v3"
-OPS = ("bytes", "engine", "close", "ckpt", "stall", "sustained", "gateway")
+OPS = ("bytes", "engine", "close", "ckpt", "profile", "stall", "sustained", "gateway")
 
 
 # ---------------------------------------------------------------------------------- provenance
@@ -900,6 +902,16 @@ def main() -> int:
         elif part == "stall":
             res = stall(50 if q else a.stall_streams, 20, 30.0 if q else 660.0,
                         15.0 if q else 390.0)  # fmt: skip
+        elif part == "profile":
+            from experiments.bench_ops import profile_engine
+
+            # cProfile inflates the profiled paths three to four times: read shares, not times
+            text = profile_engine(streams=200 if q else 1000, per_window=20)
+            (out / "profile_engine.txt").write_text(
+                f"commit {meta['commit']} (dirty: {meta['dirty']}); cProfile inflates the "
+                "profiled paths about 3.5-4.4 times (review 04): read shares, not times\n\n"
+                + text)  # fmt: skip
+            res = {"file": "profile_engine.txt"}
         elif part == "gateway":
             res = gateway_error([1, 4] if q else [1, 16, 64], 1 if q else 5, 20 if q else 200,
                                 [False] if q else [False, True])  # fmt: skip
