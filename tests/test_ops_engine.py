@@ -388,3 +388,25 @@ def test_a_late_terminal_event_is_late_and_not_also_missing() -> None:
     assert eng.ingest([Event("chat/a", "x", Phase.COMPLETED, T0 + 5.0)])["duplicate"] == 1
     outs = windows(eng.advance(T0 + 400.0))  # well past the request timeout
     assert sum(w.counts.get("missing", 0) for w in outs) == 0
+
+
+def test_windows_behind_a_grace_moved_clock_close_in_steps() -> None:
+    """Final review 06: after a start-up grace moved the clock (close=False) past more windows
+    than one advance may close, every later tick was refused and no window closed again."""
+    import dataclasses
+
+    cfg = dataclasses.replace(CFG, max_close_per_advance=10)
+    eng = Engine(cfg, SLOS)
+    eng.ingest([Event("chat/a", "x", Phase.ARRIVED, T0), Event("chat/a", "x", Phase.COMPLETED,
+                                                               T0 + 1)])  # fmt: skip
+    eng.advance(T0 + 20.0)
+    k0 = eng.next_k
+    later = T0 + 20.0 + 25 * cfg.width_s  # a 25-window outage
+    assert eng.advance(later, close=False) == []  # the grace holds the windows open
+    closed = 0
+    for _ in range(5):  # the service's catch-up ticks
+        closed += len({w.index for w in windows(eng.advance(eng.advance_limit(later)))})
+    assert eng.next_k == eng.window_of(later - cfg.allowed_lateness_s)
+    assert closed == eng.next_k - k0 and closed > cfg.max_close_per_advance
+    with pytest.raises(EngineError):  # a clock jump in the wrong unit is still refused
+        eng.advance(later * 1000.0)

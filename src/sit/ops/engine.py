@@ -505,10 +505,17 @@ class Engine:
         target = self.window_of(now - self.cfg.allowed_lateness_s)  # windows < target close
         n = target - self.next_k
         if n > self.cfg.max_close_per_advance:
-            raise EngineError(
-                f"advancing to {now} would close {n} windows (max_close_per_advance="
-                f"{self.cfg.max_close_per_advance}): is the clock in the right unit? Nothing changed"
-            )
+            # A clock that jumps this far is in the wrong unit. Windows that lag behind a clock a
+            # start-up grace already moved (close=False) close in steps instead: refusing them
+            # left every later tick refused and no window closing again (final review 06).
+            lag = self.window_of(self.clock - self.cfg.allowed_lateness_s)
+            if target - max(self.next_k, lag) > self.cfg.max_close_per_advance:
+                raise EngineError(
+                    f"advancing to {now} would close {n} windows (max_close_per_advance="
+                    f"{self.cfg.max_close_per_advance}): is the clock in the right unit? "
+                    "Nothing changed"
+                )
+            target = self.next_k + self.cfg.max_close_per_advance
         self.clock = now
         out: list[Any] = []
         while self.next_k < target:
