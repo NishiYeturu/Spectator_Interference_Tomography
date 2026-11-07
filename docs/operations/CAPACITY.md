@@ -122,8 +122,9 @@ asyncio event loop; while one of them runs, the others wait (HTTP requests queue
 buffer). Measured by the third harness at commit {COMMIT}: a window close at 20 requests per
 stream per window takes about {CLOSE_US_STREAM} µs per stream ({CLOSE_2000} s for 2,000
 streams), and each finished request adds about {CLOSE_US_REQ} µs, so a close grows with traffic
-as well as with streams (review 04); a checkpoint of 1,000 streams takes {CKPT_1000} s. The
-consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
+as well as with streams (review 04); a checkpoint of 1,000 streams takes {CKPT_1000} s. Run as a
+whole at the stream bound ({STALL_LINE}), the monitor answered its health check within
+{STALL_WORST_MS} ms at worst. The consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
 `sit_event_loop_lag_seconds` measures what the loop really did (`MonitorLoopStalled` at over 1 s,
 repeatedly; the readiness probe fails after 8 s).
 
