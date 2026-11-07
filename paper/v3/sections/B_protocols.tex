@@ -1,0 +1,209 @@
+\section{Protocols, deviations and hyperparameters}
+\label{app:protocols}
+
+The complete protocols are in the repository (\texttt{docs/PROTOCOL.md},
+\texttt{docs/PROTOCOL\_B.md}, \texttt{docs/PROTOCOL\_P.md}, \texttt{docs/PROTOCOL\_P2.md},
+\texttt{docs/PROTOCOL\_P3.md}, \texttt{docs/PROTOCOL\_P4.md}). Their commit history, and the times at which the repository host
+received each push, record when each choice was made (\texttt{docs/CHANGES\_V2.md} tabulates
+both). This appendix summarizes the choices and every deviation.
+
+\paragraph{Campaign A (first study).} Registered before the campaign. Seven deviations (D1--D7)
+are logged in \texttt{docs/DEVIATIONS.md}. The one that matters here is D7: heavy commands on the
+host during two TRAIN runs raised the SLO to \res{TBSLOconv}~s, so the test held too few episodes,
+and the cause of every disturbance was not known.
+
+\paragraph{Campaign B.} The design was committed as a draft during one excluded pilot run. A
+decision rule for the SLO, committed 38 seconds before the pilot ended and before its windows
+were read (but pushed only together with the pilot's result, so the order rests on the local
+commit time), kept Campaign A's rule (90th percentile of determined TRAIN-window p95) if the pilot
+yielded at least three eligible episodes. It yielded four of five, with every disturbance
+producing its own episode. From that yield alone, TEST was extended from 12 to 14 runs. The aim
+was to place the projected 56 eligible episodes where one discordant episode still allows the
+equivalence conclusion. Exact precision and power were computed before any study run:
+
+\begin{itemize}
+  \item With $n$ eligible episodes, the 10-point margin is reachable only if at most $k$ are
+    detected by SIT-forecast alone: $k=0$ for $n = 29$--$45$, $1$ for $46$--$60$, $2$ for
+    $61$--$75$, $3$ for $76$--$88$. Correction C1 fixed the band boundaries, which were first
+    computed on even $n$ only.
+  \item Power of the exact McNemar test against a 10-point gain with no losses is 0.21, 0.38,
+    0.56 and 0.82 at $n = 40, 50, 60, 80$.
+\end{itemize}
+
+The registered hypotheses are HB1 (chained calibration within 3 points), HB2 with its
+equivalence co-primary, HB2-lead, HB3, HB4 (injection-aligned first crossing, stratified by ramp)
+and HB5 (sketch decisions). The protocol forbade CPU-heavy commands on the host during runs. The
+activity log, committed with the data, records six accidental Python invocations, five of them
+empty start-ups of about 20 ms and one a 0.2-second read of two result files (during runs
+\texttt{b-03}, \texttt{b-05}, \texttt{b-10} and \texttt{b-11}), but it records only commands the
+harness wrapped. The agent running the campaign also made \res{TBBCommitsDuring} commits while runs
+were active, \res{TBBCommitsTest} of them inside analysed windows of TEST runs (one wrote
+\res{TBBCommitMaxMB}~MB of result files during an injection of \texttt{b-10}; one during
+\texttt{b-11} carries numbers computed from development episode files), and a data-access check ran
+during the repeat of \texttt{b-04}; the remediation reconstructed these from the repository
+history (\texttt{results/remediation/review\_testbed.json}). At the registered SLO all \res{TBBBreachWindows} breach windows fell within a
+logged injection or the 120~s after it; under the registered SLO sensitivity analysis at three
+times the quiet median, the pipeline attributed 3 of 63 eligible TEST episodes to no logged
+injection. A rehearsal of the analysis on
+development runs only, between TEST chunks 4 and 5, is logged in
+\texttt{data/testbed/campaign-2026-11b/rehearsal/}. Run \texttt{b-04} (TRAIN) was cut short by a
+container restart and repeated with the same seed in the final chunk; because the runner follows
+plan order, the repeat ran after TEST runs \texttt{b-10} to \texttt{b-19} rather than before them
+(deviation C2). The analysis ran once, after the last run, so no TEST outcome informed it, but the
+splits are not in time order, and the repeat moves the SLO from \res{TBBSLOWithoutBFour}~s
+(\texttt{b-01} to \texttt{b-03}) to \res{TBBSLO}~s. The memory-bandwidth interferer checks the clock only between units of work (two copies of
+64~MiB), which took about \res{MembwIterMs}~ms on a host of the same type, so its intensity moves in
+steps of about \res{MembwStepPts} points per 50~ms period and is rounded up (a commanded 0.604
+delivers about \res{MembwDelivered}\%); the CPU kind's unit takes \res{CPUIterMs}~ms, so its ramps
+are smooth (post hoc). Deviation C4, logged during the remediation: the
+protocol states Campaign A's error-share exclusion rule as 1\%, but that rule and the code use
+5\%; every Campaign B run returned all 3{,}000 requests without error, so nothing depends on it.
+
+\paragraph{Production TTFT (P).} Registered at 22:07:25 UTC after schema validation, all-week traffic
+counts and development-week latency; the TEST weeks were read seven seconds later by the
+registered script. Design choices made on development data:
+\begin{itemize}
+  \item \emph{Windows}: 300 s, because 15 s windows are infeasible.
+  \item \emph{Strata}: at least 200 determined TRAIN windows and 50 each in CAL-A and CAL-B,
+    plus 200 determined TEST windows judged from request start times alone (traffic, not
+    outcomes).
+  \item \emph{SLO}: the original rule, applied per stratum.
+\end{itemize}
+At the 0.8 SLO quantile, one stratum had no normal CAL-B window and was not evaluable. The
+development numbers behind each choice are in \texttt{docs/PROTOCOL\_P.md} section 4. Two
+deviations are logged there. P1: before registration, the script that counted window occupancy
+over all weeks read the TTFT column of the TEST weeks, as a time offset and to count invalid
+values; it output no latency statistic, but the registration's statement that no TEST-week
+latency had been read was broader than the facts. P2: after the TEST read, the GBT forecaster
+gained a faster batch scorer, tested equal to streaming; a repeated TEST run, and a third one
+during verification, reproduced every output file except wall-clock timing. The analysis
+script then gained the registered Holm correction for per-stratum equivalence, which its first
+version had omitted, and the post-hoc dependence checks of \cref{sec:results-prod}.
+
+\paragraph{Production end-to-end latency (P2).} Registered at 22:49:28 UTC with the same design rules.
+The day boundaries of the splits were fixed in code before the development summary was first
+computed, in the same working session, and were not committed separately. The registration says
+so. Deviation Q1 applies P2's analysis changes here. Deviation Q2, found during this revision,
+corrects the registration's statement that the TEST days were not read for latency: the column
+statistics in its section 2 (the share of 0~s elapsed times, the median response lengths and
+output tokens per second) were computed before registration over all 110 days, TEST days
+included. No window quantile, SLO, breach or episode was computed, no registered choice uses
+those statistics, and a script now recomputes them over all days and over the development days
+alone (\texttt{experiments/production/bg\_q2\_check.py}).
+
+\paragraph{Coding-agent call latency (P3).} Registered at 00:35:29 UTC the next day, after a probe of one
+development day found that a call's timestamp behaves like its end (an inference from call order;
+the publisher's schema does not say), and after a development
+analysis of the four development days from which every call observed in the TEST period had
+been removed. The TEST archives were opened afterwards, by the registered conversion. Choices
+made on development data:
+\begin{itemize}
+  \item \emph{Windows}: 15 s, the original definition, on every model with at least 80\% of its
+    CAL-B windows determined (two models); 60 s on the nine models meeting the same rule at that
+    width, as a registered secondary analysis.
+  \item \emph{Dependence}: equivalence is claimed only if the Clopper--Pearson bound and the
+    bound after the design effect for clustering by UTC hour are both below 10 points.
+  \item \emph{TEST traffic} was judged only from the archive sizes: the weekend holds about a
+    fifth of a weekday's sessions.
+\end{itemize}
+The archive digests were pushed at 02:14:52 and the TEST archives were first opened at
+\res{GHTestReadTimeUTC}, by the registered conversion. Deviation R1, before the TEST read, dropped
+unregistered models' calls before building records, to fit the host's memory; no result can
+change. R2, after it, corrects the registration's statement that the GBT forecaster's ten seeds
+coincide: they do on the other traces, but this trace's 15 s training sets are large enough for
+the library to stop early on a random validation split, so the range over seeds is reported
+beside the registered seed 0. After the TEST read, a descriptive table of each day
+(\cref{tab:gh-days}) and the lengths of eligible episodes by outcome, on TEST and on the
+rehearsal, were added to describe what the registered analyses met; neither is a test. The
+registered analysis script also computed the design effect and a bootstrap with model-days as
+clusters. They are registered outputs,
+though not part of the decision rule, and they mostly measure the difference between the two
+models (\cref{sec:results-prod}). The registered secondary and sensitivity analyses ran
+after these were written. The paired comparisons of the spread-only detector with the p95
+threshold on every production trace (\cref{tab:spread-static,tab:spread-raw}) were added after
+them, the second after an internal review, and are exploratory.
+
+\paragraph{One-year serving trace (P4).} Registered at 17:03:19 UTC on 2026-11-06, two days after
+the other studies had been evaluated. Before registration the protocol records four reads, each with
+its time: the dataset card and the Parquet footers; request counts per model, endpoint and day of
+the development days (282--323) and their TTFT; and request counts of the TEST days from start
+times alone, without the latency column. Choices made on development data:
+\begin{itemize}
+  \item \emph{Strata}: (model, streaming endpoint) pairs with at least 5{,}760 requests with a TTFT
+    (20 per window on average) on every development day and at least 5{,}760 requests on 39 of the
+    43 TEST days; the six with the most development requests are registered.
+  \item \emph{Windows and SLO}: 300 s (60 s as a registered sensitivity analysis), the original SLO
+    rule per stratum, and the 0.8 and 0.95 quantile rules as sensitivity analyses.
+  \item \emph{The day-level bound} (HP4-3): six valid bounds were compared by simulation on 43 days
+    whose episode counts were drawn from the development days, with day-to-day variation of the
+    share (intra-day correlation 0.1), by a rule fixed in the script before it ran: the highest
+    mean probability of a bound below 10 points when $\theta \le 0.02$. The fixed bet of 0.95 won
+    (probability 1.00, 0.99 and 0.88 at $\theta = 0$, 0.01 and 0.02; 0.03 at 0.05; 0 at 0.10).
+\end{itemize}
+The rehearsal with CAL-B standing in for TEST ran after the bound was chosen. A guard in the code
+refused to read TEST days until the protocol was committed. The TEST days were first read at
+\res{CUTestReadTimeUTC}, 11 s after registration, and the registered run and analyses ran once.
+Deviation D1: while that run was going, a post-hoc script written for the other sources read the
+three strata already finished and printed their discordant counts (13 and 18 of 595 eligible
+episodes); no registered choice could change, and none did. D2 corrects the protocol's wording of
+the day-level bound's assumption (independent days that share one mean, not merely independent
+days). D3 discloses details of the development reads: the development extraction read whole Parquet
+row groups, so the TTFTs of the row group straddling the first TEST day were held in memory and
+discarded unused; the share of requests without a TTFT had risen in two streams' CAL-B days, which
+the protocol did not report; the first TRAIN day lacked requests started the day before; and the
+code's guard checked that the protocol was committed, not that it was pushed (the local record
+shows the push 8~s before the TEST read).
+
+\paragraph{Added after an external audit (all post hoc).} After every registered analysis had
+run, an external audit of the repository, and the remediation that followed it, led to analyses
+that qualify, and do not replace, registered results: the dependence-aware bounds and their
+coverage simulation (\cref{tab:dependence}); the exact-versus-sketch validation of HB5 against
+exact SLO truth (\cref{tab:sketch}); the coding-agent analysis with timestamps read as call
+starts; the reconstruction of every pre-registration data access (\texttt{docs/DATA\_ACCESS.md}),
+which found deviation Q2; a corrected z-score beside the registered one, which is degenerate
+(\cref{tab:zscore}); BurstGPT with every request placed 1~s and 2~s later; Campaign B's
+registered HB2-lead and AUROC intervals, which had not been computed (\cref{tab:tbb-auroc}); which
+1\% trackers ever reached their calibration scores; and the recall-difference bootstrap over
+other resampling units (\cref{sec:evidence}). The remediation also found an error in the first
+statement of the run bounds of \cref{prop:speed} (one window too many when the ratio is an
+integer), corrected in \cref{app:proofs}, and a recomputation of the production results from the
+raw traces by separate code found deviation Q3: the registration's count of 2{,}793 determined
+GPT-4/API TEST windows was taken on a grid anchored 110~s before the registered one, on which it
+is 2{,}800; the count served only a threshold of 200 windows, so nothing changes. Five further
+internal review passes, all by AI instances, led to more post-hoc checks
+(\texttt{experiments/review\_checks.py}): the assay table (\cref{tab:assay}); Campaign B's HB2 with
+matched configurations, its onset profile, the attribution of its breach windows and the host
+activity during its runs; the cluster-level tests of the significant comparisons; the stratified
+day bootstrap of the coding agent; the Holm correction over the raw-spread pairings; FreeInference's
+day concentration and look-ahead; the exact error of the beta-binomial bound with one episode per
+cluster; the efficiency gain by direction of the change (\cref{tab:efficiency}); and the coverage
+simulation re-run at \res{DepSims} replications with a separate random stream per setting.
+
+\paragraph{Hyperparameters.} Every study uses the same detectors and grids
+(\cref{tab:grids}), the same calibration rules ($\eta = 0.02B$, range margin 0.5, PAC
+$\delta = 0.1$) and the same labels ($H = 4$, $n_{\min} = 20$).
+
+% The v0.1 table is generated at \small and is kept unchanged; here it is set one size smaller
+% so that it fits the TMLR text width.
+\begingroup\renewcommand{\small}{\footnotesize}\restab{tab_grids}\endgroup
+
+\subsection{Inference under dependence}
+\label{app:dependence}
+
+All analyses in this subsection are post hoc. For every source and cluster unit (run, UTC
+day, UTC hour) we report six bounds on $p = P(\text{only SIT-forecast detects})$, each with what it
+assumes: the registered Clopper--Pearson bound (independent episodes); the Kish-adjusted bound; a
+cluster bootstrap (the 95th percentile of the forecast-only share over 10{,}000 resamples of whole
+clusters, degenerate when no forecast-only episode occurs and optimistic with few clusters); a
+ratio estimator plus a $t_{k-1}$ multiple of its cluster-robust (CR1) standard error; the upper end
+of a profile-likelihood interval under a beta-binomial model of cluster rates; and the mean of
+cluster proportions plus $\sqrt{\log(20)/2k}$ over $k$ clusters, which is valid under any
+dependence within clusters provided clusters are independent, for the cluster-averaged estimand
+(Hoeffding). We simulated, with each source's own cluster sizes and \res{DepSims} replications per
+setting, each setting with its own random stream, how often each bound falls below a true $p$ of
+10 points under three kinds of clustering: a beta-binomial intra-cluster correlation of 0 to 0.4,
+persistence from one episode to the next within a cluster, and two strata of different rates. A
+bound ``keeps coverage'' if it wrongly excludes a 10-point gain in at most \res{DepCoverageTol}\%
+of replications in every setting (5\% plus two Monte Carlo standard errors). The simulation never
+generates dependence between clusters. These analyses describe the strength of the registered
+conclusions; they do not replace them.

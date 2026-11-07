@@ -291,6 +291,52 @@ def pilot() -> int:
     return 0
 
 
+def check(k: int) -> int:
+    """A fault-only check before the episodes: the fault at ``k`` replicas for FAULT_S with every
+    action in its committed mode (nothing acts), then the stable stream's window p95 TTFT. Not an
+    episode; it tells whether the fault the rule chose breaches the SLO at all."""
+    out = OUT / f"check-k{k}.json"
+    if out.exists():
+        print(out.read_text())
+        return 0
+    fw = d.Forwards()
+    try:
+        fw.ensure()
+        d.set_actions(False)  # the committed policy: dry_run, nothing changes
+        t_calm, calm = now(), 0
+        while now() < t_calm + 900 and calm < 3:
+            fw.ensure()
+            calm = calm + 1 if stable_calm() else 0
+            time.sleep(5)
+        t0 = now()
+        d.scale("deployment", "batch-cpu", k)
+        try:
+            while now() < t0 + FAULT_S:
+                fw.ensure()
+                time.sleep(10)
+        finally:
+            d.scale("deployment", "batch-cpu", 0)
+        t1 = now()
+        time.sleep(120)  # let the last fault windows close
+    finally:
+        fw.close()
+    outputs = outputs_copy(OUT / f"outputs-check-k{k}.ndjson")
+    p95 = []
+    for line in outputs.read_text().splitlines():
+        r = json.loads(line)
+        if r.get("type") == "WindowRecord" and r.get("stream") == "chat/stable" and \
+                t0 <= r["t_start"] < t1 + 60:  # fmt: skip
+            p95.append((d.iso(r["t_start"]), r["latency"]["ttft"]["n"], window_p95(r),
+                        (r["slo"].get("ttft") or {}).get("bad", 0)))  # fmt: skip
+    res = {"k": k, "steady_before": calm >= 3, "fault_start": d.iso(t0), "fault_end": d.iso(t1),
+           "stable_windows": p95,
+           "max_window_p95_ttft": max((v for _, _, v, _ in p95 if v == v), default=float("nan")),
+           "bad_ttft": sum(b for *_, b in p95)}  # fmt: skip
+    out.write_text(json.dumps(res, indent=1))
+    print(json.dumps({k2: res[k2] for k2 in ("k", "max_window_p95_ttft", "bad_ttft")}))
+    return 0
+
+
 def window_p95(r: dict[str, Any]) -> float:
     """The window's p95 TTFT from a WindowRecord (NaN when the window had no TTFT)."""
     lat = (r.get("latency") or {}).get("ttft") or {}
@@ -374,8 +420,8 @@ def analyze() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase",
-                    choices=["pilot", "train", "fit", "deploy-detector", "eval", "analyze"])  # fmt: skip
+    ap.add_argument("phase", choices=["pilot", "check", "train", "fit", "deploy-detector",
+                                      "eval", "analyze"])  # fmt: skip
     ap.add_argument("--k", default="auto",
                     help="batch-cpu replicas during the fault; auto: from the pilot (pilot.json)")  # fmt: skip
     ap.add_argument("--blocks", type=int, default=2)
@@ -386,6 +432,8 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     if a.phase == "pilot":
         return pilot()
+    if a.phase == "check":
+        return check(chosen_k(a.k))
     if a.phase == "train":
         fw = d.Forwards()
         try:

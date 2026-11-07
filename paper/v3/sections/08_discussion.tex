@@ -1,0 +1,121 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the evidence supports.}
+\begin{enumerate}
+  \item \textbf{Adding the spread to a level forecaster brought no detectable gain anywhere, and
+    the largest test cannot say much more.} On the one-year trace the registered bound excludes a
+    gain above \res{CUUpper} points per episode, and clustering changes it little (intra-day
+    correlation \res{CUIccRunDay}); with days as the units the registered bound, \res{CUDayUpper}
+    points, only just excludes 10, not with the 0.95 SLO rule (\res{CUDaySensQNinetyFiveUpper}), and
+    only under exchangeable days. But both forecasters caught no more episodes early than chance
+    alarms would on the streams holding most episodes, so the exclusion is about these detectors,
+    not about what the spread carries. On the three smaller traces an exclusion rests on an
+    independence assumption that post-hoc checks question: same-day concentration on FreeInference,
+    a coverage slightly below nominal and near-chance detectors on the coding agent, and SLO
+    choices that flip the decision on the testbed. Gains of a few points are excluded nowhere.
+  \item \textbf{Where windows were largest, the spread alone did as well as the p95 (exploratory).}
+    Only the one-year trace's busiest stream held windows mostly above the 1{,}000 requests at which
+    the spread led in simulation, and there a detector on the current window's spread caught
+    \res{CUBusyRecallSpread}\% of episodes early, about twice the chance level and on a par with the
+    p95 threshold (\res{CUBusyRecallStatic}\%), while the forecasters caught about
+    \res{CUBusyRecallL}\%. This is one stream, examined after the registered analyses, and the
+    corrected crossing order does not show the spread leaving its normal range first more often
+    than the p95. It is a reason to test the spread with a better detector, not evidence that it
+    leads. The testbed's contention slowed requests in proportion and then overloaded the queue, a
+    path along which the spread cannot lead. The production SLOs are statistical, so breaches are
+    routine excursions, and two traces measure end-to-end latency, which follows response length.
+  \item \textbf{A tracked threshold on the window p95 is the baseline to beat.} It was not
+    significantly worse than either forecaster on the three smaller traces and significantly better
+    than both on the one-year trace (\res{CUStaticRecall}\% early recall against
+    \res{CURecallForecast}\%); on the testbed, where disturbances build over several windows,
+    SIT-forecast detected more. A monitoring team should start with a calibrated threshold on the
+    window p95 and add a forecaster or a shape feature only where it beats that threshold on its
+    own data.
+  \item \textbf{Calibration under drift is where the guarantee earns its keep.} Fixed thresholds
+    failed in opposite directions on different streams, and tracking removed both failures wherever
+    it saw enough normal windows: guaranteed on the densest streams, measured on smaller ones.
+  \item \textbf{The theory does not explain the null; it says what a test must contain.} In finite
+    windows the spread's value depends on the direction of the change. The null is consistent with
+    scale and queueing degradations, with windows too small for the spread's noise, with detectors
+    that barely anticipate breaches, and with a true absence of the effect; on the one-year trace the
+    third applies to most episodes, and only one stream had windows large enough to rule out the
+    second.
+\end{enumerate}
+
+\paragraph{When should a monitor use what?} On a \emph{dense stream} (thousands of normal windows
+per calibration horizon), track the threshold of a p95-level score and expect the stated
+false-alarm rate. On a \emph{sparse stream} the guarantee is vacuous or nearly so: pool calibration
+across similar streams, lengthen windows, or accept an uncalibrated alarm and say so. \emph{Shape
+features} earned their cost in none of the registered comparisons; the one exploratory sign of a
+use is the spread alone in the one-year trace's busiest stream. A test that could find one should
+use a detector that beats chance, large windows, and contain a slow subpopulation holding the tail,
+changes of location rather than scale and long stretches in breach, and should show with a
+planted signal, as \cref{tab:positive-control} does for the testbed, that its pipeline detects a
+lead when one exists. We compared no multi-window burn-rate alert and no load signal (arrival rate, slot
+occupancy, error or timeout share), although the testbed's breaches were queue overload and the
+one-year trace lost the most latency records on its worst days; an operator would watch those
+signals too, and a test of early warning should include them as baselines.
+
+\subsection{Threats to validity}
+\label{sec:threats}
+
+\paragraph{Internal.} Labels depend only on measured latencies and every choice uses development
+data, but two time orders are imperfect: Campaign B's repeated TRAIN run was recorded after
+\res{TBBTestBeforeBFour} of the 14 TEST runs (it moves the SLO from \res{TBBSLOWithoutBFour}~s to
+\res{TBBSLO}~s), and the production strata were admitted by their TEST-period traffic, though not
+its latencies. Two data-quality reads of held-out latency columns preceded registration (P1, Q2),
+the registration times rest on the project's own repository host, and the production design
+choices were made after looking at development latency (\cref{app:protocols}). Configuration
+selection was vacuous in every FreeInference and BurstGPT stratum: with 0--3 eligible CAL-A
+episodes all configurations tied and the grid's first entry was used, for every detector alike.
+The baselines were not reviewed independently before registration: the registered z-score is
+degenerate (\cref{app:results}), and the registered Page--Hinkley score drifts upward on stationary
+input. On the testbed the client shares the host with the server, and the rule against heavy work
+during runs was not fully kept (\cref{sec:evidence}). On the one-year trace a post-hoc script read three finished strata's
+TEST episodes while the registered run was still going (deviation D1); every registered choice was
+already fixed.
+
+\paragraph{Construct.} Each SLO is a statistical definition, and TEST breach shares differ from the
+10\% of TRAIN windows: \res{BreachFIAShare}\% on FreeInference's busiest stream,
+\res{BreachBGCShare}\% and \res{BreachBGGShare}\% on BurstGPT's, \res{BreachGHAShare}\% and
+\res{BreachGHBShare}\% on the coding agent's two models, so TEST breaches largely reflect shifts
+between the TRAIN and TEST regimes. On the one-year trace that shift is large: in its three busiest
+streams 37--75\% of determined TEST windows were in breach, so many episodes are re-entries around
+an SLO set on quieter days, and up to \res{CUMissVTwoTest}\% of a stream's TEST requests carry no
+TTFT, which the registered rule excludes; if they are failures, TEST p95s understate the worst
+periods. Restricted to stream-days with at most 10\% of requests missing a TTFT, the registered
+comparison gives \res{CUMissTenOnlyForecast} to \res{CUMissTenOnlyLevel}. Five-minute windows set a 20-minute horizon. End-to-end time
+conflates speed with response length, and BurstGPT records it in whole seconds. The coding agent's
+timestamps are read as call ends, an inference; read as starts, early recall halves while the
+comparison's conclusion stands. FreeInference releases only completed requests.
+
+\paragraph{External.} The production traces come from one academic gateway, one service's logs,
+one week of one commercial coding agent and one serverless platform, filtered or sampled by their
+publishers; the one-year trace and FreeInference were released by overlapping groups, and
+FreeInference's providers are anonymized, so the two are not certainly independent deployments. On
+the one-year trace the six streams are six models on one platform, so its 43 days are, at best,
+replications of that platform, not of LLM serving in general, and its timestamps are normalized,
+so day of week is unknown. The coding agent's TEST period is in effect one Friday.
+The testbed is a 360M-parameter model on a CPU, and no GPU run exists.
+
+\paragraph{Statistical.} The coverage simulation covers three kinds of within-cluster dependence,
+not every kind, and never generates dependence between clusters. The 10-point margin was fixed
+before any held-out data were read, but it is a judgement: at the production base recalls of about
+16--23\% it is a large relative gain, and smaller gains are not excluded. Per-run tracking, the
+registered primary setting, restarts the threshold every run, so its guarantee bounds the pooled
+error only by the number of runs times a constant over the normal windows: on Campaign B (about
+33 normal TEST windows per run) the bound is vacuous, and on FreeInference's densest stream, with
+daily restarts, it allows up to 44 points. The realized rates at a 5\% target ranged from 0 to
+33\% across sources (\cref{tab:hp2-detail,tab:matched-fa}), so the two forecasters were compared
+at equal targets, not equal rates, and recall differences are confounded with false-alarm
+differences that nothing in the registered design controls. Moving both to the same realized rate
+by an oracle shift of each threshold (post hoc, \cref{tab:matched-fa}) leaves every conclusion
+but one: at exactly 5\%, the forecaster with the spread caught 6 FreeInference episodes the other
+missed and the reverse none ($p = 0.03$, uncorrected; bound 10.8 points), so the exclusion of a
+10-point gain there does not survive matching. Holm's correction over the ten re-analyses does not
+answer that, because the registered comparison itself depends on the operating point. The 95\%
+intervals of \cref{fig:gain} come from a cluster bootstrap that our own coverage simulation
+found to under-cover in every source (one-sided false exclusions of 23 to 48\% against a nominal
+5\% under the worst dependence simulated for each source, \cref{app:dependence}); they show
+spread, not confidence.

@@ -1,0 +1,24 @@
+# v0.3: what changed from v0.2 and why
+
+v0.2 (`paper/v2/`) is kept unchanged. v0.3 revises it after the first wave of the internal AI
+review board (`docs/reviews/07-probability-statistics.md`, `docs/reviews/08-systems-research.md`;
+AI reviewers, not peer review). No registered result changes; what changes is how the abstract,
+the introduction, the discussion and the conclusion summarize them, and which caveats travel
+with the summaries. Every number below is from a committed, generated table.
+
+| Where | v0.2 said | v0.3 says | Source |
+|---|---|---|---|
+| Abstract, introduction | "adding the spread never brought a detectable gain" | no detectable gain, with the gain each design could detect at 80% power (3 to 50 points) | `paper/generated/v2_power.tex` |
+| Abstract | led with "a gain of 10 percentage points is excluded per episode" on the one-year trace | the exclusion assumes independent episodes and compares two forecasters at chance level on the main streams; it no longer leads | `v2_hp2.tex`, `v2_assay.tex` |
+| Abstract, discussion | the forecasters were compared "at the same false-alarm target"; matching the realized rates "changed no conclusion" | compared at equal targets, not rates (realized 0 to 33% at a 5% target); matching at exactly 5% changes FreeInference to 6 against 0 ($p$ = 0.03, uncorrected; bound 10.8), so its 10-point exclusion does not survive matching | `v2_matched_fa.tex` |
+| Discussion | per-run tracking's guarantee not discussed for the primary setting | the per-run bound is vacuous on Campaign B and allows up to 44 points on FreeInference's densest stream (daily restarts) | `results/production/guarantee/summary.json` |
+| Abstract, introduction, conclusion | the busiest-stream spread result reported alone | reported with the pooled result (the spread-only detector caught fewer breaches early than the p95 threshold on every production trace but the coding agent's; one-year: 73 against 190) and named as the p90-p50 spread selected on development data | `v2_spread_static.tex`, `07_results.tex` |
+| Introduction, conclusion | "tracking kept every detector near its target on dense streams" | and missed its target on sparse streams: the registered calibration hypothesis failed in 8 of 17 strata | `numbers_v2.tex` (HPOneAllHeld) |
+| Conclusion | "What we can recommend is the calibration layer" | tracking is not recommended over periodic re-fitting, which was never compared | review 08, defect 4 |
+| Figure 1 caption, discussion | 95% cluster-bootstrap intervals | flagged: the paper's own coverage simulation finds this method falsely excluding the true value in 23-48% of replications (worst simulated dependence per source) | `results/dependence/coverage.csv` |
+| Evidence section | dependence analyses "for every source" | for every source but the one-year trace, with the reasons its clustered values and day-level bound are weaker | review 08, defect 5 |
+
+Still open (listed in `docs/reviews/REVIEW_BOARD.md`): a missing-TTFT sensitivity analysis of the
+one-year trace (review 07, item 3; review 08, R3), adding the one-year trace to the coverage
+simulation, extending the claims trace (`experiments/claims.py`) to v0.3, and an appendix on the
+monitoring platform reported only as a descriptive engineering pilot (review 08, R8).

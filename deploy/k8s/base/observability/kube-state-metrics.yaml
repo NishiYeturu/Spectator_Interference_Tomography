@@ -14,7 +14,7 @@ rules:
     resources: [nodes, pods, persistentvolumeclaims]
     verbs: [list, watch]
   - apiGroups: [apps]
-    resources: [deployments, statefulsets]
+    resources: [deployments, replicasets, statefulsets]
     verbs: [list, watch]
   - apiGroups: [autoscaling]
     resources: [horizontalpodautoscalers]
@@ -53,7 +53,7 @@ spec:
       containers:
         - name: kube-state-metrics
           image: registry.k8s.io/kube-state-metrics/kube-state-metrics
-          args: ["--resources=deployments,statefulsets,pods,horizontalpodautoscalers,nodes,persistentvolumeclaims,poddisruptionbudgets,cronjobs,jobs",
+          args: ["--resources=deployments,replicasets,statefulsets,pods,horizontalpodautoscalers,nodes,persistentvolumeclaims,poddisruptionbudgets,cronjobs,jobs",
                  "--metric-labels-allowlist=pods=[app.kubernetes.io/name,app.kubernetes.io/version]"]
           ports: [{name: http, containerPort: 8080}]
           resources:
