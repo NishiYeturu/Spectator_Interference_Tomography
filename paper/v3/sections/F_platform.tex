@@ -20,12 +20,19 @@ $\lfloor 0.95(n-1) \rfloor + 1$, not the type-7 quantile of \cref{sec:problem}, 
 SLO counts timeouts as bad; the two breach definitions therefore disagree near the threshold and
 in windows with timeouts.
 
-\paragraph{What was measured.} On one two-vCPU host with nothing else running: \res{BOEventsMin}
-to \res{BOEventsMax} million lifecycle events per second into the engine, \res{BOStateKB}\,KB of
-state per stream, a window close of about \res{BOCloseMs}\,ms per stream (\res{BOCloseAllS}\,s for
-\res{BOMaxStreams} streams), and checkpoints of \res{BOCkptThousandS}\,s at 1{,}000 streams and
-\res{BOCkptMaxS}\,s at \res{BOMaxStreams}, which pause ingestion
-(\texttt{docs/platform/BENCHMARKS.md}).
+\paragraph{What was measured.} On one two-vCPU host with nothing else running, at commit
+\texttt{\res{BOCommit}} (medians of three repetitions; ranges in
+\texttt{docs/platform/BENCHMARKS.md}): \res{BOEventsMin} to \res{BOEventsMax} million lifecycle
+events per second into the engine alone (no HTTP, journal or window close), \res{BOStateKB}\,KB
+of state per stream, and a window close of about \res{BOCloseMs}\,ms per stream
+(\res{BOCloseAllS}\,s for \res{BOMaxStreams} streams at 20 requests per stream per window), to
+which each finished request adds about \res{BOClosePerRequestUs}\,$\mu$s. Checkpoints take
+\res{BOCkptThousandS}\,s at 1{,}000 streams and \res{BOCkptMaxS}\,s at \res{BOCkptMaxStreams};
+window closes and checkpoints run on the monitor's single event loop and delay everything else
+it does. Over HTTP, with the deployed configuration and two streams at 4:1, the monitor applied
+every event at \res{BOSustainedRate} requests per second for \res{BOSustainedMinutes} minutes;
+above that its memory bounds refuse requests by design
+(\texttt{docs/operations/CAPACITY.md}).
 
 \paragraph{Drills.} Each scripted drill injects one fault into a local Kubernetes cluster (one
 two-vCPU node, a small CPU-served model, synthetic Poisson traffic), waits for a steady state,

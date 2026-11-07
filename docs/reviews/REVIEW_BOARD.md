@@ -18,9 +18,9 @@ the reviewer would require, residual uncertainty and a verdict.
 | # | Role | Wave | Report | Verdict |
 |---|---|---|---|---|
 | 01 | Site reliability engineer (operations, SLOs, incidents) | 2 | pending (after the drills) | - |
-| 02 | Infrastructure and capacity | 2 | pending | - |
+| 02 | Infrastructure and capacity | 2 | [02](02-infrastructure.md) | accept with required changes |
 | 03 | LLM inference serving | 2 | pending | - |
-| 04 | Low-latency systems | 2 | pending | - |
+| 04 | Low-latency systems | 2 | [04](04-low-latency.md) | accept with required changes |
 | 05 | Correctness and simplicity | 1 | [05](05-correctness-simplicity.md) | accept with required changes |
 | 06 | Streaming algorithms | 1 | [06](06-streaming-algorithms.md) | accept with required changes |
 | 07 | Probability and statistics | 1 | [07](07-probability-statistics.md) | accept with required changes |
@@ -87,13 +87,13 @@ report).
 | R2 `advance` never fails the service; gap record and alert | partial: the service catches up in accepted steps and replay skips failures (`c7ec2a9`); no gap record or alert yet |
 | R3 export every status; alerts on drops and a stale watermark | **fixed**: exported and `TelemetryDropped` (`c041b34`); `WatermarkStalled` pages when the event-time clock falls 5 minutes behind (promtool scenario 10) |
 | R4 hold the watermark after recovery for buffered telemetry | **fixed** `c7ec2a9` (`server.startup_grace`; `test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry`) |
-| R5 in-flight cap only for open records; global record budget | partial `de44471`: a global budget of in-flight records over all streams; the per-stream cap still counts finished records until their window closes |
+| R5 in-flight cap only for open records; global record budget | **documented**: a global budget exists (`de44471`); both caps count records held (open, or finished and waiting up to 90 s for their window), because what they bound is memory, not concurrency; CAPACITY.md now states the request rates at which each refuses (review 02 found the global cap counts finished records too, which this row used to omit) |
 | R6 bound the queue in events and bytes; ticks never dropped | **fixed** `346656e`: `server.queue_events` (200,000) bounds queued events besides batches (each batch is bounded in records and bytes); a tick that finds the queue full is applied right after the current input; `WatermarkStalled` pages if the clock still stalls |
-| R7 indexed inhibition, incremental window close, pickling outside the event loop | open (the pauses are measured in BENCHMARKS.md: 2.3 s and 4.9 s at 10,000 streams) |
+| R7 indexed inhibition, incremental window close, pickling outside the event loop | open; the deployed configuration now caps a monitor at 2,000 streams, the event loop's lag and GC pauses are exported (review 04, R4), and the consumer yields between inputs |
 | R8 exact breach count, or document the lower-rank rule | **documented** `192c2b4`; the label stays the paper's sketch-based p95 (disagreement below) |
 | R9 censoring of timeouts and cancellations in the TTFT statistics | documented as a limitation (same section); open |
 | R10 gateway: monotonic intervals, first-token deadline, CR/LF SSE parsing, `usage` token counts | **fixed** `a348b12` (`test_gateway_parses_crlf_reasoning_usage_and_enforces_the_first_token_deadline`): times are the arrival's wall time plus monotonic elapsed time; keep-alive chunks no longer extend the first-token deadline; CRLF, CR and LF framing parsed linearly; reasoning and tool-call deltas count as output; `usage.completion_tokens` used when reported. SEMANTICS now says the first token is timed on receipt from the model server |
-| R11 BENCHMARKS.md with results, commit and a request-rate sweep | partial `6b54ca3` (no request-rate sweep) |
+| R11 BENCHMARKS.md with results, commit and a request-rate sweep | partial `6b54ca3`; reviews 02 and 04 found the commit missing too (the runs measured an uncommitted tree): see their rows below |
 | Minor: emitter eviction discarding unsent records, unpruned and uncapped per-stream service state, sketch re-sorting, unvalidated `sketch_eps`, per-replica bulkheads | partial: the emitter takes a batch out while it is in flight and puts a failed one back, dropping its oldest records if the buffer filled (`a348b12`, `test_emitter_never_mistakes_newer_records_for_the_batch_in_flight`); service state pruned and capped (`de44471`); the rest open |
 
 ### 07 Probability and statistics
@@ -148,6 +148,39 @@ report).
 | R10 kubelet scraping through `nodes/metrics`; namespace-scoped discovery; no `--web.enable-lifecycle` | open |
 | R11 refuse to start without tokens unless explicitly insecure | **fixed** `e6a4e1c` (`auth.allow_unauthenticated`, set only by the loopback demo) |
 | R12 correct THREAT_MODEL D1, D2, S2, T1, E1, E4 and FINDINGS F9 | **fixed** `e6e7c3c` (each now states its residual risk as the review found it; D2 says "not met") |
+
+## Remediation matrix (second wave)
+
+### 02 Infrastructure and capacity
+
+| Requirement | Status |
+|---|---|
+| R1 benchmarks on a named clean commit, recording commit, tree state, load and filesystem | **fixed** in the harness (`experiments/bench_ops_v3.py` refuses a dirty tree and records all four); the runs: RUN_02_R1 |
+| R2 replace the headline with the highest rate sustained under the deployed configuration at 4:1 | the 40,000 requests/s figure is withdrawn everywhere (BENCHMARKS.md, CAPACITY.md, ARCHITECTURE.md, INTERVIEW_PREP.md); the sustained runs: RUN_02_R2 |
+| R3 open records only, or document the cap as λ x (90 s + duration); bound and export the deduplication map; `max_streams` within the memory ceiling | **documented** (the caps bound memory; CAPACITY.md gives the formula and the rates); deduplication map **bounded** (`engine.max_dedup_total`, 1,000,000; `test_the_deduplication_map_is_bounded_and_counted`) and exported (`sit_dedup_entries`); `max_streams` 10,000 to 2,000 |
+| R4 `read_header` reads one line, `load_state` once without copying; memory formula | **fixed** (`test_the_mac_is_unchanged_and_the_header_is_read_as_one_line`: under 1 MB to read a 16 MB checkpoint's header; one payload copy on load; the MAC computed incrementally); backups stream in a worker thread instead of building in memory on the loop; the formula: RUN_02_R4 |
+| R5 disk budget, outputs rotation, volume sizing, time-to-full alert, Prometheus size retention | outputs **rotated** by size (`storage.outputs_max_bytes`, `outputs_keep`; `test_outputs_rotate_by_size_and_keep_the_newest`); the monitor exports its volume's free space and `StateVolumeFillingUp` projects it 12 hours ahead (promtool scenario 12); Prometheus retention 7 days **or 3 GB**; the budget: RUN_02_R5 |
+| R6 remove "measured"/"Tested by" claims without records; drills 14, 15, C8 and a restore into a new volume; zone and cluster loss | DISASTER_RECOVERY.md rewritten with an evidence column and zone and cluster loss; drill 14 and 15 now kill the process (a forced pod deletion let the monitor shut down gracefully); `restore_drill.py` restores into a new volume and compares state; runs: RUN_02_R6 |
+| R7 inference knee; first limit at 10x and 100x; gateway and export text; deployable sharding or drop it | export text **fixed** (by name, not traffic); gateway concurrency per replica **fixed**; sharding described as designed, not deployable, in ARCHITECTURE.md, INTERVIEW_PREP.md and RUNBOOKS.md; the knee (`scripts/ops/inference_knee.py`) and the 10x/100x section: RUN_02_R7 |
+| R8 COSTS.md: replica assumption, maximums, references | **fixed**: minimum and maximum replicas priced ($105 and $152 a month), the monitor and Prometheus requests raised to their limits on Autopilot, `deploy/terraform/gcp/README.md` written |
+| Minor: `BackupStale` after 2 h for a 1 h RPO | **fixed**: 75 minutes (promtool scenario 11) |
+| Minor: ranges, single-run comparison, missing saved queries, "908 MiB after" on two minutes of data | **fixed** in BENCHMARKS.md and CAPACITY.md |
+
+### 04 Low-latency systems
+
+| Requirement | Status |
+|---|---|
+| R1 commit, dirty flag and GC settings; refuse a dirty tree | **fixed** in the harness; runs: RUN_04_R1 |
+| R2 withdraw 40,000 requests/s; open-loop sweep with the gateway's wire format, counting applied records | withdrawn; the sustained runs use the emitter's format and the monitor's own counters: RUN_04_R2 |
+| R3 the close against requests per stream, 32-character ids, steady-state deduplication, firing alerts | harness written (`close` part); RUN_04_R3 |
+| R4 event-loop lag and GC timing in the monitor, the gateway and the benchmarks | **fixed**: `sit_event_loop_lag_seconds`, `sit_gc_pause_seconds` and the gateway's equivalents; alerts `MonitorLoopStalled` and `GatewayLoopLag`; the sustained benchmark records them |
+| R5 capacity before parsing, parse once, yield between inputs | **fixed**: a full queue answers 429 before the body is read (`test_ingest_is_refused_before_parsing_when_the_queue_is_full`), each batch is parsed once at intake and the parsed events are applied (replay parses the journal), and the consumer yields after every input (`test_the_consumer_yields_between_queued_inputs`) |
+| R6 gateway benchmark with tracing on, a backend that is not CPU-bound, five interleaved repetitions, timestamp error | harness written (`gateway` part); RUN_04_R6 |
+| R7 CR-only SSE framing and the unparsed tail | **fixed** (`test_cr_only_events_are_timed_on_arrival_and_the_final_usage_counts`, `test_sse_splitter_handles_cr_only_and_split_crlf`) |
+| R8 ranges, rotated order, drop the 10,000-stream claim, RSS before pickling, flag cProfile inflation | **fixed** in the harness and in BENCHMARKS.md |
+| R9 corrections to DISASTER_RECOVERY, ARCHITECTURE, INTERVIEW_PREP and CAPACITY; benchmark outputs in the manifest | **fixed** (documents); manifest: RUN_04_R9 |
+| R10 the checkpoint MAC without concatenating the payload | **fixed** (same MAC, computed incrementally) |
+| Minor: the gateway's connection pool (100) below `max_concurrency` (4,096) | **fixed**: no pool limit; the bulkheads are the only queue (`test_the_gateway_pool_does_not_cap_concurrency`) |
 
 ## Disagreements
 
