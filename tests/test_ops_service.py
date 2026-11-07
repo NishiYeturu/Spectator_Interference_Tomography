@@ -550,3 +550,33 @@ def test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry(tmp_path
     m = arun(second())
     assert 'sit_ingest_records_total{status="applied"} 15.0' in m
     assert 'status="late"' not in m
+
+
+def test_gateway_bounds_request_bodies(tmp_path: Path) -> None:
+    """A body over the size limit is refused with 413, and bodies held by queued requests are
+    capped in total, so clients cannot exhaust the gateway's memory (review 10, R1)."""
+
+    async def go() -> None:
+        eng = FakeEngine(prefill_ms=5, decode_ms=1, slots=4, iters_per_ms=50)
+        s_eng = TestServer(eng.app())
+        await s_eng.start_server()
+        servers = [s_eng]
+        gw = Gateway(GatewayConfig({"a": str(s_eng.make_url("")).rstrip("/")}, {"a": 1},
+                                   health_interval_s=0, max_body_bytes=4096,
+                                   max_inflight_body_bytes=8192))  # fmt: skip
+        gc = TestClient(TestServer(gw.app()))
+        await gc.start_server()
+        big = {"model": "m", "prompt": "x" * 5000}
+        assert (await gc.post("/v1/completions", json=big)).status == 413
+        gw._body_bytes = 7000  # as if other requests held their bodies
+        ok = {"model": "m", "max_tokens": 4, "prompt": "x" * 2000}
+        r = await gc.post("/v1/completions", json=ok)
+        assert r.status == 503 and r.headers["Retry-After"] == "1"
+        gw._body_bytes = 0
+        r = await gc.post("/v1/completions", json=ok)
+        assert r.status == 200 and gw._body_bytes == 0  # released when the request ends
+        await gc.close()
+        for srv in servers:
+            await srv.close()
+
+    arun(go())

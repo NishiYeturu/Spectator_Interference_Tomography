@@ -73,7 +73,8 @@ class GatewayConfig:
                  max_concurrency: int = 8, max_queue: int = 32, queue_timeout_s: float = 10.0,
                  first_token_timeout_s: float = 30.0, total_timeout_s: float = 120.0,
                  seed: int | None = None, health_interval_s: float = 2.0,
-                 health_path: str = "/health") -> None:  # fmt: skip
+                 health_path: str = "/health", max_body_bytes: int = 256 << 10,
+                 max_inflight_body_bytes: int = 32 << 20) -> None:  # fmt: skip
         if not backends:
             raise ValueError("at least one backend is needed")
         unknown = set(weights) - set(backends)
@@ -93,6 +94,11 @@ class GatewayConfig:
         self.rng = random.Random(seed)
         self.health_interval_s = health_interval_s  #: 0 disables active health checks
         self.health_path = health_path
+        #: one request body at most; all request bodies held at once at most (a request keeps
+        #: its body while it waits for admission, so without this cap clients could exhaust the
+        #: gateway's memory with large queued bodies: review 10, R1)
+        self.max_body_bytes = max_body_bytes
+        self.max_inflight_body_bytes = max_inflight_body_bytes
 
 
 class _Admission:
@@ -144,6 +150,7 @@ _TERMINAL_PHASES = ("completed", "failed", "timed_out", "cancelled", "rejected")
 class Gateway:
     def __init__(self, cfg: GatewayConfig) -> None:
         self.cfg = cfg
+        self._body_bytes = 0  #: request bytes held by requests in progress
         self.admission = {b: _Admission(cfg.max_concurrency, cfg.max_queue) for b in cfg.backends}
         self.faults = {b: dict.fromkeys(FAULT_KINDS, 0.0) for b in cfg.backends}
         self.emitter = (Emitter(cfg.monitor_urls, cfg.monitor_token_file)
@@ -230,23 +237,36 @@ class Gateway:
         t_arr = time.time()
         rid_in = request.headers.get("X-Request-Id", "")
         rid = rid_in if _ID.match(rid_in) else uuid.uuid4().hex
+        size = request.content_length or 0
+        if self._body_bytes + max(size, 0) > self.cfg.max_inflight_body_bytes:
+            return web.json_response({"error": "too many request bytes in flight"}, status=503,
+                                     headers={"Retry-After": "1"})  # fmt: skip
         try:
             raw = await request.read()
-            body = json.loads(raw)
-            streaming = bool(body.get("stream", False))
-        except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
-            return web.json_response({"error": "invalid JSON body"}, status=400)
+        except web.HTTPRequestEntityTooLarge:
+            return web.json_response({"error": "request body too large"}, status=413)
+        self._body_bytes += len(raw)
         try:
-            backend = self._choose()
-        except RuntimeError as e:
-            return web.json_response({"error": str(e)}, status=503)
-        with self.tracer.span(f"{request.method} {request.path}", request.headers, {
-                "http.request.method": request.method, "url.path": request.path,
-                "sit.request_id": rid, "sit.backend": backend, "sit.streaming": streaming,
-                "gen_ai.request.max_tokens": body.get("max_tokens")}) as span:  # fmt: skip
-            resp = await self._proxy(request, raw, streaming, backend, rid, t_arr, span)
-            span.set("http.response.status_code", resp.status)
-            return resp
+            try:
+                body = json.loads(raw)
+                streaming = bool(body.get("stream", False))
+                max_tokens = body.get("max_tokens")
+            except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+                return web.json_response({"error": "invalid JSON body"}, status=400)
+            del body  # only the raw bytes are forwarded; the parsed copy must not wait in the queue
+            try:
+                backend = self._choose()
+            except RuntimeError as e:
+                return web.json_response({"error": str(e)}, status=503)
+            with self.tracer.span(f"{request.method} {request.path}", request.headers, {
+                    "http.request.method": request.method, "url.path": request.path,
+                    "sit.request_id": rid, "sit.backend": backend, "sit.streaming": streaming,
+                    "gen_ai.request.max_tokens": max_tokens}) as span:  # fmt: skip
+                resp = await self._proxy(request, raw, streaming, backend, rid, t_arr, span)
+                span.set("http.response.status_code", resp.status)
+                return resp
+        finally:
+            self._body_bytes -= len(raw)
 
     async def _proxy(self, request: web.Request, raw: bytes, streaming: bool, backend: str,
                      rid: str, t_arr: float, span: Any) -> web.StreamResponse:  # fmt: skip
@@ -446,7 +466,7 @@ class Gateway:
         return web.json_response({"ok": True})
 
     def app(self) -> web.Application:
-        a = web.Application(client_max_size=1 << 20)
+        a = web.Application(client_max_size=self.cfg.max_body_bytes)
         a.add_routes([
             web.post("/v1/completions", self.h_proxy),
             web.post("/v1/chat/completions", self.h_proxy),

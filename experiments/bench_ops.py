@@ -270,15 +270,16 @@ async def _stream_requests(url: str, n: int) -> dict[str, list[float]]:
     import aiohttp
 
     ttft, e2e = [], []
-    body = {"model": "m", "stream": True, "max_tokens": 16,
-            "messages": [{"role": "user", "content": "hello there"}]}  # fmt: skip
+    # the fake engine serves /v1/completions only; the first run posted chat completions,
+    # got 404 from it and recorded no samples (BENCHMARKS.md)
+    body = {"model": "m", "stream": True, "max_tokens": 16, "prompt": "hello there"}
     async with aiohttp.ClientSession() as s:
         for _ in range(n):
             t0 = time.perf_counter()
             first = None
             async with s.post(url, json=body) as r:
                 async for chunk in r.content.iter_any():
-                    if first is None and b'"content"' in chunk:
+                    if first is None and b'"text"' in chunk:
                         first = time.perf_counter()
             if first is not None:
                 ttft.append(first - t0)
@@ -307,10 +308,12 @@ def gateway(n: int) -> dict[str, Any]:
                                           stderr=subprocess.DEVNULL))  # fmt: skip
             for port, path in ((pe, "/health"), (pm, "/readyz"), (pg, "/healthz")):
                 _wait_http(f"http://127.0.0.1:{port}{path}")
-            asyncio.run(_stream_requests(f"http://127.0.0.1:{pg}/v1/chat/completions", 20))  # warm
+            warm = asyncio.run(_stream_requests(f"http://127.0.0.1:{pg}/v1/completions", 20))
+            if not warm["ttft"]:
+                raise RuntimeError("no streamed tokens came back through the gateway")
             res = {}
             for label, port in (("direct", pe), ("gateway", pg), ("direct_again", pe)):
-                r = asyncio.run(_stream_requests(f"http://127.0.0.1:{port}/v1/chat/completions", n))
+                r = asyncio.run(_stream_requests(f"http://127.0.0.1:{port}/v1/completions", n))
                 res[label] = {"ttft_ms": _pcts(r["ttft"]), "e2e_ms": _pcts(r["e2e"])}
             d_ttft = res["gateway"]["ttft_ms"]["p50"] - statistics.mean(
                 [res["direct"]["ttft_ms"]["p50"], res["direct_again"]["ttft_ms"]["p50"]]
