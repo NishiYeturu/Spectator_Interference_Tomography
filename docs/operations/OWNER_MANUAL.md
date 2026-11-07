@@ -56,9 +56,9 @@ The model file (`smollm2-360m-instruct-q8_0.gguf`, 386 MB) is not in the reposit
 |---|---|
 | Configuration (engine, SLOs, actions) | `deploy/config/`, mounted from the ConfigMap `sit-config-<hash>` |
 | Secrets (ingest, operator, webhook and gateway-admin tokens, checkpoint key, Grafana password) | `deploy/k8s/overlays/kind/.secrets/` (git-ignored), Secret `sit-secrets-<hash>`; the monitor refuses to start without its three tokens, or if two of them are equal |
-| Monitor state (journal, checkpoints, audit log, window outputs) | volume `state-monitor-0`, mounted at `/var/lib/sit` |
+| Monitor state (journal, checkpoints, audit log, window outputs rotated by size) | volume `state-monitor-0`, mounted at `/var/lib/sit`; its disk budget and the monitor's memory bounds are in [CAPACITY.md](CAPACITY.md) |
 | Backups | volume `monitor-backups`, CronJob `monitor-backup` (hourly) |
-| Metrics | Prometheus (7 days); dashboards in Grafana, generated from `deploy/grafana/dashboards/` |
+| Metrics | Prometheus (7 days or 3 GB); dashboards in Grafana, generated from `deploy/grafana/dashboards/` (the monitor's own limits: "9. Autoscaling and capacity") |
 | Incidents and actions | the monitor's API (`/v1/incidents`, `/v1/audit`), its state volume |
 | Drill records | `results/drills/` |
 | Operating evidence | `results/operations/` |
