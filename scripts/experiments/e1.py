@@ -293,10 +293,14 @@ def deploy_detector() -> int:
     return 0
 
 
+PILOT_RECORD = Path("results/drills/superseded/cpu-saturation-0652-k2")
+
+
 def pilot() -> int:
     """The protocol's rule for K: the smallest K in {2, 3, 4} that drove the stable stream's
     window p95 TTFT above 2 s in the pilot (drill 1, which ran K = 2), or 4 if none did."""
-    s = json.loads((ROOT / "results/drills/cpu-saturation/summary.json").read_text())
+    # moved after E1, when drill 1 was rerun at E1's fault strength (results/drills/superseded/README.md)
+    s = json.loads((ROOT / PILOT_RECORD / "summary.json").read_text())
     t0 = datetime.fromisoformat(s["fault_start"].replace("Z", "+00:00")).timestamp()
     t1 = datetime.fromisoformat(s["fault_end"].replace("Z", "+00:00")).timestamp()
     outputs = outputs_copy(OUT / "outputs-pilot.ndjson")
@@ -308,7 +312,7 @@ def pilot() -> int:
             p95.append((d.iso(r["t_start"]), window_p95(r)))
     worst = max((v for _, v in p95 if v == v), default=float("nan"))
     k = 2 if worst > 2.0 else 4
-    res = {"pilot": "results/drills/cpu-saturation", "pilot_k": 2, "fault_start": s["fault_start"],
+    res = {"pilot": str(PILOT_RECORD), "pilot_k": 2, "fault_start": s["fault_start"],
            "fault_end": s["fault_end"], "stable_window_p95_ttft": p95,
            "max_window_p95_ttft": worst, "k": k,
            "rule": "smallest K in {2,3,4} that drove the window p95 TTFT above 2 s, else 4"}  # fmt: skip

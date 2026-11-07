@@ -190,3 +190,5 @@ anything that could shape the measured latency (applying a tick took 2.3 ms at t
 percentile, a checkpoint 50 ms; `results/operations/e1-monitor-timings.json`), but the gateway's
 own scheduling delay under the fault was not recorded (review 04).
 
+Note (2026-11-07, 13:00 UTC): the pilot's record, cited above at `results/drills/cpu-saturation/`, moved to `results/drills/superseded/cpu-saturation-0652-k2/` when drill 1 was rerun at E1's fault strength; its content is unchanged.
+

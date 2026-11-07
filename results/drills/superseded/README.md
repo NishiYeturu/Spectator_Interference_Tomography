@@ -62,4 +62,4 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   no alert fired, no incident opened and no change was applied, so its machine verdict is
   "fail". E1's checks then found the strength that breaches (four pods at 0.8 requests/s,
   PROTOCOL_E1 amendment 7), and drill 1 now runs at that strength (`results/drills/cpu-saturation/`
-  holds its record once it has run after E1). This record is the finding that two pods at 0.5 requests/s are not enough, and stays as it was written.
+  holds its record once it has run after E1). This record is the finding that two pods at 0.5 requests/s are not enough, and stays as it was written. It was E1's pilot: `results/experiments/e1/pilot.json` and PROTOCOL_E1 cite it at the path it had then, `results/drills/cpu-saturation/`.

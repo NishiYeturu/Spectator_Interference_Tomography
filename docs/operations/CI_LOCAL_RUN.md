@@ -21,3 +21,15 @@ versions are listed with each run, and nothing here proves the workflow file its
 
 (Each run lists the commit, the date, the tool versions and every job's result, including the
 ones that were not run and why.)
+
+### Run 1: `61c3241`, 2026-11-07 12:46-12:52 UTC
+
+Python 3.13.18, ruff 0.17.3, mypy 2.4.1, pytest 9.1.1, coverage 7.17.1; the in-cluster load
+generator scaled to 0 for the run. Only the first part of the `test` job ran.
+
+| Step | Result |
+|---|---|
+| `make lint` | passed (ruff check and format check over src, tests, experiments, scripts) |
+| `make typecheck` | passed (mypy strict, 47 source files) |
+| `make test` | **failed**: 617 tests passed, none failed, 55 deselected (slow and end-to-end), but the coverage gate failed: 81.73% of the `sit` package against 90% (AUDIT_V3 I39). Lowest: `ops/promgen.py`, `ops/loadgen.py` and `ops/demo.py` 0%, `ops/cli.py` 45%, `ops/replay.py` 64%, `ops/fakeengine.py` 70%, `ops/config.py` 74%, `ops/service.py` 78% |
+| other jobs | not run in this pass |
