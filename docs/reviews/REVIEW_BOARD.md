@@ -19,7 +19,7 @@ the reviewer would require, residual uncertainty and a verdict.
 |---|---|---|---|---|
 | 01 | Site reliability engineer (operations, SLOs, incidents) | 2 | pending (after the drills) | - |
 | 02 | Infrastructure and capacity | 2 | [02](02-infrastructure.md) | accept with required changes |
-| 03 | LLM inference serving | 2 | pending | - |
+| 03 | LLM inference serving | 2 | [03](03-inference-serving.md) | accept with required changes |
 | 04 | Low-latency systems | 2 | [04](04-low-latency.md) | accept with required changes |
 | 05 | Correctness and simplicity | 1 | [05](05-correctness-simplicity.md) | accept with required changes |
 | 06 | Streaming algorithms | 1 | [06](06-streaming-algorithms.md) | accept with required changes |
@@ -181,6 +181,20 @@ report).
 | R9 corrections to DISASTER_RECOVERY, ARCHITECTURE, INTERVIEW_PREP and CAPACITY; benchmark outputs in the manifest | **fixed** (documents); manifest: the benchmark outputs (`results/bench-ops/**`, 45 files) are in `results/MANIFEST.sha256` |
 | R10 the checkpoint MAC without concatenating the payload | **fixed** (same MAC, computed incrementally) |
 | Minor: the gateway's connection pool (100) below `max_concurrency` (4,096) | **fixed**: no pool limit; the bulkheads are the only queue (`test_the_gateway_pool_does_not_cap_concurrency`) |
+
+### 03 LLM inference serving
+
+| Requirement | Status |
+|---|---|
+| R1 broken, erroring or timed-out streams are `failed`, and the client's stream ends with an error | **fixed** (`14f1cc8`): gateway and load generator; test V1 (I43) |
+| R2 zero-token completions get their own outcome; alerts on output tokens per request and on the share with a first token; slo.yaml reconciled with SEMANTICS | **open**: a completion with no token is still `completed` (I43) |
+| R3 the first-token deadline covers the header wait from arrival; non-streaming requests get the total deadline; 504 when a deadline passes before any byte | **fixed** (`14f1cc8`); test V2 (I44) |
+| R4 concurrency per backend bounded across replicas by the server's slots; queue timeout at most the TTFT objective; departed clients cancelled; `max_tokens` capped | **partly fixed** (`14f1cc8`, `5cb0300`): queue timeout 2 s, cap 512 in the gateway and llama.cpp, cancellation (test V4); concurrency across replicas open (I45) |
+| R5 knee rerun on a clean tree, three repetitions per rate, realized rates, first-failure rule, a run through the gateway with the canary loaded; documents corrected | documents **corrected** (`8bfc5ec`: about 0.5 request/s); harness **fixed** (`8d0503d`); the rerun with repetitions: KNEE_RERUN; the run through the gateway with the canary loaded: not done (I46) |
+| R6 input tokens recorded; a TPOT SLI; e2e conditioned on output length | **open**, designed (I47) |
+| R7 backend-only TTFT and gateway loop lag reported for every E1-like run | E1's arrival-to-start delay **reported** from its window outputs (I48); a backend-only TTFT column: open |
+| R8 drill verdicts fail on SLO-bad events on untouched streams, and drill 3 on admitted-request TTFT | **open**; the error-rate drill's stable-stream TTFT after the rollback is recorded as I49 |
+| Minor: slo.yaml's comment on completions without a first token; four p95 rules; first-token definitions of gateway and load generator; usage tokens; Prometheus and monitor disagree on non-streaming timeouts; no retry for a stale keep-alive connection; network-latency shows as queue time; RUNBOOKS "Verified by" before the records existed | **open**, listed in the report; the RUNBOOKS citations become true with the drill reruns |
 
 ## Disagreements
 
