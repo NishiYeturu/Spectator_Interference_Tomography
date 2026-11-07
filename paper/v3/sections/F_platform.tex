@@ -57,10 +57,13 @@ evaluation episodes, the requests counted bad by the TTFT SLO were, by arm (mean
 none \res{EOneNoneBadMean} (\res{EOneNoneBadMin}--\res{EOneNoneBadMax}), conventional
 \res{EOneConvBadMean} (\res{EOneConvBadMin}--\res{EOneConvBadMax}), SIT \res{EOneSITBadMean}
 (\res{EOneSITBadMin}--\res{EOneSITBadMax}), both \res{EOneBothBadMean}
-(\res{EOneBothBadMin}--\res{EOneBothBadMax}). With at most two episodes per arm on one machine,
-this shows the loop working end to end (measurement, detection, decision, bounded action,
-verification) and describes what each trigger did; it is not evidence that the early warning
-reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
+(\res{EOneBothBadMin}--\res{EOneBothBadMax}). No trigger acted in any episode: the early warning
+never fired, and the conventional alerts fired \res{EOneConvFired} times, each in an arm where
+they were not the trigger, so the action was never applied and the differences between arms are
+variation between episodes under the same fault. With two episodes per arm on one machine, E1
+shows the loop working up to the decision (measurement, alerting, routing, an authorized policy
+ready to act) and that at this fault strength neither trigger fired within the horizon where it
+could act; it is not evidence about whether acting earlier reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
 the two vCPUs with the fault; its own scheduling delay during these episodes was not recorded,
 so part of a slow TTFT may be the instrument's (\texttt{docs/platform/BENCHMARKS.md} measures that
 delay under CPU noise).

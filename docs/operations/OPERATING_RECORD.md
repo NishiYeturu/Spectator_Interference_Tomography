@@ -95,7 +95,11 @@ Prometheus's first and last firing samples (15 s resolution).
 | 10:28:22-10:53:48 | E1 episode B1-A3 (either trigger): fault 10:28:22-10:38:30, no mitigation; host load up to 7.6 | same |
 | 10:57:42-11:22:56 | E1 episode B2-A0 (no action): fault 10:57:42-11:07:44; host load up to 9.1 | same |
 | 11:24:31-11:50:34 | E1 episode B2-A3 (either trigger): fault 11:24:31-11:34:39, no mitigation; host load up to 6.7 | same |
-| 11:50:53 | E1 episode B2-A2 begins, then B2-A1 (the last) | same |
+| 11:51:25-12:16:42 | E1 episode B2-A2 (SIT only): fault 11:51:25-12:01:30, no mitigation; host load up to 7.2 | same |
+| 12:18:01-12:44:04 | E1 episode B2-A1 (conventional alerts), the last: fault 12:18:01-12:28:12, no mitigation; host load up to 7.0 | same |
+| 12:44 | E1 analysed (`e1.py analyze`): no trigger acted in any of the eight episodes; the conventional alerts fired three times, each in an arm they do not trigger (PROTOCOL_E1.md, Outcome). The monitor's own work over the whole of E1: tick p99 2.3 ms, checkpoint p99 50 ms, nothing over 1 s | `results/experiments/e1/report.md`, `results/operations/e1-monitor-timings.json` |
+| 12:45 | the work done during E1 (worktree branch `wip/during-e1`, reviews 02 and 04 and their remediation) merged into this branch; the deployed images are still the pre-merge build | git history |
+| 12:48:37 | the load generator scaled to 0 (no experiment running; the test suite and then the benchmarks need the CPU) | `kubectl scale` |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the

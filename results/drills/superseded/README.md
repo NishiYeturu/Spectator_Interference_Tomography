@@ -52,3 +52,14 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   traffic, which would have biased the run used to calibrate experiment E1. Drills now
   authorize only the actions they test. Second, a 6h/30m availability page from the pause was
   still firing on `chat/stable`, so the drill could not reach a steady state.
+- `cpu-saturation-0635/` (06:35-06:47 UTC): drill 1, second attempt after the fixes above,
+  stopped by the operator during its steady-state wait, before any fault, for the load change of
+  experiment E1's amendment 6 (every request asked for its tokens with `--ignore-eos`); only its
+  samples exist.
+- `cpu-saturation-0652-k2/` (06:52:48-07:02:51 UTC): drill 1 run to the end with two `batch-cpu`
+  pods at 0.5 requests/s, on commit `acc12382`. The fault was too weak to breach the SLO: the
+  stable stream's window p95 TTFT stayed at or below 1.77 s, about four requests took over 2 s,
+  no alert fired, no incident opened and no change was applied, so its machine verdict is
+  "fail". E1's checks then found the strength that breaches (four pods at 0.8 requests/s,
+  PROTOCOL_E1 amendment 7), and drill 1 now runs at that strength (`results/drills/cpu-saturation/`
+  holds its record once it has run after E1). This record is the finding that two pods at 0.5 requests/s are not enough, and stays as it was written.

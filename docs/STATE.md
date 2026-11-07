@@ -6,8 +6,9 @@ Re-read at the start of every session.
   (PR #11, still not merged): the operations platform (`src/sit/ops`, `deploy/`), operated on a
   local kind cluster since 04:18 UTC with synthetic traffic (`docs/operations/OPERATING_RECORD.md`);
   an internal AI review board and its remediation matrix (`docs/reviews/REVIEW_BOARD.md`); the
-  issue register `docs/AUDIT_V3.md`; experiment E1 and the drills (`docs/PROTOCOL_E1.md`,
-  `docs/operations/DRILLS.md`); manuscript v0.3 (`paper/v3/`, summaries rescoped; v0.2 unchanged).
+  issue register `docs/AUDIT_V3.md`; experiment E1 (`docs/PROTOCOL_E1.md`; complete at 12:44
+  UTC: no trigger acted in any of its eight episodes) and the drills
+  (`docs/operations/DRILLS.md`); manuscript v0.3 (`paper/v3/`, summaries rescoped; v0.2 unchanged).
   Not done and why: the GPU study (no GPU), any cloud deployment (needs the owner's authorization
   and budget), GitHub Actions runs (unavailable on the account). The final report of this phase
   is `docs/FINAL_REPORT_V3.md`. Reviews 02 (capacity) and 04 (low latency) withdrew the

@@ -25,7 +25,7 @@ Two things live here.
 | GPU study | implemented and dry-run tested on a stand-in engine; **not executed** (no GPU was available) |
 | Platform on a local kind cluster | running since 2026-11-07 04:18 UTC on one two-vCPU sandbox; synthetic traffic and injected faults only, no users ([operating record](docs/operations/OPERATING_RECORD.md)) |
 | Incident drills | [docs/operations/DRILLS.md](docs/operations/DRILLS.md) |
-| Closed-loop experiment E1 | an engineering pilot, not a registered study ([protocol](docs/PROTOCOL_E1.md), `results/experiments/e1/`) |
+| Closed-loop experiment E1 | an engineering pilot, not a registered study, complete: in eight episodes no trigger acted, because neither fired where it could ([protocol and outcome](docs/PROTOCOL_E1.md), [report](results/experiments/e1/report.md)) |
 | Cloud (GKE Autopilot) | Terraform and the overlay are validated; **never deployed** (that needs the owner's authorization and a budget) |
 | CI/CD workflows | written and checked locally; **have not run on GitHub**, because Actions are not available on the account |
 | Review | a board of internal AI reviewers ([docs/reviews/](docs/reviews/REVIEW_BOARD.md)); not human or peer review |
@@ -254,8 +254,10 @@ it has **not** been run on GPUs (`docs/GPU_EXPERIMENT.md`).
 - **The platform has no users.** Its traffic is a load generator's and its incidents are injected
   faults; nothing in the operating record is customer traffic, uptime or adoption. It runs on one
   two-vCPU machine; the cloud configuration has never been applied.
-- **E1 is a pilot.** It shows the loop working and describes what each trigger policy did in a
-  few episodes; it is not evidence that SIT's early warning helps.
+- **E1 is a pilot.** In its eight episodes no trigger acted: SIT's early warning never fired, and
+  the conventional alerts fired only in arms they did not trigger. It shows the loop working up
+  to the decision and describes what happened; it is not evidence about whether SIT's early
+  warning helps.
 - **AI did most of the work, and AI reviewed it.** Most of the software, the runs and the drafts
   were produced by an AI system (Claude, Anthropic) from the authors' specification and under
   their direction. The reviews in `docs/reviews/` and earlier audits are internal checks by AI

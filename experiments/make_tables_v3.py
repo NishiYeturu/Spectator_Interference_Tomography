@@ -129,6 +129,8 @@ def e1() -> None:
         return
     names = {"A0": "None", "A1": "Conv", "A2": "SIT", "A3": "Both"}
     m("EOneEpisodes", integer(len(rep["episodes"])))
+    if "conventional_alert_firings" in rep:
+        m("EOneConvFired", integer(rep["conventional_alert_firings"]))
     for arm, a in rep["arms"].items():
         k = "EOne" + names[arm]
         if a["episodes"]:

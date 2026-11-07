@@ -32,7 +32,10 @@
     1.363
    ],
    "host_load_max": 8.68,
-   "block": "B1"
+   "block": "B1",
+   "conventional_alerts_fired": [
+    "TTFTBurnRate"
+   ]
   },
   {
    "episode": "B1-A0",
@@ -66,7 +69,8 @@
     1.804
    ],
    "host_load_max": 7.18,
-   "block": "B1"
+   "block": "B1",
+   "conventional_alerts_fired": []
   },
   {
    "episode": "B1-A1",
@@ -100,7 +104,8 @@
     0.31
    ],
    "host_load_max": 7.13,
-   "block": "B1"
+   "block": "B1",
+   "conventional_alerts_fired": []
   },
   {
    "episode": "B1-A3",
@@ -134,7 +139,8 @@
     0.23
    ],
    "host_load_max": 7.58,
-   "block": "B1"
+   "block": "B1",
+   "conventional_alerts_fired": []
   },
   {
    "episode": "B2-A0",
@@ -168,7 +174,10 @@
     1.094
    ],
    "host_load_max": 9.05,
-   "block": "B2"
+   "block": "B2",
+   "conventional_alerts_fired": [
+    "TailLatencyBreach"
+   ]
   },
   {
    "episode": "B2-A3",
@@ -202,7 +211,8 @@
     0.565
    ],
    "host_load_max": 6.67,
-   "block": "B2"
+   "block": "B2",
+   "conventional_alerts_fired": []
   },
   {
    "episode": "B2-A2",
@@ -236,7 +246,10 @@
     1.994
    ],
    "host_load_max": 7.21,
-   "block": "B2"
+   "block": "B2",
+   "conventional_alerts_fired": [
+    "TailLatencyBreach"
+   ]
   },
   {
    "episode": "B2-A1",
@@ -270,7 +283,8 @@
     0.589
    ],
    "host_load_max": 7.01,
-   "block": "B2"
+   "block": "B2",
+   "conventional_alerts_fired": []
   }
  ],
  "arms": {
@@ -344,5 +358,6 @@
    "comparison": "A3 - A1",
    "bad_ttft": -1
   }
- ]
+ ],
+ "conventional_alert_firings": 3
 }
