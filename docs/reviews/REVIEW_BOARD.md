@@ -85,10 +85,10 @@ report).
 |---|---|
 | R1 clock from wall time before ingesting | **fixed** `c7ec2a9` (`test_a_new_state_starts_its_clock_from_wall_time`) |
 | R2 `advance` never fails the service; gap record and alert | partial: the service catches up in accepted steps and replay skips failures (`c7ec2a9`); no gap record or alert yet |
-| R3 export every status; alerts on drops and a stale watermark | partial: exported and `TelemetryDropped` (`c041b34`); no stale-watermark alert |
+| R3 export every status; alerts on drops and a stale watermark | **fixed**: exported and `TelemetryDropped` (`c041b34`); `WatermarkStalled` pages when the event-time clock falls 5 minutes behind (promtool scenario 10) |
 | R4 hold the watermark after recovery for buffered telemetry | **fixed** `c7ec2a9` (`server.startup_grace`; `test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry`) |
 | R5 in-flight cap only for open records; global record budget | partial `de44471`: a global budget of in-flight records over all streams; the per-stream cap still counts finished records until their window closes |
-| R6 bound the queue in events and bytes; ticks never dropped | open |
+| R6 bound the queue in events and bytes; ticks never dropped | **fixed** `346656e`: `server.queue_events` (200,000) bounds queued events besides batches (each batch is bounded in records and bytes); a tick that finds the queue full is applied right after the current input; `WatermarkStalled` pages if the clock still stalls |
 | R7 indexed inhibition, incremental window close, pickling outside the event loop | open (the pauses are measured in BENCHMARKS.md: 2.3 s and 4.9 s at 10,000 streams) |
 | R8 exact breach count, or document the lower-rank rule | **documented** `192c2b4`; the label stays the paper's sketch-based p95 (disagreement below) |
 | R9 censoring of timeouts and cancellations in the TTFT statistics | documented as a limitation (same section); open |
@@ -107,7 +107,7 @@ report).
 | 5 start condition stated with NaN and infinite scores; tests | open |
 | 6 GUARANTEE.md and the `tracking_bound` docstring at v2 | open |
 | 7 the young-series model in `burn_detection_times.py` | open |
-| 8 TailLatencyBreach false-positive table | open |
+| 8 TailLatencyBreach false-positive table | **fixed**: ALERTS.md, from `experiments/tail_breach_false_positives.py` (exact binomial; `results/alerts/`) |
 
 ### 08 Systems research
 
@@ -126,7 +126,7 @@ report).
 | R1 verify observed state and record it | **fixed** `c7ec2a9`, `b778323`: the observed state is the fewer of the pods that exist and the available ones, read from the Deployment (the Role gains `get` on the two Deployments), and recorded |
 | R2 no pinned replicas, no forced conflicts, alert on drift | **fixed** `def2401` and `70c77f9`: every 30 s the monitor reads each target a verified mitigation changed for a still-open incident; a different value is audited once and pages as `MitigationReverted` (promtool scenario 9, `test_a_mitigation_undone_while_its_incident_is_open_is_detected`) |
 | R3 durable kill switch; ConfigMap switch created once | **fixed** / partial: API switch saved (`c7ec2a9`); an engaged ConfigMap switch now makes a deploy fail instead of being reset (`def2401`) |
-| R4 cloud path: limits, NAT or mirrored images, deploy identity, control-plane access, rollback on failure or cancel | partial: limits fixed and checked (`def2401`); the rest open |
+| R4 cloud path: limits, NAT or mirrored images, deploy identity, control-plane access, rollback on failure or cancel | **fixed** in code, never applied: limits (`def2401`); Cloud NAT, a deploy identity with its environment-bound federation, owner-only bootstrap of cluster-scoped objects, and rollback of every workload on failure or cancellation (`56e2ecc`; `terraform validate`, actionlint). Control-plane access stays the `master_authorized_cidrs` the owner sets |
 | R5 termination budgets and probe timeouts | **fixed** `733cf5d` |
 | R6 autoscaling on kind; alerts on idle autoscalers and failed actions | **fixed** `def2401`, `c041b34` |
 | R7 unique image tags; an alert receiver that does not depend on the monitor | partial: content-tagged images (`def2401`); the only receivers are the monitor and the UIs (documented open) |
