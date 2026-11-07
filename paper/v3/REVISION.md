@@ -22,13 +22,29 @@ Done since: an appendix on the monitoring platform reported only as a descriptiv
 pilot (appendix F; review 08, R8), whose benchmark figures come from the third harness and whose
 E1 paragraph says that the gateway's own delay is inside the measured TTFT (review 04); and a claims
 trace for v0.3 (`python -m experiments.claims_v3 --check` writes `paper/v3/CLAIMS.md` and fails on
-any number without a generated definition).
+any result macro, `\res` or `\resp`, without a generated definition; numbers written in the text as
+literals are not traced by it, and CLAIMS.md says which kinds there are; corrected 2026-11-07 after
+final review 07, which found this sentence claiming more).
 
 Done on 2026-11-07: the missing-TTFT sensitivity analysis of the one-year trace (review 07, item
-3; review 08, R3), post hoc, in section 7 (`results/production/chutes/test-missing-deadline/`,
-macros `CUMD*` in `numbers_v3.tex`): counted as slow, requests without a TTFT raise the breached
-TEST windows from 27.3% to 47.6%, and SIT-forecast detects fewer episodes early than SIT-level
-(23 against 46 of 1,129; McNemar p = 0.008), so no gain from the spread under either reading.
+3; review 08, R3), post hoc, in section 7, in two readings. First
+(`results/production/chutes/test-missing-deadline/`, macros `CUMD*`): requests without a TTFT
+enter every window as 120 s TTFTs, which raises the breached TEST windows from 27.3% to 47.6%, and
+SIT-forecast detects fewer episodes early than SIT-level (23 against 46 of 1,129; McNemar
+p = 0.008); final review 07 showed that this reading also changes the forecasters' features (a
+window's p90-p75 spread is zero once about a quarter of its requests lack a TTFT). Second, after
+that review (`results/production/chutes/test-missing-labels/`, macros `CUML*`): the detectors as
+registered, on measured TTFTs, scored against the first reading's truth; its decisions equal the
+registered run's on every TEST window compared and its episodes equal the first reading's
+(`consistency.json`); 12 against 15 of the same 1,129 (McNemar p = 0.70; bound 1.7 points per
+episode, 8.0 with days as the units). No gain from the spread under either reading; the first
+reading's deficit came from the imputed data the detectors saw. Counting a missing TTFT as
+infinitely slow was not run.
+
+Also after final review 07: Table `tab:perrun` in section 7 gives, for every stratum of every
+source, the bound of Theorem 1' for the chained tracker and for per-run tracking (a fresh tracker
+each TEST day, the registered primary setting) beside the realized rates; the one-year trace's
+rows come from a post hoc run of the guarantee study (`results/production/guarantee-chutes/`).
 
 Still open (listed in `docs/reviews/REVIEW_BOARD.md`): adding the one-year trace to the coverage
 simulation, and tracking against a re-fitting baseline (review 08, R4).

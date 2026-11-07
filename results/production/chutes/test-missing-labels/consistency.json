@@ -1,0 +1,62 @@
+{
+ "strata": {
+  "cu-deepseek-v3-0324-tee": {
+   "decisions_compared": 247680,
+   "decisions_identical": true,
+   "registered_windows_not_in_variant": 0,
+   "episode_rows_compared": 29450,
+   "settings_compared": 95,
+   "episodes_identical_to_deadline": true,
+   "days_only_in_variant": []
+  },
+  "cu-deepseek-v3.2-tee": {
+   "decisions_compared": 247680,
+   "decisions_identical": true,
+   "registered_windows_not_in_variant": 0,
+   "episode_rows_compared": 18905,
+   "settings_compared": 95,
+   "episodes_identical_to_deadline": true,
+   "days_only_in_variant": []
+  },
+  "cu-glm-4.6-tee": {
+   "decisions_compared": 241920,
+   "decisions_identical": true,
+   "registered_windows_not_in_variant": 0,
+   "episode_rows_compared": 13490,
+   "settings_compared": 95,
+   "episodes_identical_to_deadline": true,
+   "days_only_in_variant": []
+  },
+  "cu-glm-4.7-tee": {
+   "decisions_compared": 247680,
+   "decisions_identical": true,
+   "registered_windows_not_in_variant": 0,
+   "episode_rows_compared": 20425,
+   "settings_compared": 95,
+   "episodes_identical_to_deadline": true,
+   "days_only_in_variant": []
+  },
+  "cu-gpt-oss-120b-tee": {
+   "decisions_compared": 247680,
+   "decisions_identical": true,
+   "registered_windows_not_in_variant": 0,
+   "episode_rows_compared": 29830,
+   "settings_compared": 95,
+   "episodes_identical_to_deadline": true,
+   "days_only_in_variant": []
+  },
+  "cu-qwen3-235b-2507-tee": {
+   "decisions_compared": 247680,
+   "decisions_identical": true,
+   "registered_windows_not_in_variant": 0,
+   "episode_rows_compared": 14915,
+   "settings_compared": 95,
+   "episodes_identical_to_deadline": true,
+   "days_only_in_variant": []
+  }
+ },
+ "post_hoc": "final review 07 (2026-11-07)",
+ "decisions_compared": 1480320,
+ "decisions_identical": true,
+ "episodes_identical": true
+}

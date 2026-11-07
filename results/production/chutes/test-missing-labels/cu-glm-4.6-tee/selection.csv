@@ -1,0 +1,60 @@
+dataset,method,config,recall,eligible,lead_median,fa
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 0.1, 'ewma': 0.3}",0.44,25,2.0,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 0.1, 'ewma': 0.6}",0.48,25,3.0,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 1.0, 'ewma': 0.3}",0.44,25,2.0,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 1.0, 'ewma': 0.6}",0.48,25,2.5,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 10.0, 'ewma': 0.3}",0.56,25,2.0,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 10.0, 'ewma': 0.6}",0.48,25,3.0,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 100.0, 'ewma': 0.3}",0.48,25,2.0,90
+cu-glm-4.6-tee,sit-forecast,"{'ridge': 100.0, 'ewma': 0.6}",0.48,25,3.0,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 0.1, 'ewma': 0.3}",0.4,25,2.0,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 0.1, 'ewma': 0.6}",0.4,25,2.5,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 1.0, 'ewma': 0.3}",0.4,25,2.0,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 1.0, 'ewma': 0.6}",0.4,25,2.5,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 10.0, 'ewma': 0.3}",0.44,25,2.0,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 10.0, 'ewma': 0.6}",0.48,25,3.5,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 100.0, 'ewma': 0.3}",0.4,25,2.5,90
+cu-glm-4.6-tee,sit-level,"{'ridge': 100.0, 'ewma': 0.6}",0.48,25,3.5,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 0.1, 'p_lo': 0.75}",0.24,25,4.0,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 0.1, 'p_lo': 0.5}",0.32,25,4.0,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 0.3, 'p_lo': 0.75}",0.4,25,3.5,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 0.3, 'p_lo': 0.5}",0.44,25,4.0,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 0.6, 'p_lo': 0.75}",0.44,25,2.0,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 0.6, 'p_lo': 0.5}",0.56,25,3.5,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 1.0, 'p_lo': 0.75}",0.48,25,2.0,90
+cu-glm-4.6-tee,sit-spread,"{'ewma': 1.0, 'p_lo': 0.5}",0.52,25,2.0,90
+cu-glm-4.6-tee,static,{},0.52,25,2.0,90
+cu-glm-4.6-tee,zscore,{'window': 4},0.2,25,2.0,90
+cu-glm-4.6-tee,zscore,{'window': 8},0.2,25,2.0,90
+cu-glm-4.6-tee,zscore,{'window': 16},0.16,25,2.5,90
+cu-glm-4.6-tee,zscore,{'window': 32},0.24,25,2.0,90
+cu-glm-4.6-tee,ewma,{'lam': 0.1},0.28,25,4.0,90
+cu-glm-4.6-tee,ewma,{'lam': 0.2},0.44,25,4.0,90
+cu-glm-4.6-tee,ewma,{'lam': 0.3},0.36,25,4.0,90
+cu-glm-4.6-tee,ewma,{'lam': 0.5},0.52,25,2.0,90
+cu-glm-4.6-tee,cusum,{'k': 0.25},0.2,25,4.0,90
+cu-glm-4.6-tee,cusum,{'k': 0.5},0.2,25,4.0,90
+cu-glm-4.6-tee,cusum,{'k': 1.0},0.2,25,4.0,90
+cu-glm-4.6-tee,cusum,{'k': 1.5},0.16,25,4.0,90
+cu-glm-4.6-tee,page-hinkley,"{'delta': 0.05, 'fading': 0.95}",0.08,25,4.0,90
+cu-glm-4.6-tee,page-hinkley,"{'delta': 0.05, 'fading': 0.99}",0.12,25,4.0,90
+cu-glm-4.6-tee,page-hinkley,"{'delta': 0.1, 'fading': 0.95}",0.08,25,4.0,90
+cu-glm-4.6-tee,page-hinkley,"{'delta': 0.1, 'fading': 0.99}",0.12,25,4.0,90
+cu-glm-4.6-tee,page-hinkley,"{'delta': 0.25, 'fading': 0.95}",0.08,25,4.0,90
+cu-glm-4.6-tee,page-hinkley,"{'delta': 0.25, 'fading': 0.99}",0.12,25,4.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.2, 'b': 0.05}",0.36,25,4.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.2, 'b': 0.1}",0.44,25,4.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.2, 'b': 0.2}",0.4,25,4.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.2, 'b': 0.4}",0.4,25,4.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.5, 'b': 0.05}",0.48,25,2.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.5, 'b': 0.1}",0.48,25,2.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.5, 'b': 0.2}",0.4,25,2.0,90
+cu-glm-4.6-tee,holt,"{'a': 0.5, 'b': 0.4}",0.36,25,2.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 3, 'learning_rate': 0.05, 'max_iter': 100}",0.44,25,4.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 3, 'learning_rate': 0.05, 'max_iter': 300}",0.44,25,4.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 3, 'learning_rate': 0.1, 'max_iter': 100}",0.44,25,2.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 3, 'learning_rate': 0.1, 'max_iter': 300}",0.44,25,4.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 5, 'learning_rate': 0.05, 'max_iter': 100}",0.44,25,4.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 5, 'learning_rate': 0.05, 'max_iter': 300}",0.44,25,4.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 5, 'learning_rate': 0.1, 'max_iter': 100}",0.48,25,4.0,90
+cu-glm-4.6-tee,gbt,"{'max_depth': 5, 'learning_rate': 0.1, 'max_iter': 300}",0.52,25,4.0,90

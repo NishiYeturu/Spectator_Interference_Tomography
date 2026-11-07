@@ -1,0 +1,205 @@
+{
+ "mode": "test",
+ "width_s": 300.0,
+ "slo_q": 0.9,
+ "strata": {
+  "cu-deepseek-v3-0324-tee": {
+   "slo_s": 10.732799720764156,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 8064,
+     "requests": 25063273,
+     "determined_truth": 8064
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2016,
+     "requests": 6379121,
+     "determined_truth": 2016
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2016,
+     "requests": 6609781,
+     "determined_truth": 2016
+    },
+    "test": {
+     "days": 43,
+     "windows": 12384,
+     "determined": 11955,
+     "requests": 33256128,
+     "determined_truth": 11980
+    }
+   }
+  },
+  "cu-deepseek-v3.2-tee": {
+   "slo_s": 37.4263445663452,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 8058,
+     "requests": 19892735,
+     "determined_truth": 8058
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2013,
+     "requests": 3660020,
+     "determined_truth": 2014
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2016,
+     "requests": 1703440,
+     "determined_truth": 2016
+    },
+    "test": {
+     "days": 43,
+     "windows": 12384,
+     "determined": 12309,
+     "requests": 29798113,
+     "determined_truth": 12330
+    }
+   }
+  },
+  "cu-qwen3-235b-2507-tee": {
+   "slo_s": 3.674459924697875,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 8055,
+     "requests": 5969125,
+     "determined_truth": 8058
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2003,
+     "requests": 1482056,
+     "determined_truth": 2009
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 1887,
+     "requests": 792447,
+     "determined_truth": 1889
+    },
+    "test": {
+     "days": 43,
+     "windows": 12384,
+     "determined": 12138,
+     "requests": 14974411,
+     "determined_truth": 12143
+    }
+   }
+  },
+  "cu-gpt-oss-120b-tee": {
+   "slo_s": 2.506849968433381,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 7862,
+     "requests": 4746163,
+     "determined_truth": 7875
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2014,
+     "requests": 1495208,
+     "determined_truth": 2014
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 1977,
+     "requests": 1471764,
+     "determined_truth": 1979
+    },
+    "test": {
+     "days": 43,
+     "windows": 12384,
+     "determined": 12059,
+     "requests": 14013240,
+     "determined_truth": 12065
+    }
+   }
+  },
+  "cu-glm-4.7-tee": {
+   "slo_s": 62.46390903472898,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 8043,
+     "requests": 3581314,
+     "determined_truth": 8048
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2016,
+     "requests": 1006932,
+     "determined_truth": 2016
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2016,
+     "requests": 1064501,
+     "determined_truth": 2016
+    },
+    "test": {
+     "days": 43,
+     "windows": 12384,
+     "determined": 12333,
+     "requests": 4081483,
+     "determined_truth": 12333
+    }
+   }
+  },
+  "cu-glm-4.6-tee": {
+   "slo_s": 15.63500024795532,
+   "counts": {
+    "train": {
+     "days": 28,
+     "windows": 8064,
+     "determined": 8019,
+     "requests": 3281285,
+     "determined_truth": 8028
+    },
+    "cal_a": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 2016,
+     "requests": 960366,
+     "determined_truth": 2016
+    },
+    "cal_b": {
+     "days": 7,
+     "windows": 2016,
+     "determined": 1807,
+     "requests": 390082,
+     "determined_truth": 1807
+    },
+    "test": {
+     "days": 42,
+     "windows": 12096,
+     "determined": 10117,
+     "requests": 443291,
+     "determined_truth": 10175
+    }
+   }
+  }
+ }
+}

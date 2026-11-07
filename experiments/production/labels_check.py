@@ -9,7 +9,9 @@ Writes ``results/production/chutes/test-missing-labels/consistency.json``:
   and alarm. The variant's detectors are built exactly as registered, so anything else would be
   a defect in the variant;
 - ``episodes_identical``: the variant's breach episodes (its truth) are those of the deadline
-  reading (``test-missing-deadline/``), whose windows count a request without a TTFT as slow;
+  reading (``test-missing-deadline/``), whose windows count a request without a TTFT as slow,
+  for every detector, rule, alpha and seed that both ran (the deadline reading ran the primary
+  alpha only);
 - the stratum-days that only the variant has (days whose every window is undetermined for the
   detectors but determined in the truth).
 """
@@ -49,6 +51,10 @@ def main() -> None:
         same = all(_same(j[c], j[c + "_reg"]) for c in DECISION)
         ea = pd.read_csv(d / "episodes.csv", usecols=EPISODE)
         eb = pd.read_csv(dl / d.name / "episodes.csv", usecols=EPISODE)
+        # the deadline reading was run at the primary alpha only: compare the settings both have
+        combos = ["method", "rule", "alpha", "seed"]
+        both = ea[combos].drop_duplicates().merge(eb[combos].drop_duplicates())
+        ea, eb = ea.merge(both), eb.merge(both)
         sa = set(map(tuple, ea.astype(str).to_numpy()))
         sb = set(map(tuple, eb.astype(str).to_numpy()))
         only_variant_days = sorted(set(a["run_id"]) - set(b["run_id"]))
@@ -56,13 +62,14 @@ def main() -> None:
             "decisions_compared": len(j),
             "decisions_identical": same,
             "registered_windows_not_in_variant": int(len(b) - len(j)),
-            "episodes": len(ea),
-            "episodes_identical_to_deadline": sa == sb,
+            "episode_rows_compared": len(ea),
+            "settings_compared": len(both),
+            "episodes_identical_to_deadline": sa == sb and len(ea) > 0,
             "days_only_in_variant": only_variant_days,
         }
         compared += len(j)
         decisions_ok &= same and len(b) == len(j)
-        episodes_ok &= sa == sb
+        episodes_ok &= sa == sb and len(ea) > 0
     out.update(
         {
             "post_hoc": "final review 07 (2026-11-07)",
