@@ -68,6 +68,9 @@ def _split_counts(runs: list[Run]) -> dict[str, dict[str, int]]:
             "determined": sum(int((r.series.n >= N_MIN).sum()) for r in rs),
             "requests": sum(int(r.extra["n_requests"]) for r in rs),  # type: ignore[call-overload]
         }
+        truths = [r.label_series for r in rs if r.label_series is not None]
+        if truths:
+            out[s]["determined_truth"] = sum(int((t.n >= N_MIN).sum()) for t in truths)
     return out
 
 
@@ -168,7 +171,8 @@ def chutes(mode: str, width: float, alphas: tuple[float, ...], slo_q: float,
            missing: str = "drop") -> None:  # fmt: skip
     """PROTOCOL_P4: the rehearsal reads the development days only; the TEST run reads all days.
     ``missing="deadline"`` is the post hoc sensitivity analysis that counts requests without a
-    TTFT as slow (output in ``test-missing-deadline``)."""
+    TTFT as slow (output in ``test-missing-deadline``); ``missing="labels"`` counts them as slow in
+    the truth only, the detectors seeing measured TTFTs (``test-missing-labels``)."""
     cu.MISSING = missing
     slo_fixed = None
     if missing != "drop":  # keep the registered SLOs: only the windows' contents change
@@ -188,6 +192,12 @@ def chutes(mode: str, width: float, alphas: tuple[float, ...], slo_q: float,
             "stratum": {"chute_id": chute_id, "model": name, "endpoint": endpoint},
             "latency": "time to first token as recorded by the platform; normalized trace days",
         }
+        if missing == "labels":
+            meta[tag]["missing_ttft"] = (
+                "post hoc labels-only variant: the detectors see measured TTFTs only (the "
+                "registered rule); the truth that scores TEST counts a request without a TTFT as "
+                f"slow ({cu.MISSING_DEADLINE_S:g} s)"
+            )
     run_strata("chutes", strata, mode, width, alphas, slo_q, meta,
                "" if missing == "drop" else f"-missing-{missing}", slo_fixed)  # fmt: skip
 
@@ -240,9 +250,10 @@ def main() -> None:
         default="end",
         help="coding-agent timestamps as call ends (registered) or starts (post hoc)",
     )
-    ap.add_argument("--chutes-missing", choices=["drop", "deadline"], default="drop",
-                    help="one-year trace: drop requests without a TTFT (registered) or count them "
-                         "as slow (post hoc sensitivity)")  # fmt: skip
+    ap.add_argument("--chutes-missing", choices=list(cu.MISSING_RULES), default="drop",
+                    help="one-year trace: drop requests without a TTFT (registered), count them "
+                         "as slow (post hoc), or count them as slow in the truth only, the "
+                         "detectors seeing measured TTFTs (post hoc)")  # fmt: skip
     a = ap.parse_args()
     alphas = (0.05,) if a.primary_alpha_only else ALPHAS
     mode = "rehearsal" if a.rehearsal else "test"

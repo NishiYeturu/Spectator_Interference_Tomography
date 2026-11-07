@@ -207,21 +207,30 @@ def load_day(stratum: str, day: int) -> pd.DataFrame:
 #: How a request without a recorded TTFT enters the windows. ``drop`` is the registered rule
 #: (PROTOCOL_P4: excluded, the window p95 describes the requests that have one). ``deadline`` is a
 #: post hoc sensitivity analysis (reviews 07 and 08): such a request is counted as slow, with a
-#: TTFT of MISSING_DEADLINE_S (above every stratum's SLO), observed when that deadline passes.
+#: TTFT of MISSING_DEADLINE_S (above every stratum's SLO), observed when that deadline passes; it
+#: changes what the detectors see as well as the truth. ``labels`` is the post hoc variant final
+#: review 07 asked for: the detectors are built, selected, calibrated and run exactly as
+#: registered, on measured TTFTs only (``drop``), and only the truth that scores their TEST
+#: decisions counts a request without a TTFT as slow (``deadline``).
 MISSING = "drop"
 MISSING_DEADLINE_S = 120.0
+MISSING_RULES = ("drop", "deadline", "labels")
 
 
-def to_records(raw: pd.DataFrame, stratum: str) -> pd.DataFrame:
-    """Common record format (``sit.records``): ``ok`` when a TTFT is finite and non-negative."""
+def to_records(raw: pd.DataFrame, stratum: str, missing: str | None = None) -> pd.DataFrame:
+    """Common record format (``sit.records``): ``ok`` when a TTFT is finite and non-negative.
+
+    ``missing``: the rule for requests without a TTFT (default: ``MISSING``); under ``labels``
+    these are the detectors' records, which follow ``drop``."""
+    rule = MISSING if missing is None else missing
+    if rule not in MISSING_RULES:
+        raise ValueError(f"unknown missing-TTFT rule {rule!r}")
     ttft = raw["ttft"].to_numpy(float)
     start = raw["t_start"].to_numpy(float)
     ok = np.isfinite(ttft) & (ttft >= 0)
-    if MISSING == "deadline":
+    if rule == "deadline":
         ttft = np.where(ok, ttft, MISSING_DEADLINE_S)
         ok = np.ones_like(ok)
-    elif MISSING != "drop":
-        raise ValueError(f"unknown missing-TTFT rule {MISSING!r}")
     return pd.DataFrame({
         "request_id": [f"{stratum}:{i}" for i in range(len(raw))],
         "t_start": start,
@@ -238,25 +247,33 @@ def to_records(raw: pd.DataFrame, stratum: str) -> pd.DataFrame:
 def stratum_runs(stratum: str, days: Iterable[int], width: float = WIDTH_S) -> list[Run]:
     """One run per trace day of one stratum, windows of ``width`` seconds from the day's start.
 
-    Days without a determined window are dropped (they carry no decision and no label).
+    Days without a determined window are dropped (they carry no decision and no label); under
+    the ``labels`` rule, days without a determined window in the truth.
     """
     from sit.records import to_windows
 
     runs: list[Run] = []
     for d in days:
-        rows = to_records(load_day(stratum, d), stratum)
+        raw = load_day(stratum, d)
+        rows = to_records(raw, stratum)
         if rows.empty:
             continue
         t0 = float(d) * DAY_S
-        series = to_windows(rows, width, t0=t0, t1=t0 + DAY_S, run_id=f"{stratum}/day{d:03d}")
-        if not (series.n >= N_MIN).any():
+        rid = f"{stratum}/day{d:03d}"
+        series = to_windows(rows, width, t0=t0, t1=t0 + DAY_S, run_id=rid)
+        truth = None
+        if MISSING == "labels":
+            truth_rows = to_records(raw, stratum, "deadline")
+            truth = to_windows(truth_rows, width, t0=t0, t1=t0 + DAY_S, run_id=rid)
+        if not ((series if truth is None else truth).n >= N_MIN).any():
             continue
         runs.append(
             Run(
-                run_id=f"{stratum}/day{d:03d}",
+                run_id=rid,
                 split=split_of_day(d),
                 workload=stratum,
                 series=series,
+                label_series=truth,
                 extra={
                     "t_load_start": t0,
                     "day": d,

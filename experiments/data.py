@@ -57,6 +57,9 @@ class Run:
     series: WindowSeries
     episodes: list[dict[str, float]] = field(default_factory=list)  # injected interference
     extra: dict[str, object] = field(default_factory=dict)
+    #: The ground truth for scoring TEST decisions when it differs from what the detectors see
+    #: (the one-year trace's post hoc labels-only variant); ``None``: ``series`` is the truth.
+    label_series: WindowSeries | None = None
 
 
 def read_testbed_requests(run_dir: Path) -> tuple[pd.DataFrame, dict[str, object]]:

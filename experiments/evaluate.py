@@ -279,7 +279,9 @@ def run_test(
         decisions = list(det.run(r.series))
         carried = det.calibrator
         alarms = np.array([d.alarm for d in decisions], dtype=bool)
-        lab = labels(r.series, slo)
+        # Everything above sees ``r.series``; only the scoring may use a different truth.
+        truth = r.series if r.label_series is None else r.label_series
+        lab = labels(truth, slo)
         m, eps = evaluate_alarms(alarms, lab.classes, lab.episodes, HORIZON, r.series.width)
         key = {
             "dataset": tag,
@@ -326,6 +328,14 @@ def run_test(
                         "class": int(c),
                         "p95": r.series.quantile(0.95)[d.index],
                         "n": int(r.series.n[d.index]),
+                        **(
+                            {}
+                            if r.label_series is None
+                            else {
+                                "p95_truth": r.label_series.quantile(0.95)[d.index],
+                                "n_truth": int(r.label_series.n[d.index]),
+                            }
+                        ),
                     }
                 )
 
