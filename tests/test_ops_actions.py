@@ -530,3 +530,118 @@ def test_a_mitigation_undone_while_its_incident_is_open_is_detected(tmp_path) ->
     assert asyncio.run(again.check_drift(["INC-1"])) == {"scale-up": 2}
     assert ex.writes == [4]  # the check never writes
     assert asyncio.run(again.check_drift([])) == {} and again.holding == {}
+
+
+# --- the safety requirements review 12 found untested (M4) ------------------------------------
+
+
+def test_preconditions_alert_name_stream_severity_and_noop(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """An action runs only for a matching alert name, stream and severity, and does nothing
+    (``noop``) when the target already holds the bounded value."""
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(), ex, clock)  # trigger: *BurnRate on chat/*, page
+    assert asyncio.run(c.handle("INC-1", "chat/a", "page", ["HighErrorRate"])) == []
+    assert asyncio.run(c.handle("INC-2", "other/a", "page", ["AvailabilityBurnRate"])) == []
+    assert asyncio.run(c.handle("INC-3", "chat/a", "ticket", ["AvailabilityBurnRate"])) == []
+    assert asyncio.run(c.handle("INC-4", "chat/a", "unknown", ["AvailabilityBurnRate"])) == []
+    assert ex.writes == [] and c.audit.records() == []
+    clock2, at_target = Clock(), MemoryExecutor(5)
+    c2 = _controller(tmp_path / "noop", _policy(desired=5), at_target, clock2)
+    assert _run(c2, "INC-5") == "noop" and at_target.writes == []
+    assert c2.audit.records()[-1]["current"] == 5
+
+
+class _Slow(MemoryExecutor):
+    """Reads or writes that take longer than the action's timeout."""
+
+    def __init__(self, value: int, slow: str) -> None:
+        super().__init__(value)
+        self.slow = slow
+
+    async def read(self):  # type: ignore[no-untyped-def]
+        if self.slow == "read":
+            await asyncio.sleep(5)
+        return await super().read()
+
+    async def write(self, value):  # type: ignore[no-untyped-def]
+        if self.slow == "write":
+            await asyncio.sleep(5)
+        await super().write(value)
+
+
+@pytest.mark.parametrize("slow", ["read", "write"])
+def test_reads_and_writes_that_outlast_the_timeout_fail(tmp_path, slow) -> None:  # type: ignore[no-untyped-def]
+    clock, ex = Clock(), _Slow(2, slow)
+    c = _controller(tmp_path, _policy(timeout="100ms"), ex, clock)
+    assert _run(c, "INC-1") == "failed"
+    rec = c.audit.records()[-1]
+    assert rec["step"] == slow and rec["error"].startswith("TimeoutError")
+    assert ex.writes == [] and ex.value == 2  # the cancelled write changed nothing
+
+
+def test_failed_reads_and_failed_rollbacks_are_recorded_not_raised(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    class BadRead(MemoryExecutor):
+        async def read(self):  # type: ignore[no-untyped-def]
+            raise ConnectionError("API unavailable")
+
+    clock, ex = Clock(), BadRead(2)
+    c = _controller(tmp_path / "read", _policy(), ex, clock)
+    assert _run(c, "INC-1") == "failed" and ex.writes == []
+    assert c.audit.records()[-1]["step"] == "read"
+
+    class StuckThenRefuses(MemoryExecutor):
+        """Accepts the change but never shows it, then refuses the rollback."""
+
+        async def read(self):  # type: ignore[no-untyped-def]
+            return self._old if self.writes else self.value
+
+        async def write(self, value):  # type: ignore[no-untyped-def]
+            if self.writes:
+                raise RuntimeError("rollback refused")
+            await super().write(value)
+
+    clock2, ex2 = Clock(), StuckThenRefuses(2)
+    c2 = _controller(tmp_path / "rollback", _policy(), ex2, clock2)
+    assert _run(c2, "INC-2") == "rollback_failed"
+    rec = c2.audit.records()[-1]
+    assert rec["error"].startswith("RuntimeError") and rec["last_read"] == "read 2"
+
+
+def test_every_audit_record_of_an_execution_names_the_affected_service(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    for mode in ("enforce", "dry_run"):
+        clock, ex = Clock(), MemoryExecutor(2)
+        c = _controller(tmp_path / mode, _policy(mode=mode), ex, clock)
+        _run(c, "INC-1")
+        recs = [r for r in c.audit.records() if r.get("action")]
+        assert recs and all(r["stream"] == "chat/a" and r["trigger_streams"] == ["chat/*"]
+                            and r["target"] == "memory" for r in recs)  # fmt: skip
+
+
+def test_the_controller_may_change_only_the_two_named_deployments() -> None:
+    """Scope: the Role grants get/patch on the scale, and get on the Deployment, of exactly the
+    targets of deploy/config/actions.yaml, and nothing else (no wildcard, no other verb)."""
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    docs = list(yaml.safe_load_all((root / "deploy/k8s/base/monitor/rbac.yaml").read_text()))
+    role = next(d for d in docs if d["kind"] == "Role")
+    targets = sorted(
+        a["target"]["deployment"]
+        for a in yaml.safe_load((root / "deploy/config/actions.yaml").read_text())["actions"]
+        if a["kind"] == "k8s_scale"
+    )
+    assert targets == ["batch-cpu", "llm-canary"]
+    grants = {
+        (g, r, v): sorted(rule["resourceNames"])
+        for rule in role["rules"]
+        for g in rule["apiGroups"]
+        for r in rule["resources"]
+        for v in rule["verbs"]
+    }
+    assert grants == {
+        ("apps", "deployments/scale", "get"): targets,
+        ("apps", "deployments/scale", "patch"): targets,
+        ("apps", "deployments", "get"): targets,
+    }

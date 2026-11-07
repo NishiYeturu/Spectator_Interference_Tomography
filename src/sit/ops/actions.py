@@ -687,10 +687,11 @@ class ActionController:
         log, which remembers finished executions, is kept."""
         out = []
         for spec in self.candidates(incident, stream, severity, alert_names):
-            out.append(await self.run(spec, incident, incident_uid))
+            out.append(await self.run(spec, incident, incident_uid, stream))
         return out
 
-    async def run(self, spec: ActionSpec, incident: str, incident_uid: str | None = None) -> str:
+    async def run(self, spec: ActionSpec, incident: str, incident_uid: str | None = None,
+                  stream: str | None = None) -> str:  # fmt: skip
         key = self.key_of(incident_uid or incident, spec)
         if key in self.done_keys:
             return "already_done"
@@ -698,8 +699,11 @@ class ActionController:
             if key in self.done_keys:
                 return "already_done"
             ex = self.executors[spec.name]
-            base = {"key": key, "action": spec.name, "incident": incident,
-                    "target": ex.describe(), "mode": spec.mode}  # fmt: skip
+            # the affected service in every record of this execution: the incident's stream and
+            # the streams the trigger covers (an audit record without them was review 12, M4)
+            base = {"key": key, "action": spec.name, "incident": incident, "stream": stream,
+                    "trigger_streams": list(spec.trigger.streams), "target": ex.describe(),
+                    "mode": spec.mode}  # fmt: skip
             now = self.clock()
             mode = spec.mode
             if mode == "enforce":
