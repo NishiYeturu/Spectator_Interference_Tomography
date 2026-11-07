@@ -790,3 +790,98 @@ def test_the_queue_is_bounded_in_events_and_a_dropped_tick_is_applied_later(tmp_
         await c.close()
 
     arun(go())
+
+
+def test_engine_alerts_are_pushed_to_alertmanager_and_their_resolution_too(tmp_path: Path) -> None:
+    """The engine's own alerts reach the one router (Alertmanager) by a push every
+    ``push_interval``: firing alerts with their labels, severity and an expiry, then the
+    resolution with an end time and no start (AUDIT_V3 I39: this path had no test)."""
+
+    class Sink:
+        def __init__(self) -> None:
+            self.posts: list[list[dict[str, Any]]] = []
+
+        async def h(self, request: web.Request) -> web.Response:
+            self.posts.append(await request.json())
+            return web.json_response({})
+
+    async def go() -> None:
+        sink = Sink()
+        app = web.Application()
+        app.router.add_post("/api/v2/alerts", sink.h)
+        am = TestServer(app)
+        await am.start_server()
+        url = str(am.make_url("")).rstrip("/")
+        svc = MonitorService(
+            _write_config(tmp_path, alertmanager=f"{{url: '{url}', push_interval: 0.2s}}")
+        )
+        c = await _client(svc)
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        for _ in range(4):  # failing traffic: the availability burn-rate alert fires
+            await c.post("/v1/events", json=_events(20, time.time(), fail=0.5), headers=auth)
+            await asyncio.sleep(0.6)
+
+        def pushed(resolved: bool) -> list[dict[str, Any]]:
+            return [a for body in sink.posts for a in body
+                    if a["labels"].get("stream") == "chat/a"
+                    and ("startsAt" not in a) == resolved]  # fmt: skip
+
+        for _ in range(50):
+            if pushed(resolved=False):
+                break
+            await asyncio.sleep(0.2)
+        firing = pushed(resolved=False)
+        assert firing, "no firing alert was pushed"
+        a = firing[0]
+        assert a["labels"]["source"] == "sit-engine" and a["labels"]["severity"] in (
+            "page",
+            "ticket",
+        )
+        assert a["labels"]["alertname"] and a["endsAt"] > a["startsAt"]
+        names = {x["labels"]["alertname"] for x in firing}
+        for _ in range(100):  # no more traffic: the alerts resolve and the resolution is pushed
+            if {x["labels"]["alertname"] for x in pushed(resolved=True)} >= names:
+                break
+            await asyncio.sleep(0.2)
+        done = pushed(resolved=True)
+        assert {x["labels"]["alertname"] for x in done} >= names
+        assert all("endsAt" in x for x in done)
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_alertmanager_pushes_total{result="ok"}' in m
+        await svc.shutdown()
+        await c.close()
+        await am.close()
+
+    arun(go())
+
+
+def test_reload_refuses_an_unreadable_policy_and_keeps_a_removed_one_until_restart(
+    tmp_path: Path,
+) -> None:
+    async def go() -> None:
+        path = _write_config(tmp_path)
+        svc = MonitorService(path)
+        c = await _client(svc)
+        oper = {"Authorization": f"Bearer {OPER}"}
+        good = path.read_text()
+        actions = tmp_path / "actions.yaml"
+        policy = actions.read_text()
+        actions.write_text("actions: [unclosed\n")  # not YAML: the whole reload is refused
+        path.write_text(good.replace("revision: t1", "revision: t2"))
+        r = await c.post("/v1/config/reload", headers=oper)
+        body = await r.json()
+        assert r.status == 422 and any("actions file" in p for p in body["problems"])
+        assert svc.cfg.revision == "t1"
+        actions.write_text(policy)
+        path.write_text(good.replace("revision: t1", "revision: t3").replace(
+            "actions_file: actions.yaml\n", ""))  # fmt: skip
+        r = await c.post("/v1/config/reload", headers=oper)
+        assert r.status == 200, await r.text()
+        changes = (await r.json())["changes"]
+        assert "actions_file removed: the running action policy stays until restart" in changes
+        st = await (await c.get("/v1/status", headers=oper)).json()
+        assert st["actions"]["actions"] == {"memo": "dry_run"} and svc.cfg.revision == "t3"
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())

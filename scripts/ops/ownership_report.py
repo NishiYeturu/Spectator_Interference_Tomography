@@ -160,7 +160,15 @@ def main() -> int:
             if key not in seen and since <= i["opened_at"] <= until:
                 seen.add(key)
                 incidents.append(i)
-        audit = [r for r in saved_audit + live_audit if since <= r.get("wall", 0) <= until]
+        # a copy saved before a restore overlaps the restored log: count each record once (its
+        # chain hash identifies it; the restore drills keep the log, review 02)
+        seen_h: set[str] = set()
+        audit = []
+        for r in saved_audit + live_audit:
+            h = str(r.get("hash") or json.dumps(r, sort_keys=True))
+            if h not in seen_h and since <= r.get("wall", 0) <= until:
+                seen_h.add(h)
+                audit.append(r)
         resolved = [i for i in incidents if i.get("resolved_at")]
         ttr = [i["resolved_at"] - i["opened_at"] for i in resolved]
         by_resolver: dict[str, int] = {}

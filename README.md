@@ -92,8 +92,9 @@ What it guarantees and what it does not is written down first:
 [SEMANTICS.md](docs/platform/SEMANTICS.md) (event time, lateness, duplicates, missing data,
 recovery, and where the platform's window p95 differs from the paper's),
 [ALERTS.md](docs/platform/ALERTS.md) (every rule, its arithmetic, and why a 95% latency objective
-cannot page in under 43 minutes), [ACTIONS.md](docs/platform/ACTIONS.md) (13 safety properties of
-automatic mitigation, each with its test), [ARCHITECTURE.md](docs/platform/ARCHITECTURE.md)
+cannot page in under 43 minutes), [ACTIONS.md](docs/platform/ACTIONS.md) (13 safety requirements of
+automatic mitigation: 11 with unit or property tests, scope checked by a drill, the affected
+service by the audit record), [ARCHITECTURE.md](docs/platform/ARCHITECTURE.md)
 (components, failure modes, alternatives rejected).
 
 What running it found is recorded as it happened:

@@ -100,6 +100,7 @@ Prometheus's first and last firing samples (15 s resolution).
 | 12:44 | E1 analysed (`e1.py analyze`): no trigger acted in any of the eight episodes; the conventional alerts fired three times, each in an arm they do not trigger (PROTOCOL_E1.md, Outcome). The monitor's own work over the whole of E1: tick p99 2.3 ms, checkpoint p99 50 ms, nothing over 1 s | `results/experiments/e1/report.md`, `results/operations/e1-monitor-timings.json` |
 | 12:45 | the work done during E1 (worktree branch `wip/during-e1`, reviews 02 and 04 and their remediation) merged into this branch; the deployed images are still the pre-merge build | git history |
 | 12:48:37 | the load generator scaled to 0 (no experiment running; the test suite and then the benchmarks need the CPU) | `kubectl scale` |
+| 12:54:12 | the whole cluster paused (`docker pause`) for the third benchmark harness, which needs the host's two vCPUs to itself; the platform records nothing while paused | `docker pause sit-control-plane` |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
