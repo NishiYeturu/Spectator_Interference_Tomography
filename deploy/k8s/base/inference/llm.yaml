@@ -87,6 +87,8 @@ spec:
         - --no-webui
         - --cache-ram
         - '128'
+        - -n          # at most 512 generated tokens, whatever the request asks (review 03, R4)
+        - '512'
         ports:
         - name: http
           containerPort: 8080
@@ -214,6 +216,8 @@ spec:
         - --no-webui
         - --cache-ram
         - '128'
+        - -n          # at most 512 generated tokens, whatever the request asks (review 03, R4)
+        - '512'
         ports:
         - name: http
           containerPort: 8080

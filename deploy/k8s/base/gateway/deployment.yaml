@@ -42,7 +42,10 @@ spec:
                  "--stream-prefix", "chat", "--monitor", "http://monitor:8080",
                  "--monitor-token-file", "/etc/sit/secrets/ingest-token",
                  "--admin-token-file", "/etc/sit/secrets/gateway-admin-token",
-                 "--max-concurrency", "4", "--max-queue", "32", "--total-timeout", "120"]
+                 "--max-concurrency", "4", "--max-queue", "32", "--total-timeout", "120",
+                 # a request may wait for admission at most the TTFT objective, and may not ask
+                 # for more tokens than a slot should be held for (review 03, R4)
+                 "--queue-timeout", "2", "--max-output-tokens", "512"]
           ports: [{name: http, containerPort: 8000}]
           env:
             - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://otel-collector:4318"}
