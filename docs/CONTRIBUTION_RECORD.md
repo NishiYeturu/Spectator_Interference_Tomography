@@ -57,3 +57,38 @@ re-derive the theorems, rerun the key analyses, check each claim against the evi
 rewrite in their own words what they stand behind (`docs/SIGNOFF.md` structures this), keep the
 first-page footnote and the "Use of AI tools" section exact, and, if unsure, ask the editors
 before submitting. Until then the AI-use footnote must not be softened.
+
+## 4. The production-platform phase (2026-11-06 to 2026-11-07)
+
+Added on 2026-11-07 by the same AI system, on the same terms as above (it describes; it does not
+assign credit). Review 12 (internal AI review) found that this record did not cover the phase.
+
+**What the record shows the owner (Ayaan Khan) did.** He wrote and issued the directive for the
+phase (a long text in 32 parts, sent in the session; it is not in the repository, and the owner
+can provide it). It set the requirements the platform was built to, among them: turn SIT into a
+streaming monitoring service with SLOs, multiwindow burn-rate alerting, an incident workflow and
+OpenTelemetry; deploy it on Kubernetes, with cloud infrastructure validated but not applied
+without his authorization and a budget; automatic remediation that is bounded, auditable,
+dry-run first and enabled only after controlled validation and explicit authorization; sixteen
+named failure drills with machine-generated timelines and no hand-written logs; operational
+ownership (runbooks, backups with a tested restore, reliability reviews); a GPU study only on
+real hardware; security scanning, CI/CD and a paper revision only after the engineering was
+verified; an internal review board of twelve roles with a final adversarial acceptance review;
+no fabricated results, deployments, incidents or uptime; commits from his own account with the
+AI's assistance disclosed; and portfolio material that names roles, not employers. He did not
+write code in this phase, run the cluster, or run a drill or a measurement himself; the record
+shows no review of the work by him yet.
+
+**What the AI system did.** Under that directive: wrote the code of `src/sit/ops`, `deploy/` and
+`scripts/` and their tests; deployed and operated the local cluster; ran the drills, the
+benchmarks, the inference knee and experiment E1; ran the internal AI review board (the reviewers
+are AI agents it started; their recommendations, such as the third benchmark harness, the loop-lag
+and GC metrics and the target-naming authorizations, are theirs, adopted by the AI system); found
+and fixed the defects in `docs/AUDIT_V3.md`; and drafted every document of the phase, the portfolio
+included. Every commit of the phase carries the AI co-author trailer.
+
+**What this means for the portfolio.** The owner's part is the research question, the
+requirements and the direction; the portfolio's verbs ("directed", "set the requirements") say
+that. A part becomes his to describe as built or measured by him when he has rebuilt, rerun or
+changed it himself, as `docs/portfolio/VERIFICATION_PLAN.md` sets out, and recorded it here with
+the commit.
