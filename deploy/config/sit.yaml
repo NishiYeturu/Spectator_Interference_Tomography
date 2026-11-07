@@ -2,7 +2,7 @@
 # /etc/sit). Validate with: sit validate deploy/config/sit.yaml
 apiVersion: sit/v1
 kind: ServiceConfig
-revision: "2026-11-07.3"
+revision: "2026-11-07.4"
 engine:
   window: 60s               # tumbling windows, shared by every stream
   allowed_lateness: 30s     # a window closes 30 s after its end; later terminal events are late
@@ -11,7 +11,7 @@ engine:
   max_future: 120s
   # Memory bounds; each refuses new requests as inflight_full or stream_limit (MonitorAtCapacity).
   # The request rates they allow and the memory they cost: docs/operations/CAPACITY.md.
-  max_streams: 2000                # the size the event-loop pauses were measured up to
+  max_streams: 1000                # largest size measured with every loop stall under 1 s (CAPACITY.md)
   max_inflight_per_stream: 100000  # held records: open, or finished and waiting up to 90 s for
   max_inflight_total: 500000       #   their window to close (rate x (duration + up to 90 s))
   max_dedup_total: 1000000         # ids kept 10 minutes after their window closes, about 200 B each

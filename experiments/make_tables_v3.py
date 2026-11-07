@@ -114,6 +114,19 @@ def benchmarks() -> None:
         top_n = max(by)
         m("BOCkptMaxS", num(by[top_n]["save"]["seconds"], 1))
         m("BOCkptMaxStreams", integer(top_n))
+    st = load_json(d / "stall.json")
+    if st:  # the stream bound with traffic, closes, checkpoints and a backup (AUDIT_V3 I40)
+        m("BOStallStreams", integer(st["streams"]))
+        m("BOStallRate", integer(st["offered_req_per_s"]))
+        m("BOStallCkptS", num(st["checkpoint_s_mean"], 2))
+        m("BOStallCkptMB", integer((st["checkpoint_bytes"] or 0) / 1e6))
+        m("BOStallWorstS", num(st["healthz_ms"]["max"] / 1000, 2))
+    half = load_json(RES / "bench-ops" / "v3-stall-1000" / "stall.json")
+    half_meta = load_json(RES / "bench-ops" / "v3-stall-1000" / "meta.json")
+    if half and half_meta and not half_meta.get("dirty"):
+        m("BOStallHalfStreams", integer(half["streams"]))
+        m("BOStallHalfWorstS", num(half["healthz_ms"]["max"] / 1000, 2))
+        m("BOStallHalfCkptS", num(half["checkpoint_s_mean"], 2))
     sus = load_json(d / "sustained.json")
     if sus:
         ok = [r for r in sus if all(r["pass"].values())]

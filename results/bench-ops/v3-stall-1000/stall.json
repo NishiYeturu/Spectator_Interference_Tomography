@@ -1,0 +1,44 @@
+{
+ "streams": 1000,
+ "requests_per_stream_per_window": 20,
+ "offered_req_per_s": 333.44242424242424,
+ "seconds": 660.0,
+ "requests": 220072,
+ "events_sent": 1100360,
+ "elapsed_s": 670.0264744758606,
+ "http": {
+  "200": 10306
+ },
+ "ack_ms": {
+  "p50": 3.493742500722874,
+  "p95": 6.0165170007167035,
+  "p99": 11.61641230028207,
+  "max": 657.8729139982897,
+  "n": 10306
+ },
+ "rss_sampled_peak_mib": 485.93359375,
+ "healthz_ms": {
+  "p50": 0.7743665028101532,
+  "p95": 2.327019098447634,
+  "p99": 3.7926674406480854,
+  "max": 666.6165269998601,
+  "n": 6450
+ },
+ "worst_healthz_at_s": 302.79431986808777,
+ "healthz_samples": 6450,
+ "backup": {
+  "status": 200,
+  "bytes": 18468299,
+  "seconds": 1.492288594999991,
+  "at_s": 391.52175092697144
+ },
+ "applied_events": 1100360.0,
+ "not_applied": {},
+ "checkpoints": 12.0,
+ "checkpoint_s_mean": 0.5967524829172058,
+ "checkpoint_bytes": 79676782.0,
+ "loop_lag_max_s_last_2min": 0.5826316290025716,
+ "tick_apply_s_sum": 3.4873310990187747,
+ "rss_peak_mib": 488.21875,
+ "pass_worst_stall_under_1s": true
+}

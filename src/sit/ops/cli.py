@@ -1,7 +1,10 @@
 """``sit`` subcommands of the operations platform (registered by :func:`sit.cli.build_parser`).
 
 Run ``sit <command> --help`` for the options. Every command here does real work; there are no
-placeholders (``tests/test_ops_cli.py`` runs each one).
+placeholders. ``tests/test_ops_cli.py`` runs each one in-process, against live servers where it
+talks to one, except the three long-running servers (``serve``, ``gateway`` and ``fake-engine``,
+which its demo test starts as processes) and ``noise`` (``tests/test_ops_units.py`` runs it, not
+through the command line, because it installs signal handlers).
 """
 
 from __future__ import annotations

@@ -167,8 +167,11 @@ From the first harness (`docs/platform/BENCHMARKS.md`; single runs at 10,000 str
 uncommitted tree, engine only): window close about 0.2 ms per stream (2.3 s for all 10,000),
 checkpoint 4.9 s. Both stalls come from doing O(streams) work on the single event loop, and the
 close also does per-request work (classification and three sketch insertions per finished
-request), so it grows with traffic per stream too. The deployed configuration now caps a monitor at
-2,000 streams, and `sit_event_loop_lag_seconds` measures the loop's real stalls (GC included).
+request), so it grows with traffic per stream too. The third harness then measured the stall at the
+configured bound: at 2,000 streams with traffic, checkpoints of 154 MB held the loop for 1.15 s
+each and a health check waited up to 1.36 s; at 1,000 streams, 0.60 s and 0.67 s. So the bound
+is now 1,000 streams (AUDIT_V3 I40), and `sit_event_loop_lag_seconds` measures the loop's real
+stalls (GC included).
 
 1. **Checkpoints off the loop.** Fork and pickle in the child (copy-on-write snapshot), or keep
    per-stream dirty flags and write incremental checkpoints. Measure: pause time per checkpoint.

@@ -29,7 +29,11 @@ of state per stream, and a window close of about \res{BOCloseMs}\,ms per stream
 which each finished request adds about \res{BOClosePerRequestUs}\,$\mu$s. Checkpoints take
 \res{BOCkptThousandS}\,s at 1{,}000 streams and \res{BOCkptMaxS}\,s at \res{BOCkptMaxStreams};
 window closes and checkpoints run on the monitor's single event loop and delay everything else
-it does. Over HTTP, with the deployed configuration and two streams at 4:1, the monitor applied
+it does. Run whole at its configured bound of \res{BOStallStreams} streams (\res{BOStallRate}
+requests per second, with closes, checkpoints and a backup), it applied every event, but each
+checkpoint (\res{BOStallCkptMB}\,MB) took \res{BOStallCkptS}\,s and its slowest answer to a
+health check \res{BOStallWorstS}\,s, more than the 1\,s at which it raises a ticket about itself;
+at \res{BOStallHalfStreams} streams the slowest answer took \res{BOStallHalfWorstS}\,s. Over HTTP, with the deployed configuration and two streams at 4:1, the monitor applied
 every event at \res{BOSustainedRate} requests per second for \res{BOSustainedMinutes} minutes;
 above that its memory bounds refuse requests by design
 (\texttt{docs/operations/CAPACITY.md}).

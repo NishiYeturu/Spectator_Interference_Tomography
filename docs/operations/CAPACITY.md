@@ -64,7 +64,7 @@ caps for concurrency limits; they bound records held, open or finished.
 | `engine.max_inflight_per_stream` (100,000) | records held by one stream | λ_stream x (d + 90 s) reaches it (just before a window closes) | about 1,090 requests/s on one stream (d = 2 s) |
 | `engine.max_inflight_total` (500,000) | records held by all streams | λ x (d + 90 s) reaches it | about 5,400 requests/s |
 | `engine.max_dedup_total` (1,000,000) | ids kept for deduplication | λ x 600 s reaches it (ten windows of finished requests) | about 1,670 requests/s |
-| `engine.max_streams` (2,000) | streams | a new stream appears | |
+| `engine.max_streams` (1,000) | streams | a new stream appears | |
 | `server.queue_events` (200,000) | events waiting for the engine | the engine falls behind its input | HTTP 429 before parsing; the gateways keep the batch and retry |
 
 With two streams at 4:1 (the reference split) the per-stream bound binds first: the stable stream
@@ -73,27 +73,27 @@ uniform completions and no bursts. The third harness checked them over HTTP, 13 
 
 ### Memory
 
-Measured by the third harness (BENCHMARKS.md; `bytes` and `ckpt`) at commit {COMMIT}: an open
-request record takes about {B_OPEN} bytes of memory ({BP_OPEN} pickled), a finished one waiting
-for its window {B_FIN} ({BP_FIN}), a deduplication id {B_DED} ({BP_DED}); a stream's own state
-(three SLOs, four burn-rate rules each, three days of windows) {KB_STREAM} KB pickled and about
-{KIB_RSS} KiB resident. So, with S streams, R held records and D deduplication ids:
+Measured by the third harness (BENCHMARKS.md; `bytes` and `ckpt`) at commit `205b4e3`: an open
+request record takes about 366 bytes of memory (107 pickled), a finished one waiting
+for its window 398 (123), a deduplication id 260 (50); a stream's own state
+(three SLOs, four burn-rate rules each, three days of windows) 63 KB pickled and about
+31 KiB resident. So, with S streams, R held records and D deduplication ids:
 
-* **steady state:** E ≈ S x {KIB_RSS} KiB + R x {B_FIN} B + D x {B_DED} B, plus the ingest queue
+* **steady state:** E ≈ S x 31 KiB + R x 398 B + D x 260 B, plus the ingest queue
   (below);
-* **checkpoint** (every 60 s): E plus one pickled copy P ≈ S x {KB_STREAM} KB + R x {BP_FIN} B +
-  D x {BP_DED} B; the copy is hashed and authenticated in place (review 02 found a second copy,
+* **checkpoint** (every 60 s): E plus one pickled copy P ≈ S x 63 KB + R x 123 B +
+  D x 50 B; the copy is hashed and authenticated in place (review 02 found a second copy,
   made only to compute the MAC, and a whole-file read of the oldest checkpoint after every
   checkpoint; both are gone);
 * **recovery:** the checkpoint is read once (P) and unpickled (E), then the journal replays;
-  measured peaks are in BENCHMARKS.md ({CKPT_LINE});
+  measured peaks are in BENCHMARKS.md (1,000 streams: payload 61 MiB, saving peaks 126 MiB above the engine, loading 164 MiB above the start; 3,000 streams: payload 184 MiB, saving peaks 244 MiB above the engine, loading 489 MiB above the start);
 * **backup:** a few MiB in the monitor and in the job, whatever the state's size (the archive is
   written from open files by a worker thread and streamed);
 * **ingest queue:** up to `server.queue_events` (200,000) events, each held in its wire form (to
-  journal) and parsed (to apply): about {B_QUEUE} bytes each, {QUEUE_MIB} MiB when full.
+  journal) and parsed (to apply): about 409 bytes each, 78 MiB when full.
 
-At the bounds (2,000 streams, 500,000 held records, 1,000,000 deduplication ids, a full queue)
-the steady state is about {E_MAX} MiB and a checkpoint adds {P_MAX} MiB: {MEM_VERDICT}
+At the bounds (1,000 streams, 500,000 held records, 1,000,000 deduplication ids, a full queue)
+the steady state is about 547 MiB and a checkpoint adds 168 MiB: about 714 MiB at the checkpoint, within the 1 GiB limit, so the bounds are consistent with the limit
 
 ### The monitor's disk budget
 
@@ -101,7 +101,7 @@ Everything lives on the monitor's 1 Gi volume:
 
 | Item | Size | Bounded by |
 |---|---|---|
-| journal | the active segment (up to 64 MiB) plus inactive segments the oldest kept checkpoint still needs: input of about three minutes, at about {J_PER_EVENT} bytes per journaled event (five events per request) | compaction after each checkpoint; only whole inactive segments are deleted |
+| journal | the active segment (up to 64 MiB) plus inactive segments the oldest kept checkpoint still needs: input of about three minutes, at about 108 bytes per journaled event (five events per request) | compaction after each checkpoint; only whole inactive segments are deleted |
 | checkpoints | (`keep_checkpoints` + 1) x P: three kept, and a fourth while one is written | `keep_checkpoints` |
 | window outputs | at most (`outputs_keep` + 1) x `outputs_max_bytes` = 128 MiB (about 0.25 MB an hour per two streams) | rotation (review 02) |
 | backup in progress | the compressed checkpoint and journal, while one is served | one at a time |
@@ -109,8 +109,9 @@ Everything lives on the monitor's 1 Gi volume:
 | `pre-restore-*` | the state a forced restore moved aside | the operator deletes it after checking the restore |
 
 Total ≈ 4.5 x P + journal + 128 MiB. With the 1 Gi volume that leaves room for P up to about
-150 MiB: about 2,000 streams at low request rates, or fewer at high ones (at 1,000 requests per
-second the held records and deduplication ids add about {P_AT_1000} MiB to P). Size the volume
+150 MiB: more than the 1,000-stream bound at low request rates (2,000 streams' state is about
+129 MB), fewer streams at high ones (at 1,000 requests per
+second the held records and deduplication ids add about 39 MiB to P). Size the volume
 from this formula, not from the stream count alone; `StateVolumeFillingUp` warns about 11 hours
 ahead and `VolumeNearFull` at 90%. The backups volume (1 Gi) holds 48 archives: about
 48 x 0.5 x (P + journal).
@@ -119,19 +120,20 @@ ahead and `VolumeNearFull` at 90%. The backups volume (1 Gi) holds 48 archives: 
 
 The monitor runs ingest, window closes, checkpoints, backup snapshots and its probes on one
 asyncio event loop; while one of them runs, the others wait (HTTP requests queue, the gateways
-buffer). Measured by the third harness at commit {COMMIT}: a window close at 20 requests per
-stream per window takes about {CLOSE_US_STREAM} µs per stream ({CLOSE_2000} s for 2,000
-streams), and each finished request adds about {CLOSE_US_REQ} µs, so a close grows with traffic
-as well as with streams (review 04); a checkpoint of 1,000 streams takes {CKPT_1000} s. Run as a
-whole at the stream bound ({STALL_LINE}), the monitor answered its health check within
-{STALL_WORST_MS} ms at worst. The consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
+buffer). Measured by the third harness at commit `205b4e3`: a window close at 20 requests per
+stream per window takes about 227 µs per stream (0.45 s for 2,000
+streams), and each finished request adds about 5.6 µs, so a close grows with traffic
+as well as with streams (review 04); a checkpoint of 1,000 streams takes 0.33 s. Run as a
+whole at the stream bound (2,000 streams at 667 requests/s for 11 minutes, with window closes, 12 checkpoints and one backup), every event was applied, but the monitor's slowest answer to its health check took 1,362 ms: checkpoints of 154 MB took 1.15 s each on the loop, over the 1 s at which `MonitorLoopStalled` tickets (AUDIT_V3 I40). At 1,000 streams and the same per-stream traffic (333 requests/s, run separately at `ffa7838`) the slowest answer took 667 ms and checkpoints 0.60 s, so the deployed `engine.max_streams` is now 1,000. The consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
 `sit_event_loop_lag_seconds` measures what the loop really did (`MonitorLoopStalled` at over 1 s,
 repeatedly; the readiness probe fails after 8 s).
 
 ### Guidance
 
-Up to 2,000 streams per monitor (`engine.max_streams`; the size the pauses were measured up
-to), and request rates below the bounds above (about 1,360 requests/s at a 4:1 split). Beyond
+Up to 1,000 streams per monitor (`engine.max_streams`; the largest size measured with every
+stall under 1 s; at 2,000 the checkpoints stalled the loop for over a second), and request rates below the bounds above (about 1,360 requests/s at a 4:1 split; at 1,250
+requests/s with two streams, checkpoints took 0.71 s and 2 of about 7,700 loop-lag samples
+exceeded 1 s). Beyond
 either, the plan is to partition streams across monitors, which is **designed, not
 deployable**: the gateway can route a stream to a monitor by jump consistent hash and a monitor
 refuses streams it does not own (`src/sit/ops/sharding.py`), but the manifests run one monitor
@@ -145,14 +147,15 @@ own action controller, and there is no resharding procedure. Until those exist, 
   monitor and the gateways are far from their limits.
 * **100x the request rate** (50-80 requests/s): beyond what the development cluster's model
   servers can serve at all; the monitor would still apply every event (its bounds refuse from
-  about 1,360 requests/s at 4:1), and its journal would hold about {J_100X} MB of input across
+  about 1,360 requests/s at 4:1), and its journal would hold about 8 MB of input across
   the three kept checkpoints.
 * **100x the streams** (200): memory and pauses stay small (a 200-stream close is milliseconds);
   the export cap (`metrics.max_streams`, 200) starts dropping per-stream series, by name, after
   the priority streams.
-* **1,000x the streams** (2,000): the stream bound; checkpoints of about {P_2000} MB every minute,
-  four of them on the volume, and closes of {CLOSE_2000} s; the next step is the sharded
-  deployment that does not exist yet.
+* **1,000x the streams** (2,000): over the stream bound (1,000), so new streams are refused.
+  Raising the bound to 2,000 means checkpoints of about 129 MB every minute, four of them on
+  the volume, that held the event loop for over a second when measured (AUDIT_V3 I40), and
+  closes of 0.45 s; the next step is the sharded deployment that does not exist yet.
 
 ## The gateway
 

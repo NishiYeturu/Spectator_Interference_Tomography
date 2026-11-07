@@ -870,7 +870,9 @@ def test_reload_refuses_an_unreadable_policy_and_keeps_a_removed_one_until_resta
         path.write_text(good.replace("revision: t1", "revision: t2"))
         r = await c.post("/v1/config/reload", headers=oper)
         body = await r.json()
-        assert r.status == 422 and any("actions file" in p for p in body["problems"])
+        # the service configuration's own loader parses the policy it names, so the problem
+        # comes back under that key
+        assert r.status == 422 and any(p.startswith("actions_file") for p in body["problems"])
         assert svc.cfg.revision == "t1"
         actions.write_text(policy)
         path.write_text(good.replace("revision: t1", "revision: t3").replace(

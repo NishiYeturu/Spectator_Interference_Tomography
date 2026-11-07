@@ -17,7 +17,7 @@ change on a branch
 
 **Status, stated plainly.** The CI, release and deploy workflows are written, pinned and linted
 (actionlint), and every check they run has been run locally with the same commands
-(`scripts/ci/*`; results in [../engineering/CI_LOCAL_RUN.md](../engineering/CI_LOCAL_RUN.md)). They have **not run on GitHub**:
+(`scripts/ci/*`; results in [CI_LOCAL_RUN.md](CI_LOCAL_RUN.md)). They have **not run on GitHub**:
 GitHub Actions is disabled for this repository by a billing block on the account (the owner can
 lift it). There is no staging or production GKE environment (no authorized project or budget),
 so the release and deploy workflows have never executed. The local kind environment is real

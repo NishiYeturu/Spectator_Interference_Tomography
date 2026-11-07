@@ -25,8 +25,8 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
 
 - Directed the design and build of a streaming SLO monitor for LLM serving: per-request lifecycle
   telemetry from an OpenAI-compatible gateway, event-time windows with a lateness bound and
-  deduplication, multiwindow burn-rate alerting ({{RULES}} generated Prometheus rules checked by
-  {{PROMTOOL}} promtool scenarios, a runbook for every alert), and a write-ahead journal with
+  deduplication, multiwindow burn-rate alerting (85 generated Prometheus rules checked by
+  13 promtool scenarios, a runbook for every alert), and a write-ahead journal with
   authenticated checkpoints, so a crash loses no acknowledged event.
 - Operated it on a local Kubernetes cluster with CPU-served llama.cpp model servers and
   synthetic traffic, and ran {{DRILLS_RUN}} scripted failure drills with machine-generated
@@ -42,7 +42,7 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
 
 | Claim | Source |
 |---|---|
-| {{RULES}} rules, {{PROMTOOL}} scenarios | `deploy/prometheus/rules/sit-rules.yaml`, `deploy/prometheus/tests/sit-rules.test.yaml` (`scripts/ci/check-prometheus.sh`) |
+| 85 rules, 13 scenarios | `deploy/prometheus/rules/sit-rules.yaml`, `deploy/prometheus/tests/sit-rules.test.yaml` (`scripts/ci/check-prometheus.sh`) |
 | drills | `docs/operations/DRILLS.md` (matrix generated from `results/drills/*/summary.json`) |
 | replica-count defect; OOM kills | `docs/AUDIT_V3.md` I25 and I11; `docs/operations/OPERATING_RECORD.md` Run 2 |
 | safety requirements | `docs/platform/ACTIONS.md`, "The thirteen safety requirements" |
@@ -52,7 +52,7 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
 - Directed the build of an OpenAI-compatible streaming gateway in front of llama.cpp model
   servers that records each request's lifecycle (arrival, admission, first token, completion):
   per-backend bulkheads, a first-token deadline, SSE parsing in CR, LF and CRLF framing, the
-  server's own token counts, and a measured timestamp error ({{TS_ERR}}).
+  server's own token counts, and a measured timestamp error (0.1-0.2 ms at the median and at most 1.1 ms at the 99th percentile, from one to 64 concurrent requests, with and without CPU noise).
 - Measured the serving knee of one CPU-served model server ({{KNEE}}) and ran a closed-loop pilot
   registered before its first episode: four alerting policies against a memory-bandwidth fault
   next to the stable server, eight evaluation episodes, reported as a descriptive pilot (no
@@ -72,14 +72,16 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
 ## C. Low-latency and performance-engineering roles
 
 - Directed a performance pass on the monitor's engine guided by profiling: state per stream cut
-  from 244 KB to {{STATE_KB}} KB (narrow integer buffers that widen on overflow, identical results
-  under property tests), a per-close formatting hot spot removed, checkpoint copies taken off the
-  event loop (one payload copy per load instead of four; backups streamed from a worker thread).
+  from 244 KB to 64 KB (narrow integer buffers that widen on overflow, identical results
+  under property tests), a per-close formatting hot spot removed, and memory copies cut from
+  checkpoints and backups (one payload copy per load instead of four; backups built and streamed
+  in a worker thread instead of in memory on the event loop).
 - Specified a benchmark harness that refuses uncommitted trees, rotates run order and reports
   ranges, after an internal review withdrew an earlier burst-based throughput figure; under the
-  deployed configuration the monitor applied every event at {{SUSTAINED}}, with the worst
-  event-loop stall at 2,000 streams {{STALL}}.
-- Added the measurements that make latency claims checkable: event-loop lag and GC-pause metrics
+  deployed configuration the monitor applied every event at 1,250 requests/s for 13 minutes (at 1,500 its memory bounds refused 6% of events, as designed), and a
+  stall test at the stream bound found checkpoints holding the event loop for over a second at
+  2,000 streams, so the bound was set to 1,000, where the worst stall was 0.67 s.
+- Specified the measurements that make latency claims checkable: event-loop lag and GC-pause metrics
   with alerts, back-pressure before parsing, and bounded deduplication.
 
 | Claim | Source |

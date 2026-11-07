@@ -1,0 +1,13 @@
+{
+ "n": 100000,
+ "id_chars": 32,
+ "journal_bytes_per_event": 108.02184,
+ "queued_event_bytes": 408.89088,
+ "open_record_bytes": 365.95346,
+ "open_record_pickled_bytes": 107.02879,
+ "finished_record_bytes": 397.97714,
+ "finished_record_pickled_bytes": 123.03301,
+ "dedup_id_bytes": 260.43657,
+ "dedup_id_pickled_bytes": 50.0167,
+ "method": "tracemalloc (Python allocations) and pickle size, differences over n requests in one stream; excludes allocator overhead outside Python"
+}

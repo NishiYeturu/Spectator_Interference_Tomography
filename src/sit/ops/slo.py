@@ -433,7 +433,8 @@ def window_breach_is_burn_above_one(latencies: Sequence[float], threshold: float
 
     Left: the order statistic of rank ``ceil(objective * n)`` exceeds ``threshold``. Right: the
     share of requests slower than ``threshold`` exceeds ``1 - objective`` (window burn rate > 1).
-    They are equal for every sample (``tests/test_ops_slo.py``)."""
+    They are equal for every sample
+    (``tests/test_ops_units.py::test_window_p95_breach_is_exactly_a_window_burn_rate_above_one``)."""
     xs = sorted(latencies)
     n = len(xs)
     if n == 0:

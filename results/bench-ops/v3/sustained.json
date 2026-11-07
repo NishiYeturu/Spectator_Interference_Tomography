@@ -1,0 +1,142 @@
+[
+ {
+  "offered_req_per_s": 999.398717948718,
+  "requests": 779531,
+  "events_sent": 3897655,
+  "elapsed_s": 790.0615141391754,
+  "http": {
+   "200": 12193
+  },
+  "ack_ms": {
+   "p50": 4.990768997231498,
+   "p95": 8.922549399721902,
+   "p99": 49.48949455807417,
+   "max": 816.3522760005435,
+   "n": 12193
+  },
+  "rss_sampled_peak_mib": 467.703125,
+  "applied_events": 3897655.0,
+  "not_applied": {},
+  "windows_closed": 13,
+  "checkpoints": 13.0,
+  "checkpoint_s_mean": 0.5113128237686536,
+  "checkpoint_bytes": 44053575.0,
+  "journal_bytes": 110794834.0,
+  "dedup_entries_at_end": 600162.0,
+  "held_records_at_end": 47712.0,
+  "loop_lag_max_s_last_2min": 0.635473369997635,
+  "loop_lag_over_1s": 0.0,
+  "loop_lag_count": 7742.0,
+  "rss_peak_mib": 467.59765625,
+  "loadavg_start": [
+   0.20751953125,
+   0.234375,
+   0.81494140625
+  ],
+  "loadavg_end": [
+   0.0322265625,
+   0.07763671875,
+   0.37060546875
+  ],
+  "pass": {
+   "closes_ge_4": true,
+   "checkpoints_ge_3": true,
+   "zero_not_applied": true,
+   "rss_below_80pct_of_1GiB": true
+  }
+ },
+ {
+  "offered_req_per_s": 1251.753846153846,
+  "requests": 976368,
+  "events_sent": 4881840,
+  "elapsed_s": 790.0381662845612,
+  "http": {
+   "200": 12195
+  },
+  "ack_ms": {
+   "p50": 5.97117600045749,
+   "p95": 10.946469900954966,
+   "p99": 68.99880137993007,
+   "max": 962.5109810003778,
+   "n": 12195
+  },
+  "rss_sampled_peak_mib": 532.52734375,
+  "applied_events": 4881840.0,
+  "not_applied": {},
+  "windows_closed": 13,
+  "checkpoints": 13.0,
+  "checkpoint_s_mean": 0.7101784956159043,
+  "checkpoint_bytes": 58260407.0,
+  "journal_bytes": 89130210.0,
+  "dedup_entries_at_end": 751243.0,
+  "held_records_at_end": 76680.0,
+  "loop_lag_max_s_last_2min": 0.9939099399984116,
+  "loop_lag_over_1s": 2.0,
+  "loop_lag_count": 7701.0,
+  "rss_peak_mib": 594.765625,
+  "loadavg_start": [
+   0.0322265625,
+   0.07763671875,
+   0.37060546875
+  ],
+  "loadavg_end": [
+   0.0244140625,
+   0.03759765625,
+   0.17041015625
+  ],
+  "pass": {
+   "closes_ge_4": true,
+   "checkpoints_ge_3": true,
+   "zero_not_applied": true,
+   "rss_below_80pct_of_1GiB": true
+  }
+ },
+ {
+  "offered_req_per_s": 1500.423076923077,
+  "requests": 1170330,
+  "events_sent": 5851650,
+  "elapsed_s": 790.151974439621,
+  "http": {
+   "200": 14882
+  },
+  "ack_ms": {
+   "p50": 5.7898109989764635,
+   "p95": 12.984141049673779,
+   "p99": 69.31896347105138,
+   "max": 1266.8813050004246,
+   "n": 14882
+  },
+  "rss_sampled_peak_mib": 619.8046875,
+  "applied_events": 5492098.0,
+  "not_applied": {
+   "inflight_full": 359552.0
+  },
+  "windows_closed": 13,
+  "checkpoints": 13.0,
+  "checkpoint_s_mean": 0.9109077883076679,
+  "checkpoint_bytes": 69676981.0,
+  "journal_bytes": 133174771.0,
+  "dedup_entries_at_end": 857149.0,
+  "held_records_at_end": 105484.0,
+  "loop_lag_max_s_last_2min": 1.2062047790008363,
+  "loop_lag_over_1s": 5.0,
+  "loop_lag_count": 7666.0,
+  "rss_peak_mib": 640.875,
+  "loadavg_start": [
+   0.0244140625,
+   0.03759765625,
+   0.17041015625
+  ],
+  "loadavg_end": [
+   0.10107421875,
+   0.0458984375,
+   0.08984375
+  ],
+  "pass": {
+   "closes_ge_4": true,
+   "checkpoints_ge_3": true,
+   "zero_not_applied": false,
+   "rss_below_80pct_of_1GiB": true
+  }
+ }
+]

@@ -13,7 +13,84 @@ kind cluster paused with `docker pause`), not results of the paper. There are tw
 
 ## Third harness
 
-THIRD_HARNESS_TABLES
+**What it found** (details in the tables below):
+
+* **Sustained ingest.** With the deployed configuration and two streams at 4:1, every event was applied at 1,000 and 1,250 requests/s for 13 minutes each; at 1,500 requests/s the per-stream bound refused 6.1% of the events, as CAPACITY.md predicts (refusals from about 1,360 requests/s).
+* **Stalls.** At the then-configured stream bound (2,000 streams, 667 requests/s) every event was applied but checkpoints of 154 MB held the event loop for 1.15 s each and the slowest health check took 1.36 s, failing the harness's own pass mark of 1 s; at 1,000 streams the slowest took 0.67 s. The bound is now 1,000 (AUDIT_V3 I40).
+* **The gateway** added about 1 ms to the median TTFT at one request at a time; from 1 to 64 requests at once the median added TTFT was between -1.8 and +1.5 ms in every condition (single repetitions -6.2 to +4.7 ms), and its first-token timestamps were 0.1-0.2 ms late at the median and at most 1.1 ms at the 99th percentile (medians of five repetitions, with and without CPU noise). At 64 concurrent requests single repetitions reached a 58 ms added p99 and a 25 ms timestamp-error p99.
+
+Commit `205b4e317036` (clean tree), 2026-11-07T12:54:17Z, Intel(R) Xeon(R) Processor @ 2.30GHz, 2 vCPUs, Python 3.13.18, temporary files on ext2/ext3; load average at the start 0.22. Medians, with min-max over the repetitions in parentheses.
+
+#### Bytes per request record and per deduplication id
+
+| Item | Memory (B) | Pickled in a checkpoint (B) |
+|---|---|---|
+| open request record | 366 | 107 |
+| finished record waiting for its window | 398 | 123 |
+| deduplication id | 260 | 50 |
+| journaled lifecycle event (gateway wire format) | 108 on disk | |
+| event waiting in the ingest queue (wire and parsed forms) | 409 | |
+
+100,000 requests, 32-character ids, one stream; tracemalloc (Python allocations) and pickle size, differences over n requests in one stream; excludes allocator overhead outside Python.
+
+#### Engine: ingest and window close against streams
+
+| Streams | Repetitions | Ingest (µs/event) | Close, all streams (ms) | Close per stream (µs) | State (KB/stream, pickled) | Resident (KiB/stream, before pickling) |
+|---|---|---|---|---|---|---|
+| 1 | 3 | 1.61 (1.36-1.79) | 0.2 | 192 (164-197) | 67 | 0 (0-212) |
+| 10 | 3 | 1.30 (1.25-1.32) | 1.6 (1.6-1.7) | 161 (158-168) | 63 | 0 |
+| 100 | 3 | 1.26 (1.23-1.30) | 17.6 (17.5-18.6) | 176 (175-186) | 63 | 0 |
+| 1,000 | 3 | 1.35 (1.28-1.36) | 192.0 (182.1-243.0) | 192 (182-243) | 63 | 18 (7-30) |
+| 2,000 | 3 | 1.39 (1.33-1.54) | 453.9 (420.5-476.8) | 227 (210-238) | 63 | 31 (30-36) |
+
+20 requests per stream per 60 s window, five lifecycle events each, three SLOs; repetitions in rotated order.
+
+#### Window close against requests per stream (100 streams)
+
+| Requests per stream per window | Streams breaching their SLOs | Alerts firing | Close (ms) | Per stream (µs) | Per request (µs) | Deduplication ids |
+|---|---|---|---|---|---|---|
+| 20 | 0 | 0 | 18.5 (17.5-19.1) | 185 (175-191) | 9.25 (8.77-9.54) | 20,000 |
+| 20 | 5 | 20 | 19.4 (18.9-19.7) | 194 (189-197) | 9.68 (9.46-9.84) | 20,000 |
+| 200 | 0 | 0 | 101.1 (96.9-105.3) | 1011 (969-1053) | 5.06 (4.85-5.27) | 200,000 |
+| 200 | 5 | 21 | 104.5 (101.4-105.8) | 1045 (1014-1058) | 5.23 (5.07-5.29) | 200,000 |
+| 1,000 | 0 | 0 | 556.6 (528.8-578.0) | 5566 (5288-5780) | 5.57 (5.29-5.78) | 1,000,000 |
+| 1,000 | 5 | 20 | 551.4 (520.6-554.6) | 5514 (5206-5546) | 5.51 (5.21-5.55) | 1,000,000 |
+
+32-character ids, events of all requests interleaved by time, 12 windows (deduplication in steady state); ranges over the last three closes.
+
+#### Checkpoint memory (fresh process per measurement)
+
+| Streams | Payload (MiB) | Save: peak above the engine (MiB) | Save (s) | Load: peak above the start (MiB) | Load (s) |
+|---|---|---|---|---|---|
+| 1,000 | 61 | 126 | 0.33 | 164 | 0.21 |
+| 3,000 | 184 | 244 | 1.37 | 489 | 0.89 |
+
+#### Stalls at the stream bound
+
+2,000 streams, 20 requests per stream per window (667 requests/s), deployed configuration, 660 s: `/healthz` every 100 ms answered in p50 0.5 ms, p99 4.4 ms, worst 1362 ms (at 611 s); 12 checkpoints of 154 MB, 1.15 s each; a backup of 25 MB served in 2.6 s; peak RSS 730 MiB; events not applied: 0. Worst stall under 1 s: no.
+
+At 1,000 streams, run separately (commit `ffa783843798`, clean tree, 2026-11-07T13:53:22Z, `results/bench-ops/v3-stall-1000/`, same per-stream traffic, 333 requests/s, 660 s): `/healthz` answered in p50 0.8 ms, p99 3.8 ms, worst 667 ms; 12 checkpoints of 80 MB, 0.60 s each; a backup of 18 MB served in 1.5 s; peak RSS 488 MiB; events not applied: 0. Worst stall under 1 s: yes. The deployed `engine.max_streams` was lowered from 2,000 to 1,000 after these two runs (AUDIT_V3 I40).
+
+#### Sustained ingest, deployed configuration, two streams at 4:1
+
+| Offered (req/s) | Duration (s) | Events applied | Not applied | Windows closed | Checkpoints | Ack p50 / p99 (ms) | Loop lag max, last 2 min (s) | Peak RSS (MiB) | Dedup ids at end | Checkpoint (MB) | Journal (MB) | Pass |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 999 | 790 | 3,897,655 | 0 | 13 | 13 | 5.0 / 49.5 | 0.64 | 468 | 600,162 | 44.1 | 110.8 | yes |
+| 1,252 | 790 | 4,881,840 | 0 | 13 | 13 | 6.0 / 69.0 | 0.99 | 595 | 751,243 | 58.3 | 89.1 | yes |
+| 1,500 | 790 | 5,492,098 | inflight_full 359,552 | 13 | 13 | 5.8 / 69.3 | 1.21 | 641 | 857,149 | 69.7 | 133.2 | no: zero_not_applied |
+
+#### Gateway: added TTFT and first-token timestamp error
+
+| Condition | Added TTFT p50 (ms) | Added TTFT p99 (ms) | Timestamp error p50 (ms) | Timestamp error p99 (ms) |
+|---|---|---|---|---|
+| idle concurrency 1 | 0.9 (0.8-1.0) | 1.5 (-0.0-2.2) | 0.2 | 0.4 (0.4-0.5) |
+| idle concurrency 16 | -0.1 (-0.8-0.4) | 1.7 (-0.3-4.0) | 0.1 (0.1-0.2) | 0.6 (0.4-4.8) |
+| idle concurrency 64 | -1.8 (-6.2--0.9) | 26.8 (3.2-57.7) | 0.1 (0.1-0.5) | 0.7 (0.4-24.6) |
+| noise concurrency 1 | 0.6 (0.5-1.0) | 1.0 (-1.4-1.6) | 0.1 (0.1-0.2) | 0.3 (0.2-0.3) |
+| noise concurrency 16 | -0.1 (-0.4-0.0) | 3.3 (3.0-4.8) | 0.1 (0.1-0.2) | 0.6 (0.4-1.0) |
+| noise concurrency 64 | 1.5 (0.1-4.7) | 12.9 (10.2-19.5) | 0.2 (0.2-0.3) | 1.1 (0.7-9.6) |
+
+Timestamp error: the gateway's `first_token` event time minus the backend's send time of the first content chunk (same host clock). Five interleaved repetitions per condition; the backend sleeps (no CPU work); tracing on.
 
 ## First harness, as measured, with corrections
 
