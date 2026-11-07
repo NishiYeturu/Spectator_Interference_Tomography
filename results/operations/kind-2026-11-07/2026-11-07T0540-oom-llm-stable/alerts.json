@@ -1,0 +1,236 @@
+[
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "page",
+  "stream": "chat/canary",
+  "window": "6h-30m",
+  "first_firing_sample": "2026-11-07T05:40:00Z",
+  "last_firing_sample": "2026-11-07T06:05:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "page",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "6h-30m"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/canary",
+  "window": "1d-2h",
+  "first_firing_sample": "2026-11-07T05:40:00Z",
+  "last_firing_sample": "2026-11-07T06:05:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "1d-2h"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/canary",
+  "window": "3d-6h",
+  "first_firing_sample": "2026-11-07T05:40:00Z",
+  "last_firing_sample": "2026-11-07T06:05:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "3d-6h"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/stable",
+  "window": "1d-2h",
+  "first_firing_sample": "2026-11-07T05:40:00Z",
+  "last_firing_sample": "2026-11-07T05:59:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/stable",
+   "window": "1d-2h"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "ticket",
+  "stream": "chat/stable",
+  "window": "3d-6h",
+  "first_firing_sample": "2026-11-07T05:40:00Z",
+  "last_firing_sample": "2026-11-07T06:05:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "stable",
+   "severity": "ticket",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/stable",
+   "window": "3d-6h"
+  }
+ },
+ {
+  "alert": "Watchdog",
+  "severity": "info",
+  "stream": "",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:40:00Z",
+  "last_firing_sample": "2026-11-07T06:05:00Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "Watchdog",
+   "alertstate": "firing",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "ContainerMemoryNearLimit",
+  "severity": "ticket",
+  "stream": "llm-stable-c697f5ff-n5lpd",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:47:00Z",
+  "last_firing_sample": "2026-11-07T05:51:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "ContainerMemoryNearLimit",
+   "alertstate": "firing",
+   "container": "llm",
+   "id": "/kubelet.slice/kubelet-kubepods.slice/kubelet-kubepods-burstable.slice/kubelet-kubepods-burstable-podef9381ae_6e87_4a00_97a3_f484fbf7fb3c.slice/cri-containerd-cc7803dab8ae517309c1566ba9d35325a5e0fcda61782dda7647e37c493205bd.scope",
+   "image": "ghcr.io/ggml-org/llama.cpp:server-b12098",
+   "instance": "sit-control-plane",
+   "job": "kubelet-cadvisor",
+   "name": "cc7803dab8ae517309c1566ba9d35325a5e0fcda61782dda7647e37c493205bd",
+   "namespace": "sit",
+   "pod": "llm-stable-c697f5ff-n5lpd",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:48:30Z",
+  "last_firing_sample": "2026-11-07T05:55:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.27:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-fd7cbfd7d-4s6z7",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "FaultInjectionActive",
+  "severity": "info",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:48:30Z",
+  "last_firing_sample": "2026-11-07T05:55:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "FaultInjectionActive",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.31:8000",
+   "job": "sit-gateway",
+   "kind": "error_rate",
+   "namespace": "sit",
+   "pod": "gateway-fd7cbfd7d-j2tsd",
+   "severity": "info",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "AvailabilityBurnRate",
+  "severity": "page",
+  "stream": "chat/canary",
+  "window": "1h-5m",
+  "first_firing_sample": "2026-11-07T05:51:00Z",
+  "last_firing_sample": "2026-11-07T05:59:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "AvailabilityBurnRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "page",
+   "slo": "availability",
+   "source": "prometheus",
+   "stream": "chat/canary",
+   "window": "1h-5m"
+  }
+ },
+ {
+  "alert": "BackendEjected",
+  "severity": "ticket",
+  "stream": "canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:52:30Z",
+  "last_firing_sample": "2026-11-07T05:52:45Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "BackendEjected",
+   "alertstate": "firing",
+   "app": "gateway",
+   "backend": "canary",
+   "instance": "10.244.0.31:8000",
+   "job": "sit-gateway",
+   "namespace": "sit",
+   "pod": "gateway-fd7cbfd7d-j2tsd",
+   "severity": "ticket",
+   "source": "prometheus"
+  }
+ },
+ {
+  "alert": "HighErrorRate",
+  "severity": "ticket",
+  "stream": "chat/canary",
+  "window": "",
+  "first_firing_sample": "2026-11-07T05:52:30Z",
+  "last_firing_sample": "2026-11-07T05:59:15Z",
+  "labels": {
+   "__name__": "ALERTS",
+   "alertname": "HighErrorRate",
+   "alertstate": "firing",
+   "backend": "canary",
+   "severity": "ticket",
+   "source": "prometheus",
+   "stream": "chat/canary"
+  }
+ }
+]

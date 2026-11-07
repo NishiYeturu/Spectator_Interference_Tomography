@@ -1,0 +1,124 @@
+{
+ "streams": 2,
+ "windows_closed": 103,
+ "next_window": 29900521,
+ "clock": 1794031302.8785346,
+ "watermark": 1794031272.8785346,
+ "records": 12,
+ "dedup_entries": 318,
+ "counts": {
+  "applied": 11949,
+  "duplicate": 7,
+  "conflict": 0,
+  "order": 0,
+  "late": 0,
+  "late_after_expiry": 0,
+  "future": 0,
+  "unknown_stream": 0,
+  "stream_limit": 0,
+  "inflight_full": 0
+ },
+ "alerts_firing": 5,
+ "incidents_open": 1,
+ "retired_streams": 0,
+ "config_revision": "2026-11-07.2",
+ "slo_revision": "2026-11-07.1",
+ "journal_last_seq": 10659,
+ "last_checkpoint_seq": 10657,
+ "alerts": [
+  {
+   "name": "AvailabilityBurnRate",
+   "labels": {
+    "slo": "availability",
+    "stream": "chat/canary",
+    "window": "1d-2h"
+   },
+   "severity": "ticket",
+   "state": "firing",
+   "firing_since": 1794027120.0,
+   "pending_since": 1794027120.0,
+   "value": 22.868217054263546,
+   "summary": "availability: burn 22.9x over 1d (threshold 3.0x)",
+   "suppressed": true
+  },
+  {
+   "name": "AvailabilityBurnRate",
+   "labels": {
+    "slo": "availability",
+    "stream": "chat/canary",
+    "window": "3d-6h"
+   },
+   "severity": "ticket",
+   "state": "firing",
+   "firing_since": 1794027120.0,
+   "pending_since": 1794027120.0,
+   "value": 22.868217054263546,
+   "summary": "availability: burn 22.9x over 3d (threshold 1.0x)",
+   "suppressed": true
+  },
+  {
+   "name": "AvailabilityBurnRate",
+   "labels": {
+    "slo": "availability",
+    "stream": "chat/canary",
+    "window": "6h-30m"
+   },
+   "severity": "page",
+   "state": "firing",
+   "firing_since": 1794030840.0,
+   "pending_since": 1794030840.0,
+   "value": 22.868217054263546,
+   "summary": "availability: burn 22.9x over 6h (threshold 6.0x)",
+   "suppressed": false
+  },
+  {
+   "name": "AvailabilityBurnRate",
+   "labels": {
+    "slo": "availability",
+    "stream": "chat/stable",
+    "window": "1d-2h"
+   },
+   "severity": "ticket",
+   "state": "firing",
+   "firing_since": 1794028020.0,
+   "pending_since": 1794028020.0,
+   "value": 5.022156573116687,
+   "summary": "availability: burn 5.0x over 1d (threshold 3.0x)",
+   "suppressed": false
+  },
+  {
+   "name": "AvailabilityBurnRate",
+   "labels": {
+    "slo": "availability",
+    "stream": "chat/stable",
+    "window": "3d-6h"
+   },
+   "severity": "ticket",
+   "state": "firing",
+   "firing_since": 1794028020.0,
+   "pending_since": 1794028020.0,
+   "value": 5.022156573116687,
+   "summary": "availability: burn 5.0x over 3d (threshold 1.0x)",
+   "suppressed": false
+  }
+ ],
+ "actions": {
+  "kill_switch": false,
+  "kill_reason": "",
+  "counts": {
+   "observed": 0,
+   "dry_run": 1,
+   "blocked": 0,
+   "succeeded": 0,
+   "failed": 0,
+   "rolled_back": 1,
+   "interrupted": 0,
+   "noop": 0
+  },
+  "actions": {
+   "rollback-canary": "dry_run",
+   "pause-batch-tier": "dry_run"
+  },
+  "audit_records": 19
+ }
+}
