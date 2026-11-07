@@ -1,0 +1,107 @@
+{
+ "scenario": "failed-deployment",
+ "number": "11",
+ "title": "Failed deployment (gateway image missing)",
+ "scope": "the gateway Deployment is updated to an image that does not exist",
+ "duration_s": 240,
+ "expected_failure": "the new gateway pod cannot start; the rollout stalls",
+ "expected_monitoring": "the old pods keep serving (maxUnavailable 0); DeploymentRolloutStuck after the progress deadline (120 s); no user impact",
+ "safety_limits": "rollout undone afterwards",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "undo deployment/gateway to the revision recorded before the fault",
+ "fault_start": "2026-11-07T18:03:20Z",
+ "fault_end": "2026-11-07T18:07:21Z",
+ "seconds_from_fault_start": {
+  "degradation": 87.6,
+  "sit_alert": null,
+  "conventional_alert": 13.4,
+  "incident": 13.4,
+  "action_decision": 13.4,
+  "mitigation": null,
+  "recovery": 254.8
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 329.22962962962964,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 2.1037037037037294
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 8.414814814814815
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.037926675094816654,
+  "ttft|chat/stable": 0.45782218287593235,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 1.5624999999999987,
+  "ttft|chat/canary": 0.29456576942610435,
+  "latency|chat/canary": 0.00507872016251904
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 61.6,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "StateVolumeFillingUp|",
+  "TelemetryDropped|"
+ ],
+ "alerts_seen": [
+  "TailLatencyBreach|chat/stable"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "action": "pause-batch-tier",
+   "current": 0,
+   "event": "noop",
+   "hash": "8cc7de54bf2a0919117a0bbeed3f5be0c1cfeb7389c164a9eb8fec13b3b62839",
+   "incident": "INC-00023",
+   "key": "1c9aebaf08c9121b2a5a0d2e1b326f1a",
+   "mode": "dry_run",
+   "prev": "a10e59882b3da01f602c6ec23a2e7562da8668a44e86ab5c647bb6a496917dc1",
+   "reason": "already in the desired state",
+   "seq": 39,
+   "stream": "chat/stable",
+   "target": "deployment sit/batch-cpu",
+   "trigger_streams": [
+    "chat/stable"
+   ],
+   "wall": 1794074612.786255
+  }
+ ],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "fail",
+ "unmet_expectations": [
+  "none of the expected alerts ['DeploymentRolloutStuck']"
+ ],
+ "samples": 79,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.20716124399623367,
+  "monitor_loop_lag_max_s": 0.23275987800152506
+ },
+ "build": {
+  "commit": "c41c8c7acb4d4eb5742b89612bb28d1646d11202",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7c878448cd-n7j2g/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "gateway-7c878448cd-v89f4/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251"
+  }
+ }
+}

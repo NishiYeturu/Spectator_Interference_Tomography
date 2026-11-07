@@ -114,3 +114,10 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   stamped in its future), but no alert fired within the drill: the rules that could see it needed
   ten minutes (AUDIT_V3 I54). A `TelemetryFromTheFuture` ticket was added, and the drill was run
   again after it was deployed.
+- `failed-deployment-1803/` (18:03:20-18:07:21 UTC, fault window): drill 11 on the image built from
+  `cb77455`. The gateway's new pod could not start and the old pods kept serving, as designed,
+  but `DeploymentRolloutStuck` could not fire in time: it needs the Deployment's 120 s progress
+  deadline, then its own 2 minutes, then a scrape and an evaluation, and the fault lasted 240 s.
+  The drill's timing was wrong, not the alert: the fault is now six minutes and the drill was run
+  again. The `TailLatencyBreach` on the stable stream at 13 s and its ticket came from the stable
+  server running near its knee, not from this fault (the drill touches no stream).
