@@ -75,12 +75,23 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   and the API server refused the change, so no fault was applied and only the steady-state
   samples exist. The drill now lowers the request too; batch A was restarted from drill 2.
 - `queue-overload-1528/` (15:28:37-15:31:41 UTC): drill 3 on the image built from `2e95580`
-  (harness at `66f94ad`). Its burst asked for short completions that ended at the model's
-  end-of-sequence token, so requests finished before the gateway's admission queue filled: no
-  request was shed (`rejected_1m` stayed empty), no expected alert fired and the machine verdict
-  is "fail". The finding is about the drill, not the system: the burst now asks for its full
-  token count (`--ignore-eos`, as experiment E1's load does), and the drill was run again on the
-  later image.
+  (harness at `66f94ad`). No expected alert fired and the machine verdict is "fail". [Correction,
+  17:05 UTC: this note first said the burst's requests ended at end-of-sequence tokens and so
+  never queued. That was a guess and it was wrong. The burst never ran: the harness started it
+  with `kubectl create job`, whose pod has no security context, and the namespace's restricted
+  Pod Security admission refused it; the gateway's request rate stayed at the load
+  generator's 0.8 per second throughout (AUDIT_V3 I52).] This record shows a drill that did not
+  inject its fault, not the platform's behaviour under overload.
+- `queue-overload-1655/` (16:55:32-16:58:37 UTC, fault window): drill 3 again, on the image
+  built from `f06a3f1`, with `--ignore-eos` added to the burst. The burst Job's pods were
+  refused in the same way (`FailedCreate` events: `violates PodSecurity "restricted:v1.33"`),
+  which is how I52 was found. The record's one degradation (a 1-minute TTFT p95 above 2 s,
+  first at 69 s) came without the fault: the same level recurred after the fault window (2.59 s
+  at 16:59:28), which is consistent with the stable server running near its knee on the load
+  generator's own traffic (it takes four fifths of 0.8 requests/s; CAPACITY.md puts the knee at
+  about 0.5), not with the burst. The harness now runs
+  drill load as a Job with the load generator's restricted pod spec and stops with "fault not
+  applied" if its pod does not run; drill 3 was run again after that.
 - `bad-slo-config-1620/` (16:20:48-16:21:54 UTC): drill 12 on the image built from `2e95580`
   (harness at `cf79091`). The monitor refused the invalid SLO file as designed (the reload
   answered 422 and the running configuration stayed), but `ConfigReloadFailed` never fired:

@@ -91,6 +91,49 @@ CANARY = Rollout("deployment/llm-canary")
 GATEWAY = Rollout("deployment/gateway")
 
 
+def loadgen_job(name: str, *args: str) -> None:
+    """Start a load generator as a Job whose pod the namespace's restricted Pod Security admits,
+    and wait until the pod runs; raise if it does not, so a drill never runs without its fault.
+
+    ``kubectl create job`` makes a pod without a security context, which the namespace refuses:
+    drill 3's burst never started in its runs at 15:28 and 16:55, and the harness did not notice
+    (AUDIT_V3 I52). The pod spec is the load generator Deployment's (deploy/k8s/testing/loadgen.yaml).
+    """
+    labels = {"app.kubernetes.io/name": name, "app.kubernetes.io/part-of": "sit",
+              "app.kubernetes.io/component": "testing"}  # fmt: skip
+    job = {
+        "apiVersion": "batch/v1", "kind": "Job",
+        "metadata": {"name": name, "namespace": NS, "labels": labels},
+        "spec": {"backoffLimit": 0, "ttlSecondsAfterFinished": 900, "template": {
+            "metadata": {"labels": labels},
+            "spec": {
+                "restartPolicy": "Never", "automountServiceAccountToken": False,
+                "securityContext": {"runAsNonRoot": True, "runAsUser": 10001, "runAsGroup": 10001,
+                                    "seccompProfile": {"type": "RuntimeDefault"}},
+                "containers": [{
+                    "name": name, "image": "sit:dev", "imagePullPolicy": "IfNotPresent",
+                    "args": ["loadgen", *args],
+                    "resources": {"requests": {"cpu": "10m", "memory": "48Mi"},
+                                  "limits": {"memory": "256Mi"}},
+                    "securityContext": {"allowPrivilegeEscalation": False,
+                                        "readOnlyRootFilesystem": True,
+                                        "capabilities": {"drop": ["ALL"]}}}]}}},
+    }  # fmt: skip
+    subprocess.run(["kubectl", "--context", CTX, "-n", NS, "create", "-f", "-"],
+                   input=json.dumps(job), text=True, check=True, capture_output=True)  # fmt: skip
+    deadline = now() + 90
+    while now() < deadline:
+        phases = kubectl("get", "pods", "-l", f"job-name={name}", "-o",
+                         "jsonpath={.items[*].status.phase}", check=False).split()  # fmt: skip
+        if "Running" in phases or "Succeeded" in phases:
+            return
+        time.sleep(3)
+    events = kubectl("get", "events", "--field-selector", f"involvedObject.name={name}", "-o",
+                     "jsonpath={.items[-1:].message}", check=False)  # fmt: skip
+    raise RuntimeError(f"fault not applied: the {name} job's pod did not run within 90 s: "
+                       f"{events.strip()[:300]}")  # fmt: skip
+
+
 def http(method: str, url: str, token: str | None = None, body: Any = None,
          timeout: float = 10) -> Any:  # fmt: skip
     req = urllib.request.Request(url, method=method,
@@ -344,11 +387,8 @@ scenario(
     safety_limits="burst job bounded to 3 minutes, 6 requests/s",
     stop_conditions="duration elapsed",
     recovery="delete the burst job",
-    inject=lambda: kubectl("create", "job", "burst", "--image=sit:dev", "--", "sit", "loadgen",
-                           "--target", "http://gateway:8000", "--rate", "6", "--duration", "180",
-                           # every request generates its tokens: without it many stopped at once
-                           # and the burst never queued (the 15:28 run, review 03)
-                           "--max-tokens", "48", "--ignore-eos"),
+    inject=lambda: loadgen_job("burst", "--target", "http://gateway:8000", "--rate", "6",
+                               "--duration", "180", "--max-tokens", "48", "--ignore-eos"),
     recover=lambda: kubectl("delete", "job", "burst", "--ignore-not-found", "--wait=false"),
     affected=("chat/stable", "chat/canary"),
 )  # fmt: skip
@@ -571,10 +611,9 @@ scenario(
                   "drill only)", stop_conditions="duration elapsed",
     recovery="delete the burst job; set the HPA maximum back to 1 (the extra replica goes)",
     inject=lambda: (_hpa_max("llm-stable", 2),
-                    kubectl("create", "job", "wave", "--image=sit:dev", "--", "sit", "loadgen",
-                            "--target", "http://gateway:8000", "--rate", "0.5", "--duration",
-                            "540", "--schedule", "0:4,90:0.2,180:4,270:0.2,360:4,450:0.2",
-                            "--max-tokens", "48")),
+                    loadgen_job("wave", "--target", "http://gateway:8000", "--rate", "0.5",
+                                "--duration", "540", "--schedule",
+                                "0:4,90:0.2,180:4,270:0.2,360:4,450:0.2", "--max-tokens", "48")),
     recover=lambda: (kubectl("delete", "job", "wave", "--ignore-not-found", "--wait=false"),
                      _hpa_max("llm-stable", 1)),
     affected=("chat/stable", "chat/canary"), observe_after_s=360,
