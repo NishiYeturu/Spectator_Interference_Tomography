@@ -4,7 +4,7 @@
     python3 scripts/ops/portfolio_numbers.py --check  # exit 1 if a passage differs (CI, tests)
 
 The passages sit between ``<!-- BEGIN:drills -->`` and ``<!-- END:drills -->`` in
-docs/portfolio/RESUME.md and docs/portfolio/PROJECT_SUMMARY.md. Sources: the drill definitions
+docs/portfolio/RESUME.md, docs/portfolio/PROJECT_SUMMARY.md and README.md. Sources: the drill definitions
 (scripts/drills/drill.py), the counted records (results/drills/<drill>/summary.json) and the
 superseded ones (results/drills/superseded/<run>/summary.json). Review 12 (R10) asked for this.
 """
@@ -21,7 +21,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "drills"))
 import drill as d  # noqa: E402  (the scenario definitions)
 
-FILES = (ROOT / "docs/portfolio/RESUME.md", ROOT / "docs/portfolio/PROJECT_SUMMARY.md")
+FILES = (
+    ROOT / "docs/portfolio/RESUME.md",
+    ROOT / "docs/portfolio/PROJECT_SUMMARY.md",
+    ROOT / "README.md",
+)
 BLOCK = re.compile(r"(<!-- BEGIN:drills -->)(.*?)(<!-- END:drills -->)", re.S)
 
 

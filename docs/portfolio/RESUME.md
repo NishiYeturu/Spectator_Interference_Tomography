@@ -30,7 +30,7 @@ only for a part you have since rebuilt or rerun yourself and recorded (`VERIFICA
   most the last 200 ms).
 - Directed its operation on a local Kubernetes cluster with CPU-served llama.cpp model servers
   and synthetic traffic, and a campaign of scripted failure drills with machine-generated
-  timelines: <!-- BEGIN:drills -->12 of the 23 scripted drills (15 incident drills and 8 failure experiments on the monitoring plane) have a counted record, and 10 of those met every expectation set before they ran; the 2 that did not are drills 1 (sudden CPU saturation), 9 (network latency spike); not yet run: 11, 13, 16, 3, C2, C3, C4, C5, C6, C7, C8. A GPU drill needs hardware and was not run, and 11 earlier runs are kept as superseded, each with its reason<!-- END:drills -->. The drills found defects the unit
+  timelines: <!-- BEGIN:drills -->13 of the 23 scripted drills (15 incident drills and 8 failure experiments on the monitoring plane) have a counted record, and 11 of those met every expectation set before they ran; the 2 that did not are drills 1 (sudden CPU saturation), 9 (network latency spike); not yet run: 11, 13, 16, 3, C3, C4, C5, C6, C7, C8. A GPU drill needs hardware and was not run, and 13 earlier runs are kept as superseded, each with its reason<!-- END:drills -->. The drills found defects the unit
   tests had missed: the Kubernetes API omits a zero replica count, which undid every
   scale-to-zero mitigation after 60 s; the first failure of each kind was invisible to the alert
   rules because its counter series did not exist yet; a model-server cache grew into its memory
