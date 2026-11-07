@@ -55,9 +55,12 @@ regenerates the first study's results (Campaign A) and compares them byte for by
   \item \texttt{python -m experiments.production.chutes} (download and extraction), then
     \texttt{experiments.production.run chutes --test}, \texttt{experiments.production.analyze} and
     \texttt{experiments.production.day\_level} on its output, for the one-year trace; its post-hoc
-    missing-TTFT reading adds \texttt{--chutes-missing deadline --primary-alpha-only};
+    missing-TTFT readings add \texttt{--chutes-missing deadline --primary-alpha-only} and
+    \texttt{--chutes-missing labels}, the second then checked by
+    \texttt{python -m experiments.production.labels\_check};
   \item \texttt{python -m experiments.production.guarantee} for the exploratory study of what the
-    guarantee is worth in operation; \texttt{experiments.production.ghcp\_days},
+    guarantee is worth in operation (\texttt{--only chutes} for the one-year trace, post hoc,
+    which the default run leaves out); \texttt{experiments.production.ghcp\_days},
     \texttt{episode\_lengths} and \texttt{spread\_vs\_static} for the descriptive and post-hoc
     analyses;
   \item \texttt{python -m experiments.dependence}, \texttt{experiments.review\_checks} and

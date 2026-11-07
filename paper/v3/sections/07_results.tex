@@ -234,13 +234,23 @@ quarter of the requests lack a TTFT the p90--p75 spread is zero by construction 
 missing share, not latency, and SIT-forecast falling behind may come from that. A second reading
 (post hoc, after the final internal review) keeps the detectors exactly as registered, on measured
 TTFTs, and counts a request without a TTFT as slow only in the truth that scores them: its
-decisions equal the registered run's on all \res{CUMLDecisionsCompared} TEST windows compared, and
-its episodes equal the first reading's. Of the same \res{CUMLEligible} eligible episodes,
+decisions equal the registered run's in every one of the \res{CUMLWindowsCompared} TEST windows,
+for each of the \res{CUMLSettingsCompared} detector-and-rule pairs whose decisions are stored per
+window (\res{CUMLDecisionsCompared} decisions), and its episodes equal the first reading's. Of the same \res{CUMLEligible} eligible episodes,
 \res{CUMLOnlyForecast} were detected early only by SIT-forecast and \res{CUMLOnlyLevel} only by
 SIT-level (McNemar $\resp{CUMLMcNemarP}$), with a bound on the gain of \res{CUMLUpper} points per
 episode and \res{CUMLDayUpper} with days as the units. Both forecasters' early recall is lower than
 as registered, at \res{CUMLRecallForecast} and \res{CUMLRecallLevel}\%, because the requests that
-make the added breaches are invisible to them. So SIT-forecast's deficit under the first reading came from what
+make the added breaches are invisible to them; alarms raised independently of the data at their
+realized rates on normal windows would have caught \res{CUMLChanceForecast} and
+\res{CUMLChanceLevel}\% early, so at these recalls few episodes can be discordant either way and
+the bound is close to mechanical. On the busiest stream the spread-only detector against the
+static p95 threshold (the exploratory comparison below) gave \res{CUMDBusySpreadVsStatic}
+discordant episodes under the first reading ($\resp{CUMDBusySpreadVsStaticP}$; early recall
+\res{CUMDBusyRecallSpread} against \res{CUMDBusyRecallStatic}\% of \res{CUMDBusyEligible}) and
+\res{CUMLBusySpreadVsStatic} under the second ($\resp{CUMLBusySpreadVsStaticP}$;
+\res{CUMLBusyRecallSpread} against \res{CUMLBusyRecallStatic}\%), against
+\res{CUBusySpreadVsStatic} as registered. So SIT-forecast's deficit under the first reading came from what
 the imputation did to the data the detectors saw, and neither reading shows a gain from the
 spread. These are the two readings that were run; counting a missing first token as infinitely
 slow was not. In two strata selection gave the two forecasters
@@ -376,7 +386,8 @@ normal windows, where the bound is vacuous or nearly so. On the one-year trace (
 (\res{CUHPOneTestedNormal} normal windows) tests it.
 
 \Cref{tab:perrun} sets the bound of \cref{thm:track} beside the realized false-alarm rates of
-both tracking settings in every analysed stratum (exploratory; the one-year trace's rows were
+both tracking settings in the \res{PRStrata} strata of the guarantee study (exploratory; the
+coding agent's at its 15~s windows, not its registered 60~s analysis; the one-year trace's rows were
 computed after the final internal review, from a refit that reproduced its registered TEST
 decisions \res{CUReplayExact}). The chained tracker carries one threshold through TEST, so its
 bound is the theorem's constant over the stratum's normal windows. Per-run tracking, the

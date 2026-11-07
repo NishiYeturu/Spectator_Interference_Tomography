@@ -46,13 +46,22 @@ record (\texttt{results/drills/}). Of \res{DRRun} drills, \res{DRPassed} met eve
 set before they ran. Of the \res{DRExpectAlert} that expected an alert, \res{DRExpectedAlertSeen}
 raised one during the drill; \res{DRDetected} drills raised an alert while their fault was still
 applied, at a median of \res{DRDetectMedianS}\,s after it started. In \res{DRMitigated} an
-automatic change was applied, and in \res{DRMitigationUndone} of them a second actor reverted it
-during the fault, which the controller recorded only as drift; \res{DRFailedActions} actions failed (\res{DRFailedActionsOnPurpose} in
+automatic change was applied; the controller rolled back \res{DRRolledBack} of them itself when a
+second actor undid the change during verification, and \res{DRMitigationUndone} was reverted later
+and found only as drift; \res{DRFailedActions} actions failed (\res{DRFailedActionsOnPurpose} in
 drills that make them fail on purpose), and \res{DRFalsePositives} alerts fired on streams a drill
-did not touch. Running the drills found defects that unit tests had not: counters whose first
-increment no alert could see, a recovery step that rolled a deployment back too far, and drill
-load that the cluster's pod security refused, so one drill never applied its fault until this
-was noticed; the records of those runs are kept and marked superseded. The drill on GPU memory
+did not touch. These counts leave out \res{DRSetAside} runs that were set aside
+(\texttt{results/drills/superseded/}, each with its reason; \res{DRSetAsideRecorded} have a
+record, and \res{DRSetAsideNoRerun} of the drills they belong to have no counted rerun). Those runs
+found what unit tests had not: counters whose first increment no alert could see, a recovery step
+that rolled a deployment back too far, drill load that pod security refused, an incident delayed
+past its fault by a silence and Alertmanager's group interval, a clock skew that raised nothing
+for ten minutes, a mitigation that a second actor undid within two seconds but that verification
+had accepted (\res{DRSetAsideMitigationUndone} reverted mitigation; verification now requires a
+change to hold for 15\,s), a drill configuration the running image refused, and a network
+partition that never cut the gateways' open connection. In them \res{DRSetAsideFalsePositives}
+alerts fired on untouched streams, among them SIT's early warning in the first run of the
+fighting-controller drill. Each fix is in \texttt{docs/AUDIT\_V3.md} (I50-I55, I59, I60). The drill on GPU memory
 pressure was not run: there is no GPU. \texttt{docs/operations/DRILLS.md} has the table and what
 each failure taught.
 

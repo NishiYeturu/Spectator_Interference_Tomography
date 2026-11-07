@@ -66,6 +66,23 @@ def missing_ttft() -> None:
         m("CUMLSameDecisions", "yes" if check["decisions_identical"] else "no")
         m("CUMLDecisionsCompared", integer(check["decisions_compared"]))
         m("CUMLSameEpisodes", "yes" if check["episodes_identical"] else "no")
+        if "windows_compared" in check:  # final review 07, round 2: windows, not decisions
+            m("CUMLWindowsCompared", integer(check["windows_compared"]))
+            per = check["settings_compared_per_window"]
+            m("CUMLSettingsCompared", integer(per[0]) if len(per) == 1 else "/".join(map(str, per)))
+    chance = chance_recall(chutes / "test-missing-labels")
+    if chance:
+        m("CUMLChanceForecast", pct(chance["sit-forecast"]))
+        m("CUMLChanceLevel", pct(chance["sit-level"]))
+    for prefix, root in (("CUMD", chutes / "test-missing-deadline"),
+                         ("CUML", chutes / "test-missing-labels")):  # fmt: skip
+        busy = spread_vs_static(root / BUSIEST)
+        if busy:
+            m(prefix + "BusyEligible", integer(busy["n"]))
+            m(prefix + "BusyRecallSpread", pct(busy["recall_spread"]))
+            m(prefix + "BusyRecallStatic", pct(busy["recall_static"]))
+            m(prefix + "BusySpreadVsStatic", f"{busy['only_spread']} to {busy['only_static']}")
+            m(prefix + "BusySpreadVsStaticP", pval(busy["p"]))
     reg = load_json(chutes / "test" / "equivalence.json")
     if reg:  # the registered run's discordant episodes (final review 07: 26 is one side of them)
         m("CUDiscordant", integer(reg["pooled"]["only_forecast"] + reg["pooled"]["only_level"]))
@@ -119,6 +136,58 @@ def perrun_bounds() -> None:
             m("CUReplayExact", "exactly" if all(
                 v["alarms_equal"] and v["thresholds_equal"] for c in cu.values() for v in c.values()
             ) else "not exactly")  # fmt: skip
+
+
+#: the one-year trace's busiest stream (the registered post hoc analysis: chutes_posthoc.py)
+BUSIEST = "cu-deepseek-v3-0324-tee"
+
+
+def _primary_episodes(d: Path) -> pd.DataFrame:
+    ep = pd.read_csv(d / "episodes.csv")
+    keep = (ep["rule"] == "track") & (ep["alpha"].round(6) == 0.05) & (ep["seed"] == 0)
+    return ep[keep & ep["eligible"].astype(bool)]
+
+
+def spread_vs_static(d: Path) -> dict[str, Any] | None:
+    """The spread-only detector against the static p95 threshold on one stratum's eligible
+    episodes, per-run tracking at 0.05: early recalls and an exact McNemar test (final review 08,
+    round 2: the busiest stream's comparison repeated under both missing-TTFT readings)."""
+    from experiments.stats import mcnemar_exact
+
+    if not (d / "episodes.csv").exists():
+        return None
+    ep = _primary_episodes(d)
+    key = ["run_id", "onset"]
+    a = ep[ep["method"] == "sit-spread"].set_index(key)["early"].astype(bool)
+    b = ep[ep["method"] == "static"].set_index(key)["early"].astype(bool)
+    a, b = a.align(b, join="inner")
+    t = mcnemar_exact(a.to_numpy(), b.to_numpy())
+    return {"n": len(a), "recall_spread": float(a.mean()), "recall_static": float(b.mean()),
+            "only_spread": int(t["only_a"]), "only_static": int(t["only_b"]),
+            "p": t["p"]}  # fmt: skip
+
+
+def chance_recall(root: Path) -> dict[str, float] | None:
+    """Early recall that alarms raised independently of the data at each forecaster's realized
+    rate on normal TEST windows would reach, 1 - (1 - f)^H, pooled over the strata (per-run
+    tracking at 0.05; the classes are the run's truth)."""
+    from experiments.data import HORIZON
+
+    out: dict[str, list[int]] = {"sit-forecast": [0, 0], "sit-level": [0, 0]}
+    found = False
+    for d in sorted(p for p in root.iterdir() if (p / "windows.parquet").exists()):
+        w = pd.read_parquet(d / "windows.parquet",
+                            columns=["method", "rule", "alpha", "seed", "class", "alarm"])  # fmt: skip
+        w = w[(w["rule"] == "track") & (w["alpha"].round(6) == 0.05) & (w["seed"] == 0)
+              & (w["class"] == 0)]  # fmt: skip
+        for meth in out:
+            g = w[w["method"] == meth]["alarm"].astype(bool)
+            out[meth][0] += int(g.sum())
+            out[meth][1] += len(g)
+            found = found or len(g) > 0
+    if not found:
+        return None
+    return {k: 1 - (1 - a / n) ** HORIZON for k, (a, n) in out.items() if n}
 
 
 def breach_share(root: Path) -> tuple[int, int] | None:
@@ -307,6 +376,8 @@ def drills() -> None:
     m("DRFalsePositives", integer(sum(len(s["false_positive_alerts"]) for s in rows)))
     applied = [r["mitigation"] for r in f if r.get("mitigation") is not None]
     m("DRMitigated", integer(len(applied)))
+    m("DRRolledBack", integer(sum(any(a.get("event") == "rolled_back" for a in s.get("actions", []))
+                                  for s in rows)))  # fmt: skip
 
     def undone_in_fault(s: dict[str, Any]) -> bool:  # the change was reverted while it mattered
         from datetime import datetime
@@ -321,6 +392,19 @@ def drills() -> None:
     m("DRMitigationUndone", integer(sum(undone_in_fault(s) for s in rows
                                         if s["seconds_from_fault_start"].get("mitigation")
                                         is not None)))  # fmt: skip
+    # Runs set aside are not counted above, but what they found stays visible (final review 08,
+    # round 2): how many there are, and the false positives and reverted mitigations they saw.
+    aside = [p for p in sorted((RES / "drills" / "superseded").iterdir()) if p.is_dir()]
+    m("DRSetAside", integer(len(aside)))
+    recs = [json.loads((p / "summary.json").read_text()) for p in aside
+            if (p / "summary.json").exists()]  # fmt: skip
+    m("DRSetAsideRecorded", integer(len(recs)))
+    m("DRSetAsideFalsePositives", integer(sum(len(s["false_positive_alerts"]) for s in recs)))
+    m("DRSetAsideMitigationUndone", integer(sum(
+        undone_in_fault(s) for s in recs
+        if s["seconds_from_fault_start"].get("mitigation") is not None)))  # fmt: skip
+    counted = {s["scenario"] for s in rows}
+    m("DRSetAsideNoRerun", integer(sum(s["scenario"] not in counted for s in recs)))
 
 
 def main() -> None:

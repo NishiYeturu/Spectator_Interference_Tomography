@@ -5,8 +5,9 @@
 Writes ``results/production/chutes/test-missing-labels/consistency.json``:
 
 - ``decisions_identical``: on every TEST window that the variant and the registered run
-  (``test/``) both decided, every method and rule kept per window gave the same score, threshold
-  and alarm. The variant's detectors are built exactly as registered, so anything else would be
+  (``test/``) both decided, every detector and rule whose decisions are kept per window (four
+  detectors, five rules, at alpha = 0.05) gave the same score, threshold and alarm;
+  ``windows_compared`` counts the windows, ``decisions_compared`` the decisions. The variant's detectors are built exactly as registered, so anything else would be
   a defect in the variant;
 - ``episodes_identical``: the variant's breach episodes (its truth) are those of the deadline
   reading (``test-missing-deadline/``), whose windows count a request without a TTFT as slow,
@@ -42,7 +43,8 @@ def _same(a: pd.Series, b: pd.Series) -> bool:
 def main() -> None:
     lab, reg, dl = ROOT / "test-missing-labels", ROOT / "test", ROOT / "test-missing-deadline"
     out: dict[str, Any] = {"strata": {}}
-    compared = 0
+    compared = windows = 0
+    settings: set[int] = set()
     decisions_ok = episodes_ok = True
     for d in sorted(p for p in lab.iterdir() if (p / "windows.parquet").exists()):
         a = pd.read_parquet(d / "windows.parquet", columns=KEYS + DECISION)
@@ -59,6 +61,8 @@ def main() -> None:
         sb = set(map(tuple, eb.astype(str).to_numpy()))
         only_variant_days = sorted(set(a["run_id"]) - set(b["run_id"]))
         out["strata"][d.name] = {
+            "windows_compared": len(j[["run_id", "index"]].drop_duplicates()),
+            "settings_compared_per_window": len(j[["method", "rule"]].drop_duplicates()),
             "decisions_compared": len(j),
             "decisions_identical": same,
             "registered_windows_not_in_variant": int(len(b) - len(j)),
@@ -68,11 +72,15 @@ def main() -> None:
             "days_only_in_variant": only_variant_days,
         }
         compared += len(j)
+        windows += out["strata"][d.name]["windows_compared"]
+        settings.add(out["strata"][d.name]["settings_compared_per_window"])
         decisions_ok &= same and len(b) == len(j)
         episodes_ok &= sa == sb and len(ea) > 0
     out.update(
         {
             "post_hoc": "final review 07 (2026-11-07)",
+            "windows_compared": windows,
+            "settings_compared_per_window": sorted(settings),
             "decisions_compared": compared,
             "decisions_identical": decisions_ok,
             "episodes_identical": episodes_ok,
