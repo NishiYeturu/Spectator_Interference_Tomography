@@ -1,0 +1,77 @@
+{
+ "scenario": "memory-exhaustion",
+ "number": "2",
+ "title": "Memory exhaustion (canary OOM-killed)",
+ "scope": "llm-canary memory limit lowered below what the model needs",
+ "duration_s": 300,
+ "expected_failure": "the canary is OOM-killed and restarts (crash loop)",
+ "expected_monitoring": "BackendEjected and PodCrashLooping; the gateway stops routing to it",
+ "safety_limits": "only llm-canary; limit restored afterwards",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "restore the memory limit (kubectl rollout undo deployment/llm-canary)",
+ "fault_start": "2026-11-07T15:19:35Z",
+ "fault_end": "2026-11-07T15:24:35Z",
+ "seconds_from_fault_start": {
+  "degradation": 221.5,
+  "sit_alert": null,
+  "conventional_alert": 50.5,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 314.2
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 392.1720430107527,
+   "error": 0.0,
+   "timeout": null,
+   "rejected": null,
+   "cancelled": 0.0,
+   "client_error": null
+  },
+  "ttft_over_2s": 4.172043010752702
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 4.041666666666667
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.039793076004775135,
+  "ttft|chat/stable": 0.27269108280254756,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.7128712871287123,
+  "ttft|chat/canary": 0.015898251192368828,
+  "latency|chat/canary": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.5,
+ "pre_existing_alerts": [],
+ "alerts_seen": [
+  "PodCrashLooping|"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 82,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.17774764099740423,
+  "monitor_loop_lag_max_s": 0.04772177799750352
+ },
+ "build": {
+  "commit": "88ce7576d30924f54101863615ad28eb61d09809",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-7689dff776-dmtcr/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ }
+}
