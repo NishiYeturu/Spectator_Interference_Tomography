@@ -139,3 +139,11 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   `cb77455` stopped at its set-up, before any sample: the monitor refused the action policy the
   harness pushed, which carried `verify_hold`, a key committed for the next image (`93b75e3`).
   AUDIT_V3 I59; the drill was run on the final image.
+- `fighting-controller-1811/` (18:11:50-18:16:53 UTC, fault window): drill C5 on the image built
+  from `cb77455`. A second actor set the canary back to one replica every 2 s while
+  `rollback-canary` ran. Verification accepted the target 0.54 s after the write, a single
+  matching read, so the action recorded `succeeded`; the drift detector saw the revert 16 s
+  later and raised `MitigationReverted`; nothing rolled back (fail: "no rollback recorded"). The
+  SIT early warning also fired on the stable stream, which the drill did not touch, and counts
+  as a false positive. AUDIT_V3 I55: verification now requires the change to hold for
+  `verify_hold` (15 s); the drill was run again on the final image.
