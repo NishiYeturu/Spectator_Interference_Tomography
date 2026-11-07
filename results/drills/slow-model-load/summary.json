@@ -1,0 +1,75 @@
+{
+ "scenario": "slow-model-load",
+ "number": "5",
+ "title": "Slow model loading",
+ "scope": "llm-canary restarted with a 60 s delay before the model copy (init container)",
+ "duration_s": 180,
+ "expected_failure": "the canary is unavailable for over a minute while loading",
+ "expected_monitoring": "readiness and health checks keep traffic away; no SLO page",
+ "safety_limits": "canary only",
+ "stop_conditions": "the new pod is ready, or 3 minutes",
+ "recovery_procedure": "kubectl rollout undo deployment/llm-canary",
+ "fault_start": "2026-11-07T15:35:42Z",
+ "fault_end": "2026-11-07T15:38:47Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 203.3
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 291.9277777777778,
+   "error": 0.0,
+   "timeout": null,
+   "rejected": null,
+   "cancelled": 0.0,
+   "client_error": null
+  },
+  "ttft_over_2s": 0.0
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 0.0
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.03775722106852932,
+  "ttft|chat/stable": 0.2625118035882906,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.6777108433734934,
+  "ttft|chat/canary": 0.015111446921042677,
+  "latency|chat/canary": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.6,
+ "pre_existing_alerts": [],
+ "alerts_seen": [],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 64,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.02992248099908465,
+  "monitor_loop_lag_max_s": 0.11819551999942632
+ },
+ "build": {
+  "commit": "05ef9389817a35f8f8db4f10cc0fae049ed63ddd",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-7689dff776-dmtcr/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ }
+}
