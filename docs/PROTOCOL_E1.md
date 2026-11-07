@@ -83,6 +83,32 @@ than a minute, a model server restarts for a reason other than the fault, or the
 for other work during the episode. Any departure from this protocol is listed below with its
 time and reason before the analysis is written.
 
+## Amendments before the first episode (2026-11-07, about 06:35 UTC)
+
+Made after the protocol's commit and before any E1 episode (training or evaluation) ran; each
+follows from a problem found while preparing the experiment.
+
+1. **The pilot.** The first attempt at drill 1 (06:17-06:25) was stopped before its fault
+   (`results/drills/superseded/README.md`): its drill authorization had put every action in
+   `enforce`, and `rollback-canary` removed the canary, so the stable server took all the
+   traffic. The pilot is the next complete run of drill 1, which authorizes only
+   `pause-batch-tier`. The rule for `K` is unchanged.
+2. **One stable model server.** The autoscaler of `llm-stable` could add a second replica, a
+   third CPU-bound llama.cpp server on two vCPUs, which changes the conditions between
+   episodes (review 09, defect 6). The kind overlay now fixes its maximum at one replica for
+   the pilot and every episode.
+3. **The canary stays up.** `rollback-canary` stays in `dry_run` in every arm, so the 4:1
+   split of the traffic holds throughout (the runner only changes `pause-batch-tier`).
+4. **"Other work" on the host.** The abort rule's "the host is used for other work" means
+   builds, test suites, benchmarks or other CPU-heavy commands; reading and editing files, git
+   and the monitoring queries of the runner are not. Each episode record carries the host's
+   1-minute load average every 10 s (`host_load`) and the commit and image digests it ran
+   (`build`), so any interference is visible in the data.
+5. **The build.** The episodes run on the build deployed at about 06:35 UTC with the fixes of
+   the first review wave (verification of the observed state, durable kill switch, inputs
+   validated before the journal, start-up grace; see the commit that records this
+   amendment), not on the build in place when the protocol was written.
+
 ## Deviations
 
 (none yet)
