@@ -256,7 +256,9 @@ def test_cr_only_events_are_timed_on_arrival_and_the_final_usage_counts(tmp_path
         return b"data: " + json.dumps(obj).encode() + b"\r\r"
 
     content = {"choices": [{"delta": {"content": "x"}}]}
-    final = b"data: " + json.dumps({"choices": [{"delta": {}}],
+    # the last event finishes the generation (a stream without a finish_reason or [DONE] is
+    # incomplete since review 03, V1) and has no blank line after it
+    final = b"data: " + json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}],
                                     "usage": {"completion_tokens": 9}}).encode() + b"\r"  # fmt: skip
 
     async def go() -> None:

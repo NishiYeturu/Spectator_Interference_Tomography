@@ -552,7 +552,9 @@ def test_startup_grace_keeps_outage_windows_open_for_buffered_telemetry(tmp_path
 
     m = arun(second())
     assert 'sit_ingest_records_total{status="applied"} 15.0' in m
-    assert 'status="late"' not in m
+    # nothing was late (the series exist at zero from start-up: I50)
+    assert 'sit_ingest_records_total{status="late"} 0.0' in m
+    assert 'sit_ingest_records_total{status="late_after_expiry"} 0.0' in m
 
 
 def test_gateway_bounds_request_bodies(tmp_path: Path) -> None:
