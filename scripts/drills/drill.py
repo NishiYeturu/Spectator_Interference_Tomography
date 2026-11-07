@@ -1130,13 +1130,18 @@ def matrix(out: Path) -> str:
     for p in sorted(out.glob("*/summary.json"), key=lambda p: order.get(p.parent.name, 99)):
         s = json.loads(p.read_text())
         f = s["seconds_from_fault_start"]
+        req = (s.get("user_visible_impact") or {}).get("requests") or {}
+        failed = sum(v or 0 for k, v in req.items() if k in ("error", "timeout", "rejected"))
+        bad = sum(v or 0 for v in (s.get("slo_bad_events") or {}).values())
         rows.append((s["number"], s["title"], f.get("degradation"), f.get("conventional_alert"),
                      f.get("sit_alert"), f.get("incident"), f.get("action_decision"),
-                     f.get("mitigation"), f.get("recovery"), len(s["failed_actions"]),
-                     len(s["false_positive_alerts"]), s.get("verdict", "")))  # fmt: skip
+                     f.get("mitigation"), f.get("recovery"), round(failed), round(bad),
+                     len(s["failed_actions"]), len(s["false_positive_alerts"]),
+                     s.get("verdict", "")))  # fmt: skip
     head = ("| # | Drill | degradation | conventional alert | SIT alert | incident | action decision "
-            "| change applied | recovery | failed actions | false-positive alerts | verdict |\n"
-            "|---|---|---|---|---|---|---|---|---|---|---|---|\n")  # fmt: skip
+            "| change applied | recovery | failed requests | SLO-bad events | failed actions "
+            "| false-positive alerts | verdict |\n"
+            "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")  # fmt: skip
 
     def f(x: Any) -> str:
         return "-" if x is None else f"{x:g} s" if isinstance(x, float) else str(x)
@@ -1146,7 +1151,7 @@ def matrix(out: Path) -> str:
         + " | ".join(str(r[0:2][k]) for k in range(2))
         + " | "
         + " | ".join(f(x) for x in r[2:9])
-        + f" | {r[9]} | {r[10]} | {r[11]} |\n"
+        + f" | {r[9]} | {r[10]} | {r[11]} | {r[12]} | {r[13]} |\n"
         for r in rows
     )
 
