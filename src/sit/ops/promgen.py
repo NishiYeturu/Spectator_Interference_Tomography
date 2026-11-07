@@ -167,6 +167,11 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
                                     "dropping new ones (a notification flood, or an outage too "
                                     "wide for the incident table)",
                          "runbook_url": "docs/operations/RUNBOOKS.md#incidentsrefused"}},
+        {"alert": "MitigationReverted", "expr": "max by (action) (sit_action_drift) == 1",
+         "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the mitigation {{ $labels.action }} no longer holds while "
+                                    "its incident is open (undone by a deploy or by hand)",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#mitigationreverted"}},
         {"alert": "KillSwitchEngaged", "expr": "sit_kill_switch_engaged == 1", "for": "0m",
          "labels": {"severity": "info", "source": "prometheus"},
          "annotations": {"summary": "automated mitigation is disabled by the kill switch",

@@ -77,6 +77,7 @@ over the gateway's counters and histograms.
 | `TelemetryDropped` | over 1% of lifecycle events dropped as late, expired, from the future, over the in-flight caps or on unknown or excess streams | 10 min | ticket |
 | `IncidentsRefused` | a notification that would open an incident was refused because 1,000 are open | none | page |
 | `ActionFailedOrUndone` | an action failed, was rolled back or failed to roll back in the last 30 minutes | none | ticket |
+| `MitigationReverted` | a verified mitigation no longer holds while its incident is open (checked every 30 s) | none | page |
 | `KillSwitchEngaged` | automated mitigation is disabled | none | info |
 | `Watchdog` | always firing | none | info |
 

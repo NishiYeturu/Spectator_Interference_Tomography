@@ -124,7 +124,7 @@ report).
 | Requirement | Status |
 |---|---|
 | R1 verify observed state and record it | **fixed** `c7ec2a9`, `b778323`: the observed state is the fewer of the pods that exist and the available ones, read from the Deployment (the Role gains `get` on the two Deployments), and recorded |
-| R2 no pinned replicas, no forced conflicts, alert on drift | **fixed** / partial `def2401`: no drift alert yet |
+| R2 no pinned replicas, no forced conflicts, alert on drift | **fixed** `def2401` and DRIFT_COMMIT: every 30 s the monitor reads each target a verified mitigation changed for a still-open incident; a different value is audited once and pages as `MitigationReverted` (promtool scenario 9, `test_a_mitigation_undone_while_its_incident_is_open_is_detected`) |
 | R3 durable kill switch; ConfigMap switch created once | **fixed** / partial: API switch saved (`c7ec2a9`); an engaged ConfigMap switch now makes a deploy fail instead of being reset (`def2401`) |
 | R4 cloud path: limits, NAT or mirrored images, deploy identity, control-plane access, rollback on failure or cancel | partial: limits fixed and checked (`def2401`); the rest open |
 | R5 termination budgets and probe timeouts | **fixed** `733cf5d` |

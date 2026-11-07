@@ -203,6 +203,20 @@ Alertmanager's UI for what is firing; the monitor's log for the webhook's caller
 webhook is being abused, rotate the webhook token (`webhook-token` in the Secret, then restart
 Alertmanager and the monitor).
 
+## MitigationReverted
+
+**Meaning.** An action changed a target and verified it for an incident that is still open, and
+the target no longer holds that value: a deploy re-applied the manifests (for example the
+canary's replicas), someone changed it by hand, or another controller did. The monitor checks
+every 30 seconds and records the first sighting in the audit log (`event: drift`).
+**Check.** `GET /v1/audit?n=20` (the `drift` record names the action, the incident, the value set
+and the value found); `k get deploy <target> -o yaml` and the rollout history; what was deployed
+in the last minutes (`docs/operations/RELEASE_PROCESS.md`).
+**Mitigate.** If the incident still needs the mitigation, put it back (`kubectl scale` to the
+value in the audit record, or let the next alert group re-trigger the action) and stop whatever
+undid it (pause the deploy). If the change was deliberate (the operator restored the canary
+after a fix), resolve the incident: the drift watch ends with it.
+
 ## KillSwitch
 
 **Meaning.** `KillSwitchEngaged`: automated mitigation is disabled; actions are recorded as

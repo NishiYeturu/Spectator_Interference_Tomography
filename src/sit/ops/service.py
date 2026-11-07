@@ -267,6 +267,7 @@ class MonitorService:
         self.cum_slo: dict[tuple[str, str, str], int] = {}
         self.heartbeat = time.monotonic()
         self.grace_until = 0.0  #: monotonic time until which ticks close no window
+        self._next_drift_check = 0.0
         self.last_checkpoint_seq = 0
         self.ingest_token = _read_secret(self.cfg.ingest_token_file)
         self.operator_token = _read_secret(self.cfg.operator_token_file)
@@ -355,6 +356,9 @@ class MonitorService:
                            "Processing clock minus the newest event time seen", registry=r)  # fmt: skip
         self.m_actions = Counter("sit_actions", "Action controller outcomes", ["action", "result"],
                                  registry=r)  # fmt: skip
+        self.m_drift = Gauge("sit_action_drift", "1 while a verified mitigation's target no longer "
+                             "holds the value it set and its incident is still open",
+                             ["action"], registry=r)  # fmt: skip
         self.m_kill = Gauge("sit_kill_switch_engaged", "1 when the kill switch is engaged",
                             registry=r)  # fmt: skip
         self.m_am = Counter("sit_alertmanager_pushes", "Alert pushes to Alertmanager", ["result"],
@@ -570,6 +574,22 @@ class MonitorService:
                     self.m_lag.set(self._now() - newest)
             if self.controller is not None:
                 self.m_kill.set(float(self.controller.kill.engaged()[0]))
+                if self.engine is not None and time.monotonic() >= self._next_drift_check:
+                    self._next_drift_check = time.monotonic() + 30.0
+                    task = asyncio.get_running_loop().create_task(self._check_drift())
+                    self._side_tasks.add(task)
+                    task.add_done_callback(self._side_tasks.discard)
+
+    async def _check_drift(self) -> None:
+        assert self.controller is not None and self.engine is not None
+        open_ids = [i.id for i in self.engine.incidents.open_incidents()]
+        try:
+            drift = await self.controller.check_drift(open_ids)
+        except Exception:
+            log.exception("drift check failed")
+            return
+        for action in self.controller.specs:
+            self.m_drift.labels(action).set(1.0 if action in drift else 0.0)
 
     async def _checkpointer(self) -> None:
         while True:

@@ -511,3 +511,22 @@ def test_a_scale_up_verifies_only_once_the_new_pods_are_available(tmp_path) -> N
     assert out == ["succeeded"] and last["event"] == "succeeded"
     out, last = asyncio.run(main(ready_after=-1))  # never available
     assert out == ["rolled_back"] and "observed 0" in last["last_read"]
+
+
+def test_a_mitigation_undone_while_its_incident_is_open_is_detected(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Review 09, R2: a redeploy that resets a mitigated target (or a person undoing it) while
+    the incident is open is found by the drift check, recorded once in the audit log, and no
+    longer watched once the incident closes; a restarted controller keeps watching."""
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    assert _run(c, "INC-1") == "succeeded" and ex.value == 4
+    assert asyncio.run(c.check_drift(["INC-1"])) == {}
+    ex.value = 2  # a deploy re-applied the manifest
+    assert asyncio.run(c.check_drift(["INC-1"])) == {"scale-up": 2}
+    assert asyncio.run(c.check_drift(["INC-1"])) == {"scale-up": 2}
+    drift = [r for r in c.audit.records() if r["event"] == "drift"]
+    assert len(drift) == 1 and drift[0]["expected"] == 4 and drift[0]["found"] == 2
+    again = _controller(tmp_path, _policy(), ex, clock)  # restart: recovered from the audit log
+    assert asyncio.run(again.check_drift(["INC-1"])) == {"scale-up": 2}
+    assert ex.writes == [4]  # the check never writes
+    assert asyncio.run(again.check_drift([])) == {} and again.holding == {}
