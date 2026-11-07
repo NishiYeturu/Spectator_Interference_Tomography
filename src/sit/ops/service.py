@@ -50,6 +50,7 @@ from prometheus_client.core import CounterMetricFamily, GaugeMetricFamily
 from prometheus_client.registry import Collector
 
 from sit.ops.actions import (
+    ACTION_FAILURE_RESULTS,
     ActionController,
     ActionSpec,
     AuditLog,
@@ -62,7 +63,7 @@ from sit.ops.actions import (
 )
 from sit.ops.alerting import AlertTransition, Notification
 from sit.ops.config import ServiceConfig, ServiceConfigError, load_service_config
-from sit.ops.engine import Engine, LabelRecord, WindowRecord
+from sit.ops.engine import STATUSES, Engine, LabelRecord, WindowRecord
 from sit.ops.events import EventError, parse_record
 from sit.ops.journal import Journal, JournalRecord
 from sit.ops.replay import (
@@ -419,6 +420,20 @@ class MonitorService:
         self.m_am = Counter("sit_alertmanager_pushes", "Alert pushes to Alertmanager", ["result"],
                             registry=r)  # fmt: skip
         self.m_backups = Counter("sit_backups", "State backups served", ["result"], registry=r)
+        # Create the label sets the rules read now, at zero: a labelled series that first appears
+        # at its first increment shows Prometheus no increase, so ConfigReloadFailed never fired
+        # for the first bad reload (drill 12, AUDIT_V3 I50). Action series are created per
+        # configured action in _init_controller.
+        for status in ("accepted", "wrong_shard", *STATUSES):
+            self.m_records.labels(status)
+        for result in ("ok", "unauthorized", "unavailable", "bad_json", "too_large", "error",
+                       "backpressure"):  # fmt: skip
+            self.m_batches.labels(result)
+        for result in ("ok", "invalid", "refused"):
+            self.m_reload.labels(result)
+        for c in (self.m_am, self.m_backups):
+            for result in ("ok", "error"):
+                c.labels(result)
         self.m_build = Gauge("sit_build_info", "Build information", ["version"], registry=r)
         from sit import __version__
 
@@ -511,6 +526,9 @@ class MonitorService:
                           state_path=self.cfg.storage_dir / "actions" / "kill-switch.json")  # fmt: skip
         self.controller = ActionController(specs, build_executors(specs), audit, kill,
                                            report=self._action_report)  # fmt: skip
+        for spec in specs:  # the outcomes ActionFailed counts, at zero (I50)
+            for result in ACTION_FAILURE_RESULTS:
+                self.m_actions.labels(spec.name, result)
 
     def _action_report(self, incident: str, phase: str, detail: Mapping[str, Any]) -> None:
         self.m_actions.labels(str(detail.get("action", "?")), phase).inc()

@@ -21,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from sit.ops.actions import ACTION_FAILURE_RESULTS
 from sit.ops.alerting import AlertPolicy
 from sit.ops.gateway import LATENCY_BUCKETS
 from sit.ops.slo import SLOSpec, load_slo_config
@@ -253,7 +254,7 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
                                     "(usually: no resource metrics)",
                          "runbook_url": "docs/operations/RUNBOOKS.md#autoscalernotscaling"}},
         {"alert": "ActionFailedOrUndone",
-         "expr": 'increase(sit_actions_total{result=~"failed|rolled_back|rollback_failed"}[30m]) > 0',
+         "expr": f'increase(sit_actions_total{{result=~"{"|".join(ACTION_FAILURE_RESULTS)}"}}[30m]) > 0',
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "action {{ $labels.action }} ended {{ $labels.result }}: the "
                                     "mitigation did not hold; check the target",

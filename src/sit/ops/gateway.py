@@ -149,6 +149,8 @@ class _Admission:
 
 
 FAULT_KINDS = ("error_rate", "delay_ms", "drop_telemetry", "drop_terminal", "clock_offset_s")
+#: values of the ``outcome`` label of ``sit_gateway_requests_total``
+OUTCOMES = ("ok", "error", "timeout", "rejected", "client_error", "cancelled")
 _FAULT_LIMITS = {"error_rate": (0.0, 1.0), "delay_ms": (0.0, 60_000.0),
                  "drop_telemetry": (0.0, 1.0), "drop_terminal": (0.0, 1.0),
                  "clock_offset_s": (-3600.0, 3600.0)}  # fmt: skip
@@ -209,7 +211,15 @@ class Gateway:
             self.m_healthy.labels(b).set(1)
             for k in FAULT_KINDS:
                 self.m_fault.labels(b, k).set(0)
-        self._admin_token = (Path(cfg.admin_token_file).read_text().strip().encode()
+            # Create every series the rules take a rate of now, at zero: a labelled series that
+            # first appears at its first increment shows Prometheus no increase, so the first
+            # failure would be invisible to rate() and increase() (drill 12, AUDIT_V3 I50).
+            for o in OUTCOMES:
+                self.m_req.labels(b, o)
+            for m in (self.m_empty, self.m_ttft, self.m_e2e, self.m_tpot, self.m_queue_s,
+                      self.m_tokens):  # fmt: skip
+                m.labels(b)
+        self._admin_token =(Path(cfg.admin_token_file).read_text().strip().encode()
                              if cfg.admin_token_file else None)  # fmt: skip
         self.healthy = dict.fromkeys(cfg.backends, True)
         self._fails = dict.fromkeys(cfg.backends, 0)

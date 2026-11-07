@@ -61,6 +61,8 @@ __all__ = [
 
 log = logging.getLogger("sit.ops.actions")
 MODES = ("observe", "dry_run", "enforce")
+#: action outcomes that mean the mitigation did not hold (the ActionFailedOrUndone alert)
+ACTION_FAILURE_RESULTS = ("failed", "rolled_back", "rollback_failed")
 _RANK = {"info": 0, "ticket": 1, "page": 2}
 
 

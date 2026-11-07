@@ -38,6 +38,9 @@ The operations platform, and a revision of the manuscript's summaries.
 - Serving fixes from review 03: deadlines from arrival that cover the wait for response headers,
   broken or erroring streams counted as failures and shown to the client as an error event, a
   client leaving cancels its request, an output-token cap, and an `EmptyCompletions` ticket.
+- Found by drill 12: every counter series an alert rule takes a rate of now exists at zero from
+  start-up. Before, a labelled series appeared at its first increment, so `increase()` missed the
+  first bad reload, failed action or timeout and `ConfigReloadFailed` never fired (I50).
 - Fixes found by running the platform, each with a test: a zero replica count omitted by the
   Kubernetes API that undid every scale-to-zero action, inputs that could make the monitor
   unrecoverable, llama.cpp's prompt cache growing into its memory limit, and others listed in

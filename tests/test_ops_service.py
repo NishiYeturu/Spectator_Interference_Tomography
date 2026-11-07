@@ -1063,3 +1063,62 @@ def test_the_gateway_refuses_more_output_tokens_than_its_cap(tmp_path: Path) -> 
             await s.close()
 
     arun(go())
+
+
+def test_every_series_a_rule_takes_a_rate_of_exists_before_its_first_event(tmp_path: Path) -> None:
+    """Found by drill 12 (AUDIT_V3 I50): ``sit_config_reloads_total{result="invalid"}`` appeared
+    at the first bad reload with the value 1, so ``increase()`` saw no increase and
+    ConfigReloadFailed never fired. Every counter series a generated rule takes ``rate()`` or
+    ``increase()`` of must exist at zero from start-up, on the monitor or on the gateway."""
+    import re
+
+    from prometheus_client import generate_latest
+    from prometheus_client.parser import text_string_to_metric_families
+
+    async def go() -> str:
+        svc = MonitorService(_write_config(tmp_path))
+        c = await _client(svc, background=False)
+        text = await (await c.get("/metrics")).text()
+        await svc.shutdown()
+        await c.close()
+        return text
+
+    gw = Gateway(GatewayConfig({"stable": "http://127.0.0.1:9", "canary": "http://127.0.0.1:9"},
+                               {"stable": 1, "canary": 0},
+                               monitor_urls=["http://127.0.0.1:9"]))  # fmt: skip
+    text = arun(go()) + generate_latest(gw.registry).decode()
+    samples = [(s.name, s.labels) for fam in text_string_to_metric_families(text)
+               for s in fam.samples]  # fmt: skip
+    rules = (Path(__file__).resolve().parents[1]
+             / "deploy/prometheus/rules/sit-rules.yaml").read_text()  # fmt: skip
+    selectors = set(re.findall(r"\b(?:rate|increase)\((sit_\w+)(?:\{([^}]*)\})?\[", rules))
+    assert len(selectors) >= 10, selectors
+
+    def matches(labels: dict[str, str], matchers: list[tuple[str, str, str]]) -> bool:
+        for name, op, value in matchers:
+            v = labels.get(name, "")
+            hit = re.fullmatch(value, v) is not None if "~" in op else v == value
+            if hit != (op in ("=", "=~")):
+                return False
+        return True
+
+    missing = []
+    for metric, sel in sorted(selectors):
+        matchers = re.findall(r'(\w+)\s*(=~|!~|!=|=)\s*"([^"]*)"', sel)
+        wanted: list[list[tuple[str, str, str]]] = [matchers]
+        for i, (name, op, value) in enumerate(matchers):  # each alternative of a =~ on its own
+            if op == "=~":
+                wanted = [[*m[:i], (name, "=", alt), *m[i + 1:]] for m in wanted
+                          for alt in value.split("|")]  # fmt: skip
+        for m in wanted:
+            if not any(n == metric and matches(lab, m) for n, lab in samples):
+                missing.append(f"{metric}{{{m}}}")
+    assert not missing, missing
+    # and they are zero: nothing has happened yet
+    zero = {f'{n}{{{",".join(f"{k}={v}" for k, v in sorted(lab.items()))}}}'
+            for fam in text_string_to_metric_families(text) for s in fam.samples
+            for n, lab in [(s.name, s.labels)] if s.value == 0}  # fmt: skip
+    assert "sit_config_reloads_total{result=invalid}" in zero
+    assert "sit_actions_total{action=memo,result=rollback_failed}" in zero
+    assert "sit_gateway_requests_total{backend=canary,outcome=error}" in zero
+    assert "sit_gateway_empty_completions_total{backend=stable}" in zero
