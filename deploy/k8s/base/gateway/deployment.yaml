@@ -4,7 +4,6 @@ metadata:
   name: gateway
   labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/component: ingress}
 spec:
-  replicas: 2
   revisionHistoryLimit: 5
   progressDeadlineSeconds: 120
   selector:

@@ -42,6 +42,14 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/requests/cpu
         value: 200m
+  # One stable model server: a second replica puts three CPU-bound llama.cpp servers on two
+  # vCPUs, so the autoscaler changed the conditions of drills and experiments (review 09,
+  # defect 6). Drill 16 raises the maximum to 2 for its duration and restores it.
+  - target: {kind: HorizontalPodAutoscaler, name: llm-stable}
+    patch: |-
+      - op: replace
+        path: /spec/maxReplicas
+        value: 1
   - target: {kind: Deployment, name: gateway}
     patch: |-
       - op: replace

@@ -34,9 +34,11 @@ patches:
       - op: add
         path: /metadata/annotations
         value: {iam.gke.io/gcp-service-account: BACKUP_SERVICE_ACCOUNT}
-  # Autopilot sets limits equal to requests; give the inference servers a whole CPU each
+  # Autopilot sets limits equal to requests; give the inference servers a whole CPU each. The
+  # memory limit is raised with the request (a request above the limit is refused by the API
+  # server, which only a render check catches: review 09)
   - target: {kind: Deployment, name: llm-.*}
     patch: |-
       - op: replace
-        path: /spec/template/spec/containers/0/resources/requests
-        value: {cpu: "1", memory: 2Gi}
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: "1", memory: 2Gi}, limits: {memory: 2Gi}}

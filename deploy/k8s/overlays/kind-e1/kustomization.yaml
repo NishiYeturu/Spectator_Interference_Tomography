@@ -1,0 +1,23 @@
+# The kind overlay plus experiment E1's detector (docs/PROTOCOL_E1.md): the bundle fitted by
+# scripts/experiments/e1.py fit, mounted into the monitor, and the monitor's configuration with a
+# `detectors` entry for chat/stable. Applied by `scripts/experiments/e1.py deploy-detector` to a
+# monitor started from an empty state.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../kind]
+namespace: sit
+configMapGenerator:
+  - name: sit-detectors
+    files: [stable.bundle=../../../../results/experiments/e1/detector.bundle]
+  - name: sit-config
+    behavior: merge
+    files: [sit.yaml]
+patches:
+  - target: {kind: StatefulSet, name: monitor}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/volumes/-
+        value: {name: detectors, configMap: {name: sit-detectors}}
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts/-
+        value: {name: detectors, mountPath: /etc/sit/detectors, readOnly: true}

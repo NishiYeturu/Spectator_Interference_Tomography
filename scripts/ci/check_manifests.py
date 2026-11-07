@@ -170,6 +170,29 @@ def check(objs: list[dict[str, Any]], namespace: str) -> list[str]:
             tl = o["spec"]["template"].get("metadata", {}).get("labels") or {}
             if not matches(sel, tl):
                 problems.append(f"{who}: selector does not match its own pod template")
+        if o["kind"] == "HorizontalPodAutoscaler":
+            # an autoscaled workload must not pin replicas: every apply would reset the
+            # autoscaler's choice (review 09)
+            ref = o["spec"]["scaleTargetRef"]
+            for t in objs:
+                if (t["kind"] == ref["kind"] and t["metadata"]["name"] == ref["name"]
+                        and "replicas" in t.get("spec", {})):  # fmt: skip
+                    problems.append(f"{ref['kind']}/{ref['name']}: sets replicas but is "
+                                    f"autoscaled by {who}")  # fmt: skip
+        if o["kind"] in WORKLOADS or o["kind"] == "CronJob":
+            spec = o["spec"]
+            tmpl = (
+                spec["jobTemplate"]["spec"]["template"]
+                if o["kind"] == "CronJob"
+                else spec["template"]
+            )
+            for c in tmpl["spec"].get("containers", []) + tmpl["spec"].get("initContainers", []):
+                res = c.get("resources") or {}
+                for r, want in (res.get("requests") or {}).items():
+                    lim = (res.get("limits") or {}).get(r)
+                    if lim is not None and _quantity(want) > _quantity(lim):
+                        problems.append(f"{who}: container {c['name']} requests {r} {want} above "
+                                        f"its limit {lim} (the API server refuses it)")  # fmt: skip
         if o["kind"] == "RoleBinding":
             rr = o["roleRef"]
             need(rr["kind"], rr["name"], who, "roleRef")
@@ -177,6 +200,19 @@ def check(objs: list[dict[str, Any]], namespace: str) -> list[str]:
                 if s["kind"] == "ServiceAccount":
                     need("ServiceAccount", s["name"], who, "subject")
     return problems
+
+
+_SUFFIX = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40, "k": 1e3, "M": 1e6, "G": 1e9,
+           "T": 1e12, "m": 1e-3}  # fmt: skip
+
+
+def _quantity(q: Any) -> float:
+    """A Kubernetes resource quantity as a number (CPU in cores, memory in bytes)."""
+    s = str(q)
+    for suf in sorted(_SUFFIX, key=len, reverse=True):
+        if s.endswith(suf):
+            return float(s[: -len(suf)]) * _SUFFIX[suf]
+    return float(s)
 
 
 def main(argv: list[str] | None = None) -> int:

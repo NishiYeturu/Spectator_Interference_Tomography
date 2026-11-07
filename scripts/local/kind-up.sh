@@ -90,8 +90,14 @@ load_image() {
     CHANGED+=("$img")
   done
 }
+# The platform's own image is deployed under a tag derived from its content (sit:<image id>), not
+# the mutable sit:dev: a new build then changes the pod templates, so the rollout happens by
+# itself and `kubectl rollout undo` returns to the previous build (review 09). The node keeps
+# earlier tags until they are deleted by hand.
+SIT_TAG="sit:$(docker image inspect --format '{{.Id}}' sit:dev | cut -d: -f2 | cut -c1-12)"
+docker tag sit:dev "$SIT_TAG"
 log "loading images into the node ($PLATFORM)"
-for img in sit:dev sit-model:smollm2-360m-q8 $(grep -v '^#' deploy/k8s/images.lock | awk '{print $1}' | grep -v busybox); do
+for img in sit:dev "$SIT_TAG" sit-model:smollm2-360m-q8 $(grep -v '^#' deploy/k8s/images.lock | awk '{print $1}' | grep -v busybox); do
   load_image "$img"
 done
 
@@ -104,16 +110,25 @@ kubectl --context "$CTX" apply --server-side --force-conflicts -f deploy/k8s/clu
 if [ "${KIND_NETPOL:-kindnet}" = "kube-router" ]; then
   kubectl --context "$CTX" apply --server-side --force-conflicts -f deploy/k8s/cluster-addons/kube-router-netpol.yaml >/dev/null
 fi
-kubectl --context "$CTX" kustomize --load-restrictor LoadRestrictionsNone deploy/k8s/overlays/kind \
-  | kubectl --context "$CTX" apply --server-side --force-conflicts -f - >/dev/null
-
-# The overlay names images by tag, so a rebuilt sit:dev does not change any pod template; restart
-# the workloads that run it so they pick it up.
-if [[ " ${CHANGED[*]} " == *" sit:dev "* ]]; then
-  log "sit:dev changed: restarting the workloads that run it"
-  kubectl --context "$CTX" -n sit rollout restart statefulset/monitor deployment/gateway >/dev/null
-  kubectl --context "$CTX" -n sit get deployment loadgen >/dev/null 2>&1 &&
-    kubectl --context "$CTX" -n sit rollout restart deployment/loadgen >/dev/null
+# No --force-conflicts: a field that someone or something else changed since the last apply
+# (the action controller's replica counts, an engaged kill switch, an autoscaler's choice) makes
+# the apply fail and name the field, instead of being silently reset (review 09). Workloads that
+# an autoscaler or the action controller scale do not set replicas in the manifests at all.
+# KIND_FORCE=1 takes the fields over anyway, after the operator has checked them.
+OVERLAY=${OVERLAY:-deploy/k8s/overlays/kind}
+force=()
+[ "${KIND_FORCE:-0}" = 1 ] && force=(--force-conflicts)
+kubectl --context "$CTX" kustomize --load-restrictor LoadRestrictionsNone "$OVERLAY" \
+  | sed "s#image: sit:dev\$#image: $SIT_TAG#" \
+  | kubectl --context "$CTX" apply --server-side "${force[@]}" -f - >/dev/null || {
+    echo "apply failed: if it names conflicting fields, something changed them since the last" \
+         "apply; check them, then rerun with KIND_FORCE=1 to take them over" >&2
+    exit 1
+  }
+# the synthetic load generator (deploy/k8s/testing), when it is running, follows the same image
+if kubectl --context "$CTX" -n sit get deployment loadgen >/dev/null 2>&1; then
+  sed "s#image: sit:dev\$#image: $SIT_TAG#" deploy/k8s/testing/loadgen.yaml \
+    | kubectl --context "$CTX" apply --server-side "${force[@]}" -f - >/dev/null
 fi
 
 log "waiting for rollouts"
