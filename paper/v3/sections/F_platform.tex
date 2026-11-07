@@ -42,11 +42,17 @@ above that its memory bounds refuse requests by design
 two-vCPU node, a small CPU-served model, synthetic Poisson traffic), waits for a steady state,
 samples the platform through its own interfaces, removes the fault, and writes a machine-made
 record (\texttt{results/drills/}). Of \res{DRRun} drills, \res{DRPassed} met every expectation
-set before they ran; \res{DRDetected} were detected by an alert, at a median of
-\res{DRDetectMedianS}\,s after the fault started; \res{DRMitigated} ended with an automatic change
-applied; there were \res{DRFailedActions} failed actions and \res{DRFalsePositives} alerts that
-the records attribute to no fault. The drill on GPU memory pressure was not run: there is no GPU.
-\texttt{docs/operations/DRILLS.md} has the table and what each failure taught.
+set before they ran. Of the \res{DRExpectAlert} that expected an alert, \res{DRExpectedAlertSeen}
+raised one during the drill; \res{DRDetected} drills raised an alert while their fault was still
+applied, at a median of \res{DRDetectMedianS}\,s after it started. \res{DRMitigated} ended with an
+automatic change applied; \res{DRFailedActions} actions failed (\res{DRFailedActionsOnPurpose} in
+drills that make them fail on purpose), and \res{DRFalsePositives} alerts fired on streams a drill
+did not touch. Running the drills found defects that unit tests had not: counters whose first
+increment no alert could see, a recovery step that rolled a deployment back too far, and drill
+load that the cluster's pod security refused, so one drill never applied its fault until this
+was noticed; the records of those runs are kept and marked superseded. The drill on GPU memory
+pressure was not run: there is no GPU. \texttt{docs/operations/DRILLS.md} has the table and what
+each failure taught.
 
 \paragraph{A closed-loop pilot (E1).} Protocol \texttt{docs/PROTOCOL_E1.md} was committed
 before its first episode; every amendment is dated there. The fault scales a best-effort batch
