@@ -63,3 +63,10 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   "fail". E1's checks then found the strength that breaches (four pods at 0.8 requests/s,
   PROTOCOL_E1 amendment 7), and drill 1 now runs at that strength (`results/drills/cpu-saturation/`
   holds its record once it has run after E1). This record is the finding that two pods at 0.5 requests/s are not enough, and stays as it was written. It was E1's pilot: `results/experiments/e1/pilot.json` and PROTOCOL_E1 cite it at the path it had then, `results/drills/cpu-saturation/`.
+- `restore-scheduled-1443/` (14:43:53-14:44:24 UTC): the restore drill in `scheduled` mode, on the image
+  built from `2e95580`. The newest hourly backup (14:17) was restored into a new volume and the
+  monitor was ready 17.2 s after the loss, with 27 minutes (1,890 journal records) of input lost
+  as designed for an hourly backup, and its audit chain verified; but the harness read the
+  monitor's status 3 s after readiness, before its port-forward to the new pod worked, so the
+  check of the journal sequence had no data and failed. The harness now retries that read; the
+  drill was run again after a later hourly backup.

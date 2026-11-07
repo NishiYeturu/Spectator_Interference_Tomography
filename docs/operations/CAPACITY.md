@@ -143,7 +143,7 @@ own action controller, and there is no resharding procedure. Until those exist, 
 
 ### What breaks first at 10x and 100x
 
-* **10x the request rate** (5-8 requests/s): the model servers saturate first. {KNEE_LINE} The
+* **10x the request rate** (5-8 requests/s): the model servers saturate first. One stable model server keeps its TTFT p95 within the 2 s objective up to about 1 request/s (it was already at the objective from 0.75) and saturates between 1 and 1.5 requests/s (`results/operations/inference-knee/20261107T142347Z/`), so 10x is five to eight such servers. The
   monitor and the gateways are far from their limits.
 * **100x the request rate** (50-80 requests/s): beyond what the development cluster's model
   servers can serve at all; the monitor would still apply every event (its bounds refuse from
@@ -176,7 +176,7 @@ the added TTFT and the timestamp error are in BENCHMARKS.md (third harness).
 Inference is the first limit of this deployment. Each version runs one llama.cpp server
 (SmolLM2-360M, Q8, `-t 1 -np 2`: one thread, two parallel slots); the stable version scales to one
 replica on kind and two in the cloud, the canary does not scale. Under E1's memory-bandwidth
-noise at 0.8 requests/s, windows already exceeded the 2 s p95 TTFT objective. INFERENCE_KNEE
+noise at 0.8 requests/s, windows already exceeded the 2 s p95 TTFT objective. Measured directly against the stable server (port-forwarded, no gateway, one connection per request, the load generator's requests, nothing else running; `results/operations/inference-knee/20261107T142347Z/steps.json`), the TTFT p95 was under 0.3 s at 0.25 and 0.5 requests/s, at the 2 s objective at 0.75 and 1 (2.10 and 1.87 s, about 130 requests each, so the difference between them is sampling), and the server saturated between 1 and 1.5 requests/s (p95 14 s at 1.5, 41 s at 2). One server's usable rate within the objective is therefore about 0.5 to 1 request/s; E1's 0.8 requests/s at 4:1 put about 0.64 on it.
 This is a stand-in for a real model, chosen so the whole platform fits on one sandbox. For real traffic
 the model servers move to GPUs (the GPU study's harness in `scripts/gpu_experiment/` is written
 but has not run), and capacity is then set by the serving engine's batch size and KV-cache

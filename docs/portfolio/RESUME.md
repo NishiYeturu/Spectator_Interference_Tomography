@@ -53,7 +53,7 @@ part you have since rebuilt or changed yourself and can show (`VERIFICATION_PLAN
   servers that records each request's lifecycle (arrival, admission, first token, completion):
   per-backend bulkheads, a first-token deadline, SSE parsing in CR, LF and CRLF framing, the
   server's own token counts, and a measured timestamp error (0.1-0.2 ms at the median and at most 1.1 ms at the 99th percentile, from one to 64 concurrent requests, with and without CPU noise).
-- Measured the serving knee of one CPU-served model server ({{KNEE}}) and ran a closed-loop pilot
+- Measured the serving knee of one CPU-served model server (its TTFT p95 within the 2 s objective up to about 1 request/s, saturated between 1 and 1.5) and ran a closed-loop pilot
   registered before its first episode: four alerting policies against a memory-bandwidth fault
   next to the stable server, eight evaluation episodes, reported as a descriptive pilot (no
   trigger acted at that fault strength, and the write-up says so).

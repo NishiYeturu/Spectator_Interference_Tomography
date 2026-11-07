@@ -214,9 +214,16 @@ def main() -> int:
                      if "recovered" in ln][:2]  # fmt: skip
         log(tl, "monitor ready", ready=ready, recovery_time_s=round(t_ready - t_loss, 1),
             recovered=recovered)  # fmt: skip
-        fw.ensure()
-        time.sleep(3)
-        record["after_restore"] = after = status()
+        # the port-forward to the new pod can take a few seconds; the first scheduled run read
+        # nothing 3 s after readiness and so could not compare the journal sequence
+        after = None
+        for _ in range(45):
+            fw.ensure()
+            after = status()
+            if after is not None:
+                break
+            time.sleep(2)
+        record["after_restore"] = after
         log(tl, "state after the restore", status=after)
         verify = subprocess.run(["kubectl", "--context", d.CTX, "-n", d.NS, "exec", "monitor-0",
                                  "--", "sit", "audit", "verify",
