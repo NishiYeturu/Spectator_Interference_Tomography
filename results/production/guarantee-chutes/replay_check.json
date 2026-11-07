@@ -1,0 +1,104 @@
+{
+ "cu-deepseek-v3-0324-tee": {
+  "track-chain": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 129,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "cu-deepseek-v3.2-tee": {
+  "track-chain": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 129,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "cu-qwen3-235b-2507-tee": {
+  "track-chain": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 129,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "cu-gpt-oss-120b-tee": {
+  "track-chain": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 129,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "cu-glm-4.7-tee": {
+  "track-chain": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 12384,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 129,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ },
+ "cu-glm-4.6-tee": {
+  "track-chain": {
+   "windows": 12096,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "track": {
+   "windows": 12096,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  },
+  "checkpoint-every-6h": {
+   "restores": 126,
+   "alarms_equal": true,
+   "thresholds_equal": true
+  }
+ }
+}
