@@ -187,7 +187,7 @@ report).
 | Requirement | Status |
 |---|---|
 | R1 broken, erroring or timed-out streams are `failed`, and the client's stream ends with an error | **fixed** (`14f1cc8`): gateway and load generator; test V1 (I43) |
-| R2 zero-token completions get their own outcome; alerts on output tokens per request and on the share with a first token; slo.yaml reconciled with SEMANTICS | **open**: a completion with no token is still `completed` (I43) |
+| R2 zero-token completions get their own outcome; alerts on output tokens per request and on the share with a first token; slo.yaml reconciled with SEMANTICS | **partly fixed** (`a20c771`): `EmptyCompletions` tickets when over 5% of a backend's completions carry no token (promtool scenario 14); such a completion still counts as `completed`; its own outcome, and slo.yaml's comment, open (I43) |
 | R3 the first-token deadline covers the header wait from arrival; non-streaming requests get the total deadline; 504 when a deadline passes before any byte | **fixed** (`14f1cc8`); test V2 (I44) |
 | R4 concurrency per backend bounded across replicas by the server's slots; queue timeout at most the TTFT objective; departed clients cancelled; `max_tokens` capped | **partly fixed** (`14f1cc8`, `5cb0300`): queue timeout 2 s, cap 512 in the gateway and llama.cpp, cancellation (test V4); concurrency across replicas open (I45) |
 | R5 knee rerun on a clean tree, three repetitions per rate, realized rates, first-failure rule, a run through the gateway with the canary loaded; documents corrected | documents **corrected** (`8bfc5ec`: about 0.5 request/s); harness **fixed** (`8d0503d`); the rerun with repetitions: KNEE_RERUN; the run through the gateway with the canary loaded: not done (I46) |
