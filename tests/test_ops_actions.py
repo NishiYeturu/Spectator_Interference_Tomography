@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -693,8 +694,9 @@ def test_a_change_undone_during_the_hold_fails_verification_and_is_rolled_back(t
     assert ex.writes == [4, 2] and ex.value == 2
     last = c.audit.records()[-1]
     assert last["event"] == "rolled_back"
-    assert last["last_read"].startswith("did not hold: read 2 ") and "after it first matched" in (
-        last["last_read"]
+    assert (
+        last["last_read"].startswith("did not hold: read 2 ")
+        and "after it first matched" in (last["last_read"])
     )
     assert clock.t - t0 < 15  # found within the hold, not after it
     assert c.holding == {}  # nothing left to watch: the change was undone and rolled back
@@ -738,3 +740,73 @@ def test_verify_hold_zero_is_a_point_check_and_its_bounds_are_validated(tmp_path
         with pytest.raises(ValueError):
             _policy(verify_hold=bad)
 
+
+# --- the audit log on a full or failing volume (final review 05, round 2) -----------------------
+
+
+def test_a_failed_audit_write_is_removed_and_the_log_stays_verifiable(
+    tmp_path, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    import errno
+
+    from sit.ops import actions as am
+
+    log = AuditLog(tmp_path / "audit.jsonl")
+    log.append({"event": "first"})
+    real = os.write
+    calls = {"n": 0}
+
+    def half_then_full(fd: int, data) -> int:  # type: ignore[no-untyped-def]
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return real(fd, bytes(data[: len(data) // 2]))
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(am.os, "write", half_then_full)
+    with pytest.raises(OSError):
+        log.append({"event": "refused"})
+    monkeypatch.setattr(am.os, "write", real)
+    assert log.failed is None  # removed cleanly: later appends may succeed once there is space
+    log.append({"event": "second"})
+    assert verify_audit_log(tmp_path / "audit.jsonl")[:2] == (True, 2)
+    again = AuditLog(tmp_path / "audit.jsonl")  # the monitor can start
+    assert [r["event"] for r in again.records()] == ["first", "second"]
+
+
+def test_a_failed_audit_fsync_stops_the_log_and_the_monitor_can_still_start(
+    tmp_path, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    import errno
+
+    from sit.ops import actions as am
+
+    log = AuditLog(tmp_path / "audit.jsonl")
+    log.append({"event": "first"})
+    real = os.fsync
+
+    def failing(fd: int) -> None:
+        raise OSError(errno.EIO, "I/O error")
+
+    monkeypatch.setattr(am.os, "fsync", failing)
+    with pytest.raises(OSError):
+        log.append({"event": "refused"})
+    monkeypatch.setattr(am.os, "fsync", real)
+    assert log.failed and "fsync failed" in log.failed
+    with pytest.raises(am.AuditLogFailed):
+        log.append({"event": "after"})  # nothing may happen that the log cannot record
+    assert verify_audit_log(tmp_path / "audit.jsonl")[:2] == (True, 1)
+    again = AuditLog(tmp_path / "audit.jsonl")
+    assert again.failed is None and [r["event"] for r in again.records()] == ["first"]
+    again.append({"event": "after restart"})
+    assert verify_audit_log(tmp_path / "audit.jsonl")[:2] == (True, 2)
+
+
+def test_an_action_whose_audit_record_cannot_be_written_does_not_run(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    clock, ex = Clock(), MemoryExecutor(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    c.audit.failed = "fsync failed (test)"
+    from sit.ops.actions import AuditLogFailed
+
+    with pytest.raises(AuditLogFailed):
+        _run(c, "INC-1")
+    assert ex.writes == []

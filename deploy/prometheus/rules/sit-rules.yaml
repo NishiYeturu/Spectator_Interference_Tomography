@@ -739,6 +739,16 @@ groups:
     annotations:
       summary: volume {{ $labels.persistentvolumeclaim }} is over 90% full
       runbook_url: docs/operations/RUNBOOKS.md#resourceexhaustion
+  - alert: StateWriteFailed
+    expr: max by (file) (sit_state_write_failed) > 0
+    for: 1m
+    labels:
+      severity: page
+      source: prometheus
+    annotations:
+      summary: 'the monitor''s {{ $labels.file }} refuses appends after a write error: telemetry and actions
+        are refused until it restarts'
+      runbook_url: docs/operations/RUNBOOKS.md#statewritefailed
   - alert: StateVolumeFillingUp
     expr: predict_linear(sit_state_volume_free_bytes[6h], 12 * 3600) < 0
     for: 1h

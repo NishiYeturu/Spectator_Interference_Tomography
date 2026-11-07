@@ -1124,3 +1124,57 @@ def test_every_series_a_rule_takes_a_rate_of_exists_before_its_first_event(tmp_p
     assert "sit_actions_total{action=memo,result=rollback_failed}" in zero
     assert "sit_gateway_requests_total{backend=canary,outcome=error}" in zero
     assert "sit_gateway_empty_completions_total{backend=stable}" in zero
+
+
+def test_the_service_syncs_an_interval_journal_on_its_own_timer(tmp_path: Path) -> None:
+    """Final review 06, round 2: no test ran the service's timer. With no further input (ticks
+    every 5 s), a record the append did not sync is synced by the timer within the interval."""
+
+    async def go() -> None:
+        path = _write_config(tmp_path)
+        text = path.read_text()
+        text = text.replace("fsync: always,", "fsync: interval, fsync_interval: 1s,")
+        path.write_text(text.replace("tick: 0.1s,", "tick: 5s,"))
+        svc = MonitorService(path)
+        c = await _client(svc)
+        assert svc.journal is not None and svc.journal.fsync == "interval"
+        auth = {"Authorization": f"Bearer {TOKEN}"}
+        for _ in range(2):  # the first append syncs (a second has passed); the second does not
+            r = await c.post("/v1/events", json=_events(2, time.time()), headers=auth)
+            assert r.status == 200
+        last = svc.journal.last_seq
+        assert svc.journal._dirty
+        t0 = time.monotonic()
+        while svc.journal._dirty and time.monotonic() - t0 < 3:
+            await asyncio.sleep(0.02)
+        assert not svc.journal._dirty and time.monotonic() - t0 <= 1.2
+        assert svc.journal.last_seq == last  # synced without a further append
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())
+
+
+def test_readiness_and_a_gauge_report_a_state_file_that_refuses_appends(tmp_path: Path) -> None:
+    """Final review 05, round 2: a failed journal stayed ready and green, so nothing showed it."""
+
+    async def go() -> None:
+        svc = MonitorService(_write_config(tmp_path))
+        c = await _client(svc)
+        assert svc.journal is not None
+        assert (await c.get("/readyz")).status == 200
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_state_write_failed{file="journal"} 0.0' in m
+        svc.journal._failed = "fsync failed (test)"
+        r = await c.get("/readyz")
+        assert r.status == 503
+        assert (await r.json())["write_failed"] == {"journal": "fsync failed (test)"}
+        m = await (await c.get("/metrics")).text()
+        assert 'sit_state_write_failed{file="journal"} 1.0' in m
+        assert 'sit_state_write_failed{file="audit"} 0.0' in m
+        svc.journal._failed = None
+        assert (await c.get("/readyz")).status == 200
+        await svc.shutdown()
+        await c.close()
+
+    arun(go())

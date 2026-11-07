@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import errno
 import fnmatch
 import hashlib
 import json
@@ -77,8 +78,20 @@ def _canon(obj: Any) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str).encode()
 
 
+class AuditLogFailed(RuntimeError):
+    """The audit log refuses appends after an error it could not undo; nothing that it cannot
+    record may happen until the monitor restarts."""
+
+
 class AuditLog:
-    """Append-only, hash-chained JSON-lines log. Each record is ``fsync``-ed before returning."""
+    """Append-only, hash-chained JSON-lines log. Each record is ``fsync``-ed before returning.
+
+    A write that fails (a full volume) is truncated away and the append raises, so the file never
+    holds a record that the chain in memory lacks; later appends may succeed once there is space.
+    A failed fsync also removes the record, and then, like a truncation that fails, stops the log
+    (:class:`AuditLogFailed`, :attr:`failed`) until a restart reads the file again (final review
+    05, round 2: a half-written record, or one whose fsync failed followed by the next append under
+    the same sequence number, broke the chain, and the monitor could not start)."""
 
     GENESIS = "0" * 64
 
@@ -92,6 +105,7 @@ class AuditLog:
             raise RuntimeError(f"audit log {self.path} fails verification: {problem}")
         self.seq = n
         self.last_hash = last_hash
+        self.failed: str | None = None  #: why appends are refused, or None
 
     def _repair_torn_tail(self) -> int:
         """Drop a last line that a crash left unfinished (no newline). It was never completed,
@@ -112,15 +126,46 @@ class AuditLog:
         return len(data) - keep
 
     def append(self, record: Mapping[str, Any]) -> dict[str, Any]:
+        if self.failed is not None:
+            raise AuditLogFailed(f"the audit log refuses appends after an error: {self.failed}")
         rec = {"seq": self.seq + 1, "wall": self.clock(), "prev": self.last_hash, **record}
         rec["hash"] = hashlib.sha256(self.last_hash.encode() + _canon(rec)).hexdigest()
-        with open(self.path, "ab") as f:
-            f.write(_canon(rec) + b"\n")
-            f.flush()
-            os.fsync(f.fileno())
+        line = _canon(rec) + b"\n"
+        fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        try:
+            before = os.fstat(fd).st_size
+            step = "write"
+            try:
+                view = memoryview(line)
+                while view:
+                    n = os.write(fd, view)
+                    if n <= 0:
+                        raise OSError(errno.EIO, "short write to the audit log")
+                    view = view[n:]
+                step = "fsync"
+                os.fsync(fd)
+            except OSError as e:
+                self._undo(fd, before, step, e)
+                raise
+        finally:
+            os.close(fd)
         self.seq += 1
         self.last_hash = rec["hash"]
         return rec
+
+    def _undo(self, fd: int, size: int, step: str, err: OSError) -> None:
+        """Remove what a failed append left in the file; stop the log if that fails or if the
+        failure was an fsync (the kernel's copy of the file is then in doubt)."""
+        try:
+            os.ftruncate(fd, size)
+            log.warning("audit log %s failed (%s); the record was removed", step, err)
+        except OSError as e:
+            self.failed = f"{step} failed ({err}); removing the record failed too ({e})"
+        else:
+            if step == "fsync":
+                self.failed = f"fsync failed ({err})"
+        if self.failed is not None:
+            log.error("audit log: refusing further appends: %s", self.failed)
 
     def records(self) -> list[dict[str, Any]]:
         if not self.path.exists():

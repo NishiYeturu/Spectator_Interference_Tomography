@@ -131,8 +131,12 @@ spend little budget, and many slightly-bad windows can spend all of it.
   engine accepts (`advance_limit`) and catches up over successive ticks; windows that lag behind
   a clock the start-up grace has already moved close in steps of `max_close_per_advance` (until
   2026-11-07 they were refused and no window closed again: final review 06,
-  `test_windows_behind_a_grace_moved_clock_close_in_steps`). A new state starts its clock from
-  wall time before any event arrives, so a first event cannot set the window grid.
+  `test_windows_behind_a_grace_moved_clock_close_in_steps`). One case remains: after an outage
+  longer than `max_close_per_advance` windows (about 69 days at the default), the grace tick
+  itself is refused, the clock stays where it was and new events are refused as `future` until a
+  catch-up tick moves it (final review 06, round 2); only lowering the bound by a reload or
+  restoring an old backup brings it within reach. A new state starts its clock from wall time
+  before any event arrives, so a first event cannot set the window grid.
 * After a restart the service holds its windows open for a fixed `server.startup_grace` (60 s):
   the clock moves, so new events are not refused as future, but no window closes for that time,
   so telemetry the gateways buffered during the outage counts if it arrives within it. Telemetry
@@ -150,12 +154,21 @@ never does this (its retries resend identical records).
 
 End to end: with `server.ack: durable` a batch is acknowledged only after its journal record is
 written (`sit/ops/journal.py`), so an acknowledged batch survives a crash of the monitor
-(`fsync: always` also survives the machine; with `interval` a machine crash loses what was
-appended since the last sync: about `fsync_interval` plus the event loop's delay, because the
-service syncs on a timer at half the interval; before 2026-11-07 nothing synced until the next
-append, so after a pause in traffic the exposure was unbounded: final review 06). A write that
-fails (a full volume) is truncated away and its batch refused; if that fails too, the journal
-refuses every append until the monitor restarts, and the batches are refused, not lost. The gateway's emitter retries unacknowledged batches. The combination is
+(`fsync: always` also survives the machine; with `interval` a machine crash loses the records
+appended in the last `fsync_interval` before it, plus however long the event loop was delayed:
+the service's timer runs every half interval and syncs once the oldest unsynced record is half an
+interval old, so no record waits longer than one interval; stalls of up to 0.67 s were measured
+at the stream bound, I40. Before 2026-11-07 nothing synced until the next append, so after a
+pause in traffic the exposure was unbounded (final review 06), and then a record appended just
+after a sync could wait one and a half intervals (final review 06, round 2;
+`test_an_interval_journal_on_its_timer_syncs_every_record_within_one_interval`,
+`test_the_service_syncs_an_interval_journal_on_its_own_timer`). A write that fails (a full
+volume) is truncated away and its batch refused; a failed fsync inside an append removes that
+record too, so a refused batch is not replayed after a restart; if a truncation or an fsync fails,
+or a new segment cannot be created, the journal refuses every append until the monitor restarts:
+readiness fails, `sit_state_write_failed{file="journal"}` is 1 and `StateWriteFailed` pages, and
+the batches are refused, not lost (`test_a_failed_fsync_in_an_append_removes_the_refused_record`,
+`test_a_journal_that_cannot_create_a_segment_refuses_appends_and_closes`). The gateway's emitter retries unacknowledged batches. The combination is
 **at-least-once delivery with idempotent application**: every acknowledged event affects the
 state exactly once within the rules above. This is not a general exactly-once guarantee: the
 gateway drops the oldest buffered records when its buffer is full (counted as

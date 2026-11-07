@@ -82,6 +82,7 @@ over the gateway's counters and histograms.
 | `MonitorLoopStalled` | the monitor's event loop ran a timer over 1 s late, repeatedly | 10 min | ticket |
 | `GatewayLoopLag` | a gateway's event loop lags over 100 ms (its TTFT timestamps are off by that much) | 10 min | ticket |
 | `StateVolumeFillingUp` | the monitor's free space, projected linearly from 6 hours, reaches zero within 12 hours | 1 h | ticket |
+| `StateWriteFailed` | the journal or the action audit log refuses appends after a write or fsync error it could not undo (`sit_state_write_failed`) | 1 min | page |
 | `IncidentsRefused` | a notification that would open an incident was refused because 1,000 are open | none | page |
 | `ActionFailedOrUndone` | an action failed, was rolled back or failed to roll back in the last 30 minutes | none | ticket |
 | `MitigationReverted` | a verified mitigation no longer holds while its incident is open (checked every 30 s) | none | page |

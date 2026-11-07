@@ -311,13 +311,32 @@ has for an hour. **Check.** What grows: `sit_journal_bytes`, `sit_checkpoint_byt
 streams (`sit_streams`), which sets the checkpoint size. **Mitigate.** Remove verified
 `pre-restore-*` directories; lower `storage.outputs_max_bytes` or `outputs_keep` (a reload is not
 enough: restart the monitor); expand the PVC; if streams grow without bound, find the client
-creating them (`engine.streams` patterns limit who can). **If the volume fills.** A journal write
-that fails is truncated away and its batch refused (the gateways keep it and retry); if the
-truncation fails too, the journal refuses every append until the monitor restarts, and ingest is
-refused (`MonitorNotIngesting`). Nothing acknowledged is lost and the journal stays readable
-(`tests/test_ops_storage.py::test_a_failed_append_is_undone_and_the_journal_stays_readable`);
-free space, then restart the monitor. On kind the volume is a directory on the host, so its free
-space is the host disk's.
+creating them (`engine.streams` patterns limit who can). **If the volume fills.** A journal or
+audit-log write that fails is truncated away and refused (the gateways keep a refused batch and
+retry; an action whose audit record cannot be written does not run). If a truncation or an fsync
+fails, that file refuses every append until the monitor restarts: `StateWriteFailed` pages,
+readiness fails, ingest is refused. Nothing acknowledged is lost and both files stay readable, so
+the monitor starts again
+(`tests/test_ops_storage.py::test_a_failed_append_is_undone_and_the_journal_stays_readable`,
+`tests/test_ops_actions.py::test_a_failed_audit_fsync_stops_the_log_and_the_monitor_can_still_start`):
+free space, then restart the monitor. Images built before this change (final review 05, round 2,
+2026-11-07) lack it: a failed write could leave their audit log unverifiable, and the monitor then
+refuses to start until the damaged tail is removed by hand (`sit audit verify` names the line).
+On kind the volume is a directory on the host, so its free space is the host disk's.
+
+## StateWriteFailed
+
+**Meaning.** The monitor's journal or action audit log (`file` label) refused appends after a
+write or fsync error it could not undo, typically a full or failing state volume
+(`sit_state_write_failed`). Until the monitor restarts it refuses every input (the gateways buffer
+and retry, dropping the oldest when full: `TelemetryLoss`) and every action. Readiness fails, so
+`kubectl get pod monitor-0` shows it not ready. **Check.** `k logs monitor-0 | grep -i "refusing
+further appends"` for the error; `k exec monitor-0 -- df -h /var/lib/sit`; the node's disk.
+**Mitigate.** Free space or fix the volume (as for `StateVolumeFillingUp`), then restart the
+monitor (`k delete pod monitor-0`): recovery reads both files, and a record that was removed or
+never synced was never acknowledged. If the monitor does not become ready, see `MonitorDown` and,
+for a damaged audit log, `sit audit verify`.
+**Verified by:** promtool scenario 16 and unit tests only; no drill fills the volume.
 
 ## MonitorAtCapacity
 

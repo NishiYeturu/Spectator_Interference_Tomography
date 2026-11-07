@@ -277,6 +277,15 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
         # the monitor reports its own volume (kind's local-path volumes may not export kubelet
         # volume statistics); a linear projection of the last 6 hours that reaches zero within
         # 12 hours, for an hour, warns at least 11 hours ahead (review 02, R5 and V5)
+        # the journal or the audit log refused appends after an error it could not undo (a full
+        # or failing volume): the monitor refuses every input and every action until it restarts
+        # (final review 05, round 2)
+        {"alert": "StateWriteFailed", "expr": "max by (file) (sit_state_write_failed) > 0",
+         "for": "1m", "labels": {"severity": "page", "source": "prometheus"},
+         "annotations": {"summary": "the monitor's {{ $labels.file }} refuses appends after a "
+                                    "write error: telemetry and actions are refused until it "
+                                    "restarts",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#statewritefailed"}},
         {"alert": "StateVolumeFillingUp",
          "expr": "predict_linear(sit_state_volume_free_bytes[6h], 12 * 3600) < 0",
          "for": "1h", "labels": {"severity": "ticket", "source": "prometheus"},

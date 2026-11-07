@@ -4,17 +4,21 @@ The service appends every input (a batch of events, a clock tick, a configuratio
 Alertmanager notification, an operator command) *before* applying it, and acknowledges a batch
 to its producer only after the append returned. With ``fsync="always"`` an acknowledged batch
 survives a crash of the process or the machine; with ``"interval"`` it survives a crash of the
-process (the operating system holds the data), and a machine crash loses at most what was appended
-since the last sync: an append syncs when the interval has passed, and the service calls
-:meth:`Journal.sync_if_due` on a timer at half the interval, so that is about ``interval_ms`` plus
-the event loop's delay (before, nothing synced until the next append: final review 06);
-``"never"`` leaves flushing to the operating system.
+process (the operating system holds the data), and a machine crash loses at most the records
+appended in the last ``interval_ms`` before it, plus however long the event loop was delayed: the
+service calls :meth:`Journal.sync_if_due` on a timer every half interval, and it syncs once the
+oldest unsynced record is half an interval old (before, nothing synced until the next append:
+final review 06; then a record appended just after a sync could wait one and a half intervals:
+final review 06, round 2). Event-loop stalls of up to 0.67 s were measured at the stream bound
+(AUDIT_V3 I40). ``"never"`` leaves flushing to the operating system.
 
 A failed write (a full volume) is undone: the partial record is truncated away and the append
-raises, so the caller refuses that input and later appends continue from a consistent file. If the
-truncation or an fsync fails too, the journal stops accepting appends (:class:`JournalFailed`)
+raises, so the caller refuses that input and later appends continue from a consistent file. A
+failed fsync inside an append also removes that append's record, so a refused input is not
+replayed after a restart. If the truncation fails, if an fsync fails, or if a new segment cannot
+be created, the journal stops accepting appends (:class:`JournalFailed`, :attr:`Journal.failed`)
 until it is reopened: a buffered record written later under a reused sequence number made the
-journal unreadable on restart (final review 05).
+journal unreadable on restart (final review 05). :meth:`Journal.close` never raises.
 
 Format: segment files ``journal-<first seq>.jsonl``, one record per line::
 
@@ -111,7 +115,13 @@ class Journal:
         self.fsyncs = 0
         self.bytes_written = 0
         self._dirty = False  #: appended since the last sync
+        self._dirty_since = 0.0  #: monotonic time of the oldest record not yet synced
         self._failed: str | None = None
+
+    @property
+    def failed(self) -> str | None:
+        """Why the journal refuses appends, or ``None`` while it accepts them."""
+        return self._failed
 
     # -- opening and recovery ------------------------------------------------------------------
 
@@ -183,14 +193,25 @@ class Journal:
         except Exception as e:
             self._undo_partial(e)
             raise
+        before = self._size
         self._size += len(line)
         self.bytes_written += len(line)
-        self.last_seq = seq
-        self._dirty = True
         now = time.monotonic()
-        if self.fsync == "always" or (self.fsync == "interval" and
-                                      now - self._last_sync >= self.interval_s):  # fmt: skip
-            self.sync()
+        if not self._dirty:
+            self._dirty_since = now
+        self._dirty = True
+        if self.fsync == "always" or (
+            self.fsync == "interval" and now - self._last_sync >= self.interval_s
+        ):
+            try:
+                self.sync()  # on failure the journal is now failed (fail-stop)
+            except OSError:
+                # this input is refused: take its record out, so a restart does not replay it
+                with contextlib.suppress(OSError):
+                    os.ftruncate(self._f.fileno(), before)
+                    self._size = before
+                raise
+        self.last_seq = seq
         return seq
 
     def _undo_partial(self, err: Exception) -> None:
@@ -217,10 +238,12 @@ class Journal:
             self._dirty = False
 
     def sync_if_due(self) -> bool:
-        """Under ``fsync="interval"``, sync if records appended since the last sync are at least
-        the interval old; the service calls this on a timer. Returns whether it synced."""
+        """Under ``fsync="interval"``, sync once the oldest record not yet synced is half the
+        interval old. Called on a timer every half interval (the service's ``_syncer``), no record
+        waits longer than about the interval, plus the timer's own delay. Returns whether it
+        synced."""
         if (self.fsync == "interval" and self._dirty and self._failed is None
-                and time.monotonic() - self._last_sync >= self.interval_s):  # fmt: skip
+                and time.monotonic() - self._dirty_since >= self.interval_s / 2):  # fmt: skip
             self.sync()
             return True
         return False
@@ -229,8 +252,16 @@ class Journal:
         if self._f is not None:
             self.sync()
             self._f.close()
+            self._f = None
         path = self.dir / f"{_PREFIX}{first_seq:012d}{_SUFFIX}"
-        self._f = open(path, "ab", buffering=0)  # noqa: SIM115
+        try:
+            self._f = open(path, "ab", buffering=0)  # noqa: SIM115
+        except OSError as e:  # no new segment (a full volume): stop, never write to a closed file
+            self._failed = f"could not create {path.name}: {e}"
+            log.error("journal rotation failed; refusing further appends: %s", e)
+            raise JournalFailed(
+                f"the journal refuses appends after an error: {self._failed}"
+            ) from e
         self._size = 0
         with contextlib.suppress(OSError):
             fd = os.open(self.dir, os.O_RDONLY)
@@ -240,10 +271,18 @@ class Journal:
                 os.close(fd)
 
     def close(self) -> None:
+        """Sync and close. Never raises: a failed final sync is logged (the journal is then in
+        its failed state, and recovery reads what reached the file)."""
         if self._f is not None:
-            self.sync()
-            self._f.close()
-            self._f = None
+            try:
+                if self._failed is None:
+                    self.sync()
+            except OSError as e:
+                log.error("journal: the final sync failed: %s", e)
+            finally:
+                with contextlib.suppress(OSError):
+                    self._f.close()
+                self._f = None
 
     # -- reading and compaction -------------------------------------------------------------------
 

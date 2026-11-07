@@ -24,10 +24,10 @@ only for a part you have since rebuilt or rerun yourself and recorded (`VERIFICA
 
 - Directed the design and build of a streaming SLO monitor for LLM serving: per-request lifecycle
   telemetry from an OpenAI-compatible gateway, event-time windows with a lateness bound and
-  deduplication, multiwindow burn-rate alerting (86 generated Prometheus rules checked by
-  14 promtool scenarios, a runbook for every alert), and a write-ahead journal with
+  deduplication, multiwindow burn-rate alerting (88 generated Prometheus rules checked by
+  16 promtool scenarios, a runbook for every alert), and a write-ahead journal with
   authenticated checkpoints, so a process crash loses no acknowledged event (a machine crash
-  about the last 200 ms, synced on a timer).
+  the last 200 ms, plus any event-loop delay, synced on a timer).
 - Directed its operation on a local Kubernetes cluster with CPU-served llama.cpp model servers
   and synthetic traffic, and a campaign of scripted failure drills with machine-generated
   timelines: <!-- BEGIN:drills -->16 of the 23 scripted drills (15 incident drills and 8 failure experiments on the monitoring plane) have a counted record, and 13 of those met every expectation set before they ran; the 3 that did not are drills 1 (sudden CPU saturation), 9 (network latency spike), C5 (partially applied mitigation); not yet run: 11, 3, C3, C4, C6, C7, C8. A GPU drill needs hardware and was not run, and 13 earlier runs are kept as superseded, each with its reason<!-- END:drills -->. The drills found defects the unit

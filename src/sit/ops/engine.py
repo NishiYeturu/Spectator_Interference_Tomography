@@ -110,7 +110,10 @@ class EngineConfig:
     #: beyond it is refused as ``inflight_full`` (review 02, R3: the map was unbounded and held
     #: lambda x 10-11 minutes of ids). Each finished request stays in the map for
     #: ``dedup_retention`` after its window closes, so the bound caps the sustained request rate
-    #: near ``max_dedup_total / (duration + width + allowed_lateness + dedup_retention)``.
+    #: near ``max_dedup_total / (duration + width + allowed_lateness + dedup_retention)``. A late
+    #: terminal event of a request the engine never saw also holds an id for ``dedup_retention``
+    #: (so that its duplicates are not counted twice): a flood of them fills the map and refuses
+    #: new requests, as any flood of new ids would (final review 06, round 2).
     max_dedup_total: int = 1_000_000
     max_close_per_advance: int = 100_000
     stream_patterns: tuple[str, ...] = ("*",)

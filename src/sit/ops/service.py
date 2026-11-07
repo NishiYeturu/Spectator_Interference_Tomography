@@ -385,6 +385,14 @@ class MonitorService:
         self.m_queue_cap = Gauge("sit_queue_capacity", "Queue capacity in batches", registry=r)
         self.m_queue_cap.set(self.cfg.queue_batches)
         self.m_journal_bytes = Gauge("sit_journal_bytes", "Journal size on disk", registry=r)
+        self.m_write_failed = Gauge(
+            "sit_state_write_failed",
+            "1 when the journal or the action audit log refuses appends after a write or fsync "
+            "error it could not undo; readiness fails with it",
+            ["file"], registry=r,
+        )  # fmt: skip
+        for f in ("journal", "audit"):
+            self.m_write_failed.labels(f)
         self.m_journal_seq = Gauge("sit_journal_last_seq", "Last journal sequence number",
                                    registry=r)  # fmt: skip
         self.m_ckpt_s = Histogram("sit_checkpoint_seconds", "Checkpoint duration", registry=r,
@@ -928,9 +936,22 @@ class MonitorService:
                                                inc.severity, names,
                                                incident_uid=f"{inc.id}@{inc.opened_at!r}"))  # fmt: skip
 
+    def write_failures(self) -> dict[str, str]:
+        """Which state files refuse appends, and why (final review 05, round 2)."""
+        out: dict[str, str] = {}
+        if self.journal is not None and self.journal.failed:
+            out["journal"] = self.journal.failed
+        audit = getattr(self.controller, "audit", None)
+        if audit is not None and getattr(audit, "failed", None):
+            out["audit"] = audit.failed
+        return out
+
     async def h_metrics(self, request: web.Request) -> web.Response:
         if self.journal is not None:
             self.m_journal_bytes.set(self.journal.size_bytes())
+        failed = self.write_failures()
+        for f in ("journal", "audit"):
+            self.m_write_failed.labels(f).set(1 if f in failed else 0)
         return web.Response(body=generate_latest(self.registry),
                             headers={"Content-Type": "text/plain; version=0.0.4; charset=utf-8"})  # fmt: skip
 
@@ -942,9 +963,11 @@ class MonitorService:
 
     async def h_readyz(self, request: web.Request) -> web.Response:
         full = self.queue.qsize() >= 0.9 * self.cfg.queue_batches
-        ok = self.ready and not self.draining and not full
+        failed = self.write_failures()  # it would refuse every input: senders should keep them
+        ok = self.ready and not self.draining and not full and not failed
         return web.json_response({"ready": ok, "recovered": self.ready, "draining": self.draining,
-                                  "queue": self.queue.qsize()}, status=200 if ok else 503)  # fmt: skip
+                                  "queue": self.queue.qsize(), "write_failed": failed},
+                                 status=200 if ok else 503)  # fmt: skip
 
     async def h_status(self, request: web.Request) -> web.Response:
         if not self._authorized(request, self.operator_token):

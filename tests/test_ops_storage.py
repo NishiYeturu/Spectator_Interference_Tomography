@@ -280,9 +280,93 @@ def test_interval_sync_happens_without_a_further_append(tmp_path) -> None:  # ty
     synced = j.fsyncs
     j.append("events", [2])  # within the interval: not synced yet
     assert j.fsyncs == synced and j._dirty
-    assert not j.sync_if_due() or j.fsyncs == synced + 1
     time.sleep(0.06)
     j.sync_if_due()
     assert j.fsyncs == synced + 1 and not j._dirty
     assert not j.sync_if_due()  # nothing new to sync
     j.close()
+
+
+def test_an_interval_journal_on_its_timer_syncs_every_record_within_one_interval(  # type: ignore[no-untyped-def]
+    tmp_path, monkeypatch
+) -> None:
+    """Final review 06, round 2: "due" counted from the last sync, so a record appended just
+    after one waited one and a half intervals. With the timer every half interval, a record is
+    synced within one interval of its append, wherever it falls between two syncs."""
+    from sit.ops import journal as jm
+
+    now = [1000.0]
+    monkeypatch.setattr(jm.time, "monotonic", lambda: now[0])
+    j = jm.Journal(tmp_path, fsync="interval", interval_ms=200).open()
+    j.append("events", [0])  # syncs: the interval has passed since time 0
+    worst = 0.0
+    for k in range(1, 40):
+        appended = now[0] = now[0] + 0.001 + 0.0137 * k % 0.2  # anywhere between two timer calls
+        j.append("events", [k])
+        tick = 0.1 * (int(appended / 0.1) + 1)  # the timer's next call (every half interval)
+        while j._dirty:
+            now[0] = tick
+            j.sync_if_due()
+            tick += 0.1
+        worst = max(worst, now[0] - appended)
+    assert worst <= 0.2 + 1e-9
+    j.close()
+
+
+def test_a_failed_fsync_in_an_append_removes_the_refused_record(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Final review 05, round 2: the input whose append raised was refused to its sender, yet its
+    record stayed in the file and was replayed after a restart."""
+    import errno
+
+    from sit.ops import journal as jm
+
+    j = jm.Journal(tmp_path, fsync="always").open()
+    j.append("events", ["kept"])
+    real = os.fsync
+
+    def failing(fd: int) -> None:
+        raise OSError(errno.EIO, "I/O error")
+
+    monkeypatch.setattr(jm.os, "fsync", failing)
+    with pytest.raises(OSError):
+        j.append("events", ["refused"])
+    assert j.failed and "fsync failed" in j.failed
+    with pytest.raises(jm.JournalFailed):
+        j.append("events", ["after"])
+    j.close()  # never raises, even with fsync failing
+    monkeypatch.setattr(jm.os, "fsync", real)
+    again = jm.Journal(tmp_path, fsync="always").open()
+    assert [r.data for r in again.read()] == [["kept"]]
+    assert again.append("events", ["next"]) == 2
+    again.close()
+
+
+def test_a_journal_that_cannot_create_a_segment_refuses_appends_and_closes(  # type: ignore[no-untyped-def]
+    tmp_path, monkeypatch
+) -> None:
+    """Final review 05, round 2: a failed rotation left a closed file, later appends raised
+    ValueError, and shutdown's close() raised."""
+    import builtins
+    import errno
+
+    from sit.ops import journal as jm
+
+    j = jm.Journal(tmp_path, fsync="never", max_segment_bytes=200).open()
+    j.append("events", ["x" * 150])
+    real_open = builtins.open
+
+    def no_space(path, *a, **kw):  # type: ignore[no-untyped-def]
+        if str(path).startswith(str(tmp_path)) and "journal-" in str(path):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real_open(path, *a, **kw)
+
+    monkeypatch.setattr(builtins, "open", no_space)
+    with pytest.raises(jm.JournalFailed):
+        j.append("events", ["y" * 150])  # needs a new segment
+    with pytest.raises(jm.JournalFailed):
+        j.append("events", ["z"])
+    j.close()
+    monkeypatch.setattr(builtins, "open", real_open)
+    again = jm.Journal(tmp_path, fsync="never").open()
+    assert [r.seq for r in again.read()] == [1]
+    again.close()

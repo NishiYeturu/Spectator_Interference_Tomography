@@ -70,6 +70,12 @@ The operations platform, and a revision of the manuscript's summaries.
   every attempted action write counts against the rate limits.
 - Found by drill C5 (I55): an action's change must hold for `verify_hold` (15 s by default)
   before verification passes; undone within it, it fails verification and is rolled back once.
+- After round 2 of the final review (I58): the action audit log truncates a failed write and
+  stops on a failed fsync, so a full volume no longer leaves the monitor unable to start; a
+  journal or audit log that refuses appends fails readiness and pages (`StateWriteFailed`,
+  `sit_state_write_failed`); a refused journal record is removed, a failed rotation stops the
+  journal cleanly and `close()` never raises; the `fsync: interval` timer syncs every record
+  within one interval.
 - Research, post hoc after final review 07: a labels-only variant of the one-year trace's
   missing-TTFT analysis (the detectors see measured TTFTs, the truth counts a missing TTFT as
   slow) with a check that its decisions equal the registered ones; the guarantee study on the
