@@ -1,0 +1,252 @@
+# Runbooks
+
+One entry per alert; every alert's `runbook_url` points here. Commands assume the local cluster
+(`kubectl --context kind-sit -n sit`, abbreviated `k`) with the platform's ports forwarded by
+`scripts/local/kind-forward.sh` (gateway `:18000`, monitor `:18080`, Prometheus `:19090`,
+Alertmanager `:19093`, Grafana `:13000`) and the operator token in `$OPTOK`
+(`deploy/k8s/overlays/kind/.secrets/operator-token`). On GKE, replace the context; nothing else
+changes.
+
+```bash
+alias k='kubectl --context kind-sit -n sit'
+OPTOK=deploy/k8s/overlays/kind/.secrets/operator-token
+sit status --url http://127.0.0.1:18080 --token-file $OPTOK      # streams, alerts, actions
+sit incidents list --url http://127.0.0.1:18080 --token-file $OPTOK
+```
+
+General rules: acknowledge a page first (`sit incidents ack INC-xxxxx`), so the escalation timer
+stops and the timeline shows who is on it; write what you do into the incident
+(`sit incidents note INC-xxxxx "..."`); prefer reversible steps; never restart a model server
+only because latency is high (it drops every in-flight request and adds a cold start); resolve the
+incident only when the SLIs have been healthy for a few windows, and classify it
+(`true_positive`, `false_positive`, `drill`, `unclear`).
+
+"Verified by" names the drill whose record shows the procedure working
+([DRILLS.md](DRILLS.md)).
+
+## AvailabilityBurnRate
+
+**Meaning.** Failed requests (server errors, timeouts, admission rejections) are spending the
+availability budget faster than the rule's factor (14.4x or 6x for pages, 3x or 1x for tickets).
+Client errors and cancellations are excluded.
+**Check.** Which stream and backend (labels)? Outcomes in the last 10 minutes:
+`sum by (backend, outcome) (increase(sit_gateway_requests_total[10m]))`. Rejections point at
+admission (see QueueBuildup); errors at a backend (its logs: `k logs deploy/llm-canary`);
+timeouts at a slow or stuck backend.
+**Mitigate.** If one backend is responsible and it is the canary: roll it back
+(`k scale deploy/llm-canary --replicas=0`; this is what `rollback-canary` does), the gateway
+ejects it within two health intervals. If the stable version fails: check recent changes
+(`k rollout history deploy/llm-stable`) and undo the last one (`k rollout undo
+deploy/llm-stable`). If capacity: see QueueBuildup.
+**Verified by:** drill 4 (error rate), drill 10 (partial outage).
+
+## TTFTBurnRate
+
+**Meaning.** Requests whose first token took longer than 2 s (timeouts count as slow) are spending
+the TTFT budget. On a 95% objective this needs a sustained, large share of slow requests
+([../platform/ALERTS.md](../platform/ALERTS.md)), so by the time it fires the problem is old.
+**Check.** TTFT p95 per backend: Grafana "3. Latency distributions and tails"; queue time
+(`sit_gateway_queue_seconds`) vs time after admission; CPU of the model servers and their
+neighbours (`k top pods`); the batch tier (`k get deploy batch-cpu`).
+**Mitigate.** Noisy neighbour: pause the batch tier (`k scale deploy/batch-cpu --replicas=0`,
+the `pause-batch-tier` action). Canary-only: roll back the canary. Load above capacity: let the
+HPA add a replica (`k get hpa`), or reduce admission (`--max-concurrency`) to shed early instead of
+queueing.
+**Verified by:** drill 1 (CPU saturation), drill 9 (network latency).
+
+## LatencyBurnRate
+
+**Meaning.** As TTFTBurnRate for end-to-end latency (10 s threshold). Usually accompanies it;
+alone, it points at generation speed (time per output token) rather than queueing.
+**Check / mitigate.** As TTFTBurnRate; look at `sit_gateway_tpot_seconds`.
+
+## TailLatencyBreach
+
+**Meaning.** The window's p95 TTFT was above 2 s in two consecutive determined windows (at
+least 20 requests each): the paper's breach event. Fast, but only on streams with enough traffic.
+**Check / mitigate.** As TTFTBurnRate. It fires minutes after the degradation starts, so it is
+the right trigger for cheap reversible mitigations.
+**Verified by:** drill 1.
+
+## SITEarlyWarning
+
+**Meaning.** The paper's detector predicts a breach within its horizon. A ticket, never a page:
+its precision is limited ([../../paper](../../paper), section on the held-out evaluation).
+**Check.** Grafana "4. SIT scores and adaptive thresholds": is the score rising with the window
+quantiles, or is it a lone spike? Is anything else degrading (queue, CPU)?
+**Mitigate.** Nothing unless another signal confirms. Record the outcome in the incident
+(`classify` true or false positive): that is the data a future recalibration needs.
+
+## DetectorFailed
+
+**Meaning.** A detector update raised; the engine dropped the detector for the stream (its state
+was undefined) and keeps monitoring the stream's SLOs.
+**Check.** `k logs monitor-0 | grep -i detector`; `sit status` shows the error.
+**Mitigate.** Restart the monitor to reload the detector bundle from its configuration
+(`k delete pod monitor-0`; recovery restores everything else from the checkpoint and journal), or
+remove the stream from `detectors` and reload.
+
+## ServiceUnavailable
+
+**Meaning.** A backend receives traffic but completes nothing (3 minutes in the engine, 1 minute
+in Prometheus). A page.
+**Check.** `k get pods -l app.kubernetes.io/name=llm`; gateway's view:
+`curl -H "Authorization: Bearer $(cat .secrets/gateway-admin-token)" :18000/admin/routing`;
+`sit_gateway_backend_healthy`.
+**Mitigate.** If the gateway still routes to a dead backend, its health checks are failing to
+eject it; set its weight to 0 through the admin API (`PUT /admin/routing`). Then restore the
+backend (`k rollout undo`, or fix the node).
+**Verified by:** drill 10.
+
+## HighErrorRate
+
+**Meaning.** More than 5% of valid requests failed over 5 minutes, with enough traffic. A
+ticket that usually precedes an availability page by minutes.
+**Check / mitigate.** As AvailabilityBurnRate.
+**Verified by:** drill 4.
+
+## QueueBuildup
+
+**Meaning.** Requests are waiting for admission (more than `alerts.max_queue` in the engine, or
+the gateway's waiting gauge above its threshold for 2 minutes). Also `AdmissionSaturated`.
+**Check.** Arrival rate vs capacity: `sum(rate(sit_gateway_requests_total[5m]))`,
+`sit_gateway_inflight` vs `sit_gateway_admission_limit`, the HPA's replicas.
+**Mitigate.** If the HPA can add replicas it will; if not (node full: `k describe pod` shows
+Insufficient cpu), shed load earlier: lower `--max-queue` so excess requests get a fast 429
+instead of a slow timeout. Pausing the batch tier frees CPU.
+**Verified by:** drill 3 (queue overload), drill 16 (autoscaling).
+
+## HighConcurrency
+
+**Meaning.** More requests in flight than `alerts.max_inflight`. **Check / mitigate.** As
+QueueBuildup.
+
+## TelemetryLoss
+
+**Meaning.** Engine: more than 5% of finished requests had no terminal event or no first-token
+event, so the latency SLIs are computed from incomplete data (missing requests are reported,
+never counted as fast). Prometheus: the gateway is dropping telemetry for the monitor.
+**Check.** `sit_gateway_telemetry_records_total{fate="dropped"}`,
+`sit_gateway_telemetry_send_failures_total`, `sit_ingest_records_total` by status (late, future,
+refused), monitor health. A gateway fault hook may be set (`FaultInjectionActive`).
+**Mitigate.** Restore delivery (monitor up, network path, clocks). Nothing to do for the lost
+events themselves: they stay missing.
+**Verified by:** drill 8 (missing telemetry), C3 (clock skew), C7 (network partition).
+
+## StreamSilent
+
+**Meaning.** A stream that had traffic has had no finished request for `alerts.silent_windows`
+windows: either no traffic or no telemetry.
+**Check.** Gateway request rate for the backend; monitor ingest counters; whether the monitor
+was down (after a restart the windows of the outage are empty).
+**Mitigate.** As TelemetryLoss, or confirm the stream is legitimately idle and resolve.
+
+## BackendEjected
+
+**Meaning.** The gateway's health checks failed twice in a row for a backend; it gets no traffic
+until one check succeeds.
+**Check.** `k get pods -l app.kubernetes.io/name=llm`, `k describe pod`, events.
+**Mitigate.** Usually nothing: ejection is the mitigation. Fix the backend; it rejoins
+automatically.
+**Verified by:** drill 2 (memory exhaustion), drill 10.
+
+## MonitorDown
+
+**Meaning.** Prometheus cannot scrape the monitor for 2 minutes (also `MonitorAbsent`: no target
+at all). SLO alerting from the engine has stopped; Prometheus's own SLO alerts continue.
+Gateways buffer telemetry (bounded) and retry.
+**Check.** `k get pod monitor-0`, `k describe pod monitor-0` (image, volume, probe failures),
+`k logs monitor-0 --previous`.
+**Mitigate.** If it crash-loops on recovery, the log says why (a corrupt checkpoint is skipped
+automatically; a corrupt journal record stops recovery on purpose). Do not delete the journal to
+get it running: move it aside, start with `fresh` only if you accept losing the state, and
+record it in the incident.
+**Verified by:** drill 14 (monitor crash), drill 15 (checkpoint corruption).
+
+## MonitorBacklog
+
+**Meaning.** The monitor's ingest queue is above 80%: it applies events slower than they arrive.
+Ingestion will start answering 429 (the gateway retries).
+**Check.** `sit_engine_apply_seconds`, `sit_ingest_batch_seconds`, CPU of `monitor-0`, number
+of streams.
+**Mitigate.** Give the monitor more CPU, or add a shard (`shard` in the configuration; streams
+are split by jump consistent hash).
+
+## CheckpointStale
+
+**Meaning.** No successful checkpoint for 10 minutes; recovery would replay more journal.
+**Check.** `sit_checkpoint_failures_total`, the monitor's log, the volume
+(`k exec monitor-0 -- df -h /var/lib/sit`).
+**Mitigate.** Fix the storage (permissions, space). Inputs keep being journaled, so nothing is
+lost while checkpoints fail.
+**Verified by:** C8 (storage interruption).
+
+## ConfigReloadFailed
+
+**Meaning.** A configuration reload was refused; the previous configuration is still active.
+**Check.** The reload response or the monitor's log lists every problem; run
+`sit validate <file>` locally.
+**Mitigate.** Fix the file and reload again. Nothing is broken.
+**Verified by:** drill 12 (incorrect SLO configuration).
+
+## KillSwitch
+
+**Meaning.** `KillSwitchEngaged`: automated mitigation is disabled; actions are recorded as
+`blocked`.
+**Check.** Who engaged it and why: `curl -H "Authorization: Bearer $(cat $OPTOK)"
+:18080/v1/audit?n=20`, or `k exec monitor-0 -- sit audit show /var/lib/sit/audit/actions.jsonl`;
+the kill-switch file in the ConfigMap `sit-kill-switch`.
+**Mitigate.** Release it when the reason is gone (`sit kill-switch off --reason "..."`).
+
+## Watchdog
+
+**Meaning.** Always firing; proves Prometheus, the rules and Alertmanager work end to end. If it
+stops, the alerting pipeline is broken. Route it to an external dead man's switch.
+
+## DeploymentRolloutStuck
+
+**Meaning.** A Deployment's rollout passed its progress deadline (120 s for the gateway).
+**Check.** `k rollout status deploy/<name>`, `k describe pod` of the new ReplicaSet (image pull,
+crash, unschedulable).
+**Mitigate.** `k rollout undo deploy/<name>`. The old pods keep serving meanwhile
+(`maxUnavailable: 0`).
+**Verified by:** drill 11 (failed deployment), drill 7 (crash loop).
+
+## PodCrashLooping
+
+**Meaning.** A container restarted more than twice in 10 minutes.
+**Check.** `k logs <pod> --previous`, `k describe pod <pod>` (OOMKilled, exit code).
+**Mitigate.** Undo the change that caused it (`k rollout undo`); for OOMKilled, restore the
+memory limit.
+**Verified by:** drill 2, drill 7.
+
+## ResourceExhaustion
+
+`ContainerMemoryNearLimit` (working set above 90% of the limit) and `VolumeNearFull` (a PVC above
+90%). **Check.** `k top pods`, `k exec monitor-0 -- du -sh /var/lib/sit/*`. **Mitigate.** Raise
+the limit or the volume; for the monitor, older journal segments are compacted after each
+checkpoint and only `keep_checkpoints` checkpoints are kept.
+
+## FaultInjectionActive
+
+**Meaning.** A gateway fault hook is set (a drill is running). Informational. If no drill is
+running, clear it: `PUT /admin/faults` with the backend and zeros.
+
+## ScheduledCheckFailing
+
+**Meaning.** The `health-check` CronJob (`sit probe`, every 5 minutes: one short completion through
+the gateway, the monitor's readiness and status) has not succeeded for 15 minutes.
+**Check.** The last Jobs and their output: `k get jobs -l app.kubernetes.io/name=health-check`,
+`k logs job/<name>` (one JSON line saying which check failed). A failed completion with the
+platform otherwise healthy points at the gateway or a backend; a failed readiness at the monitor.
+**Mitigate.** Follow the runbook of whatever the probe says failed.
+
+## BackupStale
+
+**Meaning.** No successful run of the `monitor-backup` CronJob for 2 hours: the newest backup of
+the monitor's state is older than the recovery-point objective
+([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
+**Check.** `k get jobs -l app.kubernetes.io/name=monitor-backup`, `k logs job/<name>`; the volume
+(`k describe pvc monitor-backups`); the monitor's `sit_backups_total{result}`.
+**Mitigate.** Fix the cause (volume full: lower `--keep`; monitor unreachable: see MonitorDown) and
+run one by hand: `k create job --from=cronjob/monitor-backup backup-manual-$(date +%s)`.

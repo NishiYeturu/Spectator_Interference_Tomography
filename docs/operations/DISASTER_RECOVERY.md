@@ -1,0 +1,97 @@
+# Disaster recovery
+
+What can be lost, how it is protected, and how to get it back. The serving path (gateway, model
+servers) is stateless: its recovery is a redeploy. The state worth protecting is the monitor's:
+its journal, checkpoints and action audit log, on the `state` volume of the `monitor`
+StatefulSet. Prometheus's TSDB (7 days) and Grafana are rebuilt from configuration; losing their
+history loses dashboards' past, not the record of incidents or actions.
+
+## Objectives
+
+| | Target | How |
+|---|---|---|
+| Recovery point (state lost on a total volume loss) | at most 1 hour | hourly backup CronJob (`monitor-backup`), alert `BackupStale` after 2 hours |
+| Recovery point (monitor crash, volume intact) | nothing acknowledged is lost | write-ahead journal; `ack: durable` acknowledges a batch only once it is journaled (`fsync: interval` 200 ms: a machine crash can lose the last 200 ms) |
+| Recovery time (monitor crash) | under a minute after the pod restarts | newest valid checkpoint + journal replay (measured: [../platform/BENCHMARKS.md](../platform/BENCHMARKS.md), drills 14 and 15) |
+| Recovery time (volume lost) | about 10 minutes by hand | restore the newest backup into a new volume (below) |
+
+## What protects what
+
+| Failure | Protection | Tested by |
+|---|---|---|
+| monitor process crash | journal + checkpoints; StatefulSet restarts the pod | drill 14, `tests/test_ops_storage.py::test_recovery_equals_never_stopping`, `::test_sigkill_during_writes_never_corrupts_the_journal` |
+| newest checkpoint corrupt | SHA-256 and HMAC checks; recovery falls back to an older checkpoint and replays more journal | drill 15, `tests/test_ops_storage.py::test_damaged_newest_checkpoint_falls_back_to_the_previous` |
+| torn journal tail | truncated on open; damage elsewhere stops recovery instead of skipping inputs | `tests/test_ops_storage.py::test_torn_tail_is_truncated_and_middle_damage_refused` |
+| checkpoints not writable | the journal keeps accepting inputs; `CheckpointStale` | drill C8 |
+| volume or node lost | hourly backups on a separate volume; restore procedure below | `tests/test_ops_backup.py`, restore drill (below) |
+| cluster lost | everything else is in Git (manifests, configuration, rules, dashboards); restore the monitor's backup into the new cluster | the kind cluster was rebuilt from the repository several times |
+| tampered audit log | hash chain; `sit audit verify` | `test_tampering_with_the_audit_log_is_detected` |
+
+A backup on a volume of the same cluster does not survive the loss of the cluster's storage.
+On GKE, copy the backups off the cluster (the Terraform creates a versioned GCS bucket for them);
+the copy job is designed, not implemented, because there is no GKE deployment.
+
+## Backups
+
+`monitor-backup` (CronJob, hourly at :17) runs `sit backup`: it asks the monitor for
+`GET /v1/backup` (operator token), which takes a fresh checkpoint and, in the monitor's event
+loop, packs the newest checkpoint, the journal segments still on disk and the audit log, with a
+manifest of SHA-256 hashes ([../../src/sit/ops/backup.py](../../src/sit/ops/backup.py)). The job
+verifies the archive against its manifest and keeps the newest 48 in the `monitor-backups`
+volume. By hand:
+
+```bash
+k create job --from=cronjob/monitor-backup backup-manual-$(date +%s)
+k exec monitor-0 -- ls /var/lib/sit/checkpoints          # what a backup will contain
+```
+
+## Restore
+
+1. Stop the monitor so nothing writes the state while it is replaced:
+   `k scale statefulset/monitor --replicas=0`. Gateways buffer telemetry meanwhile (bounded) and
+   the conventional alerts keep working.
+2. Mount the state volume and the backups in a one-off pod (the monitor's image has `sit`):
+
+   ```bash
+   k run restore --rm -it --restart=Never --image=sit:dev --overrides='{"spec":{
+     "securityContext":{"runAsUser":10001,"runAsGroup":10001,"fsGroup":10001,"runAsNonRoot":true,
+       "seccompProfile":{"type":"RuntimeDefault"}},
+     "containers":[{"name":"restore","image":"sit:dev","command":["sh"],"stdin":true,"tty":true,
+       "securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]}},
+       "volumeMounts":[{"name":"state","mountPath":"/var/lib/sit"},{"name":"b","mountPath":"/backups"}]}],
+     "volumes":[{"name":"state","persistentVolumeClaim":{"claimName":"state-monitor-0"}},
+                {"name":"b","persistentVolumeClaim":{"claimName":"monitor-backups"}}]}}'
+   ```
+
+3. In that pod: check the archive, then restore it. Existing state is moved aside into
+   `/var/lib/sit/pre-restore-<time>/`, never deleted:
+
+   ```bash
+   sit restore /backups/backup-<time>.tar.gz --dir /var/lib/sit --verify-only
+   sit restore /backups/backup-<time>.tar.gz --dir /var/lib/sit --force
+   ```
+
+4. Start the monitor: `k scale statefulset/monitor --replicas=1`. Its log line `recovered` names
+   the checkpoint and the number of journal records replayed; `sit status` shows the streams,
+   incidents and action history; `sit audit verify /var/lib/sit/audit/actions.jsonl` checks the
+   audit chain.
+5. Events the gateways sent while the monitor was stopped and that are older than the allowed
+   lateness are counted `late` and dropped; the affected windows show missing telemetry. Write the
+   gap into an incident.
+
+The restore was exercised on the local cluster ([OPERATING_RECORD.md](OPERATING_RECORD.md));
+the library round trip (backup, restore into an empty directory, recover, compare the engine's
+state; refusal of tampered archives, path traversal and links) is in `tests/test_ops_backup.py`.
+
+## Rebuilding everything
+
+```bash
+kind delete cluster --name sit            # or a new machine
+MODEL_DIR=/path/to/models KIND_NETPOL=kube-router scripts/local/kind-up.sh
+# then restore the monitor's newest backup as above
+```
+
+Secrets are regenerated by `scripts/local/make-secrets.sh` if absent; with a restored state, use
+the original checkpoint key (`.secrets/checkpoint-key`), or the monitor refuses the restored
+checkpoints (their HMAC does not verify) and falls back to replaying the journal from an empty
+state, which is correct only if the journal still holds every record.

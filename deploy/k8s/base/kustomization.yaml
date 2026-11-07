@@ -15,6 +15,7 @@ resources:
   - monitor/statefulset.yaml
   - monitor/service.yaml
   - monitor/pdb.yaml
+  - monitor/cronjobs.yaml
   - gateway/deployment.yaml
   - gateway/service.yaml
   - gateway/pdb.yaml

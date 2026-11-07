@@ -39,6 +39,8 @@ spec:
         - podSelector: {matchLabels: {app.kubernetes.io/name: gateway}}
         - podSelector: {matchLabels: {app.kubernetes.io/name: alertmanager}}
         - podSelector: {matchLabels: {app.kubernetes.io/name: prometheus}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: health-check}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: monitor-backup}}
       ports: [{port: 8080}]
 ---
 apiVersion: networking.k8s.io/v1

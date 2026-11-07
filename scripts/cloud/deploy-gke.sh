@@ -1,38 +1,79 @@
 #!/usr/bin/env bash
 # Deploy the platform to the GKE Autopilot cluster created by deploy/terraform/gcp.
 # REQUIRES AUTHORIZATION: run only with credentials for the target project and an approved
-# budget (docs/operations/COSTS.md). Never run by CI on pull requests.
-#   scripts/cloud/deploy-gke.sh            (from the repository root, after terraform apply)
+# budget (docs/operations/COSTS.md). Never run by CI on pull requests. Never run so far.
+#
+#   scripts/cloud/deploy-gke.sh build              # operator: build and push the service and model
+#                                                  # images from this checkout, then deploy them
+#   scripts/cloud/deploy-gke.sh promote IMAGE@DIGEST
+#                                                  # pipeline (.github/workflows/deploy.yml): copy a
+#                                                  # released image, unchanged, into Artifact
+#                                                  # Registry and deploy it by digest; the model
+#                                                  # image stays the one already deployed
+#
+# Registry, cluster and the backup identity come from `terraform output` unless REGISTRY,
+# CLUSTER, LOCATION and BACKUP_SA are set (the deploy workflow sets them from its environment).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+mode=${1:?usage: deploy-gke.sh build | promote IMAGE@DIGEST}
 TF=deploy/terraform/gcp
-REGISTRY=$(terraform -chdir="$TF" output -raw image_repository)
-BACKUP_SA=$(terraform -chdir="$TF" output -raw backup_service_account)
-CLUSTER=$(terraform -chdir="$TF" output -raw cluster_name)
-LOCATION=$(terraform -chdir="$TF" output -raw cluster_location)
-TAG=$(git rev-parse --short=12 HEAD)
-MODEL_DIR=${MODEL_DIR:?set MODEL_DIR}
-MODEL_FILE=${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}
+tf() { terraform -chdir="$TF" output -raw "$1"; }
+REGISTRY=${REGISTRY:-$(tf image_repository)}
+BACKUP_SA=${BACKUP_SA:-$(tf backup_service_account)}
+CLUSTER=${CLUSTER:-$(tf cluster_name)}
+LOCATION=${LOCATION:-$(tf cluster_location)}
 
 gcloud auth configure-docker "${REGISTRY%%/*}" --quiet
-docker build -f deploy/docker/Dockerfile -t "$REGISTRY/sit:$TAG" .
-docker build -f deploy/docker/Dockerfile.model --build-arg "MODEL_FILE=$MODEL_FILE" \
-  -t "$REGISTRY/sit-model:$TAG" "$MODEL_DIR"
-docker push "$REGISTRY/sit:$TAG"
-docker push "$REGISTRY/sit-model:$TAG"
-SIT_DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/sit:$TAG")
-MODEL_DIGEST=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/sit-model:$TAG")
+if [ -z "${KUBECONFIG_READY:-}" ]; then
+  gcloud container clusters get-credentials "$CLUSTER" --location "$LOCATION"
+fi
+
+case "$mode" in
+  build)
+    MODEL_DIR=${MODEL_DIR:?set MODEL_DIR to the directory holding the gguf model}
+    MODEL_FILE=${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}
+    TAG=$(git rev-parse --short=12 HEAD)
+    docker build -f deploy/docker/Dockerfile -t "$REGISTRY/sit:$TAG" .
+    docker build -f deploy/docker/Dockerfile.model --build-arg "MODEL_FILE=$MODEL_FILE" \
+      -t "$REGISTRY/sit-model:$TAG" "$MODEL_DIR"
+    docker push "$REGISTRY/sit:$TAG"
+    docker push "$REGISTRY/sit-model:$TAG"
+    SIT_IMAGE=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/sit:$TAG")
+    MODEL_IMAGE=$(docker inspect --format '{{index .RepoDigests 0}}' "$REGISTRY/sit-model:$TAG")
+    ;;
+  promote)
+    src=${2:?usage: deploy-gke.sh promote IMAGE@DIGEST}
+    [[ "$src" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "promote needs an image by digest" >&2; exit 1; }
+    digest=${src##*@}
+    # a manifest copy: the digest in Artifact Registry is the released one
+    docker buildx imagetools create --tag "$REGISTRY/sit:promoted-${digest:7:12}" "$src"
+    SIT_IMAGE="$REGISTRY/sit@$digest"
+    MODEL_IMAGE=${MODEL_IMAGE:-$(kubectl -n sit get deployment llm-stable \
+      -o jsonpath='{.spec.template.spec.initContainers[0].image}')}
+    ;;
+  *) echo "unknown mode $mode" >&2; exit 2 ;;
+esac
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -r deploy "$work/"
 ov="$work/deploy/k8s/overlays/gke"
-scripts/local/make-secrets.sh "$ov/.secrets" >/dev/null
-(cd "$ov" && kustomize edit set image "sit=$SIT_DIGEST" "sit-model=$MODEL_DIGEST")
+# secrets: keep the cluster's (a new token would cut the gateways off the monitor)
+if ! kubectl -n sit get secret -o name 2>/dev/null | grep -q sit-secrets; then
+  scripts/local/make-secrets.sh "$ov/.secrets" >/dev/null
+else
+  mkdir -p "$ov/.secrets"
+  current=$(kubectl -n sit get secret -o name | grep sit-secrets | tail -1)
+  for k in ingest-token operator-token checkpoint-key gateway-admin-token grafana-admin-password; do
+    kubectl -n sit get "$current" -o "jsonpath={.data.$k}" | base64 -d > "$ov/.secrets/$k"
+  done
+fi
+(cd "$ov" && kustomize edit set image "sit=$SIT_IMAGE" "sit-model=$MODEL_IMAGE")
 sed -i "s#BACKUP_SERVICE_ACCOUNT#$BACKUP_SA#" "$ov/kustomization.yaml"
-
-gcloud container clusters get-credentials "$CLUSTER" --location "$LOCATION"
-kubectl kustomize --load-restrictor LoadRestrictionsNone "$ov" | kubectl apply --server-side -f -
+kubectl kustomize --load-restrictor LoadRestrictionsNone "$ov" > "$work/manifests.yaml"
+python3 scripts/ci/check_manifests.py --namespace sit "$work/manifests.yaml"
+kubectl apply --server-side --force-conflicts -f "$work/manifests.yaml"
 for r in statefulset/monitor deployment/gateway deployment/llm-stable deployment/llm-canary; do
   kubectl -n sit rollout status "$r" --timeout=900s
 done
+echo "deployed $SIT_IMAGE"

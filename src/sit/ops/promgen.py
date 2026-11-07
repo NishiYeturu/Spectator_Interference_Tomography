@@ -192,6 +192,16 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "{{ $labels.pod }}/{{ $labels.container }} restarted more "
                                     "than twice in 10 minutes", "runbook_url": "docs/operations/RUNBOOKS.md#podcrashlooping"}},
+        {"alert": "ScheduledCheckFailing",
+         "expr": 'time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="health-check"} > 900',
+         "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "the scheduled health check has not passed for 15 minutes",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#scheduledcheckfailing"}},
+        {"alert": "BackupStale",
+         "expr": 'time() - kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"} > 7200',
+         "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "no successful backup of the monitor's state for 2 hours",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#backupstale"}},
         {"alert": "BackendEjected", "expr": "sit_gateway_backend_healthy == 0", "for": "1m",
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the gateway ejected backend {{ $labels.backend }} after "

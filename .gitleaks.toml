@@ -1,0 +1,11 @@
+# gitleaks configuration: the default rules, plus one documented allowlist.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """Action audit records exported as evidence: "key" is the controller's idempotency key \
+(the first 32 hex digits of a SHA-256 of the incident and the action), not a credential."""
+condition = "AND"
+paths = ['''^results/(operations|drills)/.*\.json$''']
+regexTarget = "line"
+regexes = ['''"key": ?"[0-9a-f]{32}"''']

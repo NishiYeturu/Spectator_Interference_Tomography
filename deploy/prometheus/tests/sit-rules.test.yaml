@@ -155,3 +155,34 @@ tests:
             exp_annotations:
               summary: the SIT monitor is not scrapeable
               runbook_url: docs/operations/RUNBOOKS.md#monitordown
+  # 7. Scheduled operations: the health check last passed at t = 0 and the backup at t = 0.
+  #    The check alert needs 15 minutes without a success, the backup alert 2 hours.
+  - interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="sit",cronjob="health-check"}'
+        values: '0x200'
+      - series: 'kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"}'
+        values: '0x200'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: ScheduledCheckFailing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: ScheduledCheckFailing
+        exp_alerts:
+          - exp_labels: {alertname: ScheduledCheckFailing, namespace: sit, cronjob: health-check,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: the scheduled health check has not passed for 15 minutes
+              runbook_url: docs/operations/RUNBOOKS.md#scheduledcheckfailing
+      - eval_time: 119m
+        alertname: BackupStale
+        exp_alerts: []
+      - eval_time: 121m
+        alertname: BackupStale
+        exp_alerts:
+          - exp_labels: {alertname: BackupStale, namespace: sit, cronjob: monitor-backup,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: no successful backup of the monitor's state for 2 hours
+              runbook_url: docs/operations/RUNBOOKS.md#backupstale

@@ -162,7 +162,7 @@ def gateway_faults(backend: str, **f: float) -> None:
                 "urllib.request.urlopen(r,timeout=5)", body)  # fmt: skip
 
 
-def set_actions(enforce: bool) -> None:
+def set_actions(enforce: bool, minutes: float = 45.0) -> None:
     """Switch the action policy between the committed dry_run and a time-limited, drill-scoped
     enforce authorization, then reload the monitor's configuration."""
     text = (ROOT / "deploy/config/actions.yaml").read_text()
@@ -171,7 +171,7 @@ def set_actions(enforce: bool) -> None:
         auth = (f"    authorization:\n      by: \"drill harness (scripts/drills/drill.py)\"\n"
                 f"      at: \"{t.isoformat()}\"\n"
                 f"      scope: \"local kind cluster kind-sit, namespace sit, drills only\"\n"
-                f"      expires: \"{(t + timedelta(hours=3)).isoformat()}\"\n")  # fmt: skip
+                f"      expires: \"{(t + timedelta(minutes=minutes)).isoformat()}\"\n")  # fmt: skip
         text = text.replace("    mode: dry_run\n", "    mode: enforce\n" + auth)
     name = monitor_configmap()
     data = json.loads(kubectl("get", "configmap", name, "-o", "json"))
@@ -219,6 +219,28 @@ def resolve_open_incidents(reason: str, timeline: list[dict[str, Any]]) -> None:
                      body={"actor": "drill-harness", "reason": reason})  # fmt: skip
                 timeline.append({"t": now(), "at": iso(now()), "what": "incident_resolved",
                                  "value": inc["id"]})  # fmt: skip
+
+
+def silence_lingering_tickets(sc: Scenario, timeline: list[dict[str, Any]]) -> None:
+    """After a drill, its slow burn-rate tickets (1-day and 3-day windows) keep firing for hours:
+    that is the budget arithmetic, not a new problem. As an operator would after the cause is
+    fixed, silence them in Alertmanager for three hours, so they do not open new incidents; they
+    stay visible in Prometheus and the engine, and the next drill's pages and fast signals are
+    not silenced."""
+    url = f"http://127.0.0.1:{PORTS['alertmanager'][0]}/api/v2/silences"
+    t = datetime.now(UTC)
+    for stream in sc.affected:
+        for window in ("1d-2h", "3d-6h"):
+            body = {"matchers": [{"name": "stream", "value": stream, "isRegex": False, "isEqual": True},
+                                 {"name": "window", "value": window, "isRegex": False, "isEqual": True},
+                                 {"name": "alertname", "value": ".*BurnRate", "isRegex": True, "isEqual": True}],
+                    "startsAt": t.isoformat(), "endsAt": (t + timedelta(hours=3)).isoformat(),
+                    "createdBy": "drill-harness", "comment": f"drill {sc.name} finished: slow-burn tickets "
+                    "linger for hours after the fault; silenced so they open no new incident"}  # fmt: skip
+            with contextlib.suppress(Exception):
+                r = http("POST", url, body=body)
+                timeline.append({"t": now(), "at": iso(now()), "what": "silence",
+                                 "value": f"{stream} {window} {r.get('silenceID') if r else ''}"})  # fmt: skip
 
 
 def _noop() -> None:
@@ -763,6 +785,33 @@ def _stop_fighter() -> None:
 SLOW_TTFT = 2.0
 
 
+def alert_id(name: str, labels: dict[str, Any]) -> str:
+    """``name|stream`` (the backend for alerts without a stream), plus ``|window`` for burn-rate
+    alerts, so a page rule firing anew is told apart from a ticket rule still firing."""
+    out = f"{name}|{labels.get('stream', labels.get('backend', ''))}"
+    return out + (f"|{labels['window']}" if labels.get("window") else "")
+
+
+FAST = ("HighErrorRate", "ServiceUnavailable", "TailLatencyBreach", "QueueBuildup")
+PAGE_WINDOWS = ("1h-5m", "6h-30m")
+
+
+def calm_for(sc: Scenario, s: dict[str, Any]) -> bool:
+    """Steady state for a drill: healthy SLIs, both monitoring paths up, and no fast signal or
+    burn-rate page firing on a stream the drill will touch (a drill must not start inside the
+    previous one's alerts)."""
+    if degraded(s) or not s.get("monitor_up") or not s.get("prom_up"):
+        return False
+    streams = set(sc.affected)
+    for a in (s.get("prom_alerts") or []) + (s.get("engine_alerts") or []):
+        name, stream, *rest = a.split("|")
+        if streams and stream not in streams:
+            continue
+        if name in FAST or (rest and rest[0] in PAGE_WINDOWS):
+            return False
+    return True
+
+
 def sample(sc: Scenario, t0: float) -> dict[str, Any]:
     """One observation of everything the drill record needs."""
     s: dict[str, Any] = {"t": now()}
@@ -778,20 +827,23 @@ def sample(sc: Scenario, t0: float) -> dict[str, Any]:
     )
     s["prom_up"] = prom_scalar("up") is not None
     alerts = prom('ALERTS{alertstate="firing"}')
-    s["prom_alerts"] = sorted({f"{a['metric']['alertname']}|{a['metric'].get('stream', a['metric'].get('backend', ''))}"
-                               for a in alerts
+    s["prom_alerts"] = sorted({alert_id(a["metric"]["alertname"], a["metric"]) for a in alerts
                                if a["metric"]["alertname"] not in ("Watchdog",)})  # fmt: skip
     st = monitor("/v1/status")
     s["monitor_up"] = st is not None
     if st is not None:
-        s["engine_alerts"] = sorted({f"{a['name']}|{a['labels'].get('stream', '')}"
-                                     for a in st.get("alerts", [])})  # fmt: skip
+        s["engine_alerts"] = sorted(
+            {alert_id(a["name"], a["labels"]) for a in st.get("alerts", [])}
+        )
         s["sit_alerts"] = [a for a in s["engine_alerts"] if a.startswith("SITEarlyWarning")]
         s["ingest"] = st.get("counts")
         s["kill_switch"] = (st.get("actions") or {}).get("kill_switch")
     incs = monitor("/v1/incidents") or []
     s["incidents"] = sorted(f"{i['id']}|{i['state']}|{i['severity']}|{json.dumps(i['key'])}"
                             for i in incs if i["opened_at"] >= t0 - 1)  # fmt: skip
+    affected = set(sc.affected)
+    s["drill_incidents"] = [x for x in s["incidents"]
+                            if not affected or json.loads(x.split("|", 3)[3]).get("stream") in affected]  # fmt: skip
     audit = monitor("/v1/audit?n=50") or []
     s["audit"] = [f"{a['seq']}|{a['event']}|{a.get('action', '')}" for a in audit
                   if a.get("wall", 0) >= t0 - 1]  # fmt: skip
@@ -834,18 +886,25 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
 
     resolve_open_incidents(f"before drill {sc.name}: earlier incidents closed", timeline)
     if sc.enforce_actions:
-        set_actions(True)
+        # the authorization lasts for this drill only (a longer one outlived an interrupted drill
+        # once and let the monitor act after a restart: OPERATING_RECORD.md, Run 2)
+        set_actions(True, minutes=(900 + sc.duration_s + sc.observe_after_s) / 60 + 10)
     # Steady-state check: inject only once the platform has looked healthy for three samples in a
-    # row (at least 20 s, at most 5 minutes; the record says whether it got there).
+    # row (at least 20 s, at most 15 minutes; the record says whether and when it got there).
     t_base = now()
     calm = 0
-    baseline_alerts: set[str] = set()
-    while now() < t_base + 300 and not (calm >= 3 and now() >= t_base + 20):
-        s = observe(now())
-        baseline_alerts |= set(s.get("prom_alerts") or []) | set(s.get("engine_alerts") or [])
-        calm = calm + 1 if not degraded(s) and s.get("monitor_up") and s.get("prom_up") else 0
+    last: dict[str, Any] = {}
+    while now() < t_base + 900 and not (calm >= 3 and now() >= t_base + 20):
+        last = observe(now())
+        calm = calm + 1 if calm_for(sc, last) else 0
         time.sleep(5)
     steady = calm >= 3
+    waited = round(now() - t_base, 1)
+    # alerts firing when the fault starts belong to an earlier cause; a drill counts only alerts
+    # that start firing after its fault (an alert that cleared during the wait counts if it fires)
+    baseline_alerts: set[str] = set(last.get("prom_alerts") or []) | set(
+        last.get("engine_alerts") or []
+    )
     t_fault = now()
     timeline.append({"t": t_fault, "at": iso(t_fault), "what": "fault_start", "value": sc.scope})
     first: dict[str, float | None] = dict.fromkeys(
@@ -871,7 +930,7 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
             ]
             if first["conventional_alert"] is None and conv:
                 first["conventional_alert"] = s["t"]
-            if first["incident"] is None and s.get("incidents"):
+            if first["incident"] is None and s.get("drill_incidents"):
                 first["incident"] = s["t"]
             events = [a.split("|")[1] for a in s.get("audit") or []]
             if first["action_decision"] is None and events:
@@ -934,7 +993,8 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
         "seconds_from_fault_start": {k: rel(v) for k, v in first.items()},
         "user_visible_impact": {"requests": impact, "ttft_over_2s": slow},
         "slo_bad_events": bad_events, "budget_consumed_after": budget,
-        "steady_state_before_fault": steady, "pre_existing_alerts": sorted(baseline_alerts),
+        "steady_state_before_fault": steady, "steady_state_wait_s": waited,
+        "pre_existing_alerts": sorted(baseline_alerts),
         "alerts_seen": sorted(alerts_seen), "false_positive_alerts": false_pos,
         "failed_actions": [{"event": a["event"], "action": a.get("action"),
                             "detail": a.get("error") or a.get("reason")} for a in failed_actions],
@@ -947,6 +1007,7 @@ def run(sc: Scenario, out: Path, fw: Forwards) -> dict[str, Any]:
     }  # fmt: skip
     # Close the drill like an operator would: resolve its incidents, so the next drill's alerts
     # open new incidents (an operator-resolved incident is never reopened).
+    silence_lingering_tickets(sc, timeline)
     resolve_open_incidents(f"drill {sc.name} finished", timeline)
     (d / "timeline.json").write_text(json.dumps(timeline, indent=1, default=str))
     (d / "samples.json").write_text(json.dumps(samples, default=str))
@@ -1068,6 +1129,8 @@ def main() -> int:
         if not chosen:
             print("no such scenario", file=sys.stderr)
             return 2
+        if a.cmd == "run-all":
+            reset()  # a clean baseline, whatever an interrupted run left behind
         for sc in chosen:
             print(f"[drill] {sc.number} {sc.name}: start {iso(now())}", flush=True)
             s = run(sc, out, fw)

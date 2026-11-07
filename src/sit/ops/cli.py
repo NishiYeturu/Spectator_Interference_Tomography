@@ -83,6 +83,94 @@ def _noise(a: argparse.Namespace) -> int:
     return run(a.mode, a.ramp, a.intensity, size_mib=a.size_mib, duration_s=a.duration)
 
 
+def _backup(a: argparse.Namespace) -> int:
+    from sit.ops.backup import BackupError, verify_backup, write_backup
+
+    req = urlrequest.Request(a.url.rstrip("/") + "/v1/backup" + ("?outputs=1" if a.outputs else ""))
+    req.add_header("Authorization", f"Bearer {_token(a.token_file)}")
+    try:
+        with urlrequest.urlopen(req, timeout=300) as r:
+            data = r.read()
+        path = write_backup(data, a.out, keep=a.keep)
+        manifest = verify_backup(path)
+    except (urlerror.URLError, OSError, BackupError) as e:
+        print(f"error: backup failed: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps({"path": str(path), "bytes": len(data),
+                      "checkpoint_seq": manifest["checkpoint"]["seq"],
+                      "journal_last_seq": manifest.get("journal_last_seq"),
+                      "files": len(manifest["files"])}))  # fmt: skip
+    return 0
+
+
+def _restore(a: argparse.Namespace) -> int:
+    from sit.ops.backup import BackupError, restore_backup, verify_backup
+
+    try:
+        if a.verify_only:
+            m = verify_backup(a.archive)
+            print(json.dumps({"ok": True, "checkpoint_seq": m["checkpoint"]["seq"],
+                              "files": sorted(m["files"])}))  # fmt: skip
+            return 0
+        print(json.dumps(restore_backup(a.archive, a.dir, force=a.force)))
+    except (OSError, BackupError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _probe(a: argparse.Namespace) -> int:
+    """Exit 0 if a short completion streams through the gateway and the monitor is ready and
+    applying events; print what was checked as one JSON line either way."""
+    import time as _time
+
+    out: dict[str, Any] = {"checks": {}}
+    ok = True
+    t0 = _time.time()
+    body = json.dumps({"model": "probe", "stream": True, "max_tokens": 4,
+                       "messages": [{"role": "user", "content": "Say OK."}]}).encode()  # fmt: skip
+    req = urlrequest.Request(a.gateway.rstrip("/") + "/v1/chat/completions", data=body,
+                             method="POST", headers={"Content-Type": "application/json"})  # fmt: skip
+    try:
+        with urlrequest.urlopen(req, timeout=a.timeout) as r:
+            text = r.read().decode("utf-8", "replace")
+        good = r.status == 200 and '"content"' in text
+        out["checks"]["gateway_completion"] = {"ok": good, "seconds": round(_time.time() - t0, 3)}
+        ok &= good
+    except (urlerror.URLError, OSError) as e:
+        out["checks"]["gateway_completion"] = {"ok": False, "error": str(e)}
+        ok = False
+    try:
+        with urlrequest.urlopen(a.monitor.rstrip("/") + "/readyz", timeout=10) as r:
+            out["checks"]["monitor_ready"] = {"ok": r.status == 200}
+            ok &= r.status == 200
+    except (urlerror.URLError, OSError) as e:
+        out["checks"]["monitor_ready"] = {"ok": False, "error": str(e)}
+        ok = False
+    if a.token_file:
+        try:
+            st = _http("GET", a.monitor.rstrip("/") + "/v1/status", _token(a.token_file))
+            applied = (st.get("counts") or {}).get("applied", 0)
+            out["checks"]["monitor_status"] = {"ok": True, "applied": applied,
+                                               "alerts_firing": st.get("alerts_firing")}  # fmt: skip
+        except Exception as e:  # any failure to read the status is a failed check
+            out["checks"]["monitor_status"] = {"ok": False, "error": str(e)}
+            ok = False
+    out["ok"] = bool(ok)
+    print(json.dumps(out))
+    return 0 if ok else 1
+
+
+def _slo_gate(a: argparse.Namespace) -> int:
+    from sit.ops.gate import run_gate
+
+    res = run_gate(a.url, _token(a.token_file), [x for x in a.streams.split(",") if x],
+                   a.minutes, a.max_error_ratio, a.max_breach_windows, a.min_requests,
+                   a.interval)  # fmt: skip
+    print(json.dumps(res.as_dict()))
+    return 0 if res.passed else 1
+
+
 def _export_windows(a: argparse.Namespace) -> int:
     from sit.ops.export import export_windows
 
@@ -331,6 +419,43 @@ def add_commands(sub: Any) -> None:
     p.add_argument("--duration", type=float, help="stop after this many seconds")
     common(p)
     p.set_defaults(func=_noise)
+
+    p = sub.add_parser(
+        "backup", help="fetch a backup of a running monitor's state into a directory"
+    )
+    p.add_argument("--url", default="http://localhost:8080")
+    p.add_argument("--token-file", required=True)
+    p.add_argument("--out", required=True, help="directory for backup-<time>.tar.gz files")
+    p.add_argument("--keep", type=int, default=7, help="newest backups to keep")
+    p.add_argument("--outputs", action="store_true", help="include the window outputs file")
+    p.set_defaults(func=_backup)
+
+    p = sub.add_parser("restore", help="restore a backup into a state directory (monitor stopped)")
+    p.add_argument("archive")
+    p.add_argument("--dir", required=True, help="the monitor's storage directory")
+    p.add_argument("--force", action="store_true", help="move existing state aside and restore")
+    p.add_argument("--verify-only", action="store_true", help="check the archive and stop")
+    p.set_defaults(func=_restore)
+
+    p = sub.add_parser("probe", help="scheduled health check: one request through the gateway, "
+                                     "and the monitor's readiness and status")  # fmt: skip
+    p.add_argument("--gateway", default="http://localhost:8000")
+    p.add_argument("--monitor", default="http://localhost:8080")
+    p.add_argument("--token-file", help="operator token for the monitor's status")
+    p.add_argument("--timeout", type=float, default=60.0)
+    p.set_defaults(func=_probe)
+
+    p = sub.add_parser("slo-gate", help="verify SLOs for a while after a deployment or canary; "
+                                        "exit 1 on a page, a fast signal or too many errors")  # fmt: skip
+    p.add_argument("--url", default="http://localhost:8080")
+    p.add_argument("--token-file")
+    p.add_argument("--streams", required=True, help="comma-separated streams to watch")
+    p.add_argument("--minutes", type=float, default=10.0)
+    p.add_argument("--max-error-ratio", type=float, default=0.01)
+    p.add_argument("--max-breach-windows", type=int, default=1)
+    p.add_argument("--min-requests", type=int, default=20)
+    p.add_argument("--interval", type=float, default=15.0)
+    p.set_defaults(func=_slo_gate)
 
     p = sub.add_parser("export-windows",
                        help="write one stream's windows from the monitor's outputs file as a "

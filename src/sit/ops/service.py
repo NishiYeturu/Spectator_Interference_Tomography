@@ -311,6 +311,7 @@ class MonitorService:
                             registry=r)  # fmt: skip
         self.m_am = Counter("sit_alertmanager_pushes", "Alert pushes to Alertmanager", ["result"],
                             registry=r)  # fmt: skip
+        self.m_backups = Counter("sit_backups", "State backups served", ["result"], registry=r)
         self.m_build = Gauge("sit_build_info", "Build information", ["version"], registry=r)
         from sit import __version__
 
@@ -743,6 +744,35 @@ class MonitorService:
         n = min(int(request.query.get("n", "100")), 1000)
         return web.json_response(self.controller.audit.records()[-n:])
 
+    async def h_backup(self, request: web.Request) -> web.Response:
+        """A consistent backup of the state (``sit/ops/backup.py``): a fresh checkpoint, the
+        journal after it and the audit log, built in the event loop so nothing changes under it."""
+        if not self._authorized(request, self.operator_token) or self.operator_token is None:
+            return self._deny()
+        from sit.ops.backup import BackupError, build_backup
+
+        fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+        await self.queue.put(("checkpoint", None, fut))
+        await fut
+        assert self.journal is not None
+        try:
+            data = build_backup(self.cfg.storage_dir, meta={
+                "config_revision": self.cfg.revision,
+                "slo_revision": self.cfg.slos.revision if self.cfg.slos else None,
+                "journal_last_seq": self.journal.last_seq},
+                include_outputs=request.query.get("outputs") == "1")  # fmt: skip
+        except (BackupError, OSError) as e:
+            self.m_backups.labels("error").inc()
+            log.error("backup failed", extra={"fields": {"error": str(e)}})
+            return web.json_response({"error": str(e)}, status=500)
+        self.m_backups.labels("ok").inc()
+        log.info("backup served", extra={"fields": {"bytes": len(data)}})
+        return web.Response(
+            body=data,
+            content_type="application/gzip",
+            headers={"Content-Disposition": 'attachment; filename="sit-backup.tar.gz"'},
+        )
+
     async def h_reload(self, request: web.Request) -> web.Response:
         if not self._authorized(request, self.operator_token) or self.operator_token is None:
             return self._deny()
@@ -807,6 +837,7 @@ class MonitorService:
             web.post("/v1/actions/approve", self.h_approve),
             web.get("/v1/audit", self.h_audit),
             web.post("/v1/config/reload", self.h_reload),
+            web.get("/v1/backup", self.h_backup),
         ])  # fmt: skip
         return a
 

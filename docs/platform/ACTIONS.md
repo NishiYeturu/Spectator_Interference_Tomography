@@ -1,0 +1,94 @@
+# Bounded actions
+
+The detector and the alert rules only observe. Changes to the system are made by a separate
+controller (`src/sit/ops/actions.py`) that the monitor consults when an incident opens or
+changes. Its policy is a file (`deploy/config/actions.yaml` on Kubernetes,
+`deploy/compose/actions/actions.yaml` for Compose) that `sit validate` checks.
+
+**The committed mode of every action is `dry_run`**: the controller reads the target, computes
+what it would do, writes that to the audit log and changes nothing. `enforce` requires an
+`authorization` block (who, when, scope, expiry). In this repository `enforce` has been used
+only by the drill harness on the local kind cluster, with an authorization the harness writes
+for three hours and removes afterwards (`scripts/drills/drill.py`, `set_actions`); every change
+it made is in the drill records and the audit log.
+
+## The two actions of the reference policy
+
+| Action | What it changes | Trigger | Bounds |
+|---|---|---|---|
+| `rollback-canary` | scales the `llm-canary` Deployment to 0 (the gateway's health checks then eject it, so traffic returns to the stable version) | on `chat/canary`: any burn-rate alert, `ServiceUnavailable`, `TailLatencyBreach` or `HighErrorRate`, severity ticket or higher | replicas in [0, 2], at most 2 per step; 2 per hour; cooldown 30 min |
+| `pause-batch-tier` | scales the best-effort `batch-cpu` Deployment to 0 (the noisy neighbour) | on `chat/stable`: `TTFTBurnRate`, `LatencyBurnRate` or `TailLatencyBreach`, ticket or higher | replicas in [0, 4]; 2 per hour; cooldown 20 min |
+
+Neither restarts anything because latency is high, and neither is irreversible: scaling back is
+one command (and the drill harness does it after each drill). The Compose stack's equivalent of
+`rollback-canary` sets the gateway's routing weights through its admin API (`http_json`).
+
+## Decision sequence
+
+For each action whose trigger matches the incident's stream, severity and alert names:
+
+1. **Idempotency.** The execution key is a hash of the incident, the action, its kind, target and
+   desired value. A key that has a final record (observed, dry run, no-op, blocked, succeeded,
+   failed, rolled back, interrupted) is never executed again. Because the key includes the
+   incident, a new incident may act again; a reopened one does not (an operator-resolved incident
+   is never reopened, SEMANTICS.md section 9).
+2. **Mode and authorization.** `observe` records only that it would consider the action.
+   `enforce` with a missing or expired authorization is downgraded to `dry_run`, and the
+   downgrade is audited.
+3. **Read** the target's current state (bounded by `timeout`); a failed read is recorded.
+4. **Bound** the desired value: clamp to `[min, max]` and move at most `max_step` from the
+   current value. If that equals the current value, record `noop`.
+5. In `dry_run`, record `{current, would_set}` and stop.
+6. **Kill switch** (a file, mounted from a ConfigMap, or the operator API): if engaged, record
+   `blocked`.
+7. **Rate.** At most `max_per_hour` changes per action and `cooldown` between changes to the
+   same target, counted from the `applied` records of the audit log, so a restart does not reset
+   them; otherwise `blocked`.
+8. **Approval** (optional, `requires_approval`): record `awaiting_approval` once and wait for
+   `POST /v1/actions/approve` with the key.
+9. Record `intent` with the previous value, check the kill switch again, **write** (bounded by
+   `timeout`); a failed write is recorded as `failed` with the error and nothing is retried.
+10. Record `applied`, then **verify**: read the target back until it reaches the desired state
+    or `verify_timeout` expires.
+11. On success record `succeeded`. On failure, if `rollback` is set, write the previous value
+    back (the kill switch is checked first) and record `rolled_back` or `rollback_failed`.
+
+A crash between `intent` and a final record leaves an open intent; at start-up the controller
+records it as `interrupted` and never retries it automatically.
+
+## The thirteen safety requirements
+
+| Requirement | Where it is enforced | Test |
+|---|---|---|
+| Preconditions | trigger (stream patterns, alert names, minimum severity); a read of the current state; `noop` if nothing would change | `test_enforce_respects_bounds_steps_and_verifies` |
+| Scope | one named target per action (namespace + Deployment, or one URL); RBAC allows `get`/`patch` on the scale of exactly `llm-canary` and `batch-cpu` (`deploy/k8s/base/monitor/rbac.yaml`) | drill C4 (RBAC removed) |
+| Authorization | `mode: enforce` only with a valid, unexpired `authorization`; otherwise downgraded to `dry_run` and audited | `test_enforce_needs_a_valid_authorization` |
+| Affected service | the action's `target` and its trigger's `streams`; both in every audit record | audit log |
+| Maximum action frequency | `max_per_hour`, `cooldown`, recomputed from the audit log after a restart | `test_rate_limit_cooldown_and_idempotency`, state machine invariant `at_most_two_changes_per_hour` |
+| Maximum resource change | `bounds: {min, max, max_step}`; HTTP actions may only send their declared body | `test_enforce_respects_bounds_steps_and_verifies`, invariant `stays_within_bounds_and_steps` |
+| Idempotency key | hash of incident, action and parameters; each key executes at most once | invariant `each_execution_key_runs_once` |
+| Audit record | every decision appended, before the next step, to a hash-chained JSON-lines log; `sit audit verify` detects an edit, deletion or reordering | `test_tampering_with_the_audit_log_is_detected`, invariant `audit_log_verifies` |
+| Outcome check | read-back verification until `verify_timeout` | `test_failed_verification_rolls_back` |
+| Rollback or compensating action | the previous value is restored when verification fails (`rollback: true`) | `test_failed_verification_rolls_back`, drill C5 |
+| Timeout | `timeout` on every read and write, `verify_timeout` on verification | `test_write_failure_is_recorded_not_raised` |
+| Failure handling | failed reads, writes and rollbacks are recorded, never raised into the monitor; interrupted executions are never retried | `test_write_failure_is_recorded_not_raised`, `test_interrupted_execution_is_never_retried`, drill C6 |
+| Emergency disable | kill switch file and API, checked before every change including rollbacks; `KillSwitchEngaged` alert | `test_kill_switch_file_and_api`, invariant `never_writes_with_the_kill_switch_engaged` |
+
+The invariants are checked by a Hypothesis state machine (`ControllerMachine` in
+`tests/test_ops_actions.py`) that interleaves incidents, kill-switch flips, clock jumps,
+restarts and external changes to the target.
+
+## Operating it
+
+```bash
+sit validate deploy/config/actions.yaml                         # policy problems, all at once
+curl -H "Authorization: Bearer $OP" monitor:8080/v1/audit?n=20  # recent decisions
+sit audit verify /var/lib/sit/audit/actions.jsonl                  # hash chain
+curl -X POST -H "Authorization: Bearer $OP" -d '{"engaged": true, "reason": "..."}' \
+     monitor:8080/v1/actions/kill-switch                         # stop all changes now
+```
+
+To enable `enforce` for an action: run its drill in `dry_run` and check the audit record says
+what you expect; add an `authorization` block with your name, the date, the scope and an
+expiry; reload (`POST /v1/config/reload`); watch the next drill. Remove the authorization or
+let it expire to go back to `dry_run`.
