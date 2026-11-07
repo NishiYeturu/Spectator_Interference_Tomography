@@ -89,7 +89,13 @@ Prometheus's first and last firing samples (15 s resolution).
 | 08:32:55-08:58:09 | E1 training episode T3, the same as T1 and T2 (host load average up to 6.9) | same |
 | 08:58-09:05 | the detector, fitted on T1-T3, deployed to a monitor started from an empty state (the state before it was backed up and exported first); the backup step needed a second attempt (PROTOCOL_E1 deviation 1: a new job pod's first connection was refused, I27) | `results/experiments/e1/`, `results/operations/kind-2026-11-07/before-e1-reset/` |
 | 09:06:59-09:32:41 | E1 evaluation episode B1-A2 (the SIT early warning alone as the trigger): fault 09:06:59-09:17:02, no mitigation was triggered; host load average up to 8.7 | `episodes.jsonl` |
-| 09:32:41 | E1 evaluation episode B1-A0 (no action) begins | same |
+| 09:33:13-09:58:26 | E1 evaluation episode B1-A0 (no action): fault 09:33:13-09:43:13; host load up to 7.2 | same |
+| 10:00:17-10:00:36 | a start of B1-A1 stopped during its steady-state check, before any fault (PROTOCOL_E1 deviation 2) | `e1-eval-2.log`, PROTOCOL_E1.md |
+| 10:01:33-10:27:37 | E1 episode B1-A1 (conventional alerts as the trigger): fault 10:01:33-10:11:33, no mitigation; host load up to 7.1 | `episodes.jsonl` |
+| 10:28:22-10:53:48 | E1 episode B1-A3 (either trigger): fault 10:28:22-10:38:30, no mitigation; host load up to 7.6 | same |
+| 10:57:42-11:22:56 | E1 episode B2-A0 (no action): fault 10:57:42-11:07:44; host load up to 9.1 | same |
+| 11:24:31-11:50:34 | E1 episode B2-A3 (either trigger): fault 11:24:31-11:34:39, no mitigation; host load up to 6.7 | same |
+| 11:50:53 | E1 episode B2-A2 begins, then B2-A1 (the last) | same |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
