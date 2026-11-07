@@ -84,7 +84,9 @@ Prometheus's first and last firing samples (15 s resolution).
 | 07:07:47-07:17:52 | E1's fault-only check at K = 4: at most 1.67 s, no breach | `results/experiments/e1/check-k4.json` |
 | 07:22 | the load generator's rate raised from 0.5 to 0.8 requests per second (E1 amendment 7) | `deploy/k8s/testing/loadgen.yaml` |
 | 07:22:44-07:32:49 | E1's check repeated at 0.8 requests per second: two windows above 2 s (3.29 s, 2.08 s), nine bad requests | `check-k4-rate0.8.json` |
-| 07:39 | E1's training episodes begin (every episode is listed in `results/experiments/e1/episodes.jsonl`) | E1 runner |
+| 07:39:32-08:04:47 | E1 training episode T1 (no action; fault at K = 4 for 10 minutes, then a quiet period); host load average up to 8.5 during the fault | `results/experiments/e1/episodes.jsonl` |
+| 08:05:07-08:30:22 | E1 training episode T2, the same | same |
+| 08:32:35 | E1 training episode T3 begins | same |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
