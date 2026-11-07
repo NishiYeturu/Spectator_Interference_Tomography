@@ -7,7 +7,8 @@ Checks: every namespaced object is in the expected namespace; every Secret, Conf
 ServiceAccount and PersistentVolumeClaim a pod template refers to exists in the render (or is
 created by a StatefulSet volume claim template); every Service, PodDisruptionBudget and
 NetworkPolicy selector matches at least one pod template; every HorizontalPodAutoscaler targets a
-workload in the render; every RoleBinding names a Role and ServiceAccounts in the render.
+workload in the render; every RoleBinding names a Role and ServiceAccounts in the render;
+every llama.cpp container bounds its prompt cache (`--cache-ram`, AUDIT_V3 I11).
 (Written after an overlay's generated Secret landed in the "default" namespace while its pods,
 in "sit", kept pointing at the unhashed name: schema validation passed, the pods could not
 start.) Exit status 1 with one line per problem.
@@ -193,6 +194,15 @@ def check(objs: list[dict[str, Any]], namespace: str) -> list[str]:
                     if lim is not None and _quantity(want) > _quantity(lim):
                         problems.append(f"{who}: container {c['name']} requests {r} {want} above "
                                         f"its limit {lim} (the API server refuses it)")  # fmt: skip
+                # llama.cpp's prompt cache grew into the container's memory limit and the model
+                # server was OOM-killed twice (AUDIT_V3 I11): every llama-server must bound it
+                args = [str(x) for x in c.get("command", []) + c.get("args", [])]
+                llama = any("llama-server" in a for a in args) or (
+                    c["name"] == "llm" and any(a.startswith("-m") for a in args)
+                )
+                if llama and "--cache-ram" not in args:
+                    problems.append(f"{who}: container {c['name']} runs llama.cpp without "
+                                    "--cache-ram (its prompt cache is unbounded: I11)")  # fmt: skip
         if o["kind"] == "RoleBinding":
             rr = o["roleRef"]
             need(rr["kind"], rr["name"], who, "roleRef")
