@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import time
 from pathlib import Path
@@ -885,5 +886,178 @@ def test_reload_refuses_an_unreadable_policy_and_keeps_a_removed_one_until_resta
         assert st["actions"]["actions"] == {"memo": "dry_run"} and svc.cfg.revision == "t3"
         await svc.shutdown()
         await c.close()
+
+    arun(go())
+
+
+class _Delayed:
+    """A model server that answers only after ``delay`` seconds, response headers included (the
+    way a server that sends headers with its first token behaves)."""
+
+    def __init__(self, delay: float) -> None:
+        self.delay = delay
+        self.seen = 0
+
+    def app(self) -> web.Application:
+        async def h(request: web.Request) -> web.StreamResponse:
+            body = await request.json()
+            self.seen += 1
+            await asyncio.sleep(self.delay)
+            if not body.get("stream"):
+                return web.json_response({"choices": [{"text": "ok", "finish_reason": "stop"}],
+                                          "usage": {"completion_tokens": 1}})  # fmt: skip
+            resp = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+            await resp.prepare(request)
+            await resp.write(b'data: {"choices": [{"delta": {"content": "x"}}]}\n\n')
+            await resp.write(b'data: {"choices": [{"delta": {}, "finish_reason": "stop"}]}\n\n'
+                             b"data: [DONE]\n\n")  # fmt: skip
+            await resp.write_eof()
+            return resp
+
+        a = web.Application()
+        a.router.add_post("/v1/chat/completions", h)
+        return a
+
+
+def _phases(cap: Capture, rid: str) -> list[str]:
+    return [e["phase"] for e in cap.events if e["id"] == rid]
+
+
+def test_streams_that_break_off_or_report_an_error_are_failed_generations(tmp_path: Path) -> None:
+    """Review 03, M1 and V1: after the response headers every ending used to be a clean 200
+    counted ok. A stream that ends without a finish reason or [DONE], or that carries the server's
+    error event, is now a failed generation, and the client's stream says so."""
+    import json as _json
+
+    def ev(obj: dict[str, Any]) -> bytes:
+        return b"data: " + _json.dumps(obj).encode() + b"\n\n"
+
+    content = {"choices": [{"delta": {"content": "x"}}]}
+    finish = {
+        "choices": [{"delta": {}, "finish_reason": "stop"}],
+        "usage": {"completion_tokens": 1},
+    }
+    cases = {
+        "broken": [(0.0, ev(content))] * 3,  # three tokens, then the connection closes
+        "error": [(0.0, ev(content)), (0.0, ev({"error": {"message": "out of memory"}}))],
+        "empty": [(0.0, b"data: [DONE]\n\n")],  # finished with no token (review 03, R2: open)
+        "ok": [(0.0, ev(content)), (0.0, ev(finish)), (0.0, b"data: [DONE]\n\n")],
+    }
+
+    async def go() -> None:
+        for name, chunks in cases.items():
+            c, cap, servers = await _gateway(tmp_path, _Scripted(chunks))  # type: ignore[arg-type]
+            r = await c.post("/v1/chat/completions", json={"stream": True, "messages": []},
+                             headers={"X-Request-Id": f"v1-{name}"})  # fmt: skip
+            body = await r.read()
+            await asyncio.sleep(0.3)
+            ph = _phases(cap, f"v1-{name}")
+            done = next((e for e in cap.events if e["id"] == f"v1-{name}" and
+                         e["phase"] == "completed"), None)  # fmt: skip
+            m = await (await c.get("/metrics")).text()
+            assert r.status == 200, name  # the headers were sent before the stream went wrong
+            if name == "broken":
+                assert ph[-1] == "failed" and b'"type": "upstream_incomplete"' in body
+                assert 'sit_gateway_requests_total{backend="stable",outcome="error"} 1.0' in m
+            elif name == "error":
+                assert ph[-1] == "failed" and b"out of memory" in body
+                assert b"upstream_incomplete" not in body  # the server's own error reached it
+            elif name == "empty":
+                assert ph[-1] == "completed" and done is not None and done["output_tokens"] == 0
+            else:
+                assert ph[-1] == "completed" and done is not None and done["output_tokens"] == 1
+                assert b'"error"' not in body
+            await c.close()
+            for s in servers:
+                await s.close()
+
+    arun(go())
+
+
+def test_deadlines_run_from_arrival_and_cover_the_wait_for_headers(tmp_path: Path) -> None:
+    """Review 03, M2 and V2: the first-token deadline counts the admission wait and the wait for
+    the server's response headers; a request that gets no headers in time is a 504 with nothing
+    sent; a non-streaming request is held to the total budget, and a late one is a 504, never a
+    truncated 200."""
+
+    async def go() -> None:
+        slow = _Delayed(0.2)
+        c, cap, servers = await _gateway(tmp_path, slow, first_token_timeout_s=0.3,  # type: ignore[arg-type]
+                                         total_timeout_s=2.0, max_concurrency=1)  # fmt: skip
+        # A takes the only slot for 0.2 s; B waits for it, then the server needs 0.2 s more for
+        # its headers: B's first-token deadline (0.3 s from its arrival) passes in between
+        a = asyncio.ensure_future(c.post("/v1/chat/completions", json={"stream": False},
+                                         headers={"X-Request-Id": "v2-a"}))  # fmt: skip
+        await asyncio.sleep(0.02)
+        t0 = time.monotonic()
+        r = await c.post("/v1/chat/completions", json={"stream": True},
+                         headers={"X-Request-Id": "v2-b"})  # fmt: skip
+        took = time.monotonic() - t0
+        assert r.status == 504 and 0.25 <= took < 0.48, took
+        ra = await a
+        assert ra.status == 200 and (await ra.json())["usage"]["completion_tokens"] == 1
+        await asyncio.sleep(0.3)
+        assert _phases(cap, "v2-b")[-1] == "timed_out" and _phases(cap, "v2-a")[-1] == "completed"
+        await c.close()
+        for s in servers:
+            await s.close()
+        # a non-streaming answer later than the total budget: 504, not a 200 cut short
+        late = _Delayed(1.0)
+        c, cap, servers = await _gateway(tmp_path, late, first_token_timeout_s=0.3,  # type: ignore[arg-type]
+                                         total_timeout_s=0.6)  # fmt: skip
+        r = await c.post("/v1/chat/completions", json={"stream": False},
+                         headers={"X-Request-Id": "v2-c"})  # fmt: skip
+        assert r.status == 504
+        await asyncio.sleep(0.3)
+        assert _phases(cap, "v2-c")[-1] == "timed_out"
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_a_client_that_leaves_while_queued_is_never_forwarded(tmp_path: Path) -> None:
+    """Review 03, V4: the request is cancelled where it waits, recorded as cancelled, and the
+    slot passes to the next request."""
+
+    async def go() -> None:
+        slow = _Delayed(0.4)
+        c, cap, servers = await _gateway(tmp_path, slow, max_concurrency=1)  # type: ignore[arg-type]
+        a = asyncio.ensure_future(c.post("/v1/chat/completions", json={"stream": False},
+                                         headers={"X-Request-Id": "v4-a"}))  # fmt: skip
+        await asyncio.sleep(0.05)
+        b = asyncio.ensure_future(c.post("/v1/chat/completions", json={"stream": False},
+                                         headers={"X-Request-Id": "v4-b"}))  # fmt: skip
+        await asyncio.sleep(0.1)
+        b.cancel()  # the client gives up while B waits for admission
+        with contextlib.suppress(asyncio.CancelledError):
+            await b
+        assert (await a).status == 200
+        r = await c.post("/v1/chat/completions", json={"stream": False},
+                         headers={"X-Request-Id": "v4-c"})  # fmt: skip
+        assert r.status == 200
+        await asyncio.sleep(0.3)
+        assert slow.seen == 2  # A and C; B never reached the server
+        assert _phases(cap, "v4-b") == ["arrived", "cancelled"]
+        await c.close()
+        for s in servers:
+            await s.close()
+
+    arun(go())
+
+
+def test_the_gateway_refuses_more_output_tokens_than_its_cap(tmp_path: Path) -> None:
+    async def go() -> None:
+        eng = FakeEngine(prefill_ms=1, decode_ms=1, slots=1, iters_per_ms=50)
+        c, _cap, servers = await _gateway(tmp_path, eng, max_output_tokens=16)
+        for mt, want in ((17, 400), (True, 400), (0, 400), ("8", 400), (8, 200)):
+            r = await c.post("/v1/completions", json={"prompt": "hi", "max_tokens": mt})
+            assert r.status == want, (mt, r.status)
+        r = await c.post("/v1/completions", json={"prompt": "hi"})  # the server's own limit applies
+        assert r.status == 200
+        await c.close()
+        for s in servers:
+            await s.close()
 
     arun(go())

@@ -82,7 +82,7 @@ def _gateway(a: argparse.Namespace) -> int:
                 admin_token_file=a.admin_token_file, max_concurrency=a.max_concurrency,
                 max_queue=a.max_queue, queue_timeout_s=a.queue_timeout,
                 first_token_timeout_s=a.first_token_timeout, total_timeout_s=a.total_timeout,
-                log_level=a.log_level)  # fmt: skip
+                max_output_tokens=a.max_output_tokens, log_level=a.log_level)  # fmt: skip
 
 
 def _fake(a: argparse.Namespace) -> int:
@@ -409,6 +409,8 @@ def add_commands(sub: Any) -> None:
     p.add_argument("--queue-timeout", type=float, default=10.0)
     p.add_argument("--first-token-timeout", type=float, default=30.0)
     p.add_argument("--total-timeout", type=float, default=120.0)
+    p.add_argument("--max-output-tokens", type=int,
+                   help="refuse requests whose max_tokens is above this (400)")  # fmt: skip
     common(p)
     p.set_defaults(func=_gateway)
 

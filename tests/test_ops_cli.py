@@ -572,7 +572,7 @@ def test_loadgen_can_open_a_connection_per_request() -> None:
         async def h(request: web.Request) -> web.Response:
             await request.read()
             ports.append(request.transport.get_extra_info("peername")[1])  # type: ignore[union-attr]
-            return web.Response(text='data: {"choices": [{"text": "x"}]}\n\n')
+            return web.Response(text='data: {"choices": [{"text": "x"}]}\n\ndata: [DONE]\n\n')
 
         app = web.Application()
         app.router.add_post("/v1/completions", h)

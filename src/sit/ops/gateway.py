@@ -75,7 +75,8 @@ class GatewayConfig:
                  first_token_timeout_s: float = 30.0, total_timeout_s: float = 120.0,
                  seed: int | None = None, health_interval_s: float = 2.0,
                  health_path: str = "/health", max_body_bytes: int = 256 << 10,
-                 max_inflight_body_bytes: int = 32 << 20) -> None:  # fmt: skip
+                 max_inflight_body_bytes: int = 32 << 20,
+                 max_output_tokens: int | None = None) -> None:  # fmt: skip
         if not backends:
             raise ValueError("at least one backend is needed")
         unknown = set(weights) - set(backends)
@@ -100,6 +101,9 @@ class GatewayConfig:
         #: gateway's memory with large queued bodies: review 10, R1)
         self.max_body_bytes = max_body_bytes
         self.max_inflight_body_bytes = max_inflight_body_bytes
+        #: requests asking for more output tokens are refused (400), so one client cannot hold a
+        #: model server's slot for the whole request budget (review 03, R4)
+        self.max_output_tokens = max_output_tokens
 
 
 class _Admission:
@@ -125,6 +129,9 @@ class _Admission:
                                        timeout)  # fmt: skip
             except asyncio.TimeoutError:  # not the builtin TimeoutError on Python 3.10
                 return False
+            except asyncio.CancelledError:  # the client left while queued (review 03, R4)
+                self._cond.notify(1)  # a wakeup this waiter may have taken passes to the next
+                raise
             finally:
                 self.waiting -= 1
             self.active += 1
@@ -261,6 +268,11 @@ class Gateway:
             except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
                 return web.json_response({"error": "invalid JSON body"}, status=400)
             del body  # only the raw bytes are forwarded; the parsed copy must not wait in the queue
+            cap = self.cfg.max_output_tokens
+            if cap is not None and (isinstance(max_tokens, bool) or (
+                    max_tokens is not None and not (isinstance(max_tokens, int) and 0 < max_tokens <= cap))):  # fmt: skip
+                return web.json_response({"error": f"max_tokens must be an integer from 1 to {cap}"},
+                                         status=400)  # fmt: skip
             try:
                 backend = self._choose()
             except RuntimeError as e:
@@ -291,7 +303,13 @@ class Gateway:
         faults = self.faults[backend]
         self._event(backend, stream, rid, "arrived", t_arr, streaming=streaming)
         self.m_waiting.labels(backend).set(adm.waiting + 1)
-        ok = await adm.acquire(self.cfg.queue_timeout_s)
+        try:
+            ok = await adm.acquire(self.cfg.queue_timeout_s)
+        except asyncio.CancelledError:  # the client left while queued: nothing was forwarded
+            self._event(backend, stream, rid, "cancelled", clock())
+            self.m_req.labels(backend, "cancelled").inc()
+            self.m_waiting.labels(backend).set(adm.waiting)
+            raise
         self.m_waiting.labels(backend).set(adm.waiting)
         t_adm = clock()
         self.m_queue_s.labels(backend).observe(t_adm - t_arr)
@@ -309,6 +327,11 @@ class Gateway:
         resp: web.StreamResponse | None = None
         tokens = 0
         t_first: float | None = None
+        # Both deadlines run from arrival, admission wait and the wait for the server's response
+        # headers included (SEMANTICS.md; review 03, M2): the first token's for a stream, the
+        # total budget for everything.
+        deadline = t_arr + self.cfg.total_timeout_s
+        ft_deadline = t_arr + self.cfg.first_token_timeout_s
         try:
             assert self.session is not None
             if faults["delay_ms"]:
@@ -320,11 +343,19 @@ class Gateway:
             url = self.cfg.backends[backend] + request.path
             self._event(backend, stream, rid, "started", clock())
             span.event("started")
-            deadline = t_arr + self.cfg.total_timeout_s
             headers = {"Content-Type": "application/json", **self.tracer.inject()}
-            async with self.session.post(url, data=raw, headers=headers,
-                                         timeout=ClientTimeout(total=self.cfg.total_timeout_s,
-                                                               sock_read=self.cfg.first_token_timeout_s)) as up:  # fmt: skip
+            header_by = min(ft_deadline if streaming else deadline, deadline)
+            try:
+                up = await asyncio.wait_for(
+                    self.session.post(url, data=raw, headers=headers,
+                                      timeout=ClientTimeout(total=max(0.001, deadline - clock()))),
+                    max(0.0, header_by - clock()))  # fmt: skip
+            except asyncio.TimeoutError:  # no response headers by the deadline: nothing was sent
+                outcome = "timeout"
+                self._event(backend, stream, rid, "timed_out", clock())
+                span.event("first_token_timeout" if streaming else "timeout")
+                return web.json_response({"error": "upstream timeout"}, status=504)
+            try:
                 if up.status >= 400:
                     text = await up.read()
                     cls = "client" if up.status < 500 else "server"
@@ -332,51 +363,47 @@ class Gateway:
                     self._event(backend, stream, rid, "failed", clock(), error_class=cls)
                     return web.Response(body=text, status=up.status,
                                         content_type="application/json")  # fmt: skip
+                if not streaming:
+                    # buffered: a non-streaming answer is sent only once it is complete, so a
+                    # deadline or a broken upstream becomes a 504 or 502, never a truncated 200
+                    buf = b""
+                    while True:
+                        try:
+                            chunk = await asyncio.wait_for(up.content.readany(),
+                                                           max(0.0, deadline - clock()))  # fmt: skip
+                        except asyncio.TimeoutError:
+                            outcome = "timeout"
+                            self._event(backend, stream, rid, "timed_out", clock())
+                            span.event("timeout")
+                            return web.json_response({"error": "upstream timeout"}, status=504)
+                        if not chunk:
+                            break
+                        buf += chunk
+                    t_end = clock()
+                    outcome = "ok"
+                    tokens = _usage_tokens(buf) or 0
+                    self._complete(backend, stream, rid, t_arr, t_end, None, tokens, span)
+                    return web.Response(body=buf, status=200, headers={
+                        "Content-Type": up.headers.get("Content-Type", "application/json"),
+                        "X-Request-Id": rid, "X-Backend": backend})  # fmt: skip
                 resp = web.StreamResponse(status=200, headers={
-                    "Content-Type": up.headers.get("Content-Type", "application/json"),
+                    "Content-Type": up.headers.get("Content-Type", "text/event-stream"),
                     "X-Request-Id": rid, "X-Backend": backend})  # fmt: skip
                 await resp.prepare(request)
-                buf = b""
                 sse = _SSESplitter()
                 usage: int | None = None
-                ft_deadline = t_arr + self.cfg.first_token_timeout_s
+                finished = False  #: a finish reason or [DONE] arrived
+                upstream_error: str | None = None  #: the server's own SSE error event
                 now = t_arr
                 chunks = up.content.iter_any().__aiter__()
-                while True:
-                    # a real first-token deadline: keep-alive or role-only chunks do not extend
-                    # it (sock_read alone is an idle timeout; review 06)
-                    limit = ft_deadline if streaming and t_first is None else deadline
-                    try:
-                        chunk = await asyncio.wait_for(chunks.__anext__(),
-                                                       max(0.0, min(limit, deadline) - clock()))  # fmt: skip
-                    except StopAsyncIteration:
-                        break
-                    except asyncio.TimeoutError:
-                        outcome = "timeout"
-                        self._event(backend, stream, rid, "timed_out", clock())
-                        span.event("first_token_timeout" if streaming and t_first is None
-                                   else "timeout")  # fmt: skip
-                        break
-                    now = clock()
-                    if streaming:
-                        for evt in sse.feed(chunk):
-                            has_output, used = _sse_info(evt)
-                            if used is not None:
-                                usage = used
-                            if has_output:
-                                tokens += 1
-                                if t_first is None:
-                                    t_first = now
-                                    self._event(backend, stream, rid, "first_token", now)
-                                    span.event("first_token")
-                    else:
-                        buf += chunk
-                    await resp.write(chunk)
-                if streaming and outcome != "timeout":
-                    # an event the server did not end with a blank line still reached the client:
-                    # count it (it often carries the final usage; review 04, R7)
-                    for evt in sse.close():
-                        has_output, used = _sse_info(evt)
+
+                def scan(events: list[bytes]) -> None:
+                    nonlocal usage, finished, upstream_error, tokens, t_first
+                    for evt in events:
+                        has_output, used, fin, err = _sse_scan(evt)
+                        finished |= fin
+                        if err is not None and upstream_error is None:
+                            upstream_error = err
                         if used is not None:
                             usage = used
                         if has_output:
@@ -385,24 +412,56 @@ class Gateway:
                                 t_first = now
                                 self._event(backend, stream, rid, "first_token", now)
                                 span.event("first_token")
-                if outcome != "timeout":
+
+                timed_out = False
+                while True:
+                    # a real first-token deadline: keep-alive or role-only chunks do not extend
+                    # it (sock_read alone is an idle timeout; review 06)
+                    limit = ft_deadline if t_first is None else deadline
+                    try:
+                        chunk = await asyncio.wait_for(chunks.__anext__(),
+                                                       max(0.0, min(limit, deadline) - clock()))  # fmt: skip
+                    except StopAsyncIteration:
+                        break
+                    except asyncio.TimeoutError:
+                        timed_out = True
+                        break
+                    now = clock()
+                    scan(sse.feed(chunk))
+                    await resp.write(chunk)
+                if timed_out:
+                    outcome = "timeout"
+                    self._event(backend, stream, rid, "timed_out", clock())
+                    first = t_first is None
+                    span.event("first_token_timeout" if first else "timeout")
+                    await _sse_error(resp, "no first token within the deadline" if first
+                                     else "the request's time budget ran out", "timeout")  # fmt: skip
+                else:
+                    # an event the server did not end with a blank line still reached the client:
+                    # count it (it often carries the final usage; review 04, R7)
+                    scan(sse.close())
                     t_end = clock()
-                    outcome = "ok"
-                    if not streaming:
-                        tokens = _usage_tokens(buf) or 0
-                    elif usage is not None:
-                        tokens = usage  # the server's own count, when it reports one
-                    self._event(backend, stream, rid, "completed", t_end, output_tokens=tokens)
-                    self.m_e2e.labels(backend).observe(t_end - t_arr)
-                    if t_first is not None:
-                        self.m_ttft.labels(backend).observe(t_first - t_arr)
-                        if tokens > 1:
-                            self.m_tpot.labels(backend).observe((t_end - t_first) / (tokens - 1))
-                    self.m_tokens.labels(backend).inc(tokens)
-                    span.set("gen_ai.usage.output_tokens", tokens)
+                    if upstream_error is not None or not finished:
+                        # a stream that broke off or reported an error is a failed generation,
+                        # whatever the HTTP status said (review 03, M1)
+                        outcome = "error"
+                        self._event(backend, stream, rid, "failed", t_end, error_class="server")
+                        span.event("incomplete_stream")
+                        if (
+                            upstream_error is None
+                        ):  # the server's own error already reached the client
+                            await _sse_error(resp, "the stream ended without a finish reason",
+                                             "upstream_incomplete")  # fmt: skip
+                    else:
+                        outcome = "ok"
+                        if usage is not None:
+                            tokens = usage  # the server's own count, when it reports one
+                        self._complete(backend, stream, rid, t_arr, t_end, t_first, tokens, span)
                 with contextlib.suppress(ConnectionResetError):
                     await resp.write_eof()
                 return resp
+            finally:
+                up.release()
         except asyncio.CancelledError:
             outcome = "cancelled"
             self._event(backend, stream, rid, "cancelled", clock())
@@ -416,6 +475,7 @@ class Gateway:
             self._event(backend, stream, rid, "timed_out", clock())
             if resp is None:
                 return web.json_response({"error": "upstream timeout"}, status=504)
+            await _sse_error(resp, "the request's time budget ran out", "timeout")
             return resp
         except ClientError as e:
             outcome = "error"
@@ -426,12 +486,24 @@ class Gateway:
             if resp is None:
                 return web.json_response({"error": f"upstream error: {type(e).__name__}"},
                                          status=502)  # fmt: skip
+            await _sse_error(resp, f"upstream error: {type(e).__name__}", "upstream_error")
             return resp
         finally:
             self.m_req.labels(backend, outcome).inc()
             span.set("sit.outcome", outcome)
             await adm.release()
             self.m_inflight.labels(backend).set(adm.active)
+
+    def _complete(self, backend: str, stream: str, rid: str, t_arr: float, t_end: float,
+                  t_first: float | None, tokens: int, span: Any) -> None:  # fmt: skip
+        self._event(backend, stream, rid, "completed", t_end, output_tokens=tokens)
+        self.m_e2e.labels(backend).observe(t_end - t_arr)
+        if t_first is not None:
+            self.m_ttft.labels(backend).observe(t_first - t_arr)
+            if tokens > 1:
+                self.m_tpot.labels(backend).observe((t_end - t_first) / (tokens - 1))
+        self.m_tokens.labels(backend).inc(tokens)
+        span.set("gen_ai.usage.output_tokens", tokens)
 
     # -- admin and health ----------------------------------------------------------------------------
 
@@ -629,30 +701,54 @@ class _SSESplitter:
         return [rest] if rest.strip() else []
 
 
-def _sse_info(evt: bytes) -> tuple[bool, int | None]:
-    """Whether an SSE event carries generated output (text, content, reasoning or a tool call:
-    each is a generated token for TTFT), and the server's ``usage.completion_tokens`` if the
-    event reports one."""
-    has_output, usage = False, None
+def _sse_scan(evt: bytes) -> tuple[bool, int | None, bool, str | None]:
+    """What an SSE event says: whether it carries generated output (text, content, reasoning or
+    a tool call: each is a generated token for TTFT), the server's ``usage.completion_tokens`` if
+    it reports one, whether the generation finished (``[DONE]`` or a ``finish_reason``), and the
+    message of an ``error`` object if the server sent one."""
+    has_output, usage, finished, error = False, None, False, None
     for line in evt.split(b"\n"):
         if not line.startswith(b"data:"):
             continue
         payload = line[5:].strip()
-        if payload == b"[DONE]" or not payload:
+        if payload == b"[DONE]":
+            finished = True
+            continue
+        if not payload:
             continue
         try:
             obj = json.loads(payload)
+            if obj.get("error"):
+                e = obj["error"]
+                error = str(e.get("message") if isinstance(e, dict) else e)[:200] or "error"
             u = obj.get("usage") or {}
             if isinstance(u.get("completion_tokens"), int):
                 usage = u["completion_tokens"]
-            ch = (obj.get("choices") or [{}])[0]
+            choices = obj.get("choices") or [{}]
+            if any(isinstance(c, dict) and c.get("finish_reason") for c in choices):
+                finished = True
+            ch = choices[0]
             delta = ch.get("delta") or {}
             if (ch.get("text") or delta.get("content") or delta.get("reasoning_content")
                     or delta.get("tool_calls")):  # fmt: skip
                 has_output = True
         except (json.JSONDecodeError, AttributeError, IndexError, TypeError):
             continue
+    return has_output, usage, finished, error
+
+
+def _sse_info(evt: bytes) -> tuple[bool, int | None]:
+    """Whether an SSE event carries generated output, and the server's token count."""
+    has_output, usage, _, _ = _sse_scan(evt)
     return has_output, usage
+
+
+async def _sse_error(resp: web.StreamResponse, message: str, kind: str) -> None:
+    """End a stream the client can tell failed: an SSE error event in the format OpenAI-compatible
+    servers use, instead of a clean end that reads as a short answer (review 03, R1)."""
+    body = json.dumps({"error": {"message": message, "type": kind}})
+    with contextlib.suppress(ConnectionResetError, RuntimeError):
+        await resp.write(f"data: {body}\n\n".encode())
 
 
 def _has_token(evt: bytes) -> bool:
@@ -681,6 +777,8 @@ def main(listen: str, backends: list[str], weights: list[str], **kw: Any) -> int
     # on SIGTERM, wait for in-flight streams for the whole request budget (aiohttp's default is
     # 60 s, which cut 60-120 s streams on every rollout although the pod's grace is 130 s:
     # review 09); the pod's terminationGracePeriodSeconds must stay above this
+    # handler_cancellation: a client that leaves (while queued or streaming) cancels its request,
+    # so it releases its admission slot and its model-server slot (review 03, R4)
     web.run_app(gw.app(), host=bind, port=int(port), access_log=None, print=None,
-                shutdown_timeout=gw.cfg.total_timeout_s + 5.0)  # fmt: skip
+                shutdown_timeout=gw.cfg.total_timeout_s + 5.0, handler_cancellation=True)  # fmt: skip
     return 0

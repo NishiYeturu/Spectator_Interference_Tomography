@@ -92,6 +92,8 @@ async def _one(session: Any, url: str, body: dict[str, Any], res: Result,
                timeout_s: float) -> None:  # fmt: skip
     import aiohttp
 
+    from sit.ops.gateway import _sse_scan
+
     try:
         async with session.post(url, json=body, headers={"X-Request-Id": res.rid},
                                 timeout=aiohttp.ClientTimeout(total=timeout_s)) as r:  # fmt: skip
@@ -104,16 +106,29 @@ async def _one(session: Any, url: str, body: dict[str, Any], res: Result,
                 )
                 return
             buf = b""
+            finished, sse_error = False, None
             async for chunk in r.content.iter_any():
                 buf += chunk
                 while b"\n\n" in buf:
                     evt, buf = buf.split(b"\n\n", 1)
+                    _, _, fin, err = _sse_scan(evt)
+                    finished, sse_error = finished or fin, sse_error or err
                     if b'"text": "x"' in evt or b'"text":"x"' in evt or _content(evt):
                         res.tokens += 1
                         if res.t_first is None:
                             res.t_first = time.time()
+            if buf.strip():  # a last event without its blank line
+                _, _, fin, err = _sse_scan(buf)
+                finished, sse_error = finished or fin, sse_error or err
             res.t_end = time.time()
-            res.outcome = "ok"
+            # a 200 is not a success by itself: the stream must finish and carry no error event
+            # (review 03, M1: the ground truth counted every 200 that ended as ok)
+            if sse_error is not None:
+                res.outcome, res.error = "error", "sse_error"
+            elif not finished:
+                res.outcome, res.error = "error", "incomplete_stream"
+            else:
+                res.outcome = "ok"
     except asyncio.TimeoutError:  # aiohttp's timeouts; not the builtin TimeoutError on 3.10
         res.t_end, res.outcome = time.time(), "timeout"
     except Exception as e:
