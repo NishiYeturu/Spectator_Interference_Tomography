@@ -292,15 +292,23 @@ def pilot() -> int:
     return 0
 
 
-def check(k: int) -> int:
+def loadgen_args() -> list[str]:
+    """The load generator's arguments as deployed (its rate is part of the setting)."""
+    dep = json.loads(d.kubectl("get", "deployment", "loadgen", "-o", "json"))
+    return list(dep["spec"]["template"]["spec"]["containers"][0].get("args", []))
+
+
+def check(k: int, tag: str = "") -> int:
     """A fault-only check before the episodes: the fault at ``k`` replicas for FAULT_S with every
     action in its committed mode (nothing acts), then the stable stream's window p95 TTFT. Not an
-    episode; it tells whether the fault the rule chose breaches the SLO at all."""
-    out = OUT / f"check-k{k}.json"
+    episode; it tells whether the fault the rule chose breaches the SLO at all. ``tag`` names a
+    repeated check (amendment 7: ``-rate0.8`` after the load generator's rate was raised)."""
+    out = OUT / f"check-k{k}{tag}.json"
     if out.exists():
         print(out.read_text())
         return 0
     fw = d.Forwards()
+    args = loadgen_args()
     try:
         fw.ensure()
         d.set_actions(False)  # the committed policy: dry_run, nothing changes
@@ -321,7 +329,7 @@ def check(k: int) -> int:
         time.sleep(120)  # let the last fault windows close
     finally:
         fw.close()
-    outputs = outputs_copy(OUT / f"outputs-check-k{k}.ndjson")
+    outputs = outputs_copy(OUT / f"outputs-check-k{k}{tag}.ndjson")
     p95 = []
     for line in outputs.read_text().splitlines():
         r = json.loads(line)
@@ -329,7 +337,8 @@ def check(k: int) -> int:
                 t0 <= r["t_start"] < t1 + 60:  # fmt: skip
             p95.append((d.iso(r["t_start"]), r["latency"]["ttft"]["n"], window_p95(r),
                         (r["slo"].get("ttft") or {}).get("bad", 0)))  # fmt: skip
-    res = {"k": k, "steady_before": calm >= 3, "fault_start": d.iso(t0), "fault_end": d.iso(t1),
+    res = {"k": k, "loadgen_args": args, "steady_before": calm >= 3, "fault_start": d.iso(t0),
+           "fault_end": d.iso(t1),
            "stable_windows": p95,
            "max_window_p95_ttft": max((v for _, _, v, _ in p95 if v == v), default=float("nan")),
            "bad_ttft": sum(b for *_, b in p95)}  # fmt: skip
@@ -427,6 +436,7 @@ def main() -> int:
                     help="batch-cpu replicas during the fault; auto: from the pilot (pilot.json)")  # fmt: skip
     ap.add_argument("--blocks", type=int, default=2)
     ap.add_argument("--max", type=int, default=99, help="at most this many new episodes")
+    ap.add_argument("--tag", default="", help="check only: suffix of a repeated check's files")
     a = ap.parse_args()
     budget = Budget(a.max)
     # a SIGTERM must still run the `finally` that removes the fault and the authorization
@@ -434,7 +444,7 @@ def main() -> int:
     if a.phase == "pilot":
         return pilot()
     if a.phase == "check":
-        return check(chosen_k(a.k))
+        return check(chosen_k(a.k), a.tag)
     if a.phase == "train":
         fw = d.Forwards()
         try:

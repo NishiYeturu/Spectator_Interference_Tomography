@@ -132,6 +132,12 @@ follows from a problem found while preparing the experiment.
    kube-state-metrics was redeployed to also export ReplicaSets; nothing on the serving or
    monitoring path changed.)
 
+   **Outcome of the check (07:07:47-07:17:52 UTC, `check-k4.json`).** At K = 4 the stable
+   stream's window p95 TTFT stayed at or below 1.67 s, and one request in the ten fault windows
+   was bad by the TTFT SLO. By the rule above, the load generator's rate was raised to 0.8
+   requests per second (`deploy/k8s/testing/loadgen.yaml`) and the check repeated once at
+   K = 4 (`check-k4-rate0.8.json`).
+
 ## Deviations
 
 (none yet)
