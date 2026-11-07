@@ -9,6 +9,7 @@ committed result and says where.
 | [RESUME.md](RESUME.md) | three résumé entries, each aimed at a kind of role, with the evidence behind every bullet |
 | [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | a one-page description of the project for a reader who has not seen it |
 | [INTERVIEW_PREP.md](INTERVIEW_PREP.md) | ten walkthroughs with the questions an interviewer would ask and answers grounded in the repository |
+| [VERIFICATION_PLAN.md](VERIFICATION_PLAN.md) | a six-week plan to understand and personally verify each part of the implementation, with a pass-or-fail check per week |
 | [../PORTFOLIO.md](../PORTFOLIO.md) | the earlier research-only portfolio (v0.2), kept as it was |
 
 **Rules for using them.**
