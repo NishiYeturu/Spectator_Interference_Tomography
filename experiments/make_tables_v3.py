@@ -158,6 +158,23 @@ def e1() -> None:
     check = load_json(RES / "experiments" / "e1" / "check-k4-rate0.8.json")
     if check:
         m("EOneCheckMaxP", num(check["max_window_p95_ttft"], 2))
+    outs = RES / "experiments" / "e1" / "outputs-eval.ndjson"
+    if outs.exists():  # post hoc (review 03, M6; AUDIT_V3 I48): time before the model server
+        worst: tuple[float, float] | None = None
+        for line in outs.read_text().splitlines():
+            r = json.loads(line)
+            if r.get("type") != "WindowRecord" or r.get("stream") != "chat/stable":
+                continue
+            lat = r.get("latency") or {}
+            t95 = ((lat.get("ttft") or {}).get("q") or {}).get("0.95")
+            q95 = ((lat.get("queue") or {}).get("q") or {}).get("0.95")
+            if t95 is None or q95 is None or t95 != t95 or q95 != q95:
+                continue
+            if worst is None or t95 > worst[0]:
+                worst = (float(t95), float(q95))
+        if worst is not None:
+            m("EOneWorstTTFT", num(worst[0], 2))
+            m("EOneWorstQueueP", num(worst[1], 2))
 
 
 def drills() -> None:
