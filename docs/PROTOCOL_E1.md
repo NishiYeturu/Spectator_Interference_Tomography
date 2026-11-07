@@ -83,7 +83,7 @@ than a minute, a model server restarts for a reason other than the fault, or the
 for other work during the episode. Any departure from this protocol is listed below with its
 time and reason before the analysis is written.
 
-## Amendments before the first episode (2026-11-07, about 06:35 UTC)
+## Amendments before the first episode (2026-11-07, 06:35-06:52 UTC)
 
 Made after the protocol's commit and before any E1 episode (training or evaluation) ran; each
 follows from a problem found while preparing the experiment.
@@ -104,10 +104,19 @@ follows from a problem found while preparing the experiment.
    and the monitoring queries of the runner are not. Each episode record carries the host's
    1-minute load average every 10 s (`host_load`) and the commit and image digests it ran
    (`build`), so any interference is visible in the data.
-5. **The build.** The episodes run on the build deployed at about 06:35 UTC with the fixes of
-   the first review wave (verification of the observed state, durable kill switch, inputs
-   validated before the journal, start-up grace; see the commit that records this
-   amendment), not on the build in place when the protocol was written.
+5. **The build.** The pilot and the episodes run on commit `734586a` (image
+   `sit:eb67c9d8d35b`, deployed 06:51 UTC) with the fixes of the first review wave
+   (verification of the observed state, durable kill switch, inputs validated before the
+   journal, start-up grace, bounded gateway bodies, probe timeouts), not on the build in place
+   when the protocol was written.
+6. **Every request generates its token budget.** Under the load as written, about a third of
+   the completions ended with no token, so the stable stream had a median of 16 TTFT samples
+   in 24 requests per window and only 20% of its windows had the `n_min` of 20 samples needed
+   for a window p95 (measured on the last 30 windows before this amendment): most windows could
+   be judged neither by `TailLatencyBreach` nor by the detector. The load generator now sends
+   `ignore_eos` (`--ignore-eos`), so every request generates its 24 tokens and has a first
+   token. The rate, the split and `n_min` are unchanged. The second attempt at the pilot
+   (06:35-06:47, before its fault) was stopped for this change.
 
 ## Deviations
 
