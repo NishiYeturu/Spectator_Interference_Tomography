@@ -645,3 +645,20 @@ def test_the_controller_may_change_only_the_two_named_deployments() -> None:
         ("apps", "deployments/scale", "patch"): targets,
         ("apps", "deployments", "get"): targets,
     }
+
+
+def test_a_write_that_timed_out_or_was_interrupted_counts_against_the_rate_limit(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Final review 05: only writes recorded as applied counted, so a write that timed out (and
+    may have taken effect) or was interrupted by a restart allowed further changes."""
+    clock, ex = Clock(), _Slow(1, "write")
+    c = _controller(tmp_path, _policy(desired=6, timeout="100ms", cooldown="1s"), ex, clock)
+    assert _run(c, "INC-1") == "failed"  # the write timed out
+    clock.t += 2  # past the cooldown, inside the hour
+    ex.slow = ""
+    assert _run(c, "INC-2") == "succeeded"
+    clock.t += 2
+    assert _run(c, "INC-3") == "blocked"  # two attempts in the hour: the timed-out one counts
+    # after a restart the history is rebuilt from the audit log's intents
+    c2 = _controller(tmp_path, _policy(desired=6, timeout="100ms", cooldown="1s"),
+                     MemoryExecutor(3), clock)  # fmt: skip
+    assert _run(c2, "INC-4") == "blocked"

@@ -643,8 +643,11 @@ class ActionController:
                 open_intents.pop(key, None)
             if ev == "intent":
                 open_intents[key] = rec
-            if ev == "applied":
-                self.history.append((float(rec["wall"]), str(rec["action"]), str(rec["target"])))
+                # every attempted write counts against the rate limits, whether it was recorded
+                # applied, timed out (and may have taken effect) or was interrupted (final review
+                # 05: only applied writes counted, so neither of the others did after a restart)
+                self.history.append((float(rec.get("wall", 0.0)), str(rec.get("action", "")),
+                                     str(rec.get("target", ""))))  # fmt: skip
             if ev == "succeeded" and "now" in rec:
                 self.holding[str(rec["action"])] = (str(rec.get("incident")), rec["now"])
             if ev == "rolled_back":
@@ -770,6 +773,7 @@ class ActionController:
     async def _execute(self, spec: ActionSpec, ex: Executor, base: Mapping[str, Any], key: str,
                        incident: str, current: Any, desired: Any) -> str:  # fmt: skip
         self.audit.append({**base, "event": "intent", "previous": current, "desired": desired})
+        self.history.append((self.clock(), spec.name, ex.describe()))  # an attempt counts (05)
         self.report(incident, "started", {"action": spec.name, "previous": current,
                                           "desired": desired})  # fmt: skip
         engaged, why = self.kill.engaged()  # checked again immediately before the change
@@ -780,7 +784,6 @@ class ActionController:
         except Exception as e:
             return self._finish(base, key, "failed", incident,
                                 {"step": "write", "error": f"{type(e).__name__}: {e}"})  # fmt: skip
-        self.history.append((self.clock(), spec.name, ex.describe()))
         self.audit.append({**base, "event": "applied", "desired": desired})
         verified, last_read = await self._verify(spec, ex, desired)
         if verified:
