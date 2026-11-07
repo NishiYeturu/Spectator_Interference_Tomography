@@ -642,16 +642,18 @@ scenario(
 )  # fmt: skip
 scenario(
     name="controller-restart", number="C6", title="Controller restart in the middle of an action",
-    scope="the monitor is killed while rollback-canary waits for verification (a second actor "
-          "keeps the canary at 1 replica)",
+    # The first design kept verification waiting with a second actor; since verification holds
+    # each change for 15 s (I55), that actor would make the action roll back within seconds and
+    # race the kill, so the hold itself is the window the kill lands in.
+    scope="the monitor is killed while rollback-canary verifies its change (2-4 s after the "
+          "write, inside the 15 s verification hold)",
     duration_s=360, expected_failure="the action is interrupted mid-flight",
     expected_monitoring="after the restart the audit log records it as interrupted and it is "
                         "not retried automatically",
     safety_limits="canary only", stop_conditions="duration elapsed",
-    recovery="stop the second actor; clear the fault; scale llm-canary to 1",
-    inject=lambda: (gateway_faults("canary", error_rate=0.5), _start_fighter(),
-                    _kill_monitor_when_action_starts()),
-    recover=lambda: (_stop_fighter(), gateway_faults("canary", error_rate=0.0),
+    recovery="clear the fault; scale llm-canary to 1",
+    inject=lambda: (gateway_faults("canary", error_rate=0.5), _kill_monitor_when_action_starts()),
+    recover=lambda: (gateway_faults("canary", error_rate=0.0),
                      scale("deployment", "llm-canary", 1)),
     affected=("chat/canary",), enforce_actions=("rollback-canary",),
 )  # fmt: skip
