@@ -1138,6 +1138,9 @@ class MonitorService:
             else:
                 changes += [f"actions: {c}" for c in
                             await self.controller.update_policy(specs, build_executors(specs))]  # fmt: skip
+                for spec in specs:  # a new action's failure series exist from now on (I50)
+                    for result in ACTION_FAILURE_RESULTS:
+                        self.m_actions.labels(spec.name, result)
         elif self.controller is not None:
             changes.append("actions_file removed: the running action policy stays until restart")
         self.journal.append("config", {"revision": new.revision, "changes": changes})
@@ -1177,7 +1180,23 @@ class MonitorService:
         self._tasks += [loop.create_task(self._consumer()), loop.create_task(self._ticker()),
                         loop.create_task(self._checkpointer()),
                         loop.create_task(self._alert_pusher()),
+                        loop.create_task(self._syncer()),
                         loop.create_task(self.lag_probe.run())]  # fmt: skip
+
+    async def _syncer(self) -> None:
+        """Under ``fsync: interval``, sync the journal on a timer at half the interval, so an
+        acknowledged input reaches the disk within about the interval even when no further
+        append comes (before, it waited for the next append: final review 06)."""
+        if self.cfg.fsync != "interval":
+            return
+        period = max(0.01, self.cfg.fsync_interval_ms / 2000.0)
+        while True:
+            await asyncio.sleep(period)
+            if self.journal is not None:
+                try:
+                    self.journal.sync_if_due()
+                except Exception:
+                    log.exception("journal sync failed; the journal now refuses appends")
 
     async def shutdown(self) -> None:
         self.draining = True

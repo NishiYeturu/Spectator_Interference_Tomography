@@ -204,3 +204,85 @@ def test_a_record_that_fails_on_replay_is_skipped_not_fatal(tmp_path) -> None:  
                   lambda e, r: apply_record(e, r))  # fmt: skip
     assert rec.replayed == 3 and rec.failed_records == [2]
     assert rec.engine.clock == 1_800_000_100.0  # the records after it were applied
+
+
+# --- final review 05 and 06: a failed write is undone; interval syncs happen on a timer ----------
+
+
+def test_a_failed_append_is_undone_and_the_journal_stays_readable(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A full volume: the write stops halfway and raises. Before, the record stayed buffered and
+    was written by the next append under a reused sequence number, and the journal could not be
+    reopened (JournalCorrupt)."""
+    import errno
+
+    from sit.ops.journal import Journal
+
+    j = Journal(tmp_path, fsync="never").open()
+    assert j.append("events", ["first"]) == 1
+    real = j._f
+
+    class Full:
+        def write(self, b):  # type: ignore[no-untyped-def]
+            real.write(bytes(b)[: len(b) // 2])  # half the record reaches the file
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        def __getattr__(self, name):  # type: ignore[no-untyped-def]
+            return getattr(real, name)
+
+    j._f = Full()
+    try:
+        j.append("events", ["refused"])
+        raise AssertionError("the append should have failed")
+    except OSError as e:
+        assert e.errno == errno.ENOSPC
+    j._f = real
+    assert j.append("events", ["second"]) == 2  # the refused input took no sequence number
+    j.close()
+    again = Journal(tmp_path, fsync="never").open()
+    assert [(r.seq, r.data) for r in again.read()] == [(1, ["first"]), (2, ["second"])]
+    assert again.repaired_bytes == 0
+    again.close()
+
+
+def test_a_journal_that_cannot_undo_a_failed_write_refuses_appends(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import errno
+
+    import pytest
+
+    from sit.ops import journal as jm
+
+    j = jm.Journal(tmp_path, fsync="never").open()
+    j.append("events", [1])
+
+    class Broken:
+        def write(self, b):  # type: ignore[no-untyped-def]
+            raise OSError(errno.EIO, "I/O error")
+
+        def fileno(self) -> int:
+            return -1  # ftruncate fails too
+
+    real, j._f = j._f, Broken()
+    with pytest.raises(OSError):
+        j.append("events", [2])
+    j._f = real
+    with pytest.raises(jm.JournalFailed):
+        j.append("events", [3])
+    j.close()
+
+
+def test_interval_sync_happens_without_a_further_append(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import time
+
+    from sit.ops.journal import Journal
+
+    j = Journal(tmp_path, fsync="interval", interval_ms=50).open()
+    j.append("events", [1])  # the first append syncs (the interval has passed since time 0)
+    synced = j.fsyncs
+    j.append("events", [2])  # within the interval: not synced yet
+    assert j.fsyncs == synced and j._dirty
+    assert not j.sync_if_due() or j.fsyncs == synced + 1
+    time.sleep(0.06)
+    j.sync_if_due()
+    assert j.fsyncs == synced + 1 and not j._dirty
+    assert not j.sync_if_due()  # nothing new to sync
+    j.close()

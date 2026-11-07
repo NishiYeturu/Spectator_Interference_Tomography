@@ -4,8 +4,17 @@ The service appends every input (a batch of events, a clock tick, a configuratio
 Alertmanager notification, an operator command) *before* applying it, and acknowledges a batch
 to its producer only after the append returned. With ``fsync="always"`` an acknowledged batch
 survives a crash of the process or the machine; with ``"interval"`` it survives a crash of the
-process (the operating system holds the data) and at most ``interval_ms`` of it can be lost with
-the machine; ``"never"`` leaves flushing to the operating system.
+process (the operating system holds the data), and a machine crash loses at most what was appended
+since the last sync: an append syncs when the interval has passed, and the service calls
+:meth:`Journal.sync_if_due` on a timer at half the interval, so that is about ``interval_ms`` plus
+the event loop's delay (before, nothing synced until the next append: final review 06);
+``"never"`` leaves flushing to the operating system.
+
+A failed write (a full volume) is undone: the partial record is truncated away and the append
+raises, so the caller refuses that input and later appends continue from a consistent file. If the
+truncation or an fsync fails too, the journal stops accepting appends (:class:`JournalFailed`)
+until it is reopened: a buffered record written later under a reused sequence number made the
+journal unreadable on restart (final review 05).
 
 Format: segment files ``journal-<first seq>.jsonl``, one record per line::
 
@@ -24,6 +33,7 @@ the oldest retained checkpoint are deleted by :meth:`Journal.compact`.
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import logging
 import os
@@ -34,7 +44,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-__all__ = ["Journal", "JournalCorrupt", "JournalRecord"]
+__all__ = ["Journal", "JournalCorrupt", "JournalFailed", "JournalRecord"]
 
 log = logging.getLogger("sit.ops.journal")
 _PREFIX, _SUFFIX = "journal-", ".jsonl"
@@ -42,6 +52,10 @@ _PREFIX, _SUFFIX = "journal-", ".jsonl"
 
 class JournalCorrupt(RuntimeError):
     pass
+
+
+class JournalFailed(RuntimeError):
+    """The journal could not undo a failed write or sync and refuses further appends."""
 
 
 @dataclass(frozen=True)
@@ -96,6 +110,8 @@ class Journal:
         self.repaired_bytes = 0
         self.fsyncs = 0
         self.bytes_written = 0
+        self._dirty = False  #: appended since the last sync
+        self._failed: str | None = None
 
     # -- opening and recovery ------------------------------------------------------------------
 
@@ -107,7 +123,9 @@ class Journal:
             self.last_seq = self._scan(path, repair=last, start_seq=self.last_seq)
         if segs:
             path = segs[-1][1]
-            self._f = open(path, "ab")  # noqa: SIM115 - kept open for appends
+            # unbuffered: no record can wait in a userspace buffer to be written later, after a
+            # failed append, under a sequence number that was reused (final review 05)
+            self._f = open(path, "ab", buffering=0)  # noqa: SIM115 - kept open for appends
             self._size = path.stat().st_size
         return self
 
@@ -148,34 +166,71 @@ class Journal:
     # -- appending --------------------------------------------------------------------------------
 
     def append(self, kind: str, data: Any) -> int:
+        if self._failed is not None:
+            raise JournalFailed(f"the journal refuses appends after an error: {self._failed}")
         seq = self.last_seq + 1
         line = _encode(seq, kind, data)
         if self._f is None or (self._size + len(line) > self.max_segment_bytes and self._size > 0):
             self._rotate(seq)
         assert self._f is not None
-        self._f.write(line)
-        self._f.flush()
+        try:
+            view = memoryview(line)
+            while view:
+                n = self._f.write(view)
+                if not n:
+                    raise OSError(errno.EIO, "short write to the journal")
+                view = view[n:]
+        except Exception as e:
+            self._undo_partial(e)
+            raise
         self._size += len(line)
         self.bytes_written += len(line)
         self.last_seq = seq
+        self._dirty = True
         now = time.monotonic()
         if self.fsync == "always" or (self.fsync == "interval" and
                                       now - self._last_sync >= self.interval_s):  # fmt: skip
             self.sync()
         return seq
 
+    def _undo_partial(self, err: Exception) -> None:
+        """Truncate a partly written record away, or stop accepting appends if that fails."""
+        assert self._f is not None
+        try:
+            os.ftruncate(self._f.fileno(), self._size)
+            log.warning("journal append failed (%s); the partial record was removed", err)
+        except OSError as e:
+            self._failed = f"{err}; removing the partial record failed: {e}"
+            log.error("journal append failed and could not be undone: %s", self._failed)
+
     def sync(self) -> None:
         if self._f is not None:
-            os.fsync(self._f.fileno())
+            try:
+                os.fsync(self._f.fileno())
+            except OSError as e:
+                # after a failed fsync the kernel's copy of the data is in doubt: stop (fail-stop)
+                self._failed = f"fsync failed: {e}"
+                log.error("journal fsync failed; refusing further appends: %s", e)
+                raise
             self._last_sync = time.monotonic()
             self.fsyncs += 1
+            self._dirty = False
+
+    def sync_if_due(self) -> bool:
+        """Under ``fsync="interval"``, sync if records appended since the last sync are at least
+        the interval old; the service calls this on a timer. Returns whether it synced."""
+        if (self.fsync == "interval" and self._dirty and self._failed is None
+                and time.monotonic() - self._last_sync >= self.interval_s):  # fmt: skip
+            self.sync()
+            return True
+        return False
 
     def _rotate(self, first_seq: int) -> None:
         if self._f is not None:
             self.sync()
             self._f.close()
         path = self.dir / f"{_PREFIX}{first_seq:012d}{_SUFFIX}"
-        self._f = open(path, "ab")  # noqa: SIM115
+        self._f = open(path, "ab", buffering=0)  # noqa: SIM115
         self._size = 0
         with contextlib.suppress(OSError):
             fd = os.open(self.dir, os.O_RDONLY)
