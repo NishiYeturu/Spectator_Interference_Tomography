@@ -28,7 +28,7 @@ the reviewer would require, residual uncertainty and a verdict.
 | 09 | Kubernetes architecture and cloud infrastructure | 1 | [09](09-kubernetes-architecture.md) | **reject** |
 | 10 | Security and platform | 1 | [10](10-security-platform.md) | accept with required changes |
 | 11 | Incident commander | 2 | pending (after the drills) | - |
-| 12 | Hiring committee (portfolio claims) | 2 | pending (after the final report) | - |
+| 12 | Hiring committee (portfolio claims) | 3 | [12](12-hiring-committee.md) | accept with required changes |
 
 The second wave reviews what the first wave could not: drill records, the experiment, the
 ownership record and the portfolio claims, which did not exist yet. A final adversarial
@@ -195,6 +195,26 @@ report).
 | R7 backend-only TTFT and gateway loop lag reported for every E1-like run | E1's arrival-to-start delay **reported** from its window outputs (I48); a backend-only TTFT column: open |
 | R8 drill verdicts fail on SLO-bad events on untouched streams, and drill 3 on admitted-request TTFT | **open**; the error-rate drill's stable-stream TTFT after the rollback is recorded as I49 |
 | Minor: slo.yaml's comment on completions without a first token; four p95 rules; first-token definitions of gateway and load generator; usage tokens; Prometheus and monitor disagree on non-streaming timeouts; no retry for a stale keep-alive connection; network-latency shows as queue time; RUNBOOKS "Verified by" before the records existed | **open**, listed in the report; the RUNBOOKS citations become true with the drill reruns |
+
+## Remediation matrix (third wave)
+
+### 12 Hiring committee (portfolio claims)
+
+| Requirement | Status |
+|---|---|
+| R1 the repository link works or says it is private | **fixed** (`8c19510`): "private; access on request". Making it public is the owner's decision (final report, owner actions) |
+| R2 no personal-action verbs for work the AI did; the manuscript bullet says the drafting was AI-assisted | **fixed** (`8c19510`): "directed", "set the requirements", "commissioned"; the AI agent's part stated in the entry's own paragraph; "first author (AI-assisted drafting, disclosed; not peer reviewed)" |
+| R3 the contribution record covers the platform phase; "specified" credit traced or reattributed | **fixed** (`505b297`): CONTRIBUTION_RECORD section 4 lists the requirements the owner's directive set (the directive is not in the repository) and credits the review board's recommendations to the reviewers; the résumé claims only the requirements |
+| R4 tests for the untested safety requirements; the stream in every audit record; the Role's boundary | **fixed** (`d454867`, `4be958e`): tests for preconditions (alert name, stream, severity, `noop`), read and write timeouts, failed reads and rollbacks, the affected service in every record, and the Role's grants; each fails when its property is removed (checked by mutating `Trigger.matches` and the `wait_for` bound); `kubectl auth can-i` on the cluster saved. The audit logs saved before `d454867` lack the stream |
+| R5 a check for `--cache-ram`, or no "each fix has a test" | **fixed** (`3c1ed12`): the manifest check refuses a llama.cpp container without it; `tests/test_ci_manifests.py` |
+| R6 the timestamp error's ranges and the stand-in backend | **fixed** (`8c19510`) |
+| R7 "guided by profiling" only for the formatting fix | **fixed** (`8c19510`) |
+| R8 the sandbox incident not called a production outage; no postmortem claimed | **fixed** (`a61da3c`) |
+| R9 the older career files marked superseded and unlinked | **fixed** (`fca7263`) |
+| R10 drill figures written from the records by one script, with a test | **fixed** (`8c19510`): `scripts/ops/portfolio_numbers.py`, `tests/test_portfolio_numbers.py`; the paper's drill macros come from `experiments/make_tables_v3.py` |
+| R11 verification exercises for each claim, a bullet-to-check map, passes recorded as the candidate's own reviewed commits; week 3 fixed | **fixed** (`f6d4c9e`) |
+| R12 the minor items | **fixed** in the same commits: process versus machine crash, first and third harness, E1 pre-specified with three triggers and a no-action arm, the knee's realized rates, the loop lag at 1,250 requests/s, GC metrics without alerts, 1,360 requests/s, the 908 MiB caveat, at most once, 260 bytes, the acknowledgement tails of the sustained runs, I27's cause as likely, I45's limit, the README's badge, operating period and attribution, the data-access caveat and the unchecked proof in the summary; the I51 note in DRILLS.md comes with its results section |
+| Git author statistics over-attribute | **kept, disclosed**: the owner's directive required commits under his account with the AI's assistance disclosed; every commit carries the AI co-author trailer and CONTRIBUTION_RECORD says who did what |
 
 ## Disagreements
 
