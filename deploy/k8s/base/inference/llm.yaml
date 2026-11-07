@@ -2,6 +2,10 @@
 # route by weight and measure each version as its own stream. The model is shipped as an OCI
 # image (sit-model) and copied into an emptyDir by an init container: no hostPath, so the pods
 # run under the "restricted" Pod Security Standard.
+# --cache-ram 128: llama.cpp's server keeps a host-memory prompt cache whose default limit is
+# 8192 MiB, far above the container's memory limit; on the local cluster the stable server's
+# memory grew from 0.75 to 1.47 GiB of its 1.5 GiB limit in 80 minutes until
+# ContainerMemoryNearLimit fired (docs/operations/OPERATING_RECORD.md, Run 2).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -80,6 +84,8 @@ spec:
         - '1'
         - --metrics
         - --no-webui
+        - --cache-ram
+        - '128'
         ports:
         - name: http
           containerPort: 8080
@@ -199,6 +205,8 @@ spec:
         - '1'
         - --metrics
         - --no-webui
+        - --cache-ram
+        - '128'
         ports:
         - name: http
           containerPort: 8080

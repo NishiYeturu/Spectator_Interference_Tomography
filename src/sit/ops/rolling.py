@@ -4,6 +4,12 @@ Counts are integers kept in a ring buffer of per-window entries, so every runnin
 (no floating-point drift however long the monitor runs) and each window costs O(number of
 lookbacks). A lookback of ``L`` windows covers the last ``L`` closed windows; while fewer have
 closed it covers what there is, as Prometheus's ``rate`` does over a young series.
+
+The ring buffers dominate a stream's memory (a 3-day lookback is 4,320 entries per counter at
+60 s windows, for each SLO), so entries are stored in the narrowest unsigned type that holds them:
+``uint16`` until a window's count exceeds 65,535, then ``uint32``, then ``int64``. The sums stay
+Python integers, so this changes memory, not results (``docs/platform/BENCHMARKS.md``: about a
+quarter of the int64 size).
 """
 
 from __future__ import annotations
@@ -17,6 +23,10 @@ from sit.ops.slo import BurnRule, SLOSpec
 
 __all__ = ["BudgetTracker", "BurnEvaluation", "RollingCounts", "SLOState"]
 
+#: largest value each storage type of the ring buffers holds (keyed by numpy's dtype string)
+_MAX = {np.dtype(np.uint16).str: 0xFFFF, np.dtype(np.uint32).str: 0xFFFFFFFF,
+        np.dtype(np.int64).str: 2**63 - 1}  # fmt: skip
+
 
 class RollingCounts:
     """Per-window ``(valid, bad)`` counts with running sums over several lookbacks (in windows)."""
@@ -29,8 +39,8 @@ class RollingCounts:
             raise ValueError("lookbacks must be positive window counts")
         self._lookbacks = tuple(lbs)
         self._cap = lbs[-1]
-        self._valid = np.zeros(self._cap, dtype=np.int64)
-        self._bad = np.zeros(self._cap, dtype=np.int64)
+        self._valid = np.zeros(self._cap, dtype=np.uint16)
+        self._bad = np.zeros(self._cap, dtype=np.uint16)
         self._pos = 0
         self.pushed = 0
         self._sum_valid = dict.fromkeys(lbs, 0)
@@ -50,6 +60,10 @@ class RollingCounts:
                 self._sum_bad[lb] -= int(self._bad[j])
             self._sum_valid[lb] += valid
             self._sum_bad[lb] += bad
+        if valid > _MAX.get(self._valid.dtype.str, 0):  # widen before the value would wrap
+            wide = np.uint32 if valid <= 0xFFFFFFFF else np.int64
+            self._valid = self._valid.astype(wide)
+            self._bad = self._bad.astype(wide)
         self._valid[self._pos] = valid
         self._bad[self._pos] = bad
         self._pos = (self._pos + 1) % self._cap

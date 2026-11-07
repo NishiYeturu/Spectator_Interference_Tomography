@@ -205,6 +205,24 @@ def test_rolling_counts_equal_brute_force(pushes: list[tuple[int, int]], lbs: se
             assert rc.totals(lb) == (sum(x for x, _ in tail), sum(y for _, y in tail))
 
 
+def test_rolling_counts_widen_their_storage_without_losing_a_count() -> None:
+    """Entries start as uint16 (the memory budget, BENCHMARKS.md) and widen exactly when a
+    window's count would not fit; every sum stays exact across the change."""
+    rc = RollingCounts([2, 3])
+    pushes = [(10, 1), (70_000, 5), (3, 3), (5_000_000_000, 7), (1, 0)]
+    hist: list[tuple[int, int]] = []
+    dtypes = []
+    for v, b in pushes:
+        rc.push(v, b)
+        hist.append((v, b))
+        dtypes.append(rc._valid.dtype.name)
+        for lb in (2, 3):
+            tail = hist[-lb:]
+            assert rc.totals(lb) == (sum(x for x, _ in tail), sum(y for _, y in tail))
+    assert dtypes == ["uint16", "uint32", "uint32", "int64", "int64"]
+    assert RollingCounts([4320]).nbytes() == 2 * 4320 * 2
+
+
 def test_burn_rates_need_both_windows_and_enough_events() -> None:
     spec = parse_slo_config(_slo_doc(alerting={"min_events": 50, "rules": [
         {"long": "1h", "short": "5m", "burn_rate": 10, "severity": "page"}]})).slos[0]  # fmt: skip

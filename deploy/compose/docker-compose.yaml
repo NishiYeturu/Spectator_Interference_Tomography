@@ -33,12 +33,12 @@ services:
   llm-stable:
     <<: *llama
     command: ["-m", "/models/${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}", "--host", "0.0.0.0",
-              "--port", "8080", "-c", "4096", "-np", "2", "-t", "1", "--metrics", "--no-webui"]
+              "--port", "8080", "-c", "4096", "-np", "2", "-t", "1", "--metrics", "--no-webui", "--cache-ram", "128"]
     cpus: 1.0
   llm-canary:
     <<: *llama
     command: ["-m", "/models/${MODEL_FILE:-smollm2-360m-instruct-q8_0.gguf}", "--host", "0.0.0.0",
-              "--port", "8080", "-c", "4096", "-np", "2", "-t", "1", "--metrics", "--no-webui"]
+              "--port", "8080", "-c", "4096", "-np", "2", "-t", "1", "--metrics", "--no-webui", "--cache-ram", "128"]
     cpus: 1.0
 
   gateway:
