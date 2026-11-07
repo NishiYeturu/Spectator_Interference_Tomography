@@ -366,6 +366,30 @@ normal windows, where the bound is vacuous or nearly so. On the one-year trace (
 \res{CUHPOneImplied} of them \cref{thm:track} alone guarantees it, so only the sixth
 (\res{CUHPOneTestedNormal} normal windows) tests it.
 
+\Cref{tab:perrun} sets the bound of \cref{thm:track} beside the realized false-alarm rates of
+both tracking settings in every analysed stratum (exploratory; the one-year trace's rows were
+computed after the final internal review, from a refit that reproduced its registered TEST
+decisions \res{CUReplayExact}). The chained tracker carries one threshold through TEST, so its
+bound is the theorem's constant over the stratum's normal windows. Per-run tracking, the
+registered primary setting, starts every TEST day from the calibrated threshold, and each restart
+adds the constant again: its bound is below 10 points in \res{PRUnderTen} of the \res{PRStrata}
+strata and 100 points or more, so vacuous, in \res{PRVacuous}; on the one-year trace it is
+\res{CUPerRunMin} to \res{CUPerRunMax} points. The per-run rates reported in this paper are what
+these streams gave, not something the guarantee ensured.
+
+\begin{table}[t]
+\centering
+\caption{The bound of \cref{thm:track} on the pooled false-alarm error over TEST, beside the
+realized rate at a 5\% target (SIT-forecast; exploratory), for the chained tracker (one threshold
+through TEST) and for per-run tracking (a fresh tracker from the calibrated threshold every TEST
+day: the registered primary setting). A bound of 100 points or more says nothing. Source:
+\texttt{experiments/production/guarantee.py}; the one-year trace's rows from its post hoc run
+(\texttt{--only chutes}).}
+\label{tab:perrun}
+\small
+\restabvtwo{v3_perrun}
+\end{table}
+
 Thresholds fixed on the days just before TEST (\cref{tab:rules}) failed in opposite directions on
 different streams. On FreeInference's busiest stream, where traffic per day doubled and the window
 p95 became less noisy, every one under-alarmed (split-conformal
