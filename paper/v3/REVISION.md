@@ -18,7 +18,12 @@ with the summaries. Every number below is from a committed, generated table.
 | Figure 1 caption, discussion | 95% cluster-bootstrap intervals | flagged: the paper's own coverage simulation finds this method falsely excluding the true value in 23-48% of replications (worst simulated dependence per source) | `results/dependence/coverage.csv` |
 | Evidence section | dependence analyses "for every source" | for every source but the one-year trace, with the reasons its clustered values and day-level bound are weaker | review 08, defect 5 |
 
+Done since: an appendix on the monitoring platform reported only as a descriptive engineering
+pilot (appendix F; review 08, R8), whose benchmark figures come from the third harness and whose
+E1 paragraph says that the gateway's own delay is inside the measured TTFT (review 04); and a claims
+trace for v0.3 (`python -m experiments.claims_v3 --check` writes `paper/v3/CLAIMS.md` and fails on
+any number without a generated definition).
+
 Still open (listed in `docs/reviews/REVIEW_BOARD.md`): a missing-TTFT sensitivity analysis of the
-one-year trace (review 07, item 3; review 08, R3), adding the one-year trace to the coverage
-simulation, extending the claims trace (`experiments/claims.py`) to v0.3, and an appendix on the
-monitoring platform reported only as a descriptive engineering pilot (review 08, R8).
+one-year trace (review 07, item 3; review 08, R3), and adding the one-year trace to the coverage
+simulation.
