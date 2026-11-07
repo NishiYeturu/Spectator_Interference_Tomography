@@ -216,6 +216,28 @@ def test_gen_reproduces_the_committed_rules_alertmanager_config_and_dashboards(
     assert capsys.readouterr().out == rules.read_text()
 
 
+def test_the_alertmanager_config_follows_the_services_alert_policy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AUDIT_V3 I41: ``sit gen alertmanager --config`` ignored the file, so Alertmanager grouped
+    with the defaults whatever the service's policy said."""
+    monkeypatch.chdir(REPO)
+    cfg = tmp_path / "sit.yaml"
+    cfg.write_text(
+        (REPO / "deploy/config/sit.yaml")
+        .read_text()
+        .replace("group_wait: 30s", "group_wait: 10s")
+        .replace("repeat_interval: 4h", "repeat_interval: 2h")
+    )
+    for name in ("slo.yaml", "actions.yaml"):  # the files it names, next to it
+        (tmp_path / name).write_text((REPO / "deploy/config" / name).read_text())
+    out = tmp_path / "am.yml"
+    assert cli_main(["gen", "alertmanager", "--config", str(cfg), "--out", str(out)]) == 0
+    route = yaml.safe_load(out.read_text())["route"]
+    assert route["group_wait"] == "10s" and route["repeat_interval"] == "7200s"
+    assert route["group_interval"] == "300s" and route["group_by"] == ["stream"]
+
+
 def test_rules_need_a_histogram_bucket_bound_and_a_gateway_metric(tmp_path: Path) -> None:
     def slo(sli: dict[str, Any]) -> Path:
         p = tmp_path / "slo.yaml"
@@ -443,6 +465,16 @@ def test_operator_commands_against_a_live_monitor(
     edited.write_text("\n".join([json.dumps(first), *lines[1:]]) + "\n")
     assert cli_main(["audit", "verify", str(edited)]) == 1
     assert capsys.readouterr().out.startswith("FAIL ")
+
+    # the monitor's window outputs as a windows CSV (the input of `sit fit`)
+    outputs = stack.cfg.parent / "outputs.jsonl"
+    assert cli_main(["export-windows", "--outputs", str(outputs), "--stream", "chat/a",
+                     "--out", str(tmp_path / "w.csv")]) == 0  # fmt: skip
+    info = json.loads(capsys.readouterr().out)
+    assert info["stream"] == "chat/a" and info["windows"] > 0 and info["width_s"] == 1.0
+    assert cli_main(["export-windows", "--outputs", str(outputs), "--stream", "chat/none",
+                     "--out", str(tmp_path / "x.csv")]) == 1  # fmt: skip
+    assert "no windows" in capsys.readouterr().err
 
     # a gate that sees no new traffic has verified nothing, so it fails
     assert cli_main(["slo-gate", "--url", url, "--token-file", oper, "--streams", "chat/a",

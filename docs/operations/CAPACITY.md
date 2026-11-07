@@ -69,7 +69,7 @@ caps for concurrency limits; they bound records held, open or finished.
 
 With two streams at 4:1 (the reference split) the per-stream bound binds first: the stable stream
 reaches it at about 1,360 requests/s in total. These are derived from the configuration with
-uniform completions and no bursts; SUSTAINED_SENTENCE
+uniform completions and no bursts. The third harness checked them over HTTP, 13 minutes per rate, with the deployed configuration and two streams at 4:1: every event was applied at 1,000 and 1,250 requests/s, and at 1,500 requests/s the per-stream bound refused 6.1% of the events (`inflight_full`), as the table predicts (BENCHMARKS.md, "Sustained ingest").
 
 ### Memory
 
