@@ -106,7 +106,9 @@ def reference_counts(
     """Per (stream, window) outcome counts under the engine's rules, computed the obvious way:
     remember every terminal event that was not late when it arrived (first one per request wins),
     expire requests without one at the window of (earliest event time + timeout), never in a
-    window already closed when that event arrived, and assign each request to one window."""
+    window already closed when that event arrived, and assign each request to one window. A
+    request whose terminal event arrives late is retired: it is never reported missing, and its
+    later events change nothing (final review 06)."""
     w, lat, timeout = cfg.width_s, cfg.allowed_lateness_s, cfg.request_timeout_s
 
     def win(t: float) -> int:
@@ -116,6 +118,7 @@ def reference_counts(
     first_seen: dict[tuple[str, str], tuple[float, int]] = {}
     terminal: dict[tuple[str, str], Event] = {}
     expired: set[tuple[str, str]] = set()
+    retired_late: set[tuple[str, str]] = set()
     counts: dict[tuple[str, int], dict[str, int]] = {}
 
     def close_through(k_target: int) -> None:
@@ -124,7 +127,8 @@ def reference_counts(
         while closed_before < k_target:
             k = closed_before
             for key, (_, k_exp) in list(first_seen.items()):
-                if k_exp == k and key not in terminal and key not in expired:
+                if (k_exp == k and key not in terminal and key not in expired
+                        and key not in retired_late):  # fmt: skip
                     expired.add(key)
                     c = counts.setdefault((key[0], k), {})
                     c["missing"] = c.get("missing", 0) + 1
@@ -140,11 +144,12 @@ def reference_counts(
             if closed_before is None:
                 closed_before = win(e.t - lat)
             key = (e.stream, e.request_id)
-            if key in expired:
+            if key in expired or key in retired_late:
                 continue
             if key not in first_seen:
                 if e.phase.terminal and win(e.t) < closed_before:
-                    continue  # late, and never seen
+                    retired_late.add(key)  # late, and never seen: its later events change nothing
+                    continue
                 if win(e.t + timeout) < closed_before:
                     continue  # its timeout passed before it was first seen
                 first_seen[key] = (e.t, max(win(e.t + timeout), closed_before))
@@ -154,7 +159,8 @@ def reference_counts(
                 first_seen[key] = (e.t, min(k_new, first_seen[key][1]))
             if e.phase.terminal and key not in terminal:
                 if win(e.t) < closed_before:
-                    continue  # late
+                    retired_late.add(key)  # late: retired, never reported missing
+                    continue
                 terminal[key] = e
                 out = e.outcome
                 assert out is not None

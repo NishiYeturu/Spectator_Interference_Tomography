@@ -417,6 +417,11 @@ class Engine:
             if retired is not None:
                 return "late_after_expiry" if retired[1] else "duplicate"
             if ev.phase.terminal and self.window_of(ev.t) < self.next_k:
+                # late, and never seen: remember its id (within the deduplication bound), so an
+                # earlier event of the same request delivered after it is not taken for a new
+                # request that would later be reported missing (final review 06)
+                if self._dedup() < self.cfg.max_dedup_total:
+                    self._retire_late(st, rid)
                 return "late"
             if self.window_of(ev.t + timeout) < self.next_k:
                 # an unknown request whose timeout has already passed: tracking it could only
@@ -437,6 +442,10 @@ class Engine:
             st.expiry_index.setdefault(k_exp, []).append(rid)
             _expiry_of(st)[rid] = k_exp
         elif ev.phase.terminal and rec.terminal is None and self.window_of(ev.t) < self.next_k:
+            # Its window has closed: count it late and retire the request now. Kept open, it
+            # was reported a second time, as missing, when its timeout expired (final review 06):
+            # it had a terminal event within the timeout, so by definition it is not missing.
+            self._retire_late(st, rid)
             return "late"
         else:
             # The request expires at its *earliest* event plus the timeout, whatever order its
@@ -531,6 +540,19 @@ class Engine:
         self.incidents.tick(t_end, at=self.clock)
         self._retire_idle(t_end)
         return out
+
+    def _retire_late(self, st: _Stream, rid: str) -> None:
+        """Retire a request whose terminal event arrived after its window closed (forgetting its
+        open record, if it has one); its id is kept for deduplication like a finished request's."""
+        assert self.next_k is not None
+        if st.records.pop(rid, None) is not None and self._inflight_total is not None:
+            self._inflight_total -= 1
+        _expiry_of(st).pop(rid, None)
+        retain = self.next_k + max(1, math.ceil(self.cfg.dedup_retention_s / self.cfg.width_s))
+        st.retired[rid] = (retain, False)
+        st.retire_index.setdefault(retain, []).append(rid)
+        if self._dedup_total is not None:
+            self._dedup_total += 1
 
     def _close_stream(self, st: _Stream, k: int, t_start: float,
                       t_end: float) -> tuple[WindowRecord, list[LabelRecord]]:  # fmt: skip

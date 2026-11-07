@@ -375,3 +375,16 @@ def test_detectors_are_installed_on_a_running_engine() -> None:
     assert len(ch) == 3 and all(st.detector is None for st in eng.streams.values())
     restored = pickle.loads(pickle.dumps(eng))
     assert restored.streams["chat/a"].detector_source is None
+
+
+def test_a_late_terminal_event_is_late_and_not_also_missing() -> None:
+    """Final review 06: a request whose terminal event arrives after its window closed was
+    counted late and then, when its timeout expired, reported again as missing."""
+    eng = _engine()
+    eng.ingest([Event("chat/a", "x", Phase.ARRIVED, T0)])
+    eng.advance(T0 + 30.0)  # the window of T0 + 5 has closed
+    assert eng.ingest([Event("chat/a", "x", Phase.COMPLETED, T0 + 5.0)])["late"] == 1
+    # its id is kept for deduplication: a repeat is a duplicate, not a new request
+    assert eng.ingest([Event("chat/a", "x", Phase.COMPLETED, T0 + 5.0)])["duplicate"] == 1
+    outs = windows(eng.advance(T0 + 400.0))  # well past the request timeout
+    assert sum(w.counts.get("missing", 0) for w in outs) == 0
