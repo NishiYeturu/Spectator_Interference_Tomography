@@ -101,6 +101,9 @@ Prometheus's first and last firing samples (15 s resolution).
 | 12:45 | the work done during E1 (worktree branch `wip/during-e1`, reviews 02 and 04 and their remediation) merged into this branch; the deployed images are still the pre-merge build | git history |
 | 12:48:37 | the load generator scaled to 0 (no experiment running; the test suite and then the benchmarks need the CPU) | `kubectl scale` |
 | 12:54:12 | the whole cluster paused (`docker pause`) for the third benchmark harness, which needs the host's two vCPUs to itself; the platform records nothing while paused | `docker pause sit-control-plane` |
+| (during E1) 09:55, 11:20, 11:50 | three scheduled health checks failed ("connection refused" from the new job pod to `monitor:8080`), and at 10:17 the hourly backup failed in both of its pods the same way; the 11:17 and 12:17 backups succeeded. Found after E1, from the jobs' logs. The running image (`sit:eb67c9d8d35b`, built 06:50) predates the jobs' retry of a refused connection (I27, committed 07:44), which E1's rule of no changes during the experiment kept out; each failed pod ran for one second and tried once | `kubectl logs` of the failed pods |
+| 13:53-14:04 | the third harness's stall test rerun at 1,000 streams (cluster still paused): every stall under 1 s, so `engine.max_streams` lowered to 1,000 (I40) | `results/bench-ops/v3-stall-1000/` |
+| 14:13:41 | cluster unpaused; then the image rebuilt from `2e95580` and redeployed with the kind-e1 overlay (revision 2026-11-07.4-e1) | `docker unpause`, `scripts/local/kind-up.sh` |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the

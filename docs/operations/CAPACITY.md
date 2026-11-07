@@ -124,7 +124,7 @@ buffer). Measured by the third harness at commit `205b4e3`: a window close at 20
 stream per window takes about 227 µs per stream (0.45 s for 2,000
 streams), and each finished request adds about 5.6 µs, so a close grows with traffic
 as well as with streams (review 04); a checkpoint of 1,000 streams takes 0.33 s. Run as a
-whole at the stream bound (2,000 streams at 667 requests/s for 11 minutes, with window closes, 12 checkpoints and one backup), every event was applied, but the monitor's slowest answer to its health check took 1,362 ms: checkpoints of 154 MB took 1.15 s each on the loop, over the 1 s at which `MonitorLoopStalled` tickets (AUDIT_V3 I40). At 1,000 streams and the same per-stream traffic (333 requests/s, run separately at `ffa7838`) the slowest answer took 667 ms and checkpoints 0.60 s, so the deployed `engine.max_streams` is now 1,000. The consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
+whole at the stream bound then configured (2,000 streams at 667 requests/s for 11 minutes, with window closes, 12 checkpoints and one backup), every event was applied, but the monitor's slowest answer to its health check took 1,362 ms: checkpoints of 154 MB took 1.15 s each on the loop, over the 1 s at which `MonitorLoopStalled` tickets (AUDIT_V3 I40). At 1,000 streams and the same per-stream traffic (333 requests/s, run separately at `ffa7838`) the slowest answer took 667 ms and checkpoints 0.60 s, so the deployed `engine.max_streams` is now 1,000. The consumer now yields between inputs, so a backlog no longer runs as one uninterrupted step, and
 `sit_event_loop_lag_seconds` measures what the loop really did (`MonitorLoopStalled` at over 1 s,
 repeatedly; the readiness probe fails after 8 s).
 
