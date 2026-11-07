@@ -75,6 +75,16 @@ Prometheus's first and last firing samples (15 s resolution).
 | 06:20, 06:25 | **two scheduled health checks failed** ("connection refused" from a new pod to the monitor's Service) while the monitor was ready and scraped throughout; the 06:30 check passed. Most likely the NetworkPolicy controller had not yet admitted the new pods after the pause (its heartbeat was missed at 06:16:54); not confirmed | job logs, Prometheus |
 | 06:21:55 | **the first mitigation that held:** `rollback-canary` (enforce, under drill 1's authorization) scaled the canary to 0 and verified it (audit 22-24), but the authorization should not have covered that action; drill 1 was stopped and drills now authorize only the actions they test | audit log |
 | 06:32 | redeployed with the first review wave's fixes (`c7ec2a9` onward); the monitor recovered from its checkpoint (sequence 13836, nothing to replay, 0.19 s) | monitor log |
+| 06:35-06:47 | drill 1, second attempt, stopped before its fault for the load change of E1's amendment 6 (`results/drills/superseded/cpu-saturation-0635/`) | samples |
+| 06:40 | **a third scheduled health check failed** the same way ("connection refused" to `monitor:8080`), as had the first pod of the 06:17 backup job (the job's retry succeeded). kube-state-metrics reported the monitor ready and Prometheus scraped it throughout (the only gap was the 06:32 redeploy). Each job pod made one attempt; the probe and the backup now retry a refused connection twice (`4c9c390`). Cause still unconfirmed | job logs, Prometheus |
+| 06:48:00 | the load generator's container restarted after the operator ran a command in it with `kubectl exec` | restart count |
+| 06:51 | redeployed (commit `734586a`, image `sit:eb67c9d8d35b`) with a first token for every request (`--ignore-eos`) | `kind-up` |
+| 06:52:48-07:02:51 | drill 1 (CPU saturation, K = 2), the pilot of experiment E1: the stable stream's window p95 TTFT stayed at or below 1.77 s, about four requests took over 2 s, no alert fired and no incident opened, so the drill's machine verdict is "fail" (its expected alerts did not fire); the fault was too weak to breach the SLO | `results/drills/cpu-saturation/` |
+| 07:07 | kube-state-metrics redeployed to export ReplicaSets (failed rollouts for the ownership report) | `kind-up` |
+| 07:07:47-07:17:52 | E1's fault-only check at K = 4: at most 1.67 s, no breach | `results/experiments/e1/check-k4.json` |
+| 07:22 | the load generator's rate raised from 0.5 to 0.8 requests per second (E1 amendment 7) | `deploy/k8s/testing/loadgen.yaml` |
+| 07:22:44-07:32:49 | E1's check repeated at 0.8 requests per second: two windows above 2 s (3.29 s, 2.08 s), nine bad requests | `check-k4-rate0.8.json` |
+| 07:39 | E1's training episodes begin (every episode is listed in `results/experiments/e1/episodes.jsonl`) | E1 runner |
 
 What this run showed, beyond the fixes listed: the alerting caught every injected and
 unplanned failure that reached a monitored signal (crash loops, the monitor outage, the
