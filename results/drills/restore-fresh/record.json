@@ -1,0 +1,391 @@
+{
+ "procedure": "docs/operations/DISASTER_RECOVERY.md#restore",
+ "mode": "fresh",
+ "build": {
+  "commit": "84406effdb7a8b2925474bda127b506deca9bad9",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-6bb786b766-b7kzl/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ },
+ "before_backup": {
+  "windows_closed": 344,
+  "counts": {
+   "applied": 53821,
+   "duplicate": 0,
+   "conflict": 0,
+   "order": 0,
+   "late": 0,
+   "late_after_expiry": 0,
+   "future": 0,
+   "unknown_stream": 0,
+   "stream_limit": 0,
+   "inflight_full": 0
+  },
+  "incidents_open": 3,
+  "records": 0,
+  "dedup_entries": 66,
+  "streams": 2,
+  "retired_streams": 0,
+  "next_window": 29901048,
+  "journal_last_seq": 40276,
+  "last_checkpoint_seq": 40258,
+  "config_revision": "2026-11-07.4-e1",
+  "incident_ids": [
+   "INC-00001",
+   "INC-00002",
+   "INC-00003",
+   "INC-00004",
+   "INC-00005",
+   "INC-00006",
+   "INC-00007"
+  ]
+ },
+ "after_backup": {
+  "windows_closed": 344,
+  "counts": {
+   "applied": 53821,
+   "duplicate": 0,
+   "conflict": 0,
+   "order": 0,
+   "late": 0,
+   "late_after_expiry": 0,
+   "future": 0,
+   "unknown_stream": 0,
+   "stream_limit": 0,
+   "inflight_full": 0
+  },
+  "incidents_open": 3,
+  "records": 0,
+  "dedup_entries": 66,
+  "streams": 2,
+  "retired_streams": 0,
+  "next_window": 29901048,
+  "journal_last_seq": 40285,
+  "last_checkpoint_seq": 40281,
+  "config_revision": "2026-11-07.4-e1",
+  "incident_ids": [
+   "INC-00001",
+   "INC-00002",
+   "INC-00003",
+   "INC-00004",
+   "INC-00005",
+   "INC-00006",
+   "INC-00007"
+  ]
+ },
+ "backup": {
+  "path": "/backups/backup-20261107T144837Z.tar.gz",
+  "created": 1794062917.4685915,
+  "journal_last_seq": 40281,
+  "checkpoint": {
+   "file": "checkpoints/state-000000040281.ckpt",
+   "seq": 40281,
+   "payload_sha256": "2c51d0a0fbdd623b6fffddbc21976ef8f4a9aeb93c6aba65b1671d647b52a952"
+  }
+ },
+ "at_loss": {
+  "windows_closed": 344,
+  "counts": {
+   "applied": 53821,
+   "duplicate": 0,
+   "conflict": 0,
+   "order": 0,
+   "late": 0,
+   "late_after_expiry": 0,
+   "future": 0,
+   "unknown_stream": 0,
+   "stream_limit": 0,
+   "inflight_full": 0
+  },
+  "incidents_open": 3,
+  "records": 0,
+  "dedup_entries": 66,
+  "streams": 2,
+  "retired_streams": 0,
+  "next_window": 29901048,
+  "journal_last_seq": 40289,
+  "last_checkpoint_seq": 40281,
+  "config_revision": "2026-11-07.4-e1",
+  "incident_ids": [
+   "INC-00001",
+   "INC-00002",
+   "INC-00003",
+   "INC-00004",
+   "INC-00005",
+   "INC-00006",
+   "INC-00007"
+  ]
+ },
+ "old_volume": "pvc-f8423748-0559-4c11-99e3-9ff19f75a1a5",
+ "new_volume": "pvc-ba52d775-047d-4b41-a0b0-0632d1a75449",
+ "after_restore": {
+  "windows_closed": 344,
+  "counts": {
+   "applied": 53821,
+   "duplicate": 0,
+   "conflict": 0,
+   "order": 0,
+   "late": 0,
+   "late_after_expiry": 0,
+   "future": 0,
+   "unknown_stream": 0,
+   "stream_limit": 0,
+   "inflight_full": 0
+  },
+  "incidents_open": 3,
+  "records": 0,
+  "dedup_entries": 66,
+  "streams": 2,
+  "retired_streams": 0,
+  "next_window": 29901048,
+  "journal_last_seq": 40289,
+  "last_checkpoint_seq": 40281,
+  "config_revision": "2026-11-07.4-e1",
+  "incident_ids": [
+   "INC-00001",
+   "INC-00002",
+   "INC-00003",
+   "INC-00004",
+   "INC-00005",
+   "INC-00006",
+   "INC-00007"
+  ]
+ },
+ "checks": {
+  "restore_pod_succeeded": true,
+  "monitor_ready": true,
+  "audit_chain_verified": true,
+  "new_volume_differs_from_old": true,
+  "journal_seq_at_least_backup": true,
+  "backup_did_not_change_state": true,
+  "state_equal_to_backup": {
+   "windows_closed": true,
+   "counts": true,
+   "incidents_open": true,
+   "records": true,
+   "dedup_entries": true,
+   "streams": true,
+   "retired_streams": true,
+   "next_window": true
+  },
+  "incidents_equal": true
+ },
+ "recovery_point": {
+  "backup_created": 1794062917.4685915,
+  "loss_at": 1794062930.26713,
+  "seconds_of_input_lost": 12.8,
+  "journal_records_lost": 8
+ },
+ "recovery_time_s": 15.1,
+ "result": "restored into a new volume; state as backed up",
+ "timeline": [
+  {
+   "t": "2026-11-07T14:45:10Z",
+   "what": "load generator stopped",
+   "was": "1"
+  },
+  {
+   "t": "2026-11-07T14:48:41Z",
+   "what": "backup job",
+   "job": "backup-restore-drill-0-1794062913",
+   "succeeded": true,
+   "output": "retrying after: <urlopen error [Errno 111] Connection refused>\n{\"path\": \"/backups/backup-20261107T144837Z.tar.gz\", \"bytes\": 1326250, \"checkpoint_seq\": 40281, \"journal_last_seq\": 40281, \"files\": 3}"
+  },
+  {
+   "t": "2026-11-07T14:48:41Z",
+   "what": "backup bracket",
+   "attempt": 0,
+   "unchanged": true,
+   "before": {
+    "windows_closed": 344,
+    "counts": {
+     "applied": 53821,
+     "duplicate": 0,
+     "conflict": 0,
+     "order": 0,
+     "late": 0,
+     "late_after_expiry": 0,
+     "future": 0,
+     "unknown_stream": 0,
+     "stream_limit": 0,
+     "inflight_full": 0
+    },
+    "incidents_open": 3,
+    "records": 0,
+    "dedup_entries": 66,
+    "streams": 2,
+    "retired_streams": 0,
+    "next_window": 29901048,
+    "journal_last_seq": 40276,
+    "last_checkpoint_seq": 40258,
+    "config_revision": "2026-11-07.4-e1",
+    "incident_ids": [
+     "INC-00001",
+     "INC-00002",
+     "INC-00003",
+     "INC-00004",
+     "INC-00005",
+     "INC-00006",
+     "INC-00007"
+    ]
+   },
+   "after": {
+    "windows_closed": 344,
+    "counts": {
+     "applied": 53821,
+     "duplicate": 0,
+     "conflict": 0,
+     "order": 0,
+     "late": 0,
+     "late_after_expiry": 0,
+     "future": 0,
+     "unknown_stream": 0,
+     "stream_limit": 0,
+     "inflight_full": 0
+    },
+    "incidents_open": 3,
+    "records": 0,
+    "dedup_entries": 66,
+    "streams": 2,
+    "retired_streams": 0,
+    "next_window": 29901048,
+    "journal_last_seq": 40285,
+    "last_checkpoint_seq": 40281,
+    "config_revision": "2026-11-07.4-e1",
+    "incident_ids": [
+     "INC-00001",
+     "INC-00002",
+     "INC-00003",
+     "INC-00004",
+     "INC-00005",
+     "INC-00006",
+     "INC-00007"
+    ]
+   }
+  },
+  {
+   "t": "2026-11-07T14:48:45Z",
+   "what": "read-manifest",
+   "pod": "read-manifest-1794062921",
+   "phase": "Succeeded",
+   "output": "{\"ok\": true, \"checkpoint_seq\": 40281, \"files\": [\"audit/actions.jsonl\", \"checkpoints/state-000000040281.ckpt\", \"journal/journal-000000000001.jsonl\"]}\n{\"created\": 1794062917.4685915, \"journal_last_seq\": 40281, \"checkpoint\": {\"file\": \"checkpoints/state-000000040281.ckpt\", \"seq\": 40281, \"payload_sha256\": \"2c51d0a0fbdd623b6fffddbc21976ef8f4a9aeb93c6aba65b1671d647b52a952\"}}\n"
+  },
+  {
+   "t": "2026-11-07T14:48:45Z",
+   "what": "state at the loss",
+   "status": {
+    "windows_closed": 344,
+    "counts": {
+     "applied": 53821,
+     "duplicate": 0,
+     "conflict": 0,
+     "order": 0,
+     "late": 0,
+     "late_after_expiry": 0,
+     "future": 0,
+     "unknown_stream": 0,
+     "stream_limit": 0,
+     "inflight_full": 0
+    },
+    "incidents_open": 3,
+    "records": 0,
+    "dedup_entries": 66,
+    "streams": 2,
+    "retired_streams": 0,
+    "next_window": 29901048,
+    "journal_last_seq": 40289,
+    "last_checkpoint_seq": 40281,
+    "config_revision": "2026-11-07.4-e1",
+    "incident_ids": [
+     "INC-00001",
+     "INC-00002",
+     "INC-00003",
+     "INC-00004",
+     "INC-00005",
+     "INC-00006",
+     "INC-00007"
+    ]
+   }
+  },
+  {
+   "t": "2026-11-07T14:48:50Z",
+   "what": "state volume lost",
+   "claim": "state-monitor-0",
+   "old_volume_retained": "pvc-f8423748-0559-4c11-99e3-9ff19f75a1a5"
+  },
+  {
+   "t": "2026-11-07T14:48:50Z",
+   "what": "new empty claim",
+   "claim": "state-monitor-0"
+  },
+  {
+   "t": "2026-11-07T14:48:58Z",
+   "what": "restore",
+   "pod": "restore-1794062930",
+   "phase": "Succeeded",
+   "output": "{\"ok\": true, \"checkpoint_seq\": 40281, \"files\": [\"audit/actions.jsonl\", \"checkpoints/state-000000040281.ckpt\", \"journal/journal-000000000001.jsonl\"]}\n{\"restored\": [\"audit/actions.jsonl\", \"checkpoints/state-000000040281.ckpt\", \"journal/journal-000000000001.jsonl\"], \"checkpoint_seq\": 40281, \"journal_last_seq\": 40281, \"moved_aside\": null}\n/var/lib/sit:\naudit\ncheckpoints\njournal\n\n/var/lib/sit/audit:\nactions.jsonl\n\n/var/lib/sit/checkpoints:\nstate-000000040281.ckpt\n\n/var/lib/sit/journal:\njournal-000000000001.jsonl\n"
+  },
+  {
+   "t": "2026-11-07T14:49:05Z",
+   "what": "monitor ready",
+   "ready": true,
+   "recovery_time_s": 15.1,
+   "recovered": [
+    "{\"ts\": 1794062940.891, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"recovered\", \"checkpoint\": \"/var/lib/sit/checkpoints/state-000000040281.ckpt\", \"checkpoint_seq\": 40281, \"replayed\": 0, \"skipped\": [], \"torn_bytes\": 0, \"seconds\": 0.3089752310042968}"
+   ]
+  },
+  {
+   "t": "2026-11-07T14:49:09Z",
+   "what": "state after the restore",
+   "status": {
+    "windows_closed": 344,
+    "counts": {
+     "applied": 53821,
+     "duplicate": 0,
+     "conflict": 0,
+     "order": 0,
+     "late": 0,
+     "late_after_expiry": 0,
+     "future": 0,
+     "unknown_stream": 0,
+     "stream_limit": 0,
+     "inflight_full": 0
+    },
+    "incidents_open": 3,
+    "records": 0,
+    "dedup_entries": 66,
+    "streams": 2,
+    "retired_streams": 0,
+    "next_window": 29901048,
+    "journal_last_seq": 40289,
+    "last_checkpoint_seq": 40281,
+    "config_revision": "2026-11-07.4-e1",
+    "incident_ids": [
+     "INC-00001",
+     "INC-00002",
+     "INC-00003",
+     "INC-00004",
+     "INC-00005",
+     "INC-00006",
+     "INC-00007"
+    ]
+   }
+  },
+  {
+   "t": "2026-11-07T14:49:10Z",
+   "what": "audit verify",
+   "returncode": 0,
+   "output": "OK /var/lib/sit/audit/actions.jsonl: 18 records verified; last hash b09dfee8fb2689ca6d7c13c3e4c9cb5d8f0a386d955936dd0371b0066445770e\n"
+  },
+  {
+   "t": "2026-11-07T14:49:10Z",
+   "what": "load generator restored",
+   "replicas": "1"
+  }
+ ]
+}

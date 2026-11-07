@@ -1,0 +1,147 @@
+[
+ {
+  "id": "INC-00001",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794042415.0865197,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794043961.6337144,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "AvailabilityBurnRate{'backend': 'canary', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '3d-6h'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00002",
+  "key": {},
+  "severity": "info",
+  "state": "resolved",
+  "opened_at": 1794046915.0212462,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794047257.6160061,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "drill-harness",
+  "alerts": [
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00003",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794049411.0972946,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794050040.0,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "policy",
+  "alerts": [
+   "TailLatencyBreach{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 4,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00004",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "resolved",
+  "opened_at": 1794052651.4729357,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": 1794053280.0,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": "policy",
+  "alerts": [
+   "TailLatencyBreach{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00005",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "ticket",
+  "state": "open",
+  "opened_at": 1794060836.368858,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": null,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": null,
+  "alerts": [
+   "StreamSilent{'source': 'sit-engine', 'stream': 'chat/stable'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00006",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "ticket",
+  "state": "open",
+  "opened_at": 1794060836.382065,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": null,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": null,
+  "alerts": [
+   "StreamSilent{'source': 'sit-engine', 'stream': 'chat/canary'}"
+  ],
+  "timeline_entries": 2,
+  "timeline_dropped": 0
+ },
+ {
+  "id": "INC-00007",
+  "key": {},
+  "severity": "ticket",
+  "state": "open",
+  "opened_at": 1794060860.6696599,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": null,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "resolved_by": null,
+  "alerts": [
+   "BackupStale{'cronjob': 'monitor-backup', 'instance': 'kube-state-metrics:8080', 'job': 'kube-state-metrics', 'namespace': 'sit', 'source': 'prometheus'}",
+   "ScheduledCheckFailing{'cronjob': 'health-check', 'instance': 'kube-state-metrics:8080', 'job': 'kube-state-metrics', 'namespace': 'sit', 'source': 'prometheus'}",
+   "Watchdog{'source': 'prometheus'}"
+  ],
+  "timeline_entries": 3,
+  "timeline_dropped": 0
+ }
+]

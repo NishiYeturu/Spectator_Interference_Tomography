@@ -1,0 +1,48 @@
+{
+ "streams": 2,
+ "windows_closed": 312,
+ "next_window": 29901016,
+ "clock": 1794062702.1861217,
+ "watermark": 1794062672.1861217,
+ "records": 44,
+ "dedup_entries": 43,
+ "counts": {
+  "applied": 53708,
+  "duplicate": 0,
+  "conflict": 0,
+  "order": 0,
+  "late": 0,
+  "late_after_expiry": 0,
+  "future": 0,
+  "unknown_stream": 0,
+  "stream_limit": 0,
+  "inflight_full": 0
+ },
+ "alerts_firing": 0,
+ "incidents_open": 3,
+ "retired_streams": 0,
+ "config_revision": "2026-11-07.4-e1",
+ "slo_revision": "2026-11-07.1",
+ "journal_last_seq": 40005,
+ "last_checkpoint_seq": 39903,
+ "alerts": [],
+ "actions": {
+  "kill_switch": false,
+  "kill_reason": "",
+  "counts": {
+   "observed": 0,
+   "dry_run": 0,
+   "blocked": 0,
+   "succeeded": 0,
+   "failed": 0,
+   "rolled_back": 0,
+   "interrupted": 0,
+   "noop": 0
+  },
+  "actions": {
+   "rollback-canary": "dry_run",
+   "pause-batch-tier": "dry_run"
+  },
+  "audit_records": 18
+ }
+}
