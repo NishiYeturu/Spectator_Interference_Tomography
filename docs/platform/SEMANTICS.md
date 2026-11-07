@@ -59,7 +59,11 @@ Derived latencies: `e2e = terminal - arrived`, `ttft = first_token - arrived`,
 
 Only `client_error` and `cancelled` may be excluded from availability, and the configuration
 validator refuses an attempt to exclude server errors ("excluding server errors hides
-failures"). Failed requests are therefore never silently dropped from reliability metrics.
+failures"). Failed requests are therefore never silently dropped from reliability metrics, with
+two exceptions the gateway refuses before it routes a request, so before any lifecycle event or
+`sit_gateway_requests_total` count: a 503 when the request bodies held by queued requests exceed
+their bound, and a 503 when every backend's routing weight is zero (final review 05). Both reach
+the client and the gateway's log, not the SLOs.
 
 **Missing data.** A request whose terminal event never arrived, or a completed request whose
 latency metric cannot be computed (no `first_token` for a streaming request, no `arrived`), is
@@ -105,8 +109,10 @@ spend little budget, and many slightly-bad windows can spend all of it.
   `end + allowed_lateness`.
 * A request belongs to the window of its **terminal** event (what a metrics pipeline sees when
   the request finishes). A terminal event whose window has closed is **late**: counted
-  (`sit_ingest_records_total{status="late"}`) and dropped. Closed windows never change
-  (`test_late_events_never_touch_closed_windows`).
+  (`sit_ingest_records_total{status="late"}`) and dropped, and the request is retired (its id kept
+  for deduplication), so it is not also reported `missing` when its timeout passes; until
+  2026-11-07 it was (final review 06; `test_a_late_terminal_event_is_late_and_not_also_missing`).
+  Closed windows never change (`test_late_events_never_touch_closed_windows`).
 * Non-terminal events are never late in themselves (a long request may have arrived many
   windows ago). An unknown request whose `request_timeout` has already passed is late, because
   it could only become a phantom "missing" request.
@@ -119,14 +125,18 @@ spend little budget, and many slightly-bad windows can spend all of it.
   window depended on the order in which events arrived (review 05, M8;
   `test_a_missing_request_expires_in_the_same_window_whatever_the_delivery_order`). Set `request_timeout` above the gateway's total timeout
   so that every request normally gets a real terminal event first.
-* The clock never moves back; an `advance` that would close more than
+* The clock never moves back; an `advance` whose clock jump would close more than
   `max_close_per_advance` windows (a clock in the wrong unit) is refused with nothing changed.
   The service never journals such a tick: after a long outage it ticks to the latest time the
-  engine accepts (`advance_limit`) and catches up over successive ticks; a new state starts its
-  clock from wall time before any event arrives, so a first event cannot set the window grid.
-* After a restart the service holds its windows open for `server.startup_grace` (60 s): the
-  clock moves, so new events are not refused as future, but no window closes until telemetry
-  the gateways buffered during the outage has arrived.
+  engine accepts (`advance_limit`) and catches up over successive ticks; windows that lag behind
+  a clock the start-up grace has already moved close in steps of `max_close_per_advance` (until
+  2026-11-07 they were refused and no window closed again: final review 06,
+  `test_windows_behind_a_grace_moved_clock_close_in_steps`). A new state starts its clock from
+  wall time before any event arrives, so a first event cannot set the window grid.
+* After a restart the service holds its windows open for a fixed `server.startup_grace` (60 s):
+  the clock moves, so new events are not refused as future, but no window closes for that time,
+  so telemetry the gateways buffered during the outage counts if it arrives within it. Telemetry
+  that arrives later is late, however long the gateways buffered it.
 
 ## 4. Deduplication and delivery guarantees
 
@@ -140,8 +150,12 @@ never does this (its retries resend identical records).
 
 End to end: with `server.ack: durable` a batch is acknowledged only after its journal record is
 written (`sit/ops/journal.py`), so an acknowledged batch survives a crash of the monitor
-(`fsync: always` also survives the machine; `interval` loses at most `fsync_interval` of it with
-the machine). The gateway's emitter retries unacknowledged batches. The combination is
+(`fsync: always` also survives the machine; with `interval` a machine crash loses what was
+appended since the last sync: about `fsync_interval` plus the event loop's delay, because the
+service syncs on a timer at half the interval; before 2026-11-07 nothing synced until the next
+append, so after a pause in traffic the exposure was unbounded: final review 06). A write that
+fails (a full volume) is truncated away and its batch refused; if that fails too, the journal
+refuses every append until the monitor restarts, and the batches are refused, not lost. The gateway's emitter retries unacknowledged batches. The combination is
 **at-least-once delivery with idempotent application**: every acknowledged event affects the
 state exactly once within the rules above. This is not a general exactly-once guarantee: the
 gateway drops the oldest buffered records when its buffer is full (counted as
@@ -216,7 +230,10 @@ The service journals every input before applying it; a checkpoint records the wh
 the last journal sequence number it includes. Recovery loads the newest loadable checkpoint and
 replays the journal after it; the result equals never having stopped
 (`tests/test_ops_storage.py::test_recovery_equals_never_stopping`, and for checkpoints taken at
-any point `test_checkpoint_anywhere_then_continue_is_exact`). A torn record at the end of the
+any point `test_checkpoint_anywhere_then_continue_is_exact`), with the exception in section 7: a
+reconfiguration takes effect where it happens and is not replayed there, so recovering from a
+checkpoint older than a reload replays the later inputs under the configuration current at the
+recovery (review 05, R1, open). A torn record at the end of the
 journal (a crash mid-write) is truncated; damage anywhere else stops recovery with an error
 rather than silently skipping inputs. Checkpoints carry a state-schema version; a checkpoint of
 another schema is refused, and the upgrade path is to replay the journal into a fresh engine.

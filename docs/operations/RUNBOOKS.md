@@ -311,7 +311,13 @@ has for an hour. **Check.** What grows: `sit_journal_bytes`, `sit_checkpoint_byt
 streams (`sit_streams`), which sets the checkpoint size. **Mitigate.** Remove verified
 `pre-restore-*` directories; lower `storage.outputs_max_bytes` or `outputs_keep` (a reload is not
 enough: restart the monitor); expand the PVC; if streams grow without bound, find the client
-creating them (`engine.streams` patterns limit who can).
+creating them (`engine.streams` patterns limit who can). **If the volume fills.** A journal write
+that fails is truncated away and its batch refused (the gateways keep it and retry); if the
+truncation fails too, the journal refuses every append until the monitor restarts, and ingest is
+refused (`MonitorNotIngesting`). Nothing acknowledged is lost and the journal stays readable
+(`tests/test_ops_storage.py::test_a_failed_append_is_undone_and_the_journal_stays_readable`);
+free space, then restart the monitor. On kind the volume is a directory on the host, so its free
+space is the host disk's.
 
 ## MonitorAtCapacity
 
