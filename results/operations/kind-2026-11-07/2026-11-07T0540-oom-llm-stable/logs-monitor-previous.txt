@@ -1,0 +1,1 @@
+Error from server (BadRequest): previous terminated container "monitor" in pod "monitor-0" not found

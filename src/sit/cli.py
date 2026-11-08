@@ -121,6 +121,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--input", required=True)
     r.add_argument("--width", type=float, required=True)
     r.set_defaults(func=_cmd_replay)
+
+    from sit.ops.cli import add_commands  # the operations platform's commands
+
+    add_commands(sub)
     return p
 
 

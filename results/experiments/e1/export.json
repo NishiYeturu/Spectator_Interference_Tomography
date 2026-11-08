@@ -1,0 +1,24 @@
+{
+ "train": {
+  "stream": "chat/stable",
+  "metric": "ttft",
+  "width_s": 60.0,
+  "windows": 51,
+  "missing_windows": 0,
+  "duplicates": 0,
+  "windows_without_mean": 0,
+  "t_first": 1794037200.0,
+  "t_last": 1794040200.0
+ },
+ "cal": {
+  "stream": "chat/stable",
+  "metric": "ttft",
+  "width_s": 60.0,
+  "windows": 23,
+  "missing_windows": 0,
+  "duplicates": 0,
+  "windows_without_mean": 0,
+  "t_first": 1794040380.0,
+  "t_last": 1794041700.0
+ }
+}

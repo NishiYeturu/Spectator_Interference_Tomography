@@ -1,0 +1,47 @@
+# A best-effort batch workload sharing the node's CPUs and memory bandwidth with the inference
+# servers: the "noisy neighbour" of the interference drills and experiment E1. Each pod streams
+# copies of 64 MiB arrays with a duty cycle that ramps from 0 to 100% over four minutes after it
+# starts (`sit noise`, the paper's testbed interferer), so scaling the Deployment up starts a
+# gradual interference episode. Replicas 0 by default; drills scale it up, the pause-batch-tier
+# action scales it back to zero.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: sit-batch
+value: -10
+preemptionPolicy: Never
+globalDefault: false
+description: Best-effort batch work that yields to serving.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: batch-cpu
+  labels: {app.kubernetes.io/name: batch-cpu, app.kubernetes.io/component: batch}
+spec:
+  replicas: 0
+  selector:
+    matchLabels: {app.kubernetes.io/name: batch-cpu}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: batch-cpu, app.kubernetes.io/component: batch}
+    spec:
+      priorityClassName: sit-batch
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 2
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: burn
+          image: sit
+          imagePullPolicy: IfNotPresent
+          args: ["noise", "--mode", "membw", "--ramp", "240", "--intensity", "1.0"]
+          resources:
+            requests: {cpu: 10m, memory: 160Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}

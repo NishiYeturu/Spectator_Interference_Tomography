@@ -1,0 +1,102 @@
+{
+ "scenario": "network-partition",
+ "number": "C7",
+ "title": "Network partition between gateway and monitor",
+ "scope": "a NetworkPolicy blocks the gateway from reaching the monitor for 3 minutes",
+ "duration_s": 180,
+ "expected_failure": "telemetry cannot be delivered",
+ "expected_monitoring": "the gateway buffers (sit_gateway_telemetry_pending grows), then delivers on heal; events older than the lateness are counted late; TelemetryLoss",
+ "safety_limits": "telemetry only",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "re-apply the committed NetworkPolicies",
+ "fault_start": "2026-11-07T19:03:15Z",
+ "fault_end": "2026-11-07T19:06:21Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 199.2
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 308.3333333333333,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 0.0
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 0.0
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 6.2975596956179425,
+  "ttft|chat/stable": 3.01907968574635,
+  "latency|chat/stable": 0.03251680034684584,
+  "availability|chat/canary": 3.7199582027168203,
+  "ttft|chat/canary": 4.845173041894349,
+  "latency|chat/canary": 0.05535448158398973
+ },
+ "steady_state_before_fault": false,
+ "steady_state_wait_s": 905.8,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "AvailabilityBurnRate|chat/canary|6h-30m",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "AvailabilityBurnRate|chat/stable|3d-6h",
+  "AvailabilityBurnRate|chat/stable|6h-30m",
+  "StateVolumeFillingUp|",
+  "TTFTBurnRate|chat/canary|1d-2h",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/stable|1d-2h",
+  "TTFTBurnRate|chat/stable|3d-6h"
+ ],
+ "alerts_seen": [
+  "EmptyCompletions|chat/canary",
+  "EmptyCompletions|chat/stable",
+  "TTFTBurnRate|chat/canary|6h-30m"
+ ],
+ "false_positive_alerts": [
+  "EmptyCompletions|chat/canary",
+  "TTFTBurnRate|chat/canary|6h-30m"
+ ],
+ "failed_actions": [],
+ "actions": [],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "fail",
+ "unmet_expectations": [
+  "none of the expected alerts ['TelemetryLoss', 'MonitorNotIngesting', 'StreamSilent']",
+  "alerts on untouched streams: ['EmptyCompletions|chat/canary', 'TTFTBurnRate|chat/canary|6h-30m']"
+ ],
+ "samples": 207,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.038714837004954455,
+  "monitor_loop_lag_max_s": 0.13735109300469048
+ },
+ "build": {
+  "commit": "b6a1c10fad18292f2b1ae0867c5ab8a176ad27de",
+  "uncommitted_changes": true,
+  "images": {
+   "gateway-7c878448cd-n7j2g/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "gateway-7c878448cd-v89f4/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "llm-canary-ccc5cfbc-zvprn/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251"
+  }
+ }
+}

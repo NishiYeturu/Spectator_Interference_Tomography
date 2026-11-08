@@ -1,0 +1,146 @@
+{
+ "scenario": "alert-storm",
+ "number": "13",
+ "title": "Alert storm (a wrong, valid SLO threshold)",
+ "scope": "a TTFT threshold of 0.05 s (valid but absurd) is loaded for every stream",
+ "duration_s": 300,
+ "expected_failure": "every stream breaches its TTFT SLO at once",
+ "expected_monitoring": "many alerts, few notifications: grouping by stream and inhibition keep pages to about one per stream",
+ "safety_limits": "configuration only; restored afterwards",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "restore the committed SLO file and reload",
+ "fault_start": "2026-11-07T18:22:49Z",
+ "fault_end": "2026-11-07T18:27:51Z",
+ "seconds_from_fault_start": {
+  "degradation": 252.9,
+  "sit_alert": null,
+  "conventional_alert": 104.5,
+  "incident": 104.5,
+  "action_decision": 43.0,
+  "mitigation": null,
+  "recovery": 352.6
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 440.77647058823527,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 6.164705882352962
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 39.41668823529412,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 181.85882352941175
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.03607069856919559,
+  "ttft|chat/stable": 0.5882352941176465,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 2.9657976560631405,
+  "ttft|chat/canary": 0.0,
+  "latency|chat/canary": 0.00485436893203883
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 86.2,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "StateVolumeFillingUp|"
+ ],
+ "alerts_seen": [
+  "HighErrorRate|chat/canary",
+  "MitigationReverted|",
+  "TTFTBurnRate|chat/canary|1d-2h",
+  "TTFTBurnRate|chat/canary|1h-5m",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/canary|6h-30m",
+  "TTFTBurnRate|chat/stable|1d-2h",
+  "TTFTBurnRate|chat/stable|1h-5m",
+  "TTFTBurnRate|chat/stable|3d-6h",
+  "TTFTBurnRate|chat/stable|6h-30m"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [],
+   "event": "policy_reloaded",
+   "hash": "93aa1f04260d4c747094c9eba642358c894a727b46e43a127bac08128a86dbe8",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "73eebb3512e5f8e796d32fb7b59e91cc05a1b19db1a1842db6d7d9720cbc8ad0",
+   "seq": 47,
+   "wall": 1794075811.9009814
+  },
+  {
+   "action": "pause-batch-tier",
+   "current": 0,
+   "event": "noop",
+   "hash": "f0f2153e503c8475be3852e85d28c8eb498d6ab26f1658ee71274ca2b6f53139",
+   "incident": "INC-00028",
+   "key": "11b0d5751ac84b1cedaa9f9f70d357e9",
+   "mode": "dry_run",
+   "prev": "93aa1f04260d4c747094c9eba642358c894a727b46e43a127bac08128a86dbe8",
+   "reason": "already in the desired state",
+   "seq": 48,
+   "stream": "chat/stable",
+   "target": "deployment sit/batch-cpu",
+   "trigger_streams": [
+    "chat/stable"
+   ],
+   "wall": 1794075873.2578552
+  },
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [],
+   "event": "policy_reloaded",
+   "hash": "f5adfe25095c47ae53ca9234a0031452bd3a64d339063090e7d0fafce1aa1711",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "f0f2153e503c8475be3852e85d28c8eb498d6ab26f1658ee71274ca2b6f53139",
+   "seq": 49,
+   "wall": 1794076109.2704012
+  }
+ ],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 86,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.06340800699981627,
+  "monitor_loop_lag_max_s": 0.060186681998311536
+ },
+ "build": {
+  "commit": "6526afd918d9726d1adfbca3be84343ce4ba3d7a",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7c878448cd-n7j2g/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "gateway-7c878448cd-v89f4/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "llm-canary-ccc5cfbc-zvprn/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251"
+  }
+ }
+}

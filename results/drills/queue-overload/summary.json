@@ -1,0 +1,106 @@
+{
+ "scenario": "queue-overload",
+ "number": "3",
+ "title": "Inference queue overload",
+ "scope": "a burst loadgen at 6 requests/s for 3 minutes",
+ "duration_s": 180,
+ "expected_failure": "admission queue fills; requests are shed with 429",
+ "expected_monitoring": "QueueBuildup / AdmissionSaturated; availability burn from rejections",
+ "safety_limits": "burst job bounded to 3 minutes, 6 requests/s",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "delete the burst job",
+ "fault_start": "2026-11-07T21:36:01Z",
+ "fault_end": "2026-11-07T21:39:37Z",
+ "seconds_from_fault_start": {
+  "degradation": 10.4,
+  "sit_alert": null,
+  "conventional_alert": 22.9,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": null
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 462.45185185185187,
+   "error": null,
+   "timeout": 0.0,
+   "rejected": 940.0887965236979,
+   "cancelled": null,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 260.7132109318858
+ },
+ "slo_bad_events": {},
+ "budget_consumed_after": {},
+ "steady_state_before_fault": false,
+ "steady_state_wait_s": 904.9,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "AvailabilityBurnRate|chat/canary|6h-30m",
+  "AvailabilityBurnRate|chat/stable|3d-6h",
+  "StateVolumeFillingUp|",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/stable|3d-6h"
+ ],
+ "alerts_seen": [
+  "AvailabilityBurnRate|chat/canary|1h-5m",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "AvailabilityBurnRate|chat/stable|1h-5m",
+  "AvailabilityBurnRate|chat/stable|6h-30m",
+  "HighErrorRate|chat/canary",
+  "HighErrorRate|chat/stable",
+  "SITEarlyWarning|chat/stable",
+  "TTFTBurnRate|chat/canary|1d-2h",
+  "TailLatencyBreach|chat/canary",
+  "TailLatencyBreach|chat/stable"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "action": "pause-batch-tier",
+   "current": 0,
+   "event": "noop",
+   "hash": "6e21beaebc834416999813482de2dee10f55a47c634b9f4727207927971c69b2",
+   "incident": "INC-00043",
+   "key": "c2c2f262f7b8a751d2fbb0ba954a88cd",
+   "mode": "dry_run",
+   "prev": "6c7d7971574fe93a96f9bcfaba6e710aeea6c0553066010c703c99a6aae34726",
+   "reason": "already in the desired state",
+   "seq": 67,
+   "stream": "chat/stable",
+   "target": "deployment sit/batch-cpu",
+   "trigger_streams": [
+    "chat/stable"
+   ],
+   "wall": 1794087573.691631
+  }
+ ],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "fail",
+ "unmet_expectations": [
+  "no recovery observed"
+ ],
+ "samples": 163,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 1.027821212998242,
+  "monitor_loop_lag_max_s": 0.6317813560002833
+ },
+ "build": {
+  "commit": "f3adedc912571d9c4f0371f3fb48c96461816a6f",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-5dc568fb76-d5gp9/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "gateway-5dc568fb76-fg8nw/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "llm-canary-ccc5cfbc-pk5kz/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0"
+  }
+ }
+}

@@ -1,0 +1,222 @@
+[
+ {
+  "id": "INC-00001",
+  "key": {
+   "stream": "chat/stable"
+  },
+  "severity": "page",
+  "state": "open",
+  "opened_at": 1794023239.3275683,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": null,
+  "escalated": true,
+  "classification": null,
+  "reopened": 0,
+  "alerts": [
+   "AvailabilityBurnRate{'backend': 'stable', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/stable', 'window': '1h-5m'}",
+   "AvailabilityBurnRate{'backend': 'stable', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/stable', 'window': '3d-6h'}",
+   "AvailabilityBurnRate{'backend': 'stable', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/stable', 'window': '6h-30m'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/stable', 'window': '1d-2h'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/stable', 'window': '1h-5m'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/stable', 'window': '3d-6h'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/stable', 'window': '6h-30m'}",
+   "HighErrorRate{'backend': 'stable', 'source': 'prometheus', 'stream': 'chat/stable'}",
+   "HighErrorRate{'source': 'sit-engine', 'stream': 'chat/stable'}",
+   "TTFTBurnRate{'backend': 'stable', 'slo': 'ttft', 'source': 'prometheus', 'stream': 'chat/stable', 'window': '1d-2h'}",
+   "TTFTBurnRate{'backend': 'stable', 'slo': 'ttft', 'source': 'prometheus', 'stream': 'chat/stable', 'window': '3d-6h'}",
+   "TTFTBurnRate{'slo': 'ttft', 'source': 'sit-engine', 'stream': 'chat/stable', 'window': '1d-2h'}",
+   "TTFTBurnRate{'slo': 'ttft', 'source': 'sit-engine', 'stream': 'chat/stable', 'window': '3d-6h'}"
+  ],
+  "timeline_entries": 8,
+  "timeline": [
+   {
+    "t": 1794023239.3275683,
+    "type": "opened",
+    "severity": "ticket",
+    "notification": "update",
+    "alerts": [
+     "TTFTBurnRate"
+    ]
+   },
+   {
+    "t": 1794023539.3271823,
+    "type": "alerts_resolved",
+    "severity": "ticket",
+    "alerts": []
+   },
+   {
+    "t": 1794023670.8556564,
+    "type": "notification_update",
+    "severity": "ticket",
+    "alerts": [
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "TTFTBurnRate"
+    ]
+   },
+   {
+    "t": 1794023730.9064627,
+    "type": "notification_update",
+    "severity": "page",
+    "alerts": [
+     "AvailabilityBurnRate"
+    ]
+   },
+   {
+    "t": 1794023730.9064627,
+    "type": "severity_raised",
+    "old": "ticket",
+    "new": "page"
+   },
+   {
+    "t": 1794023970.8611612,
+    "type": "notification_update",
+    "severity": "ticket",
+    "alerts": [
+     "HighErrorRate",
+     "HighErrorRate",
+     "TTFTBurnRate",
+     "TTFTBurnRate",
+     "TTFTBurnRate",
+     "TTFTBurnRate"
+    ]
+   },
+   {
+    "t": 1794024030.9069495,
+    "type": "notification_update",
+    "severity": "page",
+    "alerts": [
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate"
+    ]
+   },
+   {
+    "t": 1794024180.0,
+    "type": "escalated",
+    "reason": "page not acknowledged",
+    "after_s": 940.6724317073822,
+    "at": 1794024210.9591906
+   }
+  ]
+ },
+ {
+  "id": "INC-00002",
+  "key": {
+   "stream": "chat/canary"
+  },
+  "severity": "page",
+  "state": "open",
+  "opened_at": 1794023670.857205,
+  "acknowledged_at": null,
+  "mitigation_started_at": null,
+  "resolved_at": null,
+  "escalated": false,
+  "classification": null,
+  "reopened": 0,
+  "alerts": [
+   "AvailabilityBurnRate{'backend': 'canary', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '1h-5m'}",
+   "AvailabilityBurnRate{'backend': 'canary', 'slo': 'availability', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '6h-30m'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '1h-5m'}",
+   "AvailabilityBurnRate{'slo': 'availability', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '6h-30m'}",
+   "HighErrorRate{'backend': 'canary', 'source': 'prometheus', 'stream': 'chat/canary'}",
+   "HighErrorRate{'source': 'sit-engine', 'stream': 'chat/canary'}",
+   "LatencyBurnRate{'backend': 'canary', 'slo': 'latency', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '6h-30m'}",
+   "LatencyBurnRate{'slo': 'latency', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '1d-2h'}",
+   "LatencyBurnRate{'slo': 'latency', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '3d-6h'}",
+   "LatencyBurnRate{'slo': 'latency', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '6h-30m'}",
+   "TTFTBurnRate{'backend': 'canary', 'slo': 'ttft', 'source': 'prometheus', 'stream': 'chat/canary', 'window': '6h-30m'}",
+   "TTFTBurnRate{'slo': 'ttft', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '1d-2h'}",
+   "TTFTBurnRate{'slo': 'ttft', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '3d-6h'}",
+   "TTFTBurnRate{'slo': 'ttft', 'source': 'sit-engine', 'stream': 'chat/canary', 'window': '6h-30m'}"
+  ],
+  "timeline_entries": 7,
+  "timeline": [
+   {
+    "t": 1794023670.857205,
+    "type": "opened",
+    "severity": "ticket",
+    "notification": "update",
+    "alerts": [
+     "LatencyBurnRate",
+     "TTFTBurnRate"
+    ]
+   },
+   {
+    "t": 1794023670.8572419,
+    "type": "notification_update",
+    "severity": "page",
+    "alerts": [
+     "AvailabilityBurnRate"
+    ]
+   },
+   {
+    "t": 1794023670.8572419,
+    "type": "severity_raised",
+    "old": "ticket",
+    "new": "page"
+   },
+   {
+    "t": 1794023670.8605654,
+    "type": "action_dry_run",
+    "action": "rollback-canary",
+    "current": {
+     "weights": {
+      "stable": 4.0,
+      "canary": 1.0
+     }
+    },
+    "would_set": {
+     "weights": {
+      "stable": 4.0,
+      "canary": 0
+     }
+    }
+   },
+   {
+    "t": 1794023970.8572626,
+    "type": "notification_update",
+    "severity": "page",
+    "alerts": [
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "LatencyBurnRate",
+     "TTFTBurnRate"
+    ]
+   },
+   {
+    "t": 1794023970.8601613,
+    "type": "notification_update",
+    "severity": "ticket",
+    "alerts": [
+     "HighErrorRate",
+     "HighErrorRate",
+     "LatencyBurnRate",
+     "LatencyBurnRate",
+     "TTFTBurnRate",
+     "TTFTBurnRate"
+    ]
+   },
+   {
+    "t": 1794024270.8573282,
+    "type": "notification_update",
+    "severity": "page",
+    "alerts": [
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "AvailabilityBurnRate",
+     "LatencyBurnRate",
+     "LatencyBurnRate",
+     "TTFTBurnRate",
+     "TTFTBurnRate"
+    ]
+   }
+  ]
+ }
+]

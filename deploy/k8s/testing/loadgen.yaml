@@ -1,0 +1,42 @@
+# Synthetic baseline traffic for the local cluster: an open-loop Poisson load generator sending
+# short chat completions through the gateway. This is a test fixture, not part of the platform
+# (it is not in the base or any overlay), and its traffic is synthetic: nothing measured with it
+# is customer traffic. Drills and the dashboards in docs/platform/screenshots/kind/ run on it.
+#   kubectl --context kind-sit -n sit apply -f deploy/k8s/testing/loadgen.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: loadgen
+  namespace: sit
+  labels: {app.kubernetes.io/name: loadgen, app.kubernetes.io/part-of: sit, app.kubernetes.io/component: testing}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: loadgen}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: loadgen, app.kubernetes.io/part-of: sit, app.kubernetes.io/component: testing}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: loadgen
+          image: sit:dev
+          imagePullPolicy: IfNotPresent
+          # 24 output tokens per request (--ignore-eos: without it about a third of the
+          # completions ended with no token, leaving most windows with fewer than the 20 TTFT
+          # samples a window p95 needs). The generator exits after a week and the Deployment
+          # restarts it. Rate: 0.8 requests/s since experiment E1 (docs/PROTOCOL_E1.md, amendment
+          # 7: at 0.5 its fault did not breach the SLO); the drills after E1 run at 0.8 too.
+          args: ["loadgen", "--target", "http://gateway:8000", "--rate", "0.8",
+                 "--duration", "604800", "--max-tokens", "24", "--seed", "7", "--ignore-eos"]
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}

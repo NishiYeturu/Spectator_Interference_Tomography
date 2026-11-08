@@ -1,0 +1,73 @@
+# NetworkPolicy enforcement for the local kind cluster, used only where kindnet cannot enforce
+# policies itself. kindnet's policy engine needs the nftables "queue" expression; the sandbox this
+# platform was developed in runs a kernel built without it (CONFIG_NFT_QUEUE is not set), so
+# kindnet logs "netlink receive: no such file or directory" and enforces nothing. kube-router in
+# firewall-only mode enforces the same NetworkPolicy objects with iptables and ipsets instead
+# (no routing, no service proxy). scripts/local/kind-up.sh installs it when
+# KIND_NETPOL=kube-router; scripts/local/netpol-test.sh checks enforcement either way.
+# The image is referenced by tag because kind-up.sh loads it from the host after checking it
+# against the digest pinned in deploy/k8s/images.lock (v2.11.2, published 2026-10-22); the node
+# pulls nothing.
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: kube-router, namespace: kube-system}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: kube-router-netpol}
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods, services, nodes, endpoints]
+    verbs: [get, list, watch]
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [get, list, watch]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: kube-router-netpol}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: kube-router-netpol}
+subjects: [{kind: ServiceAccount, name: kube-router, namespace: kube-system}]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kube-router-netpol
+  namespace: kube-system
+  labels: {k8s-app: kube-router-netpol}
+spec:
+  selector: {matchLabels: {k8s-app: kube-router-netpol}}
+  template:
+    metadata:
+      labels: {k8s-app: kube-router-netpol}
+    spec:
+      serviceAccountName: kube-router
+      hostNetwork: true
+      priorityClassName: system-node-critical
+      tolerations: [{operator: Exists}]
+      containers:
+        - name: kube-router
+          image: docker.io/cloudnativelabs/kube-router:v2.11.2
+          imagePullPolicy: Never
+          args: ["--run-router=false", "--run-firewall=true", "--run-service-proxy=false",
+                 "--bgp-graceful-restart=false", "--metrics-port=0", "--health-port=20244"]
+          env:
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 20244}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext: {privileged: true}   # programs iptables and ipsets on the node
+          volumeMounts:
+            - {name: lib-modules, mountPath: /lib/modules, readOnly: true}
+            - {name: xtables-lock, mountPath: /run/xtables.lock}
+      volumes:
+        - {name: lib-modules, hostPath: {path: /lib/modules}}
+        - {name: xtables-lock, hostPath: {path: /run/xtables.lock, type: FileOrCreate}}

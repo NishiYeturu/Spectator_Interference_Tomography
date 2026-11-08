@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/component: ingress}
+spec:
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 120
+  selector:
+    matchLabels: {app.kubernetes.io/name: gateway}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/component: ingress}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 135   # preStop 5 s + drain of 125 s (the 120 s request budget)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001          # group-owns the secret files (mode 0440) so the process can read them
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app.kubernetes.io/name: gateway}}
+      containers:
+        - name: gateway
+          image: sit
+          imagePullPolicy: IfNotPresent
+          args: ["gateway", "--listen", "0.0.0.0:8000",
+                 "--backend", "stable=http://llm-stable:8080",
+                 "--backend", "canary=http://llm-canary:8080",
+                 "--weight", "stable=4", "--weight", "canary=1",
+                 "--stream-prefix", "chat", "--monitor", "http://monitor:8080",
+                 "--monitor-token-file", "/etc/sit/secrets/ingest-token",
+                 "--admin-token-file", "/etc/sit/secrets/gateway-admin-token",
+                 "--max-concurrency", "4", "--max-queue", "32", "--total-timeout", "120",
+                 # a request may wait for admission at most the TTFT objective, and may not ask
+                 # for more tokens than a slot should be held for (review 03, R4)
+                 "--queue-timeout", "2", "--max-output-tokens", "512"]
+          ports: [{name: http, containerPort: 8000}]
+          env:
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://otel-collector:4318"}
+            - {name: OTEL_RESOURCE_ATTRIBUTES, value: "deployment.environment.name=kind"}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          # probe timeouts of 3 s, not the default 1 s: on a busy node a 1 s timeout restarted
+          # both gateways at once (05:05, review 09)
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          lifecycle:
+            preStop: {sleep: {seconds: 5}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: secrets, mountPath: /etc/sit/secrets, readOnly: true}
+      volumes:
+        # only the two keys the gateway uses (least privilege)
+        - name: secrets
+          secret:
+            secretName: sit-secrets
+            defaultMode: 0440
+            items:
+              - {key: ingest-token, path: ingest-token}
+              - {key: gateway-admin-token, path: gateway-admin-token}

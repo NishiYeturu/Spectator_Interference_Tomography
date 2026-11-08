@@ -1,0 +1,44 @@
+[
+ {
+  "streams": 1000,
+  "payload_mib": 61.30068492889404,
+  "save": {
+   "rss_before_mib": 210.96484375,
+   "peak_mib": 336.46875,
+   "seconds": 0.333354785998381,
+   "file_bytes": 64278427
+  },
+  "load": {
+   "rss_before_mib": 99.2890625,
+   "rss_after_mib": 263.2421875,
+   "peak_mib": 263.2421875,
+   "seconds": 0.20830241099974955,
+   "file_bytes": 64278427,
+   "streams_loaded": 1000
+  },
+  "save_peak_over_engine_mib": 125.50390625,
+  "load_peak_over_start_mib": 163.953125,
+  "load_engine_mib": 163.953125
+ },
+ {
+  "streams": 3000,
+  "payload_mib": 183.89438247680664,
+  "save": {
+   "rss_before_mib": 431.2265625,
+   "peak_mib": 675.3203125,
+   "seconds": 1.3732767719993717,
+   "file_bytes": 192827236
+  },
+  "load": {
+   "rss_before_mib": 99.48046875,
+   "rss_after_mib": 404.4296875,
+   "peak_mib": 588.19921875,
+   "seconds": 0.8918358419978176,
+   "file_bytes": 192827236,
+   "streams_loaded": 3000
+  },
+  "save_peak_over_engine_mib": 244.09375,
+  "load_peak_over_start_mib": 488.71875,
+  "load_engine_mib": 304.94921875
+ }
+]

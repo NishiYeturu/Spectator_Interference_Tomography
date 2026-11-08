@@ -1,0 +1,53 @@
+# OpenTelemetry Collector (deploy/otel/collector-debug.yaml): receives the gateway's spans over
+# OTLP/HTTP and logs a sample; its own metrics are scraped by Prometheus. No trace store runs in
+# the cluster (see docs/platform/OBSERVABILITY.md).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector
+  labels: {app.kubernetes.io/name: otel-collector, app.kubernetes.io/component: observability}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: otel-collector}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: otel-collector, app.kubernetes.io/component: observability}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8888"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: otel-collector
+          image: otel/opentelemetry-collector
+          args: ["--config=/etc/otelcol/collector-debug.yaml"]
+          ports:
+            - {name: otlp-http, containerPort: 4318}
+            - {name: metrics, containerPort: 8888}
+            - {name: health, containerPort: 13133}
+          livenessProbe: {httpGet: {path: /, port: health}, periodSeconds: 10, failureThreshold: 3}
+          readinessProbe: {httpGet: {path: /, port: health}, periodSeconds: 10}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts: [{name: config, mountPath: /etc/otelcol}]
+      volumes:
+        - {name: config, configMap: {name: otel-collector-config}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector
+spec:
+  selector: {app.kubernetes.io/name: otel-collector}
+  ports:
+    - {name: otlp-http, port: 4318, targetPort: otlp-http}
+    - {name: metrics, port: 8888, targetPort: metrics}

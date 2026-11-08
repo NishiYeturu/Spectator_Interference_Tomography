@@ -1,0 +1,177 @@
+{
+ "dataset": "chutes",
+ "revision": "85722e694bf7bb8a5a5ccdf70424fa5998372467",
+ "stratum": {
+  "chute_id": "a59e1368-049e-5ae8-bd9a-2b4fe942754e",
+  "model": "Qwen/Qwen3-235B-A22B-Instruct-2507-TEE",
+  "endpoint": "chat_stream"
+ },
+ "latency": "time to first token as recorded by the platform; normalized trace days",
+ "width_s": 300.0,
+ "horizon_windows": 4,
+ "n_min": 20,
+ "slo_rule": "fixed: the registered TEST run's SLO (requests without a TTFT dropped)",
+ "slo_s": 3.674459924697875,
+ "sensitivity_slo_s": {
+  "0.8": 5.747750110626222,
+  "0.95": 120.0
+ },
+ "chosen": {
+  "sit-forecast": {
+   "ridge": 0.1,
+   "ewma": 0.3
+  },
+  "sit-level": {
+   "ridge": 10.0,
+   "ewma": 0.6
+  },
+  "sit-spread": {
+   "ewma": 1.0,
+   "p_lo": 0.5
+  },
+  "static": {},
+  "zscore": {
+   "window": 4
+  },
+  "ewma": {
+   "lam": 0.3
+  },
+  "cusum": {
+   "k": 0.25
+  },
+  "page-hinkley": {
+   "delta": 0.05,
+   "fading": 0.95
+  },
+  "holt": {
+   "a": 0.2,
+   "b": 0.4
+  },
+  "gbt": {
+   "max_depth": 5,
+   "learning_rate": 0.1,
+   "max_iter": 300
+  }
+ },
+ "counts": {
+  "train": {
+   "days": 28,
+   "windows": 8064,
+   "determined": 8058,
+   "requests": 5969125
+  },
+  "cal_a": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 2009,
+   "requests": 1482056
+  },
+  "cal_b": {
+   "days": 7,
+   "windows": 2016,
+   "determined": 1889,
+   "requests": 792447
+  },
+  "test": {
+   "days": 43,
+   "windows": 12384,
+   "determined": 12143,
+   "requests": 14974411
+  }
+ },
+ "splits": {
+  "train": [
+   "cu-qwen3-235b-2507-tee/day282",
+   "cu-qwen3-235b-2507-tee/day283",
+   "cu-qwen3-235b-2507-tee/day284",
+   "cu-qwen3-235b-2507-tee/day285",
+   "cu-qwen3-235b-2507-tee/day286",
+   "cu-qwen3-235b-2507-tee/day287",
+   "cu-qwen3-235b-2507-tee/day288",
+   "cu-qwen3-235b-2507-tee/day289",
+   "cu-qwen3-235b-2507-tee/day290",
+   "cu-qwen3-235b-2507-tee/day291",
+   "cu-qwen3-235b-2507-tee/day292",
+   "cu-qwen3-235b-2507-tee/day293",
+   "cu-qwen3-235b-2507-tee/day294",
+   "cu-qwen3-235b-2507-tee/day295",
+   "cu-qwen3-235b-2507-tee/day296",
+   "cu-qwen3-235b-2507-tee/day297",
+   "cu-qwen3-235b-2507-tee/day298",
+   "cu-qwen3-235b-2507-tee/day299",
+   "cu-qwen3-235b-2507-tee/day300",
+   "cu-qwen3-235b-2507-tee/day301",
+   "cu-qwen3-235b-2507-tee/day302",
+   "cu-qwen3-235b-2507-tee/day303",
+   "cu-qwen3-235b-2507-tee/day304",
+   "cu-qwen3-235b-2507-tee/day305",
+   "cu-qwen3-235b-2507-tee/day306",
+   "cu-qwen3-235b-2507-tee/day307",
+   "cu-qwen3-235b-2507-tee/day308",
+   "cu-qwen3-235b-2507-tee/day309"
+  ],
+  "cal_a": [
+   "cu-qwen3-235b-2507-tee/day310",
+   "cu-qwen3-235b-2507-tee/day311",
+   "cu-qwen3-235b-2507-tee/day312",
+   "cu-qwen3-235b-2507-tee/day313",
+   "cu-qwen3-235b-2507-tee/day314",
+   "cu-qwen3-235b-2507-tee/day315",
+   "cu-qwen3-235b-2507-tee/day316"
+  ],
+  "cal_b": [
+   "cu-qwen3-235b-2507-tee/day317",
+   "cu-qwen3-235b-2507-tee/day318",
+   "cu-qwen3-235b-2507-tee/day319",
+   "cu-qwen3-235b-2507-tee/day320",
+   "cu-qwen3-235b-2507-tee/day321",
+   "cu-qwen3-235b-2507-tee/day322",
+   "cu-qwen3-235b-2507-tee/day323"
+  ],
+  "test": [
+   "cu-qwen3-235b-2507-tee/day324",
+   "cu-qwen3-235b-2507-tee/day325",
+   "cu-qwen3-235b-2507-tee/day326",
+   "cu-qwen3-235b-2507-tee/day327",
+   "cu-qwen3-235b-2507-tee/day328",
+   "cu-qwen3-235b-2507-tee/day329",
+   "cu-qwen3-235b-2507-tee/day330",
+   "cu-qwen3-235b-2507-tee/day331",
+   "cu-qwen3-235b-2507-tee/day332",
+   "cu-qwen3-235b-2507-tee/day333",
+   "cu-qwen3-235b-2507-tee/day334",
+   "cu-qwen3-235b-2507-tee/day335",
+   "cu-qwen3-235b-2507-tee/day336",
+   "cu-qwen3-235b-2507-tee/day337",
+   "cu-qwen3-235b-2507-tee/day338",
+   "cu-qwen3-235b-2507-tee/day339",
+   "cu-qwen3-235b-2507-tee/day340",
+   "cu-qwen3-235b-2507-tee/day341",
+   "cu-qwen3-235b-2507-tee/day342",
+   "cu-qwen3-235b-2507-tee/day343",
+   "cu-qwen3-235b-2507-tee/day344",
+   "cu-qwen3-235b-2507-tee/day345",
+   "cu-qwen3-235b-2507-tee/day346",
+   "cu-qwen3-235b-2507-tee/day347",
+   "cu-qwen3-235b-2507-tee/day348",
+   "cu-qwen3-235b-2507-tee/day349",
+   "cu-qwen3-235b-2507-tee/day350",
+   "cu-qwen3-235b-2507-tee/day351",
+   "cu-qwen3-235b-2507-tee/day352",
+   "cu-qwen3-235b-2507-tee/day353",
+   "cu-qwen3-235b-2507-tee/day354",
+   "cu-qwen3-235b-2507-tee/day355",
+   "cu-qwen3-235b-2507-tee/day356",
+   "cu-qwen3-235b-2507-tee/day357",
+   "cu-qwen3-235b-2507-tee/day358",
+   "cu-qwen3-235b-2507-tee/day359",
+   "cu-qwen3-235b-2507-tee/day360",
+   "cu-qwen3-235b-2507-tee/day361",
+   "cu-qwen3-235b-2507-tee/day362",
+   "cu-qwen3-235b-2507-tee/day363",
+   "cu-qwen3-235b-2507-tee/day364",
+   "cu-qwen3-235b-2507-tee/day365",
+   "cu-qwen3-235b-2507-tee/day366"
+  ]
+ }
+}

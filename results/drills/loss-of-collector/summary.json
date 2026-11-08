@@ -1,0 +1,77 @@
+{
+ "scenario": "loss-of-collector",
+ "number": "C2",
+ "title": "Loss of the OpenTelemetry Collector",
+ "scope": "the collector scaled to 0",
+ "duration_s": 180,
+ "expected_failure": "spans cannot be exported",
+ "expected_monitoring": "no effect on serving or on metrics; the gateway's span queue drops spans",
+ "safety_limits": "tracing only",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "scale deployment/otel-collector to 1",
+ "fault_start": "2026-11-07T17:43:25Z",
+ "fault_end": "2026-11-07T17:46:30Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 198.4
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 306.6352657004831,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 3.128019323671481
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 3.083333333333333
+ },
+ "budget_consumed_after": {
+  "availability|chat/canary": 1.6393442622950807,
+  "ttft|chat/canary": 0.30383795309168415,
+  "latency|chat/canary": 0.005330490405117266,
+  "availability|chat/stable": 0.039875058151126436,
+  "ttft|chat/stable": 0.41353633402034407,
+  "latency|chat/stable": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.7,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|3d-6h"
+ ],
+ "alerts_seen": [],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 64,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.03951065199944423,
+  "monitor_loop_lag_max_s": 0.030646851001074532
+ },
+ "build": {
+  "commit": "29e1b4ea800646dde6c640918702b99c002a1da2",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bd47545c7-5cxwt/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "gateway-7bd47545c7-pskdd/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16"
+  }
+ }
+}

@@ -1,0 +1,105 @@
+name: Deploy
+
+# Promotion of a released image to a GKE environment, by hand only (workflow_dispatch needs write
+# access; pull requests can never start it). Each environment ("staging", "production") is a
+# GitHub environment whose protection rules (required reviewers, allowed branches) the owner sets;
+# its variables name the cloud resources. Authentication is OIDC workload identity federation
+# (deploy/terraform/gcp creates the provider, restricted to this repository): no keys are stored.
+#
+# Path: render the gke overlay with the image digest -> apply -> wait for rollouts -> smoke test
+# (sit probe) -> SLO gate on the serving streams (sit slo-gate) -> done, or roll back
+# (kubectl rollout undo) and fail.
+#
+# Required environment variables: GCP_WIF_PROVIDER, GCP_DEPLOY_SA, GCP_PROJECT, GKE_CLUSTER,
+# GKE_LOCATION, REGISTRY (Artifact Registry path), GCP_BACKUP_SA. Never run so far: there is no GKE environment
+# (docs/operations/COSTS.md).
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging, production]
+        required: true
+      image_digest:
+        description: "sha256 digest of the released sit image (from the release's notes)"
+        required: true
+      gate_minutes:
+        description: "minutes of SLO verification after the rollout"
+        default: "15"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read      # pull the released image from GHCR
+      id-token: write     # OIDC to Google Cloud
+    env:
+      DIGEST: ${{ inputs.image_digest }}
+      GATE_MINUTES: ${{ inputs.gate_minutes }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "not a sha256 digest" >&2; exit 1; }
+          [[ "$GATE_MINUTES" =~ ^[0-9]{1,3}$ ]] || { echo "gate_minutes must be a number" >&2; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395  # v3.0.0
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GKE_LOCATION }}
+          project_id: ${{ vars.GCP_PROJECT }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e ".[service]"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Deploy (copy the released image into Artifact Registry, apply by digest)
+        env:
+          REGISTRY: ${{ vars.REGISTRY }}
+          CLUSTER: ${{ vars.GKE_CLUSTER }}
+          LOCATION: ${{ vars.GKE_LOCATION }}
+          BACKUP_SA: ${{ vars.GCP_BACKUP_SA }}
+          KUBECONFIG_READY: "1"
+          REPO: ${{ github.repository }}
+        run: scripts/cloud/deploy-gke.sh promote "ghcr.io/${REPO,,}@$DIGEST"
+      - name: Smoke test and SLO gate
+        id: verify
+        run: |
+          kubectl -n sit get secret -o name | grep -q sit-secrets
+          kubectl -n sit get secret "$(kubectl -n sit get secret -o name | grep sit-secrets | head -1 | cut -d/ -f2)" \
+            -o jsonpath='{.data.operator-token}' | base64 -d > "$RUNNER_TEMP/op.token"
+          kubectl -n sit port-forward svc/gateway 18000:8000 >/dev/null 2>&1 &
+          kubectl -n sit port-forward svc/monitor 18080:8080 >/dev/null 2>&1 &
+          sleep 5
+          sit probe --gateway http://127.0.0.1:18000 --monitor http://127.0.0.1:18080 --token-file "$RUNNER_TEMP/op.token"
+          sit slo-gate --url http://127.0.0.1:18080 --token-file "$RUNNER_TEMP/op.token" \
+            --streams chat/stable,chat/canary --minutes "$GATE_MINUTES"
+      - name: Roll back on failure or cancellation
+        # a failed or cancelled deploy, rollout, smoke test or SLO gate leaves the previous
+        # version running: every workload, the model servers included (review 09, R4)
+        if: failure() || cancelled()
+        run: |
+          for r in deployment/gateway deployment/llm-stable deployment/llm-canary statefulset/monitor; do
+            kubectl -n sit rollout undo "$r" || true
+          done
+          kubectl -n sit rollout status deployment/gateway --timeout=300s

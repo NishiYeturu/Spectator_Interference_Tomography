@@ -1,0 +1,382 @@
+# promtool unit tests of the generated rules (deploy/prometheus/rules/sit-rules.yaml):
+#   docker run --rm -v "$PWD/deploy/prometheus:/p" -w /p/tests --entrypoint promtool \
+#     prom/prometheus:v3.5.0 test rules sit-rules.test.yaml
+# Each scenario states the traffic, the expected alerts, and why (the SRE Workbook's
+# multiwindow, multi-burn-rate rules with a 99.5% availability objective, budget 0.005).
+rule_files:
+  - ../rules/sit-rules.yaml
+evaluation_interval: 30s
+tests:
+  # 1. Fast burn on the canary: 50% errors from minute 60 on. Five minutes later the 1-hour
+  #    error ratio passes 14.4 x 0.005 = 0.072, so every availability burn rule fires on the
+  #    canary; the healthy stable backend fires nothing. HighErrorRate (5 min > 5%, for 2 min)
+  #    fires too.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="canary",outcome="ok"}'
+        values: '0+20x400'
+      - series: 'sit_gateway_requests_total{backend="canary",outcome="error"}'
+        values: '0+0x120 0+20x280'
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="ok"}'
+        values: '0+80x400'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: AvailabilityBurnRate
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: AvailabilityBurnRate
+        exp_alerts:
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: page,
+                         slo: availability, window: 1h-5m, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 14.4x over 1h and 5m
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: page,
+                         slo: availability, window: 6h-30m, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 6.0x over 6h and 30m
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: ticket,
+                         slo: availability, window: 1d-2h, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 3.0x over 1d and 2h
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: canary, stream: chat/canary, severity: ticket,
+                         slo: availability, window: 3d-6h, source: prometheus}
+            exp_annotations:
+              summary: availability on canary burns its error budget faster than 1.0x over 3d and 6h
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+      - eval_time: 75m
+        alertname: ServiceUnavailable
+        exp_alerts: []
+
+  # 2. Slow burn: 1 error in 101 requests (about 2x the budget rate) from the start. Only the
+  #    slowest rule (3d/6h at 1x) fires, and it is a ticket: no page for a slow burn.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="ok"}'
+        values: '0+100x900'
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="error"}'
+        values: '0+1x900'
+    alert_rule_test:
+      - eval_time: 7h
+        alertname: AvailabilityBurnRate
+        exp_alerts:
+          - exp_labels: {alertname: AvailabilityBurnRate, backend: stable, stream: chat/stable, severity: ticket,
+                         slo: availability, window: 3d-6h, source: prometheus}
+            exp_annotations:
+              summary: availability on stable burns its error budget faster than 1.0x over 3d and 6h
+              runbook_url: docs/operations/RUNBOOKS.md#availabilityburnrate
+      - eval_time: 7h
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  # 3. Low traffic: one failed request, nothing else. Every error ratio is 100%, but no rule has
+  #    the 20 events its long window needs (min_events), so nothing pages or tickets.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="error"}'
+        values: '0x20 1x200'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: AvailabilityBurnRate
+        exp_alerts: []
+      - eval_time: 30m
+        alertname: HighErrorRate
+        exp_alerts: []
+
+  # 4. TTFT: from minute 60 no request on the canary gets its first token within 2 s, so the
+  #    TTFT burn rules fire (budget 0.05; 14.4x = 0.72 over 1 h is passed after ~45 min).
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_ttft_seconds_count{backend="canary"}'
+        values: '0+20x400'
+      - series: 'sit_gateway_ttft_seconds_bucket{backend="canary",le="2.0"}'
+        values: '0+20x120 2400+0x280'
+      - series: 'sit_gateway_requests_total{backend="canary",outcome="ok"}'
+        values: '0+20x400'
+    alert_rule_test:
+      - eval_time: 59m
+        alertname: TTFTBurnRate
+        exp_alerts: []
+      - eval_time: 2h
+        alertname: TTFTBurnRate
+        exp_alerts:
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: page, slo: ttft,
+                         window: 1h-5m, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 14.4x over 1h and 5m
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: page, slo: ttft,
+                         window: 6h-30m, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 6.0x over 6h and 30m
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: ticket, slo: ttft,
+                         window: 1d-2h, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 3.0x over 1d and 2h
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+          - exp_labels: {alertname: TTFTBurnRate, backend: canary, stream: chat/canary, severity: ticket, slo: ttft,
+                         window: 3d-6h, source: prometheus}
+            exp_annotations:
+              summary: ttft on canary burns its error budget faster than 1.0x over 3d and 6h
+              runbook_url: docs/operations/RUNBOOKS.md#ttftburnrate
+
+  # 5. A backend that never succeeds pages as unavailable, even though no "ok" series exists.
+  - interval: 30s
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="b3",outcome="error"}'
+        values: '0+10x20'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ServiceUnavailable
+        exp_alerts:
+          - exp_labels: {alertname: ServiceUnavailable, backend: b3, stream: chat/b3, severity: page,
+                         source: prometheus}
+            exp_annotations:
+              summary: b3 has traffic but no successful requests
+              runbook_url: docs/operations/RUNBOOKS.md#serviceunavailable
+
+  # 6. The monitor of the monitor: a target that stops answering pages after 2 minutes.
+  - interval: 30s
+    input_series:
+      - series: 'up{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '1x10 0x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MonitorDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: MonitorDown
+        exp_alerts:
+          - exp_labels: {alertname: MonitorDown, job: sit-monitor, instance: sit-monitor-0,
+                         severity: page, source: prometheus}
+            exp_annotations:
+              summary: the SIT monitor is not scrapeable
+              runbook_url: docs/operations/RUNBOOKS.md#monitordown
+  # 7. Scheduled operations: the health check last passed at t = 0. The check alert needs 15
+  #    minutes without a success (the backup alert is scenario 11).
+  - interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="sit",cronjob="health-check"}'
+        values: '0x200'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: ScheduledCheckFailing
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: ScheduledCheckFailing
+        exp_alerts:
+          - exp_labels: {alertname: ScheduledCheckFailing, namespace: sit, cronjob: health-check,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: the scheduled health check has not passed for 15 minutes
+              runbook_url: docs/operations/RUNBOOKS.md#scheduledcheckfailing
+
+  # 8. The incident table is full: from minute 10 on, notifications that would open incidents
+  #    are refused. Pages while any were refused in the last 10 minutes; clears 10 minutes after
+  #    the last refusal.
+  - interval: 1m
+    input_series:
+      - series: 'sit_incidents_refused_total{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '0x10 1 2 3 3x30'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: IncidentsRefused
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: IncidentsRefused
+        exp_alerts:
+          - exp_labels: {alertname: IncidentsRefused, job: sit-monitor, instance: sit-monitor-0,
+                         severity: page, source: prometheus}
+            exp_annotations:
+              summary: the monitor holds its maximum of open incidents and is dropping new ones (a notification flood, or an outage too wide for the incident table)
+              runbook_url: docs/operations/RUNBOOKS.md#incidentsrefused
+      - eval_time: 25m
+        alertname: IncidentsRefused
+        exp_alerts: []
+
+  # 9. A verified mitigation is undone while its incident is open (a redeploy reset the canary's
+  #    replicas): the monitor's drift check sets sit_action_drift to 1 at minute 5; pages at once
+  #    and clears when the drift does.
+  - interval: 1m
+    input_series:
+      - series: 'sit_action_drift{job="sit-monitor",instance="sit-monitor-0",action="rollback-canary"}'
+        values: '0x4 1x5 0x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MitigationReverted
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: MitigationReverted
+        exp_alerts:
+          - exp_labels: {alertname: MitigationReverted, action: rollback-canary, severity: page,
+                         source: prometheus}
+            exp_annotations:
+              summary: the mitigation rollback-canary no longer holds while its incident is open (undone by a deploy or by hand)
+              runbook_url: docs/operations/RUNBOOKS.md#mitigationreverted
+      - eval_time: 12m
+        alertname: MitigationReverted
+        exp_alerts: []
+
+  # 10. The monitor's event-time clock stops at minute 0 (ticks dropped behind a full queue, or a
+  #     stuck loop) while its process stays up: the watermark falls more than 5 minutes behind at
+  #     minute 5 and pages 2 minutes later.
+  - interval: 1m
+    input_series:
+      - series: 'sit_watermark_seconds{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '0x15'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: WatermarkStalled
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: WatermarkStalled
+        exp_alerts:
+          - exp_labels: {alertname: WatermarkStalled, job: sit-monitor, instance: sit-monitor-0,
+                         severity: page, source: prometheus}
+            exp_annotations:
+              summary: "the monitor's event-time clock is more than 5 minutes behind: no window closes, so no SLO or early-warning alert can fire"
+              runbook_url: docs/operations/RUNBOOKS.md#watermarkstalled
+
+  # 11. Hourly backups give a one-hour RPO: the last success at time 0 is stale at 75 minutes
+  #     (one backup missed plus 15 minutes), not at 2 hours (review 02).
+  - interval: 1m
+    input_series:
+      - series: 'kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"}'
+        values: '0x90'
+    alert_rule_test:
+      - eval_time: 74m
+        alertname: BackupStale
+        exp_alerts: []
+      - eval_time: 76m
+        alertname: BackupStale
+        exp_alerts:
+          - exp_labels: {alertname: BackupStale, namespace: sit, cronjob: monitor-backup,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: no successful backup of the monitor's state for 75 minutes (the recovery point objective is one hour)
+              runbook_url: docs/operations/RUNBOOKS.md#backupstale
+
+  # 12. The state volume loses 1 GB of free space over 20 hours, linearly: the 12-hour projection
+  #     reaches zero at 8 hours, and the alert fires an hour later, 11 hours before the volume is
+  #     full (review 02, V5).
+  - interval: 5m
+    input_series:
+      - series: 'sit_state_volume_free_bytes{job="sit-monitor",instance="sit-monitor-0"}'
+        values: '1000000000-4166700x250'
+    alert_rule_test:
+      - eval_time: 8h50m
+        alertname: StateVolumeFillingUp
+        exp_alerts: []
+      - eval_time: 9h10m
+        alertname: StateVolumeFillingUp
+        exp_alerts:
+          - exp_labels: {alertname: StateVolumeFillingUp, job: sit-monitor, instance: sit-monitor-0,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: the monitor's state volume will be full within 12 hours at the current rate
+              runbook_url: docs/operations/RUNBOOKS.md#statevolumefillingup
+
+  # 13. The monitor starts refusing events at a memory bound at minute 5 (the gateways still got
+  #     HTTP 200 for them): a ticket two minutes after the refusals start, whatever their share.
+  - interval: 30s
+    input_series:
+      - series: 'sit_ingest_records_total{job="sit-monitor",instance="sit-monitor-0",status="inflight_full"}'
+        values: '0x10 0+60x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MonitorAtCapacity
+        exp_alerts: []
+      - eval_time: 9m
+        alertname: MonitorAtCapacity
+        exp_alerts:
+          - exp_labels: {alertname: MonitorAtCapacity, status: inflight_full, severity: ticket,
+                         source: prometheus}
+            exp_annotations:
+              summary: "the monitor refuses lifecycle events at a capacity bound (inflight_full): those requests are missing from every SLO"
+              runbook_url: docs/operations/RUNBOOKS.md#monitoratcapacity
+
+  # 14. Completed streams with no generated token (review 03, R2): from minute 10, one in seven
+  #     of the stable backend's completed streams finishes properly without a token. Above 5% of
+  #     completions for 15 minutes is a ticket; nothing fires before that.
+  - interval: 1m
+    input_series:
+      - series: 'sit_gateway_requests_total{backend="stable",outcome="ok"}'
+        values: '0+6x60'
+      - series: 'sit_gateway_empty_completions_total{backend="stable"}'
+        values: '0x10 0+1x50'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: EmptyCompletions
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: EmptyCompletions
+        exp_alerts:
+          - exp_labels: {alertname: EmptyCompletions, backend: stable, stream: chat/stable,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: "stable: 16.67% of completed streams carried no generated token"
+              runbook_url: docs/operations/RUNBOOKS.md#emptycompletions
+
+  # 15. A gateway's clock runs ahead (drill C3, AUDIT_V3 I54): from minute 5 the monitor refuses
+  #     two events a minute as stamped in its future. A ticket within two minutes; nothing before.
+  - interval: 30s
+    input_series:
+      - series: 'sit_ingest_records_total{job="sit-monitor",instance="sit-monitor-0",status="future"}'
+        values: '0x10 0+1x20'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: TelemetryFromTheFuture
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: TelemetryFromTheFuture
+        exp_alerts:
+          - exp_labels: {alertname: TelemetryFromTheFuture, job: sit-monitor, severity: ticket,
+                         source: prometheus}
+            exp_annotations:
+              summary: "the monitor refuses lifecycle events stamped in its future: a sender's clock is ahead, and those requests are missing from every SLO"
+              runbook_url: docs/operations/RUNBOOKS.md#telemetryfromthefuture
+
+  # 16. The monitor's journal refuses appends after a write error it could not undo (final review
+  #     05, round 2): from minute 3 the gauge is 1. A page after one minute; nothing before, and
+  #     nothing for the audit log, which still accepts appends.
+  - interval: 30s
+    input_series:
+      - series: 'sit_state_write_failed{job="sit-monitor",instance="sit-monitor-0",file="journal"}'
+        values: '0x6 1x10'
+      - series: 'sit_state_write_failed{job="sit-monitor",instance="sit-monitor-0",file="audit"}'
+        values: '0x16'
+    alert_rule_test:
+      - eval_time: 3m30s
+        alertname: StateWriteFailed
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: StateWriteFailed
+        exp_alerts:
+          - exp_labels: {alertname: StateWriteFailed, file: journal, severity: page,
+                         source: prometheus}
+            exp_annotations:
+              summary: "the monitor's journal refuses appends after a write error: telemetry and actions are refused until it restarts"
+              runbook_url: docs/operations/RUNBOOKS.md#statewritefailed
+
+  # 17. No backup has ever succeeded (final review 02): the success series does not exist, so
+  #     the age rule of scenario 11 sees nothing. Its absence is a ticket after 75 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'kube_cronjob_info{namespace="sit",cronjob="monitor-backup"}'
+        values: '1x90'
+    alert_rule_test:
+      - eval_time: 74m
+        alertname: BackupNeverSucceeded
+        exp_alerts: []
+      - eval_time: 76m
+        alertname: BackupNeverSucceeded
+        exp_alerts:
+          - exp_labels: {alertname: BackupNeverSucceeded, namespace: sit, cronjob: monitor-backup,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: no successful backup of the monitor's state is recorded for 75 minutes (none since the CronJob was created, or kube-state-metrics does not report it)
+              runbook_url: docs/operations/RUNBOOKS.md#backupneversucceeded
+

@@ -1,0 +1,11 @@
+# Third-party images of the platform: tag and the digest it must resolve to (checked by
+# scripts/local/kind-up.sh before loading into kind; used directly by the gke overlay).
+ghcr.io/ggml-org/llama.cpp:server-b12098 sha256:ba68b6996ba6d27a49a9864452194128e118a1fcb96dd663f223a13e0a2857a8
+prom/prometheus:v3.5.0 sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+prom/alertmanager:v0.28.1 sha256:27c475db5fb156cab31d5c18a4251ac7ed567746a2483ff264516437a39b15ba
+grafana/grafana:12.1.1 sha256:a1701c2180249361737a99a01bc770db39381640e4d631825d38ff4535efa47d
+registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.16.0 sha256:e750cd4b43f782e3106537026c2995cac85d921aedea334e1d16caad7877c360
+registry.k8s.io/metrics-server/metrics-server:v0.8.0 sha256:89258156d0e9af60403eafd44da9676fd66f600c7934d468ccc17e42b199aee2
+busybox:1.37.0 sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+otel/opentelemetry-collector:0.160.0 sha256:e495787f07dbe432ce763ebaf5bc3d113850e9eee2250ade7a3da6a882d0d69a
+docker.io/cloudnativelabs/kube-router:v2.11.2 sha256:3e80cdbe0681f5c1cfc2e3caa8397a2b34dfe29a6de3e0baf1539ebaf8f339b5

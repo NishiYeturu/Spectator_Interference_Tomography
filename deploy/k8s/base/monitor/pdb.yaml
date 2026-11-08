@@ -1,0 +1,10 @@
+# A singleton cannot have minAvailable 1 without blocking node drains forever. maxUnavailable 1
+# states the truth: a voluntary disruption restarts the monitor, which recovers its state.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: monitor
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: monitor}

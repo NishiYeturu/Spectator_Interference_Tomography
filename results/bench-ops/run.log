@@ -1,0 +1,48 @@
+{"streams": 1, "windows": 3, "events": 300, "ingest_us_per_event": 1.8877266696411727, "ingest_events_per_s": 529737.7083675383, "advance_s_median": 0.0001805160000003525, "advance_us_per_stream": 180.5160000003525, "state_bytes": 68842, "state_bytes_per_stream": 68842.0, "rss_added_mib": 1.20703125, "rss_kib_per_stream": 1236.0}
+{"streams": 10, "windows": 3, "events": 3000, "ingest_us_per_event": 1.0935240003770257, "ingest_events_per_s": 914474.670565273, "advance_s_median": 0.0015517609999733395, "advance_us_per_stream": 155.17609999733395, "state_bytes": 647192, "state_bytes_per_stream": 64719.2, "rss_added_mib": 1.8984375, "rss_kib_per_stream": 194.4}
+{"streams": 100, "windows": 3, "events": 30000, "ingest_us_per_event": 1.0647887000535168, "ingest_events_per_s": 939153.4676783661, "advance_s_median": 0.01691662100074609, "advance_us_per_stream": 169.1662100074609, "state_bytes": 6430808, "state_bytes_per_stream": 64308.08, "rss_added_mib": 19.29296875, "rss_kib_per_stream": 197.56}
+{"streams": 1000, "windows": 3, "events": 300000, "ingest_us_per_event": 1.1516688400024577, "ingest_events_per_s": 868305.1631386206, "advance_s_median": 0.20853374599937524, "advance_us_per_stream": 208.53374599937524, "state_bytes": 64264873, "state_bytes_per_stream": 64264.873, "rss_added_mib": 215.51171875, "rss_kib_per_stream": 220.684}
+{"streams": 10000, "windows": 3, "events": 3000000, "ingest_us_per_event": 1.4887084856666966, "ingest_events_per_s": 671723.181286338, "advance_s_median": 2.3326206969995837, "advance_us_per_stream": 233.26206969995837, "state_bytes": 642647491, "state_bytes_per_stream": 64264.7491, "rss_added_mib": 1605.4921875, "rss_kib_per_stream": 164.4024}
+{"streams": 1, "save_s_median": 0.0015559740004391642, "load_s_median": 0.0004248060004101717, "bytes": 68832}
+{"streams": 10, "save_s_median": 0.0031562570002279244, "load_s_median": 0.0016974760001176037, "bytes": 643196}
+{"streams": 100, "save_s_median": 0.0278378770008203, "load_s_median": 0.01773633700031496, "bytes": 6386925}
+{"streams": 1000, "save_s_median": 0.3936746739991577, "load_s_median": 0.27121461700062355, "bytes": 63822092}
+{"streams": 10000, "save_s_median": 4.936632003000341, "load_s_median": 5.002712657999837, "bytes": 638215747}
+{"fsync": "always", "requests_per_s": 39290.74762732978, "events_per_s": 117872.24288198934, "batches_refused": 0, "ack_ms": {"p50": 44.698584000343544, "p95": 62.9369841998141, "p99": 172.64305554027393, "max": 313.00092799938284, "n": 1574}}
+{"fsync": "interval", "requests_per_s": 39766.126446639515, "events_per_s": 119298.37933991855, "batches_refused": 0, "ack_ms": {"p50": 42.93326800052455, "p95": 56.46296780014379, "p99": 276.4493667995642, "max": 448.2072680002602, "n": 1593}}
+{"fsync": "never", "requests_per_s": 41530.72545003742, "events_per_s": 124592.17635011225, "batches_refused": 0, "ack_ms": {"p50": 41.30313049972756, "p95": 54.308480500003476, "p99": 253.56811310987723, "max": 413.9695040003062, "n": 1664}}
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/claude/sit-2/experiments/bench_ops.py", line 405, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/claude/sit-2/experiments/bench_ops.py", line 397, in main
+    res = gateway(n=100 if a.quick else 400)
+  File "/home/claude/sit-2/experiments/bench_ops.py", line 314, in gateway
+    res[label] = {"ttft_ms": _pcts(r["ttft"]), "e2e_ms": _pcts(r["e2e"])}
+                             ~~~~~^^^^^^^^^^^
+  File "/home/claude/sit-2/experiments/bench_ops.py", line 66, in _pcts
+    return {"p50": float(np.percentile(a, 50)), "p95": float(np.percentile(a, 95)),
+                         ~~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py", line 4258, in percentile
+    return _quantile_unchecked(
+        a, q, axis, out, overwrite_input, method, keepdims, weights, weak_q)
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py", line 4522, in _quantile_unchecked
+    return _ureduce(a,
+                    func=_quantile_ureduce_func,
+    ...<6 lines>...
+                    method=method,
+                    weak_q=weak_q)
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py", line 3892, in _ureduce
+    r = func(a, **kwargs)
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py", line 4681, in _quantile_ureduce_func
+    result = _quantile(arr,
+                       quantiles=q,
+    ...<3 lines>...
+                       weights=wgt,
+                       weak_q=weak_q)
+  File "/usr/local/lib/python3.13/site-packages/numpy/lib/_function_base_impl.py", line 4805, in _quantile
+    slices_having_nans = np.isnan(arr[-1, ...])
+                                  ~~~^^^^^^^^^
+IndexError: index -1 is out of bounds for axis 0 with size 0

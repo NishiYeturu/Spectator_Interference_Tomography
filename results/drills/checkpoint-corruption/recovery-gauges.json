@@ -1,0 +1,111 @@
+{
+ "what": "the monitor's own recovery gauges and start-up log lines after drill 15 (newest checkpoint corrupted, process killed), read from Prometheus and kubectl logs by the operator as soon as the drill's record was written",
+ "queried_at": "2026-11-07T17:34:14Z",
+ "results": {
+  "sit_recovery_seconds": [
+   {
+    "metric": {
+     "__name__": "sit_recovery_seconds",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794072854.905,
+     "0.5472674630000256"
+    ]
+   }
+  ],
+  "sit_recovery_replayed_records": [
+   {
+    "metric": {
+     "__name__": "sit_recovery_replayed_records",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794072855.023,
+     "228"
+    ]
+   }
+  ],
+  "sit_recovery_failed_records": [
+   {
+    "metric": {
+     "__name__": "sit_recovery_failed_records",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794072855.136,
+     "0"
+    ]
+   }
+  ],
+  "sit_checkpoint_last_success_timestamp_seconds": [
+   {
+    "metric": {
+     "__name__": "sit_checkpoint_last_success_timestamp_seconds",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794072855.269,
+     "1794072787.6884027"
+    ]
+   }
+  ],
+  "sit_checkpoint_failures_total": [
+   {
+    "metric": {
+     "__name__": "sit_checkpoint_failures_total",
+     "app": "monitor",
+     "instance": "10.244.0.50:8080",
+     "job": "sit-monitor",
+     "namespace": "sit",
+     "pod": "monitor-0"
+    },
+    "value": [
+     1794072855.392,
+     "0"
+    ]
+   }
+  ],
+  "kube_pod_container_status_restarts_total{pod=\"monitor-0\"}": [
+   {
+    "metric": {
+     "__name__": "kube_pod_container_status_restarts_total",
+     "container": "monitor",
+     "instance": "kube-state-metrics:8080",
+     "job": "kube-state-metrics",
+     "namespace": "sit",
+     "pod": "monitor-0",
+     "uid": "01231bb5-d73c-4017-b97f-a9ba62da85dc"
+    },
+    "value": [
+     1794072855.516,
+     "2"
+    ]
+   }
+  ]
+ },
+ "monitor_log_recovery_lines": [
+  "{\"ts\": 1794072607.39, \"level\": \"ERROR\", \"logger\": \"sit.ops.state\", \"msg\": \"checkpoint state-000000067095.ckpt unusable: checkpoint MAC does not verify (wrong key, or the file changed)\"}",
+  "{\"ts\": 1794072607.652, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"recovered\", \"checkpoint\": \"/var/lib/sit/checkpoints/state-000000066902.ckpt\", \"checkpoint_seq\": 66902, \"replayed\": 228, \"skipped\": [\"state-000000067095.ckpt: checkpoint MAC does not verify (wrong key, or the file changed)\"], \"torn_bytes\": 0, \"seconds\": 0.5477083939986187}",
+  "{\"ts\": 1794072667.662, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"checkpoint\", \"seq\": 67281, \"path\": \"state-000000067281.ckpt\", \"seconds\": 0.0041591530025471, \"segments_removed\": 0}",
+  "{\"ts\": 1794072727.667, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"checkpoint\", \"seq\": 67452, \"path\": \"state-000000067452.ckpt\", \"seconds\": 0.004164965997915715, \"segments_removed\": 0}",
+  "{\"ts\": 1794072787.689, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"checkpoint\", \"seq\": 67628, \"path\": \"state-000000067628.ckpt\", \"seconds\": 0.018739813000138383, \"segments_removed\": 0}",
+  "{\"ts\": 1794072847.697, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"checkpoint\", \"seq\": 67779, \"path\": \"state-000000067779.ckpt\", \"seconds\": 0.003815654999925755, \"segments_removed\": 0}"
+ ]
+}

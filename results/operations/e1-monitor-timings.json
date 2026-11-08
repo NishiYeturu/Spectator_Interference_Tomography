@@ -1,0 +1,48 @@
+{
+ "start": "2026-11-07T07:39:32Z",
+ "end": "2026-11-07T12:44:04Z",
+ "source": "Prometheus on the local kind cluster",
+ "note": "percentiles interpolated within histogram buckets",
+ "timings": {
+  "apply_tick": {
+   "what": "applying a clock tick, which closes windows",
+   "p50_s": 3.335776897506959e-05,
+   "p99_s": 0.0022831570826565718,
+   "p99.9_s": 0.004885481064720755,
+   "count": 18234.974894736843,
+   "over_0.1s": 0.0,
+   "over_1s": 0.0,
+   "over_5s": 0.0
+  },
+  "apply_events": {
+   "what": "applying an events batch",
+   "p50_s": 8.297743192799795e-05,
+   "p99_s": 0.0007592955372225055,
+   "p99.9_s": 0.004687566260745211,
+   "count": 35646.40253034155,
+   "over_0.1s": 0.0,
+   "over_1s": 0.0,
+   "over_5s": 0.0
+  },
+  "checkpoint": {
+   "what": "writing a checkpoint (in the event loop)",
+   "p50_s": 0.006135564495600685,
+   "p99_s": 0.04994215901122702,
+   "p99.9_s": 0.0948699347555981,
+   "count": 308.33822145944566,
+   "over_0.1s": 0.0,
+   "over_1s": 0.0,
+   "over_5s": 0.0
+  },
+  "ingest_request": {
+   "what": "handling one ingest request, acknowledgement included",
+   "p50_s": 0.0008553426834820386,
+   "p99_s": 0.012876235077310743,
+   "p99.9_s": 0.03871398690401612,
+   "count": 35646.40253034155,
+   "over_0.1s": 3.002541189933254,
+   "over_1s": 0.0,
+   "over_5s": null
+  }
+ }
+}

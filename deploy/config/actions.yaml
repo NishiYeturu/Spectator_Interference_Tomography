@@ -1,0 +1,48 @@
+# Mitigation policy of the SIT reference deployment on Kubernetes. Every action is in dry_run:
+# the controller records what it would do and changes nothing. Enabling `enforce` requires an
+# `authorization` block (who, when, scope, the targets it covers, an expiry at most 7 days
+# later) and should follow a successful drill
+# (docs/platform/ACTIONS.md). RBAC lets the monitor's service account read and patch the scale
+# of exactly these two deployments (deploy/k8s/base/monitor/rbac.yaml).
+apiVersion: sit/v1
+kind: ActionPolicy
+actions:
+  - name: rollback-canary
+    description: >-
+      Scale the canary inference deployment to zero when its own SLOs burn at page level. The
+      gateway's health checks eject the backend within two intervals, so traffic returns to the
+      stable version; the Deployment's replica count keeps the rollback across gateway restarts.
+    kind: k8s_scale
+    target: {namespace: sit, deployment: llm-canary}
+    desired: 0
+    bounds: {min: 0, max: 2, max_step: 2}
+    # A canary is low-risk to roll back, so tickets trigger it too: a 95% latency objective can
+    # burn at most 20x, so its burn-rate pages take tens of minutes (docs/platform/ALERTS.md).
+    trigger: {alerts: ["*BurnRate", "ServiceUnavailable", "TailLatencyBreach", "HighErrorRate"],
+              streams: ["chat/canary"], min_severity: ticket}
+    mode: dry_run
+    max_per_hour: 2
+    cooldown: 30m
+    timeout: 10s
+    verify_timeout: 60s
+    verify_hold: 15s
+    rollback: true
+  - name: pause-batch-tier
+    description: >-
+      Scale the best-effort batch workload to zero when the stable service's latency SLOs burn
+      at page level (it shares CPUs with the inference servers; the noisy-neighbour mitigation).
+    kind: k8s_scale
+    target: {namespace: sit, deployment: batch-cpu}
+    desired: 0
+    bounds: {min: 0, max: 4, max_step: 4}
+    # Pausing best-effort batch work is reversible and cheap, so a sustained tail-latency breach
+    # (two windows) triggers it as well as a latency burn.
+    trigger: {alerts: ["TTFTBurnRate", "LatencyBurnRate", "TailLatencyBreach"],
+              streams: ["chat/stable"], min_severity: ticket}
+    mode: dry_run
+    max_per_hour: 2
+    cooldown: 20m
+    timeout: 10s
+    verify_timeout: 60s
+    verify_hold: 15s
+    rollback: true

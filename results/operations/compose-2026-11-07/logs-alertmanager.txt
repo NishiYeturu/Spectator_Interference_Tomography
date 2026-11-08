@@ -1,0 +1,10 @@
+alertmanager-1  | 2026-11-07T03:42:59.469140274Z time=2026-11-07T03:42:59.468Z level=INFO source=main.go:191 msg="Starting Alertmanager" version="(version=0.28.1, branch=HEAD, revision=b2099eaa2c9ebc25edb26517cb9c732738e93910)"
+alertmanager-1  | 2026-11-07T03:42:59.469166903Z time=2026-11-07T03:42:59.469Z level=INFO source=main.go:192 msg="Build context" build_context="(go=go1.23.7, platform=linux/amd64, user=root@fa3ca569dfe4, date=20250307-15:05:18, tags=netgo)"
+alertmanager-1  | 2026-11-07T03:42:59.469426865Z time=2026-11-07T03:42:59.469Z level=INFO source=cluster.go:185 msg="setting advertise address explicitly" component=cluster addr=172.19.0.5 port=9094
+alertmanager-1  | 2026-11-07T03:42:59.470411143Z time=2026-11-07T03:42:59.470Z level=INFO source=cluster.go:674 msg="Waiting for gossip to settle..." component=cluster interval=2s
+alertmanager-1  | 2026-11-07T03:42:59.490762507Z time=2026-11-07T03:42:59.490Z level=INFO source=coordinator.go:112 msg="Loading configuration file" component=configuration file=/etc/alertmanager/alertmanager.yml
+alertmanager-1  | 2026-11-07T03:42:59.491216979Z time=2026-11-07T03:42:59.491Z level=INFO source=coordinator.go:125 msg="Completed loading of configuration file" component=configuration file=/etc/alertmanager/alertmanager.yml
+alertmanager-1  | 2026-11-07T03:42:59.492909316Z time=2026-11-07T03:42:59.492Z level=INFO source=tls_config.go:347 msg="Listening on" address=0.0.0.0:9093
+alertmanager-1  | 2026-11-07T03:42:59.492915159Z time=2026-11-07T03:42:59.492Z level=INFO source=tls_config.go:350 msg="TLS is disabled." http2=false address=0.0.0.0:9093
+alertmanager-1  | 2026-11-07T03:43:01.471455494Z time=2026-11-07T03:43:01.471Z level=INFO source=cluster.go:699 msg="gossip not settled" component=cluster polls=0 before=0 now=1 elapsed=2.000875946s
+alertmanager-1  | 2026-11-07T03:43:09.473826696Z time=2026-11-07T03:43:09.473Z level=INFO source=cluster.go:691 msg="gossip settled; proceeding" component=cluster elapsed=10.003170066s

@@ -1,0 +1,11 @@
+# The model as an OCI image, so Kubernetes can ship it like code (pinned, scanned, cached) and pods
+# need no hostPath. Build context: the directory holding the gguf file.
+#   docker build -f deploy/docker/Dockerfile.model --build-arg MODEL_FILE=smollm2-360m-instruct-q8_0.gguf \
+#     -t sit-model:smollm2-360m-q8 /path/to/models
+FROM busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec
+ARG MODEL_FILE
+# Create the directory first: COPY --chmod applies its mode to directories it creates, and a
+# 0444 directory cannot be entered by the non-root init container that copies the model out.
+RUN mkdir -m 0755 /model
+COPY --chmod=0444 ${MODEL_FILE} /model/model.gguf
+USER 65534:65534

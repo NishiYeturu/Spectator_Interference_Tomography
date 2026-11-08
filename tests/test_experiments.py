@@ -67,6 +67,51 @@ def test_evaluate_end_to_end_and_label_independence() -> None:
         assert len(lab.classes) == len(r.series)
 
 
+def test_a_truth_series_scores_the_decisions_and_does_not_steer_them() -> None:
+    """The labels-only variant (final review 07): a run's ``label_series`` changes the episodes
+    and window classes that score the TEST decisions, and nothing the detectors do."""
+    runs = (
+        [_run(i, "train") for i in range(3)]
+        + [_run(10, "cal_a"), _run(11, "cal_b")]
+        + [_run(20 + i, "test") for i in range(3)]
+    )
+    sp = Splits.from_runs(runs, {k: k for k in ("train", "cal_a", "cal_b", "test")})
+    slo = slo_rule(sp.train, q=0.75)
+    methods = [BY_NAME["sit-forecast"], BY_NAME["static"]]
+    rules = ("split", "track", "track-chain")
+    plain = evaluate(methods, sp, slo, (0.05,), rules, "t").frames()
+    # the truth: the same requests, three times slower after 500 s, on the same window grid
+    cfg = SyntheticConfig(duration_s=900.0, warmup_s=120.0, rate=6.0, episodes_per_hour=12.0)
+    truths = {}
+    for i, r in enumerate(sp.test):
+        sim = simulate(cfg, 20 + i)
+        lat = np.where(sim.t_complete > 500.0, sim.latency * 3.0, sim.latency)
+        truths[r.run_id] = windows_from_requests(
+            sim.t_complete, lat, WIDTH_S, t0=120.0, t1=900.0, run_id=r.run_id
+        )
+    assert any(
+        labels(truths[r.run_id], slo).episodes != labels(r.series, slo).episodes for r in sp.test
+    )
+    for r in sp.test:
+        assert len(truths[r.run_id]) == len(r.series)
+        r.label_series = truths[r.run_id]
+    swapped = evaluate(methods, sp, slo, (0.05,), rules, "t").frames()
+    cols = ["method", "rule", "run_id", "index", "score", "threshold", "alarm"]
+    pd.testing.assert_frame_equal(plain["windows"][cols], swapped["windows"][cols])
+    win = swapped["windows"]
+    for r in sp.test:
+        lab = labels(truths[r.run_id], slo)
+        mine = win[
+            (win["run_id"] == r.run_id) & (win["method"] == "static") & (win["rule"] == "split")
+        ]
+        assert list(mine["class"]) == [int(c) for c in lab.classes]
+        np.testing.assert_array_equal(mine["n_truth"], truths[r.run_id].n)
+        ep = swapped["episodes"]
+        got = ep[(ep["run_id"] == r.run_id) & (ep["method"] == "static") & (ep["rule"] == "split")]
+        assert list(got["onset"]) == [e.onset for e in lab.episodes]
+    assert "p95_truth" not in plain["windows"]
+
+
 def test_score_cache_gives_identical_results() -> None:
     """Replaying cached scores must reproduce re-scoring exactly, for every method and rule."""
     runs = (

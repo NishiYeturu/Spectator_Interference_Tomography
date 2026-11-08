@@ -68,6 +68,9 @@ def _split_counts(runs: list[Run]) -> dict[str, dict[str, int]]:
             "determined": sum(int((r.series.n >= N_MIN).sum()) for r in rs),
             "requests": sum(int(r.extra["n_requests"]) for r in rs),  # type: ignore[call-overload]
         }
+        truths = [r.label_series for r in rs if r.label_series is not None]
+        if truths:
+            out[s]["determined_truth"] = sum(int((t.n >= N_MIN).sum()) for t in truths)
     return out
 
 
@@ -80,7 +83,10 @@ def run_strata(
     slo_q: float,
     extra_meta: dict[str, Any],
     suffix: str = "",
+    slo_fixed: dict[str, float] | None = None,
 ) -> None:
+    """``slo_fixed``: per-stratum SLOs to use instead of the rule (a sensitivity analysis that
+    changes the data must not move the SLO with it)."""
     sub = "rehearsal" if mode == "rehearsal" else "test"
     if width != PRIMARY_WIDTH[dataset]:
         sub += f"-w{int(width)}"
@@ -95,7 +101,7 @@ def run_strata(
         if mode == "rehearsal":  # TEST := CAL-B (development data); the TEST period is not read
             runs = [r for r in runs if r.split != "test"]
         splits = Splits.from_runs(runs, REHEARSAL if mode == "rehearsal" else NAMES)
-        slo = slo_rule(splits.train, slo_q)
+        slo = slo_fixed[tag] if slo_fixed is not None else slo_rule(splits.train, slo_q)
         try:
             res = evaluate(METHODS, splits, slo, alphas, RULES, tag=tag, keep_methods=KEEP_WINDOWS)
         except ValueError as e:  # e.g. no normal CAL-B window at a lower SLO: nothing to calibrate
@@ -107,13 +113,15 @@ def run_strata(
             summary["strata"][tag] = {"slo_s": slo, "not_evaluable": reason}
             print(f"{tag}: {reason}", flush=True)
             continue
+        rule = (f"q{slo_q:g} of determined TRAIN-window p95" if slo_fixed is None
+                else "fixed: the registered TEST run's SLO (requests without a TTFT dropped)")  # fmt: skip
         meta: dict[str, Any] = {
             "dataset": dataset,
             **extra_meta.get(tag, {}),
             "width_s": width,
             "horizon_windows": HORIZON,
             "n_min": N_MIN,
-            "slo_rule": f"q{slo_q:g} of determined TRAIN-window p95",
+            "slo_rule": rule,
             "slo_s": slo,
             "sensitivity_slo_s": {q: slo_rule(splits.train, q) for q in (0.8, 0.95)},
             "chosen": res.chosen,
@@ -159,8 +167,21 @@ def burstgpt(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -
     run_strata("burstgpt", strata, mode, width, alphas, slo_q, meta)
 
 
-def chutes(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> None:
-    """PROTOCOL_P4: the rehearsal reads the development days only; the TEST run reads all days."""
+def chutes(mode: str, width: float, alphas: tuple[float, ...], slo_q: float,
+           missing: str = "drop") -> None:  # fmt: skip
+    """PROTOCOL_P4: the rehearsal reads the development days only; the TEST run reads all days.
+    ``missing="deadline"`` is the post hoc sensitivity analysis that counts requests without a
+    TTFT as slow (output in ``test-missing-deadline``); ``missing="labels"`` counts them as slow in
+    the truth only, the detectors seeing measured TTFTs (``test-missing-labels``)."""
+    cu.MISSING = missing
+    slo_fixed = None
+    if missing != "drop":  # keep the registered SLOs: only the windows' contents change
+        if mode != "test" or width != PRIMARY_WIDTH["chutes"] or slo_q != 0.9:
+            raise ValueError(
+                "the missing-TTFT sensitivity runs on the registered TEST setting only"
+            )
+        reg = json.loads((OUT / "chutes" / "test" / "summary.json").read_text())
+        slo_fixed = {tag: float(v["slo_s"]) for tag, v in reg["strata"].items()}
     days = range(cu.DEV_DAYS[0], (cu.DEV_DAYS if mode == "rehearsal" else cu.TEST_DAYS)[1])
     strata: dict[str, Callable[[], list[Run]]] = {}
     meta: dict[str, Any] = {}
@@ -171,7 +192,14 @@ def chutes(mode: str, width: float, alphas: tuple[float, ...], slo_q: float) -> 
             "stratum": {"chute_id": chute_id, "model": name, "endpoint": endpoint},
             "latency": "time to first token as recorded by the platform; normalized trace days",
         }
-    run_strata("chutes", strata, mode, width, alphas, slo_q, meta)
+        if missing == "labels":
+            meta[tag]["missing_ttft"] = (
+                "post hoc labels-only variant: the detectors see measured TTFTs only (the "
+                "registered rule); the truth that scores TEST counts a request without a TTFT as "
+                f"slow ({cu.MISSING_DEADLINE_S:g} s)"
+            )
+    run_strata("chutes", strata, mode, width, alphas, slo_q, meta,
+               "" if missing == "drop" else f"-missing-{missing}", slo_fixed)  # fmt: skip
 
 
 def coding_agent(
@@ -222,6 +250,10 @@ def main() -> None:
         default="end",
         help="coding-agent timestamps as call ends (registered) or starts (post hoc)",
     )
+    ap.add_argument("--chutes-missing", choices=list(cu.MISSING_RULES), default="drop",
+                    help="one-year trace: drop requests without a TTFT (registered), count them "
+                         "as slow (post hoc), or count them as slow in the truth only, the "
+                         "detectors seeing measured TTFTs (post hoc)")  # fmt: skip
     a = ap.parse_args()
     alphas = (0.05,) if a.primary_alpha_only else ALPHAS
     mode = "rehearsal" if a.rehearsal else "test"
@@ -231,7 +263,12 @@ def main() -> None:
         return
     if a.ghcp_timestamp != "end":
         ap.error("--ghcp-timestamp applies to the coding-agent trace only")
-    fn = {"freeinference": freeinference, "burstgpt": burstgpt, "chutes": chutes}[a.dataset]
+    if a.dataset == "chutes":
+        chutes(mode, width, alphas, a.slo_q, a.chutes_missing)
+        return
+    if a.chutes_missing != "drop":
+        ap.error("--chutes-missing applies to the one-year trace only")
+    fn = {"freeinference": freeinference, "burstgpt": burstgpt}[a.dataset]
     fn(mode, width, alphas, a.slo_q)
 
 

@@ -1,0 +1,79 @@
+{
+ "scenario": "queue-overload",
+ "number": "3",
+ "title": "Inference queue overload",
+ "scope": "a burst loadgen at 6 requests/s for 3 minutes",
+ "duration_s": 180,
+ "expected_failure": "admission queue fills; requests are shed with 429",
+ "expected_monitoring": "QueueBuildup / AdmissionSaturated; availability burn from rejections",
+ "safety_limits": "burst job bounded to 3 minutes, 6 requests/s",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "delete the burst job",
+ "fault_start": "2026-11-07T15:28:37Z",
+ "fault_end": "2026-11-07T15:31:41Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 198.0
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 302.37499999999994,
+   "error": 0.0,
+   "timeout": null,
+   "rejected": null,
+   "cancelled": 0.0,
+   "client_error": null
+  },
+  "ttft_over_2s": 2.0499999999999545
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 1.025
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.038763446070355624,
+  "ttft|chat/stable": 0.26757149781871037,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.6955177743431215,
+  "ttft|chat/canary": 0.015509887553315223,
+  "latency|chat/canary": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.6,
+ "pre_existing_alerts": [
+  "PodCrashLooping|"
+ ],
+ "alerts_seen": [],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "fail",
+ "unmet_expectations": [
+  "none of the expected alerts ['QueueBuildup', 'AdmissionSaturated', 'AvailabilityBurnRate']"
+ ],
+ "samples": 64,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.034805884998058895,
+  "monitor_loop_lag_max_s": 0.02701250200188951
+ },
+ "build": {
+  "commit": "66f94ad4a411dc0e776b5ea45f6c83f0b5a83840",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-7689dff776-dmtcr/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ }
+}

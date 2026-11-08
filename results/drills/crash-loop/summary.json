@@ -1,0 +1,77 @@
+{
+ "scenario": "crash-loop",
+ "number": "7",
+ "title": "Pod crash loop (bad model path)",
+ "scope": "llm-canary rolled out with a model path that does not exist",
+ "duration_s": 240,
+ "expected_failure": "the new canary pod crash-loops; the old pod keeps serving (maxUnavailable 0)",
+ "expected_monitoring": "DeploymentRolloutStuck / PodCrashLooping tickets; no user impact",
+ "safety_limits": "canary only; rollout undone afterwards",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "kubectl rollout undo deployment/llm-canary",
+ "fault_start": "2026-11-07T15:53:21Z",
+ "fault_end": "2026-11-07T15:57:22Z",
+ "seconds_from_fault_start": {
+  "degradation": 173.5,
+  "sit_alert": null,
+  "conventional_alert": 62.5,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 254.2
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 354.16666666666663,
+   "error": 0.0,
+   "timeout": null,
+   "rejected": null,
+   "cancelled": 0.0,
+   "client_error": null
+  },
+  "ttft_over_2s": 4.047619047619037
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 5.059523809523809
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.03537944454272065,
+  "ttft|chat/stable": 0.2619005485754731,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.6326889279437604,
+  "ttft|chat/canary": 0.3878702397743297,
+  "latency|chat/canary": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.5,
+ "pre_existing_alerts": [],
+ "alerts_seen": [
+  "PodCrashLooping|"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 73,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.03880318699375493,
+  "monitor_loop_lag_max_s": 0.08221368300146423
+ },
+ "build": {
+  "commit": "8ca76cb051cc3280e8cd87a43d09d240aa5e0d45",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-7689dff776-kldbb/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ }
+}

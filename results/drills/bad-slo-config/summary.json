@@ -1,0 +1,94 @@
+{
+ "scenario": "bad-slo-config",
+ "number": "12",
+ "title": "Incorrect SLO configuration",
+ "scope": "an invalid SLO file is pushed and a reload requested",
+ "duration_s": 60,
+ "expected_failure": "none: the reload must be refused",
+ "expected_monitoring": "reload answers 422 with the problems; ConfigReloadFailed ticket; the previous configuration stays active",
+ "safety_limits": "configuration only",
+ "stop_conditions": "reload answered",
+ "recovery_procedure": "restore the committed SLO file",
+ "fault_start": "2026-11-07T17:02:44Z",
+ "fault_end": "2026-11-07T17:03:50Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": 35.9,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 111.6
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 185.1047619047619,
+   "error": 1.026095238095238,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 12.914285714285711
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 0.0
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 0.030007501875468842,
+  "ttft|chat/stable": 0.32870544090056253,
+  "latency|chat/stable": 0.0,
+  "availability|chat/canary": 0.6553470360440864,
+  "ttft|chat/canary": 0.3346280250971016,
+  "latency|chat/canary": 0.005975500448162528
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 30.7,
+ "pre_existing_alerts": [],
+ "alerts_seen": [
+  "ConfigReloadFailed|"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [],
+   "event": "policy_reloaded",
+   "hash": "d99fa3947c05991b7c8c524deb616c8b86bbe53ca301b8500d835bf08068cae4",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "f40edcaeb609806bf43819bd36dd7105ff2a0ad935c4d765294db7a60c14075e",
+   "seq": 32,
+   "wall": 1794071062.8301678
+  }
+ ],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 31,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.4729399760020897,
+  "monitor_loop_lag_max_s": 1.4306389489996945
+ },
+ "build": {
+  "commit": "ec7c99d7a83ffe140b77f46ae45131cac3c12dd1",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bd47545c7-5cxwt/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "gateway-7bd47545c7-pskdd/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16"
+  }
+ }
+}

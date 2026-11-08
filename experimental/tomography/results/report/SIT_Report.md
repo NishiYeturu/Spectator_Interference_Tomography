@@ -797,7 +797,7 @@ We formalize the tomography as a linear inverse problem $y = Ax + \epsilon$ and 
 
 The per-decision overhead is negligible compared to typical scheduling intervals (seconds to minutes), confirming deployability.
 
-![Figure F20: Overhead](../figures/F20_overhead.png)
+![Figure F20: Overhead](../figures/F20_overhead_breakdown.png)
 
 ### 5.18 Tail Distribution Analysis
 

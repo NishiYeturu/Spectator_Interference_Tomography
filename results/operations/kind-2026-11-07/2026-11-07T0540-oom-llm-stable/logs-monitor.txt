@@ -1,0 +1,2 @@
+2026-11-07T06:03:04.114461691Z {"ts": 1794031384.114, "level": "INFO", "logger": "sit.ops.service", "msg": "recovered", "checkpoint": "/var/lib/sit/checkpoints/state-000000010826.ckpt", "checkpoint_seq": 10826, "replayed": 0, "skipped": [], "torn_bytes": 0, "seconds": 0.3341820820000976}
+2026-11-07T06:03:04.118846574Z {"ts": 1794031384.119, "level": "INFO", "logger": "sit.ops.service", "msg": "serving", "listen": "0.0.0.0:8080", "revision": "2026-11-07.2", "pid": 1}

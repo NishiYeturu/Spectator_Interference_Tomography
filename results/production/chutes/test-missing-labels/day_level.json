@@ -1,0 +1,34 @@
+{
+ "primary": {
+  "days": 43,
+  "episodes": 1129,
+  "days_with_only_forecast": 12,
+  "theta_hat": 0.009714085295044545,
+  "delta_hat": -0.002304180009198369,
+  "theta_upper95": 0.0795,
+  "bet": 0.95,
+  "margin": 0.1,
+  "no_meaningful_gain_on_a_new_day": true,
+  "upper95_day_any_only_forecast": 0.41258734288458754,
+  "theta_upper95_plugin": 0.1345,
+  "days_forecast_wins": 5,
+  "days_level_wins": 7,
+  "sign_test_p": 0.7744140625
+ },
+ "chained_tracking": {
+  "days": 43,
+  "episodes": 1129,
+  "days_with_only_forecast": 13,
+  "theta_hat": 0.012348567222830403,
+  "delta_hat": -0.00847545900123189,
+  "theta_upper95": 0.082,
+  "bet": 0.95,
+  "margin": 0.1,
+  "no_meaningful_gain_on_a_new_day": true,
+  "upper95_day_any_only_forecast": 0.43711523959747767,
+  "theta_upper95_plugin": 0.137,
+  "days_forecast_wins": 9,
+  "days_level_wins": 13,
+  "sign_test_p": 0.5234670639038086
+ }
+}

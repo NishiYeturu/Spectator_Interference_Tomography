@@ -1,5 +1,10 @@
 # SIT: portfolio package (separate from the paper)
 
+> **Superseded on 2026-11-07; do not use.** Kept unchanged below as a record of an earlier
+> phase. Its verbs ("built", "wrote", "implemented") predate the contribution record and
+> overstate the owner's hands-on share of work an AI coding agent did; use
+> `docs/portfolio/` instead (internal AI review 12, M9).
+
 This file is for job applications and interviews. Nothing in it appears in the manuscript, and
 the manuscript names no employer. Every number below is in `docs/RESULTS_V2.md` or the paper,
 from committed results.

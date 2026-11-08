@@ -1,0 +1,146 @@
+{
+ "date_utc": "2026-11-07T12:54:17Z",
+ "commit": "205b4e317036a5566c4ca71ce4bb8716faeba7c0",
+ "dirty": false,
+ "dirty_files": [],
+ "sit_package": "/home/claude/sit-2/src/sit",
+ "sit_version": "0.1.0",
+ "python": "3.13.18",
+ "implementation": "CPython",
+ "packages": {
+  "aiohttp": "3.14.5",
+  "numpy": "2.5.3",
+  "prometheus_client": "?"
+ },
+ "gc_enabled": true,
+ "gc_threshold": [
+  2000,
+  10,
+  10
+ ],
+ "loadavg_start": [
+  0.22314453125,
+  1.00146484375,
+  1.6484375
+ ],
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+ "cpus": 2,
+ "kernel": "6.18.44-fc-v310",
+ "machine": "x86_64",
+ "tmp_filesystem": "ext2/ext3",
+ "note": "run with the local kind cluster paused (docker pause); a cloud sandbox VM, whose virtual disk may not honour fsync as a physical disk would",
+ "parts": {
+  "bytes": {
+   "started": 1794056057.8819554,
+   "seconds": 9.687411308288574,
+   "loadavg_start": [
+    0.22314453125,
+    1.00146484375,
+    1.6484375
+   ],
+   "loadavg_end": [
+    0.34326171875,
+    1.00048828125,
+    1.640625
+   ]
+  },
+  "engine": {
+   "started": 1794056067.569559,
+   "seconds": 15.089347124099731,
+   "loadavg_start": [
+    0.34326171875,
+    1.00048828125,
+    1.640625
+   ],
+   "loadavg_end": [
+    0.48974609375,
+    1.0,
+    1.62939453125
+   ]
+  },
+  "close": {
+   "started": 1794056082.6593802,
+   "seconds": 91.37040996551514,
+   "loadavg_start": [
+    0.48974609375,
+    1.0,
+    1.62939453125
+   ],
+   "loadavg_end": [
+    0.888671875,
+    1.0,
+    1.56787109375
+   ]
+  },
+  "ckpt": {
+   "started": 1794056174.0302525,
+   "seconds": 10.988972187042236,
+   "loadavg_start": [
+    0.888671875,
+    1.0,
+    1.56787109375
+   ],
+   "loadavg_end": [
+    0.986328125,
+    1.0166015625,
+    1.56689453125
+   ]
+  },
+  "profile": {
+   "started": 1794056185.0196207,
+   "seconds": 4.544986248016357,
+   "loadavg_start": [
+    0.986328125,
+    1.0166015625,
+    1.56689453125
+   ],
+   "loadavg_end": [
+    0.98779296875,
+    1.01611328125,
+    1.5634765625
+   ]
+  },
+  "stall": {
+   "started": 1794056189.5650318,
+   "seconds": 675.2897036075592,
+   "loadavg_start": [
+    0.98779296875,
+    1.01611328125,
+    1.5634765625
+   ],
+   "loadavg_end": [
+    0.20751953125,
+    0.234375,
+    0.81494140625
+   ]
+  },
+  "sustained": {
+   "started": 1794056864.8551092,
+   "seconds": 2382.735079050064,
+   "loadavg_start": [
+    0.20751953125,
+    0.234375,
+    0.81494140625
+   ],
+   "loadavg_end": [
+    0.10107421875,
+    0.0458984375,
+    0.08984375
+   ]
+  },
+  "gateway": {
+   "started": 1794059247.5905972,
+   "seconds": 347.7492730617523,
+   "loadavg_start": [
+    0.10107421875,
+    0.0458984375,
+    0.08984375
+   ],
+   "loadavg_end": [
+    0.8212890625,
+    0.45068359375,
+    0.23779296875
+   ]
+  }
+ }
+}

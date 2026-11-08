@@ -1,0 +1,91 @@
+\section{SIT: scores and calibrated alarms}
+\label{sec:method}
+
+SIT separates \emph{what} looks alarming (a score) from \emph{when} to alarm (a calibrated
+threshold). Any score can be paired with any calibration rule, which is also how baselines are
+compared.
+
+\subsection{Features and scores}
+\label{sec:features}
+
+All features are dimensionless and causal. The \emph{level}
+$\ell_t = \log\bigl(\hat q_t(0.95) / T\bigr)$ measures how close the tail is to the SLO, so a
+determined window has $\ell_t > 0$ exactly when it is in breach. The \emph{spread} is the width
+of the upper-middle part of the distribution relative to a baseline $b$,
+\begin{equation}
+  r_t = \log\Bigl(\max\bigl\{\hat q_t(0.90) - \hat q_t(0.75),\ \varepsilon_0 b\bigr\} / b\Bigr),
+\end{equation}
+with $b = T$ and a small floor $\varepsilon_0$. For each family $x \in \{\ell, r\}$, SIT keeps
+the current and two lagged values, an EWMA with factor $\lambda$, and the least-squares slope over
+the last six windows. Undetermined windows carry the previous value forward.
+
+\textbf{SIT-forecast} is a ridge regression, fit on training runs, that predicts the largest
+log-ratio over the horizon, $y_t = \max_{1 \le h \le H} \ell_{t+h}$, from the standardized level
+and spread features; its score is the prediction. \textbf{SIT-level} is the same model without
+the spread features, with its own hyperparameters selected on calibration data. Comparing the two
+under the same calibration is the primary test of every study. In every stratum of the three smaller production traces the
+selection gave both the same configuration, so there the comparison isolates the spread; on
+Campaign B and in two of the one-year trace's six strata it gave them different ridge or smoothing
+constants, so there it compares the selected model with the spread against the selected model
+without it (\cref{sec:results-testbed,sec:results-year} also report the split with the
+configurations matched). \textbf{SIT-spread}, the spread-only detector, is an EWMA of the spread alone, with its
+smoothing factor ($\lambda \in \{0.1, 0.3, 0.6, 1\}$; $\lambda = 1$ is the current window) and
+lower quantile (p75 or p50) selected on calibration data like every other configuration. The
+seven baselines are a static p95
+threshold (despite its name, a threshold on the current window's p95 that is calibrated, and under
+tracking moved, like every other detector's), a z-score of the level, EWMA, CUSUM and Page--Hinkley charts
+\citep{roberts1959ewma,page1954cusum,hinkley1971inference}, a Holt forecaster
+\citep{holt2004forecasting} and a gradient-boosted tree forecaster on lagged levels;
+\cref{app:protocols} lists their configuration grids.
+
+\subsection{Calibration rules}
+\label{sec:rules}
+
+Let $S_1, \dots, S_n$ be the scores of the normal windows of a calibration split.
+\emph{Split conformal} sets $\tau = S_{(k)}$ with $k = \lceil (n+1)(1-\alpha) \rceil$.
+\emph{PAC} sets $\tau = S_{(k^*)}$ with
+$k^* = \min\{k : \Pr[\mathrm{Bin}(n, 1-\alpha) \ge k] \le \delta\}$ \citep{tong2018npumbrella}.
+\emph{Native} thresholds are each detector's own default. \emph{Delayed-feedback tracking}
+(\cref{alg:sit}) clips scores to the calibration range widened by half its width on each side
+(width $B$), starts at the split-conformal threshold, and moves the threshold by
+$\eta (A_u - \alpha)$ each time a window $u$ is revealed, $H$ windows later, to have been normal.
+The step is $\eta = 0.02B$. \emph{Per-run} tracking restarts from the calibrated threshold at every
+run (a 20-minute testbed run, or a day of a production trace: a UTC day, or for BurstGPT a
+24-hour period counted from the file's first timestamp); \emph{chained} tracking carries the
+threshold across runs in time order.
+
+\begin{algorithm}[t]
+\caption{SIT's streaming detector with delayed-feedback tracking (one stream).}
+\label{alg:sit}
+\small
+\begin{algorithmic}[1]
+\Require fitted score stream $f$; calibration range $[\mathit{lo}, \mathit{hi}]$; $\tau_0 \in [\mathit{lo}, \mathit{hi}]$; $\eta$, $\alpha$, $H$, $n_{\min}$, $T$
+\State $\tau \gets \tau_0$; $Q \gets$ empty queue \Comment{pending (alarm, determined, breach)}
+\For{each closed window $t$ with summary $(n_t, \hat q_t)$}
+  \State $s_t \gets f.\textsc{update}(n_t, \hat q_t)$ \Comment{uses windows $1..t$ only}
+  \State $c_t \gets \mathit{lo}$ \textbf{if} $s_t$ is NaN \textbf{else} $\min(\max(s_t, \mathit{lo}), \mathit{hi})$
+  \State $A_t \gets \mathbf{1}\{c_t > \tau\}$; \textbf{emit} $A_t$ \Comment{decide first}
+  \State $d_t \gets \mathbf{1}\{n_t \ge n_{\min} \wedge \hat q_t(0.95) \text{ finite}\}$; $b_t \gets d_t \wedge \mathbf{1}\{\hat q_t(0.95) > T\}$
+  \State append $(A_t, d_t, b_t)$ to $Q$
+  \If{$|Q| > H$} \Comment{window $u = t - H$ now has its horizon observed}
+    \State $(A_u, d_u, b_u) \gets$ pop oldest of $Q$
+    \If{$d_u \wedge \neg b_u \wedge \forall (\cdot, d, b) \in Q:\ d \wedge \neg b$} \Comment{$u$ was normal}
+      \State $\tau \gets \tau + \eta\,(A_u - \alpha)$
+    \EndIf
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Implementation}
+\label{sec:impl}
+
+The library (\repourl) implements \cref{alg:sit} exactly, and \cref{sec:theory} is proved for this
+order of operations (decide, then apply the label of window $t-H$). Per stream it keeps a quantile
+sketch for the open window \citep[DDSketch with 1\% relative accuracy,][]{masson2019ddsketch}, a
+few lagged features and the $H$ pending labels, so its memory is constant. It refuses windows
+that arrive out of order or after a gap, so a label can never be applied to the wrong window, and
+a detector can be checkpointed and restored bit for bit (\cref{app:repro}). Every dataset enters
+through one request-record format with integrity checks. All reported results use exact
+per-window quantiles; a sketch estimates an order statistic instead of the interpolated quantile,
+which changes alarm decisions and, on Campaign B, early warnings (\cref{app:results}).

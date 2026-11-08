@@ -1,0 +1,158 @@
+[
+ {
+  "streams": 100,
+  "requests_per_stream_per_window": 20,
+  "slow_streams": 0,
+  "alerts_firing_at_end": 0,
+  "windows": 12,
+  "dedup_entries_at_end": 20000,
+  "close_s": {
+   "median": 0.018493239000235917,
+   "min": 0.017546859999129083,
+   "max": 0.01907067199863377,
+   "n": 3
+  },
+  "close_us_per_stream": {
+   "median": 184.93239000235917,
+   "min": 175.46859999129083,
+   "max": 190.7067199863377,
+   "n": 3
+  },
+  "close_us_per_request": {
+   "median": 9.246619500117959,
+   "min": 8.773429999564542,
+   "max": 9.535335999316885,
+   "n": 3
+  }
+ },
+ {
+  "streams": 100,
+  "requests_per_stream_per_window": 20,
+  "slow_streams": 5,
+  "alerts_firing_at_end": 20,
+  "windows": 12,
+  "dedup_entries_at_end": 20000,
+  "close_s": {
+   "median": 0.019360243000846822,
+   "min": 0.018926916000054916,
+   "max": 0.019689961001859047,
+   "n": 3
+  },
+  "close_us_per_stream": {
+   "median": 193.60243000846822,
+   "min": 189.26916000054916,
+   "max": 196.89961001859047,
+   "n": 3
+  },
+  "close_us_per_request": {
+   "median": 9.680121500423411,
+   "min": 9.463458000027458,
+   "max": 9.844980500929523,
+   "n": 3
+  }
+ },
+ {
+  "streams": 100,
+  "requests_per_stream_per_window": 200,
+  "slow_streams": 0,
+  "alerts_firing_at_end": 0,
+  "windows": 12,
+  "dedup_entries_at_end": 200000,
+  "close_s": {
+   "median": 0.10111225500077126,
+   "min": 0.09690129599766806,
+   "max": 0.10532775100000435,
+   "n": 3
+  },
+  "close_us_per_stream": {
+   "median": 1011.1225500077124,
+   "min": 969.0129599766806,
+   "max": 1053.2775100000435,
+   "n": 3
+  },
+  "close_us_per_request": {
+   "median": 5.055612750038563,
+   "min": 4.845064799883403,
+   "max": 5.266387550000218,
+   "n": 3
+  }
+ },
+ {
+  "streams": 100,
+  "requests_per_stream_per_window": 200,
+  "slow_streams": 5,
+  "alerts_firing_at_end": 21,
+  "windows": 12,
+  "dedup_entries_at_end": 200000,
+  "close_s": {
+   "median": 0.10451634600030957,
+   "min": 0.10142880100102047,
+   "max": 0.10584061699773883,
+   "n": 3
+  },
+  "close_us_per_stream": {
+   "median": 1045.1634600030957,
+   "min": 1014.2880100102049,
+   "max": 1058.4061699773883,
+   "n": 3
+  },
+  "close_us_per_request": {
+   "median": 5.225817300015478,
+   "min": 5.071440050051024,
+   "max": 5.292030849886942,
+   "n": 3
+  }
+ },
+ {
+  "streams": 100,
+  "requests_per_stream_per_window": 1000,
+  "slow_streams": 0,
+  "alerts_firing_at_end": 0,
+  "windows": 12,
+  "dedup_entries_at_end": 1000000,
+  "close_s": {
+   "median": 0.5566477930005931,
+   "min": 0.5288252589998592,
+   "max": 0.577966300999833,
+   "n": 3
+  },
+  "close_us_per_stream": {
+   "median": 5566.477930005931,
+   "min": 5288.252589998592,
+   "max": 5779.66300999833,
+   "n": 3
+  },
+  "close_us_per_request": {
+   "median": 5.566477930005931,
+   "min": 5.288252589998592,
+   "max": 5.77966300999833,
+   "n": 3
+  }
+ },
+ {
+  "streams": 100,
+  "requests_per_stream_per_window": 1000,
+  "slow_streams": 5,
+  "alerts_firing_at_end": 20,
+  "windows": 12,
+  "dedup_entries_at_end": 1000000,
+  "close_s": {
+   "median": 0.5514007800011314,
+   "min": 0.5206335289985873,
+   "max": 0.5545780470019963,
+   "n": 3
+  },
+  "close_us_per_stream": {
+   "median": 5514.0078000113135,
+   "min": 5206.335289985873,
+   "max": 5545.780470019963,
+   "n": 3
+  },
+  "close_us_per_request": {
+   "median": 5.5140078000113135,
+   "min": 5.206335289985873,
+   "max": 5.545780470019963,
+   "n": 3
+  }
+ }
+]

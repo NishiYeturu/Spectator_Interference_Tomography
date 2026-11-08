@@ -1,5 +1,10 @@
 # Career assets
 
+> **Superseded on 2026-11-07; do not use.** Kept unchanged below as a record of an earlier
+> phase. Its verbs ("built", "wrote", "implemented") predate the contribution record and
+> overstate the owner's hands-on share of work an AI coding agent did; use
+> `docs/portfolio/` instead (internal AI review 12, M9).
+
 How to present this project. Every number below is produced by a script in this repository and
 can be re-derived with `make reproduce-all`; if a number is not in this file, do not quote it.
 

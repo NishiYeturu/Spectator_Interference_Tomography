@@ -1,0 +1,28 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Does the latency distribution widen before it breaks, in a way an alarm can use? In registered
+tests on a contention testbed and four production traces, a forecaster that sees the p90--p75
+spread caught no more breaches early than the same forecaster without it. What that rules out
+differs by source: with 80\% power the designs could detect gains from 3 points (the one-year
+trace) to 50 (BurstGPT), every per-episode bound assumes independent episodes, and the comparison
+was at equal false-alarm targets rather than equal rates, which matters on one trace. The largest
+test, a year of a serverless serving platform, shows that adding the spread did not help these
+forecasters, not that the spread carries no warning: there both forecasters did no better than
+chance on the streams holding most episodes, and the TEST period lost a large share of its latency
+records. A detector on the spread alone caught fewer breaches early than a threshold on the
+current p95 on every production trace but one; only in the one-year trace's busiest stream, the
+only one whose windows mostly held over a thousand requests, did a detector on the p90--p50 spread
+match that threshold (exploratory). On the testbed the injected contention slowed requests in
+proportion and then overloaded the queue, a case in which no lead is expected. A tracked threshold
+on the window p95 was hard to beat everywhere in production. Delayed-feedback tracking kept
+detectors near their false-alarm targets on dense streams, where thresholds fixed once failed in
+both directions, and missed them on sparse streams, where its guarantee is vacuous and says so;
+the registered calibration hypothesis therefore held in only \res{HPOneAllHeld} of
+\res{HPOneAllStrata} production strata. We did not compare tracking with periodic re-fitting, so
+we do not recommend it over that. A planted spread
+lead on the testbed was detected, so the null is not for want of a pipeline that can use the
+spread, though a modest widening would have been missed. Whether the spread itself warns earlier,
+under a slow subpopulation, under changes of location, in large windows or in long stretches of
+breach, remains open. The protocols, adapters, streaming library and the monitoring platform built
+around it are released (\repourl).

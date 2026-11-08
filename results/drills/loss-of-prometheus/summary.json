@@ -1,0 +1,77 @@
+{
+ "scenario": "loss-of-prometheus",
+ "number": "C1",
+ "title": "Loss of Prometheus",
+ "scope": "Prometheus scaled to 0 for 4 minutes",
+ "duration_s": 240,
+ "expected_failure": "the conventional alert path stops; dashboards go blank",
+ "expected_monitoring": "the SIT engine keeps evaluating and pushing its own alerts to Alertmanager; the Watchdog stops (an external dead man's switch would page)",
+ "safety_limits": "monitoring plane only",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "scale statefulset/prometheus to 1",
+ "fault_start": "2026-11-07T17:35:08Z",
+ "fault_end": "2026-11-07T17:39:13Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 270.5
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 152.5022833333333,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 0.0
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 0.0
+ },
+ "budget_consumed_after": {
+  "availability|chat/canary": 1.6698087799622934,
+  "ttft|chat/canary": 0.309530274232962,
+  "latency|chat/canary": 0.005430355688297578,
+  "availability|chat/stable": 0.04069728006511562,
+  "ttft|chat/stable": 0.4179955214765552,
+  "latency|chat/stable": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.7,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|3d-6h"
+ ],
+ "alerts_seen": [],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 74,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.0390593549949699,
+  "monitor_loop_lag_max_s": 0.04044203200319316
+ },
+ "build": {
+  "commit": "65d1b56a90645af8e4e90da7c7340f8ff0ddbe18",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bd47545c7-5cxwt/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "gateway-7bd47545c7-pskdd/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16"
+  }
+ }
+}

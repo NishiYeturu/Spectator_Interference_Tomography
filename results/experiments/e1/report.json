@@ -1,0 +1,363 @@
+{
+ "episodes": [
+  {
+   "episode": "B1-A2",
+   "arm": "A2",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 561,
+   "bad_ttft": 10,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": false,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    2.387,
+    0.878,
+    1.185,
+    1.139,
+    0.225,
+    1.284,
+    0.298,
+    1.072,
+    1.84,
+    1.363,
+    1.209,
+    0.343,
+    1.363,
+    1.284,
+    1.363
+   ],
+   "host_load_max": 8.68,
+   "block": "B1",
+   "conventional_alerts_fired": [
+    "TTFTBurnRate"
+   ]
+  },
+  {
+   "episode": "B1-A0",
+   "arm": "A0",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 562,
+   "bad_ttft": 12,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": false,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    2.435,
+    0.27,
+    0.914,
+    0.705,
+    0.554,
+    0.99,
+    0.763,
+    1.209,
+    0.364,
+    1.03,
+    0.522,
+    1.139,
+    2.534,
+    1.01,
+    1.804
+   ],
+   "host_load_max": 7.18,
+   "block": "B1",
+   "conventional_alerts_fired": []
+  },
+  {
+   "episode": "B1-A1",
+   "arm": "A1",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 518,
+   "bad_ttft": 6,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": false,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    1.116,
+    3.287,
+    0.27,
+    0.844,
+    1.139,
+    0.589,
+    0.343,
+    1.568,
+    1.094,
+    0.589,
+    0.427,
+    0.691,
+    0.554,
+    0.99,
+    0.31
+   ],
+   "host_load_max": 7.13,
+   "block": "B1",
+   "conventional_alerts_fired": []
+  },
+  {
+   "episode": "B1-A3",
+   "arm": "A3",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 628,
+   "bad_ttft": 6,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": false,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    0.719,
+    1.477,
+    0.705,
+    1.284,
+    0.625,
+    1.665,
+    1.234,
+    0.932,
+    1.185,
+    1.185,
+    1.051,
+    0.664,
+    0.677,
+    0.522,
+    0.23
+   ],
+   "host_load_max": 7.58,
+   "block": "B1",
+   "conventional_alerts_fired": []
+  },
+  {
+   "episode": "B2-A0",
+   "arm": "A0",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 538,
+   "bad_ttft": 11,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": true,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    0.304,
+    0.878,
+    1.419,
+    2.117,
+    2.203,
+    1.665,
+    1.699,
+    0.472,
+    0.336,
+    1.477,
+    1.01,
+    0.454,
+    1.284,
+    1.139,
+    1.094
+   ],
+   "host_load_max": 9.05,
+   "block": "B2",
+   "conventional_alerts_fired": [
+    "TailLatencyBreach"
+   ]
+  },
+  {
+   "episode": "B2-A3",
+   "arm": "A3",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 567,
+   "bad_ttft": 5,
+   "bad_availability": 1,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": false,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    1.507,
+    0.625,
+    1.768,
+    1.419,
+    1.419,
+    1.209,
+    1.051,
+    0.317,
+    1.284,
+    0.259,
+    0.6,
+    0.779,
+    0.554,
+    1.448,
+    0.565
+   ],
+   "host_load_max": 6.67,
+   "block": "B2",
+   "conventional_alerts_fired": []
+  },
+  {
+   "episode": "B2-A2",
+   "arm": "A2",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 601,
+   "bad_ttft": 18,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": true,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    0.748,
+    1.665,
+    1.507,
+    2.801,
+    2.16,
+    1.477,
+    1.31,
+    0.387,
+    0.932,
+    0.99,
+    0.878,
+    0.914,
+    1.448,
+    0.827,
+    1.994
+   ],
+   "host_load_max": 7.21,
+   "block": "B2",
+   "conventional_alerts_fired": [
+    "TailLatencyBreach"
+   ]
+  },
+  {
+   "episode": "B2-A1",
+   "arm": "A1",
+   "steady_before": true,
+   "windows": 15,
+   "requests": 575,
+   "bad_ttft": 6,
+   "bad_availability": 0,
+   "seconds_to_mitigation": null,
+   "tail_latency_breach": false,
+   "sit_warning": false,
+   "sit_warnings_in_quiet": 0,
+   "quiet_minutes": 10.1,
+   "actions": [],
+   "window_p95_ttft": [
+    0.379,
+    1.507,
+    1.733,
+    1.01,
+    0.827,
+    2.534,
+    0.454,
+    1.209,
+    1.448,
+    0.932,
+    0.763,
+    0.502,
+    0.97,
+    1.162,
+    0.589
+   ],
+   "host_load_max": 7.01,
+   "block": "B2",
+   "conventional_alerts_fired": []
+  }
+ ],
+ "arms": {
+  "A0": {
+   "episodes": 2,
+   "bad_ttft_mean": 11.5,
+   "bad_ttft_range": [
+    11,
+    12
+   ],
+   "mitigated": 0,
+   "seconds_to_mitigation_mean": null,
+   "seconds_to_mitigation_range": null,
+   "sit_warnings_in_quiet": 0
+  },
+  "A1": {
+   "episodes": 2,
+   "bad_ttft_mean": 6,
+   "bad_ttft_range": [
+    6,
+    6
+   ],
+   "mitigated": 0,
+   "seconds_to_mitigation_mean": null,
+   "seconds_to_mitigation_range": null,
+   "sit_warnings_in_quiet": 0
+  },
+  "A2": {
+   "episodes": 2,
+   "bad_ttft_mean": 14,
+   "bad_ttft_range": [
+    10,
+    18
+   ],
+   "mitigated": 0,
+   "seconds_to_mitigation_mean": null,
+   "seconds_to_mitigation_range": null,
+   "sit_warnings_in_quiet": 0
+  },
+  "A3": {
+   "episodes": 2,
+   "bad_ttft_mean": 5.5,
+   "bad_ttft_range": [
+    5,
+    6
+   ],
+   "mitigated": 0,
+   "seconds_to_mitigation_mean": null,
+   "seconds_to_mitigation_range": null,
+   "sit_warnings_in_quiet": 0
+  }
+ },
+ "within_block": [
+  {
+   "block": "B1",
+   "comparison": "A2 - A1",
+   "bad_ttft": 4
+  },
+  {
+   "block": "B1",
+   "comparison": "A3 - A1",
+   "bad_ttft": 0
+  },
+  {
+   "block": "B2",
+   "comparison": "A2 - A1",
+   "bad_ttft": 12
+  },
+  {
+   "block": "B2",
+   "comparison": "A3 - A1",
+   "bad_ttft": -1
+  }
+ ],
+ "conventional_alert_firings": 3
+}

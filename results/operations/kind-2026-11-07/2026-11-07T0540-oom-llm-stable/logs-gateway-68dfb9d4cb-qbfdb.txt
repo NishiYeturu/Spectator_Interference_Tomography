@@ -1,0 +1,2 @@
+2026-11-07T06:03:01.945485915Z {"ts": 1794031381.945, "level": "INFO", "logger": "sit.ops.telemetry", "msg": "tracing enabled, exporting to http://otel-collector:4318"}
+2026-11-07T06:03:06.486762284Z {"ts": 1794031386.483, "level": "WARNING", "logger": "sit.ops.emitter", "msg": "telemetry send failed: Cannot connect to host monitor:8080 ssl:default [Connect call failed ('10.96.18.166', 8080)]"}

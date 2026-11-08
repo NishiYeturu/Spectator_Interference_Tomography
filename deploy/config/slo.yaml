@@ -1,0 +1,41 @@
+# Service-level objectives of the SIT reference deployment. The single source of truth for the
+# monitor's burn-rate alerts and, through `sit gen prometheus-rules`, for Prometheus's.
+# Validate with: sit validate deploy/config/slo.yaml   (bump `revision` on every change)
+apiVersion: sit/v1
+kind: SLOConfig
+revision: "2026-11-07.1"
+slos:
+  - name: availability
+    description: Share of valid requests that complete successfully. Server errors, timeouts
+      and admission rejections spend the budget; client errors (4xx) and client cancellations
+      are documented non-service outcomes and are excluded.
+    streams: ["chat/*"]
+    sli: {type: availability, exclude_outcomes: [client_error, cancelled], missing: exclude}
+    objective: 0.995
+    period: 28d
+    tier: critical
+    owner: {team: sit-oncall, contact: "repository owner"}
+    runbook: docs/operations/RUNBOOKS.md#availabilityburnrate
+    dashboard: grafana://sit-slo
+  - name: ttft
+    description: Share of completed streaming requests whose first token arrives within 2 s.
+      Timeouts count as slow. A completed request without a first-token event is missing
+      telemetry, never fast.
+    streams: ["chat/*"]
+    sli: {type: latency, metric: ttft, threshold: 2s, timeouts: bad, missing: exclude}
+    objective: 0.95
+    period: 28d
+    tier: critical
+    owner: {team: sit-oncall, contact: "repository owner"}
+    runbook: docs/operations/RUNBOOKS.md#ttftburnrate
+    dashboard: grafana://sit-latency
+  - name: latency
+    description: Share of completed requests that finish within 10 s end to end.
+    streams: ["chat/*"]
+    sli: {type: latency, metric: e2e, threshold: 10s, timeouts: bad, missing: exclude}
+    objective: 0.95
+    period: 28d
+    tier: standard
+    owner: {team: sit-oncall, contact: "repository owner"}
+    runbook: docs/operations/RUNBOOKS.md#latencyburnrate
+    dashboard: grafana://sit-latency

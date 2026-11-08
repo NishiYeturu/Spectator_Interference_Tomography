@@ -1,0 +1,121 @@
+{
+ "scenario": "controller-restart",
+ "number": "C6",
+ "title": "Controller restart in the middle of an action",
+ "scope": "the monitor's process is killed from the node while rollback-canary verifies its change (2-4 s after the write, inside the 15 s verification hold)",
+ "duration_s": 360,
+ "expected_failure": "the action is interrupted mid-flight",
+ "expected_monitoring": "after the restart the audit log records it as interrupted and it is not retried automatically",
+ "safety_limits": "canary only",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "clear the fault; scale llm-canary to 1",
+ "fault_start": "2026-11-07T20:44:38Z",
+ "fault_end": "2026-11-07T20:50:42Z",
+ "seconds_from_fault_start": {
+  "degradation": 87.7,
+  "sit_alert": 1.5,
+  "conventional_alert": 118.5,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 478.5
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 464.8848717948718,
+   "error": 30.999230769230774,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 7.225384615384598
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 30.3,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 7.07
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 5.429823372634047,
+  "ttft|chat/stable": 1.6286243059839591,
+  "latency|chat/stable": 0.02786420842427899,
+  "availability|chat/canary": 5.350686912509033,
+  "ttft|chat/canary": 2.19886822958771,
+  "latency|chat/canary": 0.04828226555246049
+ },
+ "steady_state_before_fault": false,
+ "steady_state_wait_s": 905.8,
+ "pre_existing_alerts": [
+  "ActionFailedOrUndone|",
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "AvailabilityBurnRate|chat/canary|6h-30m",
+  "AvailabilityBurnRate|chat/stable|3d-6h",
+  "SITEarlyWarning|chat/stable",
+  "StateVolumeFillingUp|",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/stable|3d-6h"
+ ],
+ "alerts_seen": [
+  "AvailabilityBurnRate|chat/canary|1h-5m",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "FaultInjectionActive|canary",
+  "HighErrorRate|chat/canary"
+ ],
+ "false_positive_alerts": [
+  "AvailabilityBurnRate|chat/stable|1d-2h"
+ ],
+ "failed_actions": [],
+ "actions": [
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [
+    "rollback-canary: mode enforce -> dry_run",
+    "rollback-canary: authorization changed"
+   ],
+   "event": "policy_reloaded",
+   "hash": "cfca13d80e7f16df6fc3c17b5e4b66cb5eecda184b0b675cfd619d7cd63e0edb",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "ef35d5ace9ff6bdaa482f53fbadd64640bf5fcfda9709d838ce9025d8275465c",
+   "seq": 62,
+   "wall": 1794084700.2588344
+  }
+ ],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "fail",
+ "unmet_expectations": [
+  "no incident opened",
+  "no interrupted action recorded",
+  "alerts on untouched streams: ['AvailabilityBurnRate|chat/stable|1d-2h']"
+ ],
+ "samples": 236,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.040140723000513384,
+  "monitor_loop_lag_max_s": 0.2279382769978838
+ },
+ "build": {
+  "commit": "f3adedc912571d9c4f0371f3fb48c96461816a6f",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-5dc568fb76-d5gp9/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "gateway-5dc568fb76-fg8nw/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "llm-canary-ccc5cfbc-pk5kz/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0"
+  }
+ }
+}

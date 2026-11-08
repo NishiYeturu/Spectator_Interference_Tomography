@@ -1,0 +1,75 @@
+{
+ "scenario": "error-rate",
+ "number": "4",
+ "title": "Elevated error rate on the canary",
+ "scope": "the gateway answers 50% of canary requests with HTTP 503 (fault hook)",
+ "duration_s": 420,
+ "expected_failure": "canary availability drops to about 50%",
+ "expected_monitoring": "HighErrorRate ticket then availability burn on chat/canary; rollback-canary (enforce) scales llm-canary to 0; gateway ejects it",
+ "safety_limits": "canary only, error_rate 0.5, 7 minutes",
+ "stop_conditions": "canary scaled to 0 or duration elapsed",
+ "recovery_procedure": "clear the fault; scale llm-canary back to 1",
+ "fault_start": "2026-11-07T04:49:13Z",
+ "fault_end": "2026-11-07T04:56:13Z",
+ "seconds_from_fault_start": {
+  "degradation": 158.7,
+  "sit_alert": null,
+  "conventional_alert": 189.3,
+  "incident": null,
+  "mitigation": 219.8,
+  "recovery": 468.6
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 285.55625241966703,
+   "error": 12.37267754010695,
+   "timeout": null,
+   "rejected": null,
+   "cancelled": 0.0,
+   "client_error": null
+  },
+  "ttft_over_2s": 0.0
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 14.1166,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 0.0
+ },
+ "budget_consumed_after": {
+  "availability|chat/canary": 17.94871794871793,
+  "ttft|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "ttft|chat/stable": 0.0,
+  "latency|chat/stable": 0.0
+ },
+ "steady_state_before_fault": true,
+ "pre_existing_alerts": [],
+ "alerts_seen": [
+  "AvailabilityBurnRate|chat/canary",
+  "FaultInjectionActive|canary",
+  "HighErrorRate|chat/canary"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "action": "rollback-canary",
+   "current": 1,
+   "event": "dry_run",
+   "hash": "056c5c9fbaedcbe8ef23e41e68d917de935dadd0de9c67d5083ae3a2dd2e058a",
+   "incident": "INC-00002",
+   "key": "9f629c63f2f3ebb3bdbb74b7f4b66f68",
+   "mode": "dry_run",
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "seq": 1,
+   "target": "deployment sit/llm-canary",
+   "wall": 1794027172.7836008,
+   "would_set": 0
+  }
+ ],
+ "samples": 102
+}

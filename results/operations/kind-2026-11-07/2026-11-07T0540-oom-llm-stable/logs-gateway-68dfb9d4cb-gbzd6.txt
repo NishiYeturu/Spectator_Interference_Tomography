@@ -1,0 +1,1 @@
+2026-11-07T06:03:06.549308929Z {"ts": 1794031386.549, "level": "INFO", "logger": "sit.ops.telemetry", "msg": "tracing enabled, exporting to http://otel-collector:4318"}

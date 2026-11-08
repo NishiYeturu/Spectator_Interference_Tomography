@@ -1,0 +1,99 @@
+\section{The monitoring platform (post hoc engineering, descriptive)}
+\label{app:platform}
+
+This appendix describes the software released with v0.3 beyond the library of
+\cref{sec:method}. It was built after every registered study had run, tests no hypothesis of the
+paper and is no evidence for or against the spread; it is reported so that readers can judge
+the artifact. The repository's \texttt{docs/platform/} and \texttt{docs/operations/} hold the
+full record, including every run that was set aside and why.
+
+\paragraph{What it is.} A gateway in front of the model servers records each request's
+lifecycle (arrival, admission, start, first token, completion) and delivers it to a monitor with
+a durable acknowledgement. The monitor assigns requests to event-time windows with an explicit
+lateness bound, deduplicates and reorders within it, and evaluates per-stream service-level
+objectives, multiwindow burn-rate alerts, the window-p95 breach of \cref{sec:problem} and the
+detector of \cref{sec:method}; alerts flow through one router to an incident workflow, and
+bounded, audited actions (dry run by default) can scale a canary or a best-effort batch tier.
+Recovery from a crash replays a write-ahead journal after the newest authenticated checkpoint.
+The platform's window p95 is the sketch's estimate over completed requests at rank
+$\lfloor 0.95(n-1) \rfloor + 1$, not the type-7 quantile of \cref{sec:problem}, and the latency
+SLO counts timeouts as bad; the two breach definitions therefore disagree near the threshold and
+in windows with timeouts.
+
+\paragraph{What was measured.} On one two-vCPU host with nothing else running, at commit
+\texttt{\res{BOCommit}} (medians of three repetitions; ranges in
+\texttt{docs/platform/BENCHMARKS.md}): \res{BOEventsMin} to \res{BOEventsMax} million lifecycle
+events per second into the engine alone (no HTTP, journal or window close), \res{BOStateKB}\,KB
+of state per stream, and a window close of about \res{BOCloseMs}\,ms per stream
+(\res{BOCloseAllS}\,s for \res{BOMaxStreams} streams at 20 requests per stream per window), to
+which each finished request adds about \res{BOClosePerRequestUs}\,$\mu$s. Checkpoints take
+\res{BOCkptThousandS}\,s at 1{,}000 streams and \res{BOCkptMaxS}\,s at \res{BOCkptMaxStreams};
+window closes and checkpoints run on the monitor's single event loop and delay everything else
+it does. Run whole at its then-configured bound of \res{BOStallStreams} streams
+(\res{BOStallRate} requests per second, with closes, checkpoints and a backup), it applied every
+event, but each checkpoint (\res{BOStallCkptMB}\,MB) took \res{BOStallCkptS}\,s and its slowest
+answer to a health check \res{BOStallWorstS}\,s, more than the 1\,s at which it raises a ticket
+about itself; at \res{BOStallHalfStreams} streams the slowest answer took
+\res{BOStallHalfWorstS}\,s, so the bound was lowered to \res{BOStallHalfStreams}. Over HTTP, with the deployed configuration and two streams at 4:1, the monitor applied
+every event at \res{BOSustainedRate} requests per second for \res{BOSustainedMinutes} minutes;
+above that its memory bounds refuse requests by design
+(\texttt{docs/operations/CAPACITY.md}).
+
+\paragraph{Drills.} Each scripted drill injects one fault into a local Kubernetes cluster (one
+two-vCPU node, a small CPU-served model, synthetic Poisson traffic), waits for a steady state,
+samples the platform through its own interfaces, removes the fault, and writes a machine-made
+record (\texttt{results/drills/}). Of \res{DRRun} drills, \res{DRPassed} met every expectation
+set before they ran. Of the \res{DRExpectAlert} that expected an alert, \res{DRExpectedAlertSeen}
+raised one during the drill; \res{DRDetected} drills raised an alert while their fault was still
+applied, at a median of \res{DRDetectMedianS}\,s after it started. In \res{DRMitigated} an
+automatic change was applied; the controller rolled back \res{DRRolledBack} of them itself when a
+second actor undid the change during verification, and \res{DRMitigationUndone} was reverted later
+and found only as drift; \res{DRFailedActions} actions failed (\res{DRFailedActionsOnPurpose} in
+drills that make them fail on purpose), and \res{DRFalsePositives} alerts fired on streams a drill
+did not touch. These counts leave out \res{DRSetAside} runs that were set aside
+(\texttt{results/drills/superseded/}, each with its reason; \res{DRSetAsideRecorded} have a
+record, and \res{DRSetAsideNoRerun} of the drills they belong to have no counted rerun). Those runs
+found what unit tests had not: counters whose first increment no alert could see, a recovery step
+that rolled a deployment back too far, drill load that pod security refused, an incident delayed
+past its fault by a silence and Alertmanager's group interval, a clock skew that raised nothing
+for ten minutes, a mitigation that a second actor undid within two seconds but that verification
+had accepted (\res{DRSetAsideMitigationUndone} reverted mitigation; verification now requires a
+change to hold for 15\,s), a drill configuration the running image refused, and a network
+partition that never cut the gateways' open connection. In them \res{DRSetAsideFalsePositives}
+alerts fired on untouched streams, among them SIT's early warning in the first run of the
+fighting-controller drill. Each fix is in \texttt{docs/AUDIT\_V3.md} (I50-I55, I59, I60). The drill on GPU memory
+pressure was not run: there is no GPU. \texttt{docs/operations/DRILLS.md} has the table and what
+each failure taught.
+
+\paragraph{A closed-loop pilot (E1).} Protocol \texttt{docs/PROTOCOL_E1.md} was committed
+before its first episode; every amendment is dated there. The fault scales a best-effort batch
+tier to four replicas that ramp up memory-bandwidth contention next to the stable model server
+for 10 minutes; the one action pauses that tier. Its trigger differs by arm: none (A0), the
+conventional alerts (A1: window-p95 breach and TTFT or latency burn rates), the SIT early warning
+alone (A2), or either (A3). The detector was fitted on three A0 episodes of the platform's own
+windows and loaded into a monitor started from an empty state. As planned, the fault did not
+breach the SLO at 0.5 requests per second, so by a rule fixed before that check the load rose to
+0.8; the check then reached a window p95 of \res{EOneCheckMaxP}\,s. Over \res{EOneEpisodes}
+evaluation episodes, the requests counted bad by the TTFT SLO were, by arm (mean, range):
+none \res{EOneNoneBadMean} (\res{EOneNoneBadMin}--\res{EOneNoneBadMax}), conventional
+\res{EOneConvBadMean} (\res{EOneConvBadMin}--\res{EOneConvBadMax}), SIT \res{EOneSITBadMean}
+(\res{EOneSITBadMin}--\res{EOneSITBadMax}), both \res{EOneBothBadMean}
+(\res{EOneBothBadMin}--\res{EOneBothBadMax}). No trigger acted in any episode. The early warning
+could not have: its tracker was calibrated on \res{EOneCalWindows} windows, too few normal ones
+for a 5\% target, so its threshold started at the top of its range, where a clipped score never
+exceeds it, and over the \res{EOneEvalWindows} evaluation windows it fell only
+\res{EOneTauFallPct}\% of that range and stayed at least \res{EOneMinGap} above every score
+(\res{EOneSITAlarms} alarms; review 08 had predicted this, and the pilot was run without fixing
+it). The conventional alerts fired \res{EOneConvFired} times, each in an arm where they were not
+the trigger, so the action was never applied and the differences between arms are variation
+between episodes under the same fault. With two episodes per arm on one machine, E1 shows the loop
+working up to the decision (measurement, alerting, routing, an authorized policy ready to act); it
+says nothing about the SIT trigger, which its calibration made inert, and at this fault strength
+the conventional trigger did not fire where it could act. It is not evidence about whether acting
+earlier reduces harm, and no test was run. Time to first token was measured by the gateway, which shared
+the two vCPUs with the fault, and part of it was spent before a request reached the model server:
+in the worst window (p95 TTFT \res{EOneWorstTTFT}\,s) the time from arrival to forwarding had a p95
+of \res{EOneWorstQueueP}\,s,
+with no request waiting for admission. Whether that was the gateway's event loop or its share of
+the CPU was not recorded, so part of a slow TTFT may be the instrument's
+(\texttt{docs/platform/BENCHMARKS.md} measures the gateway's delay under CPU noise).

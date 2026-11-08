@@ -1,0 +1,581 @@
+{
+ "generated_at": "2026-11-08T00:44:38Z",
+ "since": "2026-11-07T04:18:53Z",
+ "until": "2026-11-07T22:11:00Z",
+ "hours": 17.87,
+ "failed_queries": [],
+ "availability": {
+  "chat/canary": {
+   "requests": 8640,
+   "ok": 8299,
+   "failed": 340,
+   "availability": 0.9606429798436936
+  },
+  "chat/stable": {
+   "requests": 34695,
+   "ok": 33156,
+   "failed": 1530,
+   "availability": 0.9558787400380736
+  }
+ },
+ "slo_attainment": {
+  "availability|chat/canary": {
+   "good": 8100,
+   "bad": 370,
+   "objective": 0.995,
+   "attained": 0.9563038756042691
+  },
+  "availability|chat/stable": {
+   "good": 32503,
+   "bad": 1655,
+   "objective": 0.995,
+   "attained": 0.9515497515828701
+  },
+  "latency|chat/canary": {
+   "good": 8011,
+   "bad": 91,
+   "objective": 0.95,
+   "attained": 0.9887615965013428
+  },
+  "latency|chat/stable": {
+   "good": 32339,
+   "bad": 163,
+   "objective": 0.95,
+   "attained": 0.994982252472533
+  },
+  "ttft|chat/canary": {
+   "good": 7486,
+   "bad": 384,
+   "objective": 0.95,
+   "attained": 0.951262935124722
+  },
+  "ttft|chat/stable": {
+   "good": 30278,
+   "bad": 1220,
+   "objective": 0.95,
+   "attained": 0.961282320784652
+  }
+ },
+ "error_budget_consumed": {
+  "availability|chat/stable": 11.517599538372753,
+  "ttft|chat/stable": 1.482428115015973,
+  "latency|chat/stable": 0.13145539906103273,
+  "availability|chat/canary": 9.21114050101135,
+  "ttft|chat/canary": 2.7419354838709653,
+  "latency|chat/canary": 0.2902804957599475
+ },
+ "incidents": {
+  "opened": 68,
+  "by_severity": {
+   "page": 27,
+   "ticket": 35,
+   "info": 6
+  },
+  "resolved": 63,
+  "resolved_by": {
+   "drill-harness": 56,
+   "policy": 7
+  },
+  "acknowledged": 0,
+  "escalated": 11,
+  "time_to_resolve_s": {
+   "median": 517.1443512439728,
+   "mean": 765.6714743091947
+  }
+ },
+ "actions": {
+  "dry_run": 13,
+  "intent": 6,
+  "applied": 6,
+  "rolled_back": 3,
+  "policy_reloaded": 67,
+  "blocked": 3,
+  "succeeded": 3,
+  "observed": 1,
+  "drift": 2,
+  "noop": 6
+ },
+ "deployments": {
+  "count": 67,
+  "per_day": 89.99020628973837,
+  "failed_rollouts": 3,
+  "with_history": 28,
+  "change_failure_rate": 0.10714285714285714,
+  "rollouts": [
+   {
+    "workload": "Deployment/alertmanager",
+    "object": "alertmanager-59b6c4b49f",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-57585876fd",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/grafana",
+    "object": "grafana-555665779f",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/kube-state-metrics",
+    "object": "kube-state-metrics-85497b699",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-796878c55b",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/llm-stable",
+    "object": "llm-stable-c697f5ff",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/otel-collector",
+    "object": "otel-collector-6c89584b97",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": "1",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-69d9d9bf49",
+    "created": "2026-11-07T04:18:53Z",
+    "revision": 1,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-7969c5d896",
+    "created": "2026-11-07T04:36:49Z",
+    "revision": "2",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-75fcb9d9d4",
+    "created": "2026-11-07T05:10:05Z",
+    "revision": "3",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-6f865dc5c5",
+    "created": "2026-11-07T05:10:05Z",
+    "revision": 5,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/kube-state-metrics",
+    "object": "kube-state-metrics-78957c455",
+    "created": "2026-11-07T05:30:33Z",
+    "revision": "2",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-65ccb9dd7c",
+    "created": "2026-11-07T05:30:33Z",
+    "revision": 2,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-76cffc6586",
+    "created": "2026-11-07T05:30:34Z",
+    "revision": "4",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-c95bf748f",
+    "created": "2026-11-07T05:30:34Z",
+    "revision": 6,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/grafana",
+    "object": "grafana-775957f477",
+    "created": "2026-11-07T06:02:53Z",
+    "revision": "2",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/kube-state-metrics",
+    "object": "kube-state-metrics-5cf79d5d64",
+    "created": "2026-11-07T06:02:53Z",
+    "revision": "3",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-7689dff776",
+    "created": "2026-11-07T06:02:53Z",
+    "revision": "10",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/llm-stable",
+    "object": "llm-stable-798b77b679",
+    "created": "2026-11-07T06:02:53Z",
+    "revision": "2",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/otel-collector",
+    "object": "otel-collector-688665755b",
+    "created": "2026-11-07T06:02:53Z",
+    "revision": "2",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-67d5df4d7",
+    "created": "2026-11-07T06:02:53Z",
+    "revision": 3,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-59495fb896",
+    "created": "2026-11-07T06:02:54Z",
+    "revision": "5",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-7bb7df847",
+    "created": "2026-11-07T06:02:54Z",
+    "revision": 7,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-ccf68fdf",
+    "created": "2026-11-07T06:06:13Z",
+    "revision": "6",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-6f67647dfd",
+    "created": "2026-11-07T06:06:13Z",
+    "revision": 8,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-d8659b48f",
+    "created": "2026-11-07T06:32:17Z",
+    "revision": "3",
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-ddc7574bc",
+    "created": "2026-11-07T06:32:17Z",
+    "revision": 9,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-5b774746cd",
+    "created": "2026-11-07T06:32:18Z",
+    "revision": "7",
+    "failed": null
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-64d6b97557",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": "4",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/gateway",
+    "object": "gateway-69f9fc9db5",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": "9",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-6bb786b766",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": "3",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/llm-stable",
+    "object": "llm-stable-5b67cc4cd9",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": "3",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-c4566d668",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": "8",
+    "failed": false
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-5c4589b74",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": 10,
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-767cccc7c4",
+    "created": "2026-11-07T06:50:53Z",
+    "revision": 4,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/kube-state-metrics",
+    "object": "kube-state-metrics-5cb7875b45",
+    "created": "2026-11-07T07:07:21Z",
+    "revision": "4",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-7777ff757d",
+    "created": "2026-11-07T07:22:16Z",
+    "revision": "9",
+    "failed": false
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-5b96cf9866",
+    "created": "2026-11-07T09:05:09Z",
+    "revision": 11,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/alertmanager",
+    "object": "alertmanager-68ff79ff4d",
+    "created": "2026-11-07T14:14:44Z",
+    "revision": "2",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-84d474b9f",
+    "created": "2026-11-07T14:14:44Z",
+    "revision": "5",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/gateway",
+    "object": "gateway-7bff47d845",
+    "created": "2026-11-07T14:14:44Z",
+    "revision": "10",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/grafana",
+    "object": "grafana-85786cd46b",
+    "created": "2026-11-07T14:14:44Z",
+    "revision": "3",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-5bcd94bc89",
+    "created": "2026-11-07T14:14:45Z",
+    "revision": "10",
+    "failed": false
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-6575bb9768",
+    "created": "2026-11-07T14:14:45Z",
+    "revision": 12,
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-79f6cfb675",
+    "created": "2026-11-07T14:14:45Z",
+    "revision": 5,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-b99b49857",
+    "created": "2026-11-07T15:19:35Z",
+    "revision": "5",
+    "failed": true
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-89868d499",
+    "created": "2026-11-07T15:35:42Z",
+    "revision": "7",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-5d6f9d8bdf",
+    "created": "2026-11-07T15:53:21Z",
+    "revision": "9",
+    "failed": true
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-7b9957fdd9",
+    "created": "2026-11-07T16:50:44Z",
+    "revision": "6",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/gateway",
+    "object": "gateway-7bd47545c7",
+    "created": "2026-11-07T16:50:44Z",
+    "revision": "11",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/llm-stable",
+    "object": "llm-stable-54869c44cd",
+    "created": "2026-11-07T16:50:44Z",
+    "revision": "4",
+    "failed": false
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-87cbd548b",
+    "created": "2026-11-07T16:50:44Z",
+    "revision": 13,
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-57844fd",
+    "created": "2026-11-07T16:50:44Z",
+    "revision": 6,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/llm-canary",
+    "object": "llm-canary-ccc5cfbc",
+    "created": "2026-11-07T16:53:48Z",
+    "revision": "11",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-579b5649d7",
+    "created": "2026-11-07T16:53:48Z",
+    "revision": "11",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/alertmanager",
+    "object": "alertmanager-84d6d7bcd6",
+    "created": "2026-11-07T18:01:33Z",
+    "revision": "3",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-84c75dcdf6",
+    "created": "2026-11-07T18:01:33Z",
+    "revision": "7",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/gateway",
+    "object": "gateway-7c878448cd",
+    "created": "2026-11-07T18:01:33Z",
+    "revision": "14",
+    "failed": false
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-648c5754df",
+    "created": "2026-11-07T18:01:33Z",
+    "revision": 14,
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-67f46c8b84",
+    "created": "2026-11-07T18:01:33Z",
+    "revision": 7,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-7f4bdc8964",
+    "created": "2026-11-07T18:01:34Z",
+    "revision": "12",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/gateway",
+    "object": "gateway-765979758d",
+    "created": "2026-11-07T18:03:20Z",
+    "revision": "16",
+    "failed": true
+   },
+   {
+    "workload": "Deployment/batch-cpu",
+    "object": "batch-cpu-7bb49bb9b6",
+    "created": "2026-11-07T19:38:37Z",
+    "revision": "8",
+    "failed": false
+   },
+   {
+    "workload": "StatefulSet/monitor",
+    "object": "monitor-687c48dfd8",
+    "created": "2026-11-07T19:38:38Z",
+    "revision": 15,
+    "failed": null
+   },
+   {
+    "workload": "StatefulSet/prometheus",
+    "object": "prometheus-c6499b996",
+    "created": "2026-11-07T19:38:38Z",
+    "revision": 8,
+    "failed": null
+   },
+   {
+    "workload": "Deployment/gateway",
+    "object": "gateway-5dc568fb76",
+    "created": "2026-11-07T19:39:03Z",
+    "revision": "17",
+    "failed": false
+   },
+   {
+    "workload": "Deployment/loadgen",
+    "object": "loadgen-69494b484b",
+    "created": "2026-11-07T19:39:03Z",
+    "revision": "13",
+    "failed": false
+   }
+  ]
+ },
+ "manual_interventions": {
+  "configuration_reloads": 67,
+  "incidents_resolved_by_a_person_or_harness": 56,
+  "rollouts": 67
+ }
+}

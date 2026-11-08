@@ -1,0 +1,198 @@
+[
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "prom_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|3d-6h"
+  ]
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|3d-6h"
+  ]
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "incidents",
+  "value": []
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "audit",
+  "value": []
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901195-74xqg|Succeeded|probe:N:0",
+   "health-check-29901200-h8797|Succeeded|probe:N:0",
+   "health-check-29901205-xxzbg|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:1",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "monitor-backup-29901197-lx9bc|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "monitor_up",
+  "value": true
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "prom_up",
+  "value": true
+ },
+ {
+  "t": 1794072580.726461,
+  "at": "2026-11-07T17:29:40Z",
+  "what": "kill_switch",
+  "value": false
+ },
+ {
+  "t": 1794072604.3442626,
+  "at": "2026-11-07T17:30:04Z",
+  "what": "fault_start",
+  "value": "one byte of the newest checkpoint is flipped, then the monitor restarts"
+ },
+ {
+  "t": 1794072606.807291,
+  "at": "2026-11-07T17:30:06Z",
+  "what": "engine_alerts",
+  "value": null
+ },
+ {
+  "t": 1794072606.807291,
+  "at": "2026-11-07T17:30:06Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901195-74xqg|Succeeded|probe:N:0",
+   "health-check-29901200-h8797|Succeeded|probe:N:0",
+   "health-check-29901205-xxzbg|Succeeded|probe:N:0",
+   "health-check-29901210-dgbpc|Running|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:N:1",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "monitor-backup-29901197-lx9bc|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794072606.807291,
+  "at": "2026-11-07T17:30:06Z",
+  "what": "monitor_up",
+  "value": false
+ },
+ {
+  "t": 1794072606.807291,
+  "at": "2026-11-07T17:30:06Z",
+  "what": "kill_switch",
+  "value": null
+ },
+ {
+  "t": 1794072612.9610074,
+  "at": "2026-11-07T17:30:12Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|3d-6h"
+  ]
+ },
+ {
+  "t": 1794072612.9610074,
+  "at": "2026-11-07T17:30:12Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-68ff79ff4d-hnq89|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-7bd47545c7-5cxwt|Running|gateway:R:0",
+   "gateway-7bd47545c7-pskdd|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900755-zxgrc|Failed|probe:N:0",
+   "health-check-29900840-5p9ms|Failed|probe:N:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901200-h8797|Succeeded|probe:N:0",
+   "health-check-29901205-xxzbg|Succeeded|probe:N:0",
+   "health-check-29901210-dgbpc|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-2txtf|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-579b5649d7-t626t|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:2",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901077-xbs52|Succeeded|backup:N:0",
+   "monitor-backup-29901137-mkhv5|Succeeded|backup:N:0",
+   "monitor-backup-29901197-lx9bc|Succeeded|backup:N:0",
+   "otel-collector-688665755b-cjjk4|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794072612.9610074,
+  "at": "2026-11-07T17:30:12Z",
+  "what": "monitor_up",
+  "value": true
+ },
+ {
+  "t": 1794072612.9610074,
+  "at": "2026-11-07T17:30:12Z",
+  "what": "kill_switch",
+  "value": false
+ },
+ {
+  "t": 1794072667.5904338,
+  "at": "2026-11-07T17:31:07Z",
+  "what": "fault_end_recovery_started",
+  "value": "automatic"
+ }
+]

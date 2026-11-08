@@ -106,3 +106,43 @@ def test_stratum_runs_build_one_run_per_day_from_the_extract(tmp_path, monkeypat
     assert [r.run_id for r in runs] == ["cu-x/day322", "cu-x/day324"]
     assert [r.split for r in runs] == ["cal_b", "test"]
     assert all(len(r.series) == 288 for r in runs)
+
+
+def test_the_labels_rule_feeds_measured_ttfts_to_the_detectors_and_scores_against_missing_as_slow(
+    tmp_path, monkeypatch
+):
+    """Final review 07: features from measured TTFTs only, truth counting a missing TTFT as slow.
+    A day whose every TTFT is missing has no determined window for the detectors but is kept,
+    because its truth is determined (all in breach)."""
+    monkeypatch.setattr(chutes, "EXTRACT", tmp_path)
+    rng = np.random.default_rng(1)
+    (tmp_path / "cu-x").mkdir()
+    for d, share in ((324, 0.3), (325, 1.0)):
+        t = d * 86400.0 + np.sort(rng.uniform(0, 86400.0, 20_000))
+        ttft = rng.exponential(1.0, t.size)
+        ttft[rng.uniform(size=t.size) < share] = np.nan
+        pd.DataFrame({"t_start": t, "ttft": ttft.astype(np.float32)}).to_parquet(
+            tmp_path / "cu-x" / f"day{d:03d}-s40.parquet", index=False
+        )
+    by_rule = {}
+    for rule in chutes.MISSING_RULES:
+        monkeypatch.setattr(chutes, "MISSING", rule)
+        by_rule[rule] = chutes.stratum_runs("cu-x", range(324, 326), width=300.0)
+    assert [r.run_id for r in by_rule["drop"]] == ["cu-x/day324"]
+    assert [r.run_id for r in by_rule["deadline"]] == ["cu-x/day324", "cu-x/day325"]
+    lab = by_rule["labels"]
+    assert [r.run_id for r in lab] == ["cu-x/day324", "cu-x/day325"]
+    assert all(r.label_series is None for r in by_rule["drop"] + by_rule["deadline"])
+    # the detectors see what the registered rule gives them ...
+    same = by_rule["drop"][0].series
+    np.testing.assert_array_equal(lab[0].series.n, same.n)
+    np.testing.assert_array_equal(lab[0].series.quantile(0.95), same.quantile(0.95))
+    assert (lab[1].series.n == 0).all()
+    # ... and the truth is the deadline rule's windows
+    for got, want in zip(lab, by_rule["deadline"], strict=True):
+        assert got.label_series is not None
+        np.testing.assert_array_equal(got.label_series.n, want.series.n)
+        np.testing.assert_array_equal(got.label_series.quantile(0.95), want.series.quantile(0.95))
+    assert (lab[1].label_series.quantile(0.95) == chutes.MISSING_DEADLINE_S).all()
+    with pytest.raises(ValueError, match="unknown missing-TTFT rule"):
+        chutes.to_records(pd.DataFrame({"t_start": [0.0], "ttft": [1.0]}), "cu-x", "impute")

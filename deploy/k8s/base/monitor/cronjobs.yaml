@@ -1,0 +1,118 @@
+# Scheduled operations of the monitor (docs/operations/OWNER_MANUAL.md):
+# - health-check: every 5 minutes, one short completion through the gateway, the monitor's
+#   readiness and its status (`sit probe`); a failed Job is a failed check.
+# - monitor-backup: every hour, a consistent backup of the monitor's state (checkpoint, journal,
+#   audit log) fetched from GET /v1/backup into the monitor-backups volume, newest 48 kept
+#   (`sit backup`); restore with `sit restore` (docs/operations/DISASTER_RECOVERY.md).
+# Alerts: ScheduledCheckFailing and BackupStale (kube-state-metrics' CronJob last-success times).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: health-check
+  labels: {app.kubernetes.io/name: health-check, app.kubernetes.io/component: operations}
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: health-check, app.kubernetes.io/component: operations}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: probe
+              image: sit
+              imagePullPolicy: IfNotPresent
+              args: ["probe", "--gateway", "http://gateway:8000", "--monitor", "http://monitor:8080",
+                     "--token-file", "/etc/sit/secrets/operator-token", "--timeout", "60"]
+              resources:
+                requests: {cpu: 10m, memory: 48Mi}
+                limits: {memory: 128Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              volumeMounts:
+                - {name: secrets, mountPath: /etc/sit/secrets, readOnly: true}
+          volumes:
+            - name: secrets
+              secret:
+                secretName: sit-secrets
+                defaultMode: 0440
+                items: [{key: operator-token, path: operator-token}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: monitor-backup
+  labels: {app.kubernetes.io/name: monitor-backup, app.kubernetes.io/component: operations}
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels: {app.kubernetes.io/name: monitor-backup, app.kubernetes.io/component: operations}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: backup
+              image: sit
+              imagePullPolicy: IfNotPresent
+              args: ["backup", "--url", "http://monitor:8080",
+                     "--token-file", "/etc/sit/secrets/operator-token",
+                     "--out", "/backups", "--keep", "48"]
+              resources:
+                requests: {cpu: 10m, memory: 64Mi}
+                limits: {memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: ["ALL"]}
+              volumeMounts:
+                - {name: secrets, mountPath: /etc/sit/secrets, readOnly: true}
+                - {name: backups, mountPath: /backups}
+          volumes:
+            - name: secrets
+              secret:
+                secretName: sit-secrets
+                defaultMode: 0440
+                items: [{key: operator-token, path: operator-token}]
+            - name: backups
+              persistentVolumeClaim: {claimName: monitor-backups}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: monitor-backups
+  labels: {app.kubernetes.io/name: monitor-backup, app.kubernetes.io/component: operations}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}

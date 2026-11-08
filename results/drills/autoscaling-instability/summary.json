@@ -1,0 +1,140 @@
+{
+ "scenario": "autoscaling-instability",
+ "number": "16",
+ "title": "Autoscaling under oscillating load",
+ "scope": "a square-wave burst load (on 90 s, off 90 s) for 9 minutes",
+ "duration_s": 540,
+ "expected_failure": "CPU utilisation of llm-stable swings across the HPA target",
+ "expected_monitoring": "the HPA scales up at most once and does not flap (scale-down stabilisation 300 s)",
+ "safety_limits": "llm-stable HPA max 2 replicas (raised from the kind overlay's 1 for this drill only)",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "delete the burst job; set the HPA maximum back to 1 (the extra replica goes)",
+ "fault_start": "2026-11-07T18:32:30Z",
+ "fault_end": "2026-11-07T18:41:33Z",
+ "seconds_from_fault_start": {
+  "degradation": 17.0,
+  "sit_alert": null,
+  "conventional_alert": 60.7,
+  "incident": 129.0,
+  "action_decision": 129.0,
+  "mitigation": null,
+  "recovery": 556.5
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 1283.3086138287129,
+   "error": 11.072945701596783,
+   "timeout": 0.0,
+   "rejected": 617.0675337663719,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 386.40508004656317
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 27.701694915254237,
+  "latency|chat/canary": 12.132325423728814,
+  "ttft|chat/canary": 136.45649717514124,
+  "availability|chat/stable": 603.5831898305084,
+  "latency|chat/stable": 30.330813559322035,
+  "ttft|chat/stable": 252.39322033898304
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 6.598845202089628,
+  "ttft|chat/stable": 5.460526315789469,
+  "latency|chat/stable": 0.03412581048799906,
+  "availability|chat/canary": 3.8924119833807094,
+  "ttft|chat/canary": 7.8931750741839695,
+  "latency|chat/canary": 0.057971014492753575
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.7,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "StateVolumeFillingUp|"
+ ],
+ "alerts_seen": [
+  "AvailabilityBurnRate|chat/canary|1h-5m",
+  "AvailabilityBurnRate|chat/canary|6h-30m",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "AvailabilityBurnRate|chat/stable|1h-5m",
+  "AvailabilityBurnRate|chat/stable|3d-6h",
+  "AvailabilityBurnRate|chat/stable|6h-30m",
+  "HighErrorRate|chat/canary",
+  "HighErrorRate|chat/stable",
+  "TTFTBurnRate|chat/canary|1d-2h",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/canary|6h-30m",
+  "TTFTBurnRate|chat/stable|1d-2h",
+  "TTFTBurnRate|chat/stable|3d-6h",
+  "TTFTBurnRate|chat/stable|6h-30m",
+  "TailLatencyBreach|chat/canary",
+  "TailLatencyBreach|chat/stable",
+  "TelemetryLoss|chat/canary",
+  "TelemetryLoss|chat/stable"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "action": "rollback-canary",
+   "current": 1,
+   "event": "dry_run",
+   "hash": "0c822518fbc1c393587648f92b4103f4261ff971b20ec84dcf3d1313ab003755",
+   "incident": "INC-00030",
+   "key": "915c8efbe24be6856711378963d5c6fa",
+   "mode": "dry_run",
+   "prev": "f5adfe25095c47ae53ca9234a0031452bd3a64d339063090e7d0fafce1aa1711",
+   "seq": 50,
+   "stream": "chat/canary",
+   "target": "deployment sit/llm-canary",
+   "trigger_streams": [
+    "chat/canary"
+   ],
+   "wall": 1794076473.6434517,
+   "would_set": 0
+  },
+  {
+   "action": "pause-batch-tier",
+   "current": 0,
+   "event": "noop",
+   "hash": "b054c3fa7d1a76f00ed4c01c16e893affcd3128a94fd2921c4d67a3a62ec9184",
+   "incident": "INC-00029",
+   "key": "c33fdf208958686728dab508820a6546",
+   "mode": "dry_run",
+   "prev": "0c822518fbc1c393587648f92b4103f4261ff971b20ec84dcf3d1313ab003755",
+   "reason": "already in the desired state",
+   "seq": 51,
+   "stream": "chat/stable",
+   "target": "deployment sit/batch-cpu",
+   "trigger_streams": [
+    "chat/stable"
+   ],
+   "wall": 1794076533.5430858
+  }
+ ],
+ "llm_stable_replicas_in_fault": {
+  "ups": 1,
+  "downs": 0,
+  "max": 2
+ },
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 141,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.23300536499882582,
+  "monitor_loop_lag_max_s": 0.08576191300235222
+ },
+ "build": {
+  "commit": "62c4f3ed4526830945c4d5a6ed5c2d053a446d9f",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7c878448cd-n7j2g/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "gateway-7c878448cd-v89f4/gateway": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251",
+   "llm-canary-ccc5cfbc-zvprn/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:d6fafa1a1498cb78840b7dce2a374931cabc9144b3882815818a23df5237d251"
+  }
+ }
+}

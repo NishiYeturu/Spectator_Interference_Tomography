@@ -1,0 +1,25 @@
+\begin{abstract}
+An alert on the 95th-percentile latency (p95) of an LLM service fires only once its service-level
+objective (SLO) is broken. A common intuition holds that degradation first widens the body of the
+latency distribution, so the gap between upper-middle quantiles, the p90--p75 \emph{spread},
+should warn earlier. We test this under an operator's constraints: a false-alarm rate fixed in
+advance, labels that arrive late, and shifting traffic. Two forecasters, one with the spread and
+one without, are compared at a common false-alarm target set by delayed-feedback quantile
+tracking, whose guarantee we re-derive for the implementation; with the threshold restarted every
+run, as registered, the realized rates ranged from 0 to 33\% at a 5\% target, so the comparison is
+at equal targets, not equal rates. Each study was registered before its held-out outcomes were
+analysed. On a contention testbed and four production traces, adding the spread brought no
+detectable gain, but the designs could detect very different gains: with 80\% power, 22 points on
+the testbed and 50 on one trace, and 3 on the largest, a public year of a serverless serving
+platform, whose bound assumes independent episodes. There both forecasters did no better than
+chance on the streams holding most episodes, and many requests lacked a recorded latency. Matching
+both forecasters at exactly 5\% (post hoc) changes one result: on one trace the forecaster with the
+spread then caught 6 episodes the other missed and the reverse none ($p = 0.03$, uncorrected). A
+detector on the spread alone caught fewer breaches early than a threshold on the current p95 on
+every production trace but one (on the largest, 73 against 190 episodes caught by one and not the
+other); in that trace's busiest stream a detector on another spread, p90--p50, matched it
+(exploratory). Tracking held its target on dense streams, where fixed thresholds drifted, and
+missed it on sparse ones, as its guarantee allows, so the registered calibration hypothesis failed
+in \res{HPOneAllFailed} of \res{HPOneAllStrata} strata. Whether the spread itself warns earlier remains
+open.
+\end{abstract}

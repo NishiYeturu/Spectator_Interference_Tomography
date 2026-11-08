@@ -1,0 +1,167 @@
+{
+ "procedure": "docs/operations/DISASTER_RECOVERY.md#restore",
+ "mode": "scheduled",
+ "build": {
+  "commit": "f508de94d57204bdb6ad870e5298e20b7ac8c8d6",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bff47d845-6f6vc/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "gateway-7bff47d845-g4crp/gateway": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e",
+   "llm-canary-6bb786b766-b7kzl/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-5b67cc4cd9-drnrk/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:679023c2605e45afa88a1969277957a0b48d24516a84926d77966c72879b6e1e"
+  }
+ },
+ "backup": {
+  "path": "/backups/backup-20261107T141701Z.tar.gz",
+  "created": 1794061021.4918027,
+  "journal_last_seq": 39903,
+  "checkpoint": {
+   "file": "checkpoints/state-000000039903.ckpt",
+   "seq": 39903,
+   "payload_sha256": "af9d88b5124fceac89d8a2613ba705fd94471b3c87579e5fa8657c4a2039fd9f"
+  }
+ },
+ "at_loss": {
+  "windows_closed": 339,
+  "counts": {
+   "applied": 54063,
+   "duplicate": 0,
+   "conflict": 0,
+   "order": 0,
+   "late": 0,
+   "late_after_expiry": 0,
+   "future": 0,
+   "unknown_stream": 0,
+   "stream_limit": 0,
+   "inflight_full": 0
+  },
+  "incidents_open": 1,
+  "records": 23,
+  "dedup_entries": 2,
+  "streams": 2,
+  "retired_streams": 0,
+  "next_window": 29901043,
+  "journal_last_seq": 41793,
+  "last_checkpoint_seq": 41783,
+  "config_revision": "2026-11-07.4-e1",
+  "incident_ids": [
+   "INC-00001",
+   "INC-00002",
+   "INC-00003",
+   "INC-00004",
+   "INC-00005",
+   "INC-00006",
+   "INC-00007"
+  ]
+ },
+ "old_volume": "pvc-b8d1948e-d989-478e-8c58-df7f5be43973",
+ "new_volume": "pvc-f8423748-0559-4c11-99e3-9ff19f75a1a5",
+ "after_restore": null,
+ "checks": {
+  "restore_pod_succeeded": true,
+  "monitor_ready": true,
+  "audit_chain_verified": true,
+  "new_volume_differs_from_old": true,
+  "journal_seq_at_least_backup": false
+ },
+ "recovery_point": {
+  "backup_created": 1794061021.4918027,
+  "loss_at": 1794062642.133473,
+  "seconds_of_input_lost": 1620.6,
+  "journal_records_lost": 1890
+ },
+ "recovery_time_s": 17.2,
+ "result": "check the timeline and the failed checks",
+ "timeline": [
+  {
+   "t": "2026-11-07T14:43:53Z",
+   "what": "list-backups",
+   "pod": "list-backups-1794062630",
+   "phase": "Succeeded",
+   "output": "backup-20261107T141701Z.tar.gz\n"
+  },
+  {
+   "t": "2026-11-07T14:43:57Z",
+   "what": "read-manifest",
+   "pod": "read-manifest-1794062633",
+   "phase": "Succeeded",
+   "output": "{\"ok\": true, \"checkpoint_seq\": 39903, \"files\": [\"audit/actions.jsonl\", \"checkpoints/state-000000039903.ckpt\", \"journal/journal-000000000001.jsonl\"]}\n{\"created\": 1794061021.4918027, \"journal_last_seq\": 39903, \"checkpoint\": {\"file\": \"checkpoints/state-000000039903.ckpt\", \"seq\": 39903, \"payload_sha256\": \"af9d88b5124fceac89d8a2613ba705fd94471b3c87579e5fa8657c4a2039fd9f\"}}\n"
+  },
+  {
+   "t": "2026-11-07T14:43:57Z",
+   "what": "state at the loss",
+   "status": {
+    "windows_closed": 339,
+    "counts": {
+     "applied": 54063,
+     "duplicate": 0,
+     "conflict": 0,
+     "order": 0,
+     "late": 0,
+     "late_after_expiry": 0,
+     "future": 0,
+     "unknown_stream": 0,
+     "stream_limit": 0,
+     "inflight_full": 0
+    },
+    "incidents_open": 1,
+    "records": 23,
+    "dedup_entries": 2,
+    "streams": 2,
+    "retired_streams": 0,
+    "next_window": 29901043,
+    "journal_last_seq": 41793,
+    "last_checkpoint_seq": 41783,
+    "config_revision": "2026-11-07.4-e1",
+    "incident_ids": [
+     "INC-00001",
+     "INC-00002",
+     "INC-00003",
+     "INC-00004",
+     "INC-00005",
+     "INC-00006",
+     "INC-00007"
+    ]
+   }
+  },
+  {
+   "t": "2026-11-07T14:44:02Z",
+   "what": "state volume lost",
+   "claim": "state-monitor-0",
+   "old_volume_retained": "pvc-b8d1948e-d989-478e-8c58-df7f5be43973"
+  },
+  {
+   "t": "2026-11-07T14:44:02Z",
+   "what": "new empty claim",
+   "claim": "state-monitor-0"
+  },
+  {
+   "t": "2026-11-07T14:44:12Z",
+   "what": "restore",
+   "pod": "restore-1794062642",
+   "phase": "Succeeded",
+   "output": "{\"ok\": true, \"checkpoint_seq\": 39903, \"files\": [\"audit/actions.jsonl\", \"checkpoints/state-000000039903.ckpt\", \"journal/journal-000000000001.jsonl\"]}\n{\"restored\": [\"audit/actions.jsonl\", \"checkpoints/state-000000039903.ckpt\", \"journal/journal-000000000001.jsonl\"], \"checkpoint_seq\": 39903, \"journal_last_seq\": 39903, \"moved_aside\": null}\n/var/lib/sit:\naudit\ncheckpoints\njournal\n\n/var/lib/sit/audit:\nactions.jsonl\n\n/var/lib/sit/checkpoints:\nstate-000000039903.ckpt\n\n/var/lib/sit/journal:\njournal-000000000001.jsonl\n"
+  },
+  {
+   "t": "2026-11-07T14:44:19Z",
+   "what": "monitor ready",
+   "ready": true,
+   "recovery_time_s": 17.2,
+   "recovered": [
+    "{\"ts\": 1794062655.129, \"level\": \"INFO\", \"logger\": \"sit.ops.service\", \"msg\": \"recovered\", \"checkpoint\": \"/var/lib/sit/checkpoints/state-000000039903.ckpt\", \"checkpoint_seq\": 39903, \"replayed\": 0, \"skipped\": [], \"torn_bytes\": 0, \"seconds\": 0.3566546949950862}"
+   ]
+  },
+  {
+   "t": "2026-11-07T14:44:23Z",
+   "what": "state after the restore",
+   "status": null
+  },
+  {
+   "t": "2026-11-07T14:44:24Z",
+   "what": "audit verify",
+   "returncode": 0,
+   "output": "OK /var/lib/sit/audit/actions.jsonl: 18 records verified; last hash b09dfee8fb2689ca6d7c13c3e4c9cb5d8f0a386d955936dd0371b0066445770e\n"
+  }
+ ]
+}

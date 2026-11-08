@@ -1,0 +1,82 @@
+{
+ "scenario": "clock-skew",
+ "number": "C3",
+ "title": "Time synchronisation problem",
+ "scope": "the gateway stamps chat/canary events 10 minutes in the future (fault hook)",
+ "duration_s": 180,
+ "expected_failure": "the monitor refuses the events as future",
+ "expected_monitoring": "sit_ingest_records_total{status=\"future\"} grows; canary stream goes silent at the monitor; TelemetryLoss/StreamSilent",
+ "safety_limits": "telemetry only",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "clear the fault hook",
+ "fault_start": "2026-11-07T17:50:31Z",
+ "fault_end": "2026-11-07T17:53:36Z",
+ "seconds_from_fault_start": {
+  "degradation": null,
+  "sit_alert": null,
+  "conventional_alert": null,
+  "incident": null,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 198.9
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 301.13888888888886,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 5.138888888888857
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 5.362318840579711
+ },
+ "budget_consumed_after": {
+  "availability|chat/canary": 1.6209150326797372,
+  "ttft|chat/canary": 0.30039525691699576,
+  "latency|chat/canary": 0.005270092226613961,
+  "availability|chat/stable": 0.03912618193674597,
+  "ttft|chat/stable": 0.4122904299041029,
+  "latency|chat/stable": 0.0
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.6,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "StateVolumeFillingUp|"
+ ],
+ "alerts_seen": [
+  "FaultInjectionActive|canary"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "verdict": "fail",
+ "unmet_expectations": [
+  "none of the expected alerts ['TelemetryLoss|chat/canary', 'StreamSilent|chat/canary']"
+ ],
+ "samples": 64,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.03673063000169349,
+  "monitor_loop_lag_max_s": 0.0960746039985679
+ },
+ "build": {
+  "commit": "cfdb4208f97ba1d583509f8fe27dfb2e94e9f2ac",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-7bd47545c7-5cxwt/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "gateway-7bd47545c7-pskdd/gateway": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16",
+   "llm-canary-ccc5cfbc-2txtf/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:2653b84f51ade3628d6da9992de3ee6777786ad4c391b8ff0a43cc0f4beddb16"
+  }
+ }
+}

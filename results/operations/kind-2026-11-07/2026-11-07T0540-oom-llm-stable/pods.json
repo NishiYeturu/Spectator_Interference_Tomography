@@ -1,0 +1,176 @@
+[
+ {
+  "pod": "alertmanager-59b6c4b49f-r7pkg",
+  "containers": [
+   {
+    "name": "alertmanager",
+    "restarts": 1,
+    "last_terminated": {
+     "containerID": "containerd://844019c3b310e708e3eaa3d00bc79713e35a1bff49fa7d74c91e03d54788d1e6",
+     "exitCode": 255,
+     "finishedAt": "2026-11-07T05:04:19Z",
+     "reason": "Unknown",
+     "startedAt": "2026-11-07T04:18:56Z"
+    }
+   }
+  ]
+ },
+ {
+  "pod": "backup-manual-1-gkwc8",
+  "containers": [
+   {
+    "name": "backup",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "gateway-fd7cbfd7d-4s6z7",
+  "containers": [
+   {
+    "name": "gateway",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "gateway-fd7cbfd7d-j2tsd",
+  "containers": [
+   {
+    "name": "gateway",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "grafana-555665779f-vvjzz",
+  "containers": [
+   {
+    "name": "grafana",
+    "restarts": 1,
+    "last_terminated": {
+     "containerID": "containerd://dcb89e7db0636b6b21a67502d4b8f70015ad035d87335eec63ba213527b52c01",
+     "exitCode": 255,
+     "finishedAt": "2026-11-07T05:04:19Z",
+     "reason": "Unknown",
+     "startedAt": "2026-11-07T04:18:55Z"
+    }
+   }
+  ]
+ },
+ {
+  "pod": "health-check-29900510-876c7",
+  "containers": [
+   {
+    "name": "probe",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "health-check-29900515-r2hfp",
+  "containers": [
+   {
+    "name": "probe",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "health-check-29900520-2t4qv",
+  "containers": [
+   {
+    "name": "probe",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "kube-state-metrics-78957c455-pd7gs",
+  "containers": [
+   {
+    "name": "kube-state-metrics",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "llm-canary-796878c55b-589gc",
+  "containers": [
+   {
+    "name": "llm",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "llm-stable-c697f5ff-n5lpd",
+  "containers": [
+   {
+    "name": "llm",
+    "restarts": 3,
+    "last_terminated": {
+     "containerID": "containerd://cc7803dab8ae517309c1566ba9d35325a5e0fcda61782dda7647e37c493205bd",
+     "exitCode": 137,
+     "finishedAt": "2026-11-07T05:51:09Z",
+     "reason": "Error",
+     "startedAt": "2026-11-07T05:30:49Z"
+    }
+   }
+  ]
+ },
+ {
+  "pod": "loadgen-76cffc6586-95mk5",
+  "containers": [
+   {
+    "name": "loadgen",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "monitor-0",
+  "containers": [
+   {
+    "name": "monitor",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ },
+ {
+  "pod": "otel-collector-6c89584b97-tqbcl",
+  "containers": [
+   {
+    "name": "otel-collector",
+    "restarts": 1,
+    "last_terminated": {
+     "containerID": "containerd://790d4710bb3083a7d0ee99803afd7b798a06cf685cda26f889bef8a3a4a63ee4",
+     "exitCode": 255,
+     "finishedAt": "2026-11-07T05:04:19Z",
+     "reason": "Unknown",
+     "startedAt": "2026-11-07T04:18:54Z"
+    }
+   }
+  ]
+ },
+ {
+  "pod": "prometheus-0",
+  "containers": [
+   {
+    "name": "prometheus",
+    "restarts": 0,
+    "last_terminated": null
+   }
+  ]
+ }
+]

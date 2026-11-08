@@ -1,0 +1,92 @@
+{
+ "scenario": "failed-deployment",
+ "number": "11",
+ "title": "Failed deployment (gateway image missing)",
+ "scope": "the gateway Deployment is updated to an image that does not exist",
+ "duration_s": 360,
+ "expected_failure": "the new gateway pod cannot start; the rollout stalls",
+ "expected_monitoring": "the old pods keep serving (maxUnavailable 0); DeploymentRolloutStuck after the progress deadline (120 s); no user impact",
+ "safety_limits": "rollout undone afterwards",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "undo deployment/gateway to the revision recorded before the fault",
+ "fault_start": "2026-11-07T20:09:25Z",
+ "fault_end": "2026-11-07T20:15:29Z",
+ "seconds_from_fault_start": {
+  "degradation": 124.2,
+  "sit_alert": null,
+  "conventional_alert": 265.9,
+  "incident": 296.6,
+  "action_decision": null,
+  "mitigation": null,
+  "recovery": 377.0
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 418.567619047619,
+   "error": 0.0,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 5.219047619047615
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 0.0,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 5.074074074074074
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 5.8050806529508305,
+  "ttft|chat/stable": 2.173659673659672,
+  "latency|chat/stable": 0.029847776340662595,
+  "availability|chat/canary": 3.4476079798566697,
+  "ttft|chat/canary": 2.9341963322545817,
+  "latency|chat/canary": 0.05123152709359601
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.8,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "AvailabilityBurnRate|chat/stable|3d-6h",
+  "StateVolumeFillingUp|",
+  "StreamSilent|chat/canary",
+  "TTFTBurnRate|chat/canary|1d-2h",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/stable|3d-6h"
+ ],
+ "alerts_seen": [
+  "DeploymentRolloutStuck|"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 93,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.03849794799898518,
+  "monitor_loop_lag_max_s": 0.3352118380047614
+ },
+ "build": {
+  "commit": "54d8391e8b10c8a0a0cd4fe0d2019249b7cf462e",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-5dc568fb76-d5gp9/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "gateway-5dc568fb76-fg8nw/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "llm-canary-ccc5cfbc-zvprn/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0"
+  }
+ }
+}

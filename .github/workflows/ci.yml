@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:   # the release workflow runs the same checks before it publishes anything
 
 permissions:
   contents: read
@@ -20,15 +21,17 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,eval,testbed]"
+          python -m pip install -e ".[dev,eval,testbed,service,otel]"
       - name: Lint
         run: make lint
       - name: Type check
@@ -55,8 +58,10 @@ jobs:
     # the checkpoint allowlist refused.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.10"
           cache: pip
@@ -75,8 +80,10 @@ jobs:
     # required; it is required on the authoring machine by scripts/verify_all.py).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
@@ -89,3 +96,128 @@ jobs:
         env:
           SIT_REPRODUCTION_LEVEL: close
         run: python -m pytest -m slow tests/test_reproduce_analyses.py -rw
+
+  platform:
+    # The operations platform's configuration: everything generated from the SLO file must be up
+    # to date, the configurations must validate, the Prometheus rules must pass their unit tests,
+    # and the rendered Kubernetes manifests must pass schema and cross-reference checks.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16  # v6.5.0
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[service]"
+          go install github.com/yannh/kubeconform/cmd/kubeconform@v0.7.0
+          curl -fsSLo kubectl https://dl.k8s.io/release/v1.33.4/bin/linux/amd64/kubectl
+          echo "c2ba72c115d524b72aaee9aab8df8b876e1596889d2f3f27d68405262ce86ca1  kubectl" | sha256sum -c -
+          install -m 0755 kubectl "$HOME/go/bin/kubectl"
+      - name: Generated rules, Alertmanager configuration and dashboards are up to date
+        run: scripts/ci/check-generated.sh
+      - name: Configurations validate
+        run: sit validate deploy/config/sit.yaml deploy/config/slo.yaml deploy/config/actions.yaml deploy/compose/actions/actions.yaml
+      - name: Prometheus rules and Alertmanager configuration (promtool, amtool)
+        run: scripts/ci/check-prometheus.sh
+      - name: Kubernetes manifests (kubeconform, cross-references)
+        run: PATH="$HOME/go/bin:$PATH" scripts/ci/check-k8s.sh
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/terraform/gcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e  # v4.0.1
+        with:
+          terraform_version: 1.16.7
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform validate
+
+  container:
+    # Builds the service image from the hash-locked requirements (not pushed), scans it, and
+    # keeps an SBOM. Publishing happens only in the release workflow.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          tags: sit:ci
+          load: true
+          push: false
+      - name: Smoke test the image
+        run: |
+          docker run --rm sit:ci --help >/dev/null
+          docker run --rm sit:ci validate /etc/sit/config/sit.yaml || true
+          docker run --rm --entrypoint id sit:ci | grep -q "uid=10001"
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: sit:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c  # v0.24.3
+        with:
+          image: sit:ci
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sbom
+          path: sbom.spdx.json
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16  # v6.5.0
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Install scanners
+        run: |
+          python -m pip install pip-audit==2.9.0 bandit==1.8.6
+          go install github.com/zricethezav/gitleaks/v8@v8.28.0
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - name: Secrets in the history (gitleaks)
+        run: ~/go/bin/gitleaks git --no-banner --redact .
+      - name: Known vulnerabilities in the locked service dependencies (pip-audit)
+        run: pip-audit --strict --require-hashes -r deploy/docker/requirements-service.lock
+      - name: Static analysis (bandit, medium and above)
+        run: bandit -q -r src -ll
+      - name: Workflow lint (actionlint)
+        run: ~/go/bin/actionlint
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Relative links in the documentation resolve
+        run: python3 scripts/ci/check_links.py

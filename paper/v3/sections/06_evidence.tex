@@ -1,0 +1,149 @@
+\section{Evidence and protocols}
+\label{sec:evidence}
+
+Each source answers a different part of the question (\cref{tab:evidence}). Every confirmatory
+analysis was fixed in a protocol committed and pushed before its primary held-out outcomes were
+analysed (\cref{tab:registration}); \cref{app:protocols} gives the protocols and their deviation
+logs. Two data-quality steps read held-out latency columns before registration, without computing
+any window quantile, SLO, breach or episode (deviations P1 and Q2); no registered choice uses them.
+The record shows what the scripts read, not the absence of an unrecorded look, and the
+registration times rest on the project's own repository host.
+The protocols share their hypotheses, named HP for the production traces and HB for Campaign B:
+HP1/HB1, chained tracking keeps every detector's false-alarm rate on normal TEST windows within
+3 points of each target from 1\% to 20\%, in every stratum; HP2/HB2, SIT-forecast detects early
+more eligible episodes than SIT-level (exact McNemar), with the equivalence bound below as
+co-primary; HP3/HB3, SIT-forecast against the other detectors, Holm-corrected (nine comparisons in
+production, the eight besides SIT-level in Campaign B). Campaign B adds HB4, whether after an
+injected disturbance the spread exceeds its normal 95th percentile before the p95 does, and HB5,
+whether sketch quantiles change at most 1\% of alarm decisions. Study P4 repeats HP1--HP3 as HP4-1 and
+HP4-2 and adds HP4-3, the same question with days as the units.
+
+\paragraph{Controlled testbed (Campaigns A and B).} A llama.cpp server runs SmolLM2-360M-Instruct
+(Q8\_0, 8 slots, 2 threads) on a 2-vCPU VM, driven open-loop at 2.5 requests per second with the
+arrival times and token counts of a public LLM conversation trace \citep{azurellmtrace}; lengths
+are divided by 32 and clipped to 8--512 prompt and 4--64 output tokens, and prompts are random
+tokens, so the latencies are this server's. A seeded noisy neighbor injects CPU and
+memory-bandwidth contention with ramps of 0--60 s and logs its actual start and end. Both kinds are
+single-threaded busy loops; the memory-bandwidth kind's intensity moves in coarse steps
+(\cref{app:protocols}). Runs last 20 minutes, with 15 s windows, $n_{\min} = 20$ and $H = 4$.
+Campaign A, the first study (28 runs), had only \res{TBConvEligible} eligible TEST episodes, and
+build activity on the host raised its SLO (deviation D7). Campaign B changes only what limited that
+answer: a denser interference schedule (about five disturbances per run, plateaus of 15--45 s,
+intensities 0.6--1.0), 23 runs (TRAIN 4, CAL-A 3, CAL-B 2, TEST 14), and a rule against CPU-heavy
+commands on the host during runs. One TRAIN run was cut short by a container restart and repeated
+with the same seed after ten of the TEST runs (deviation C2).
+
+\emph{What the testbed's record shows (post hoc).} At the registered SLO every breach window fell
+within a logged injection or the 120~s after it, but the host was not otherwise idle: the agent
+running the campaign made commits during runs, some inside analysed TEST windows
+(\cref{app:protocols}). The contention also did not produce the mechanism the intuition describes:
+in the window before an eligible onset every quantile from the p50 to the p95 was
+\res{TBBPreOnsetRatioMin}--\res{TBBPreOnsetRatioMax} times its normal median, a roughly
+proportional slowdown, and at onset \res{TBBOnsetWaited}\% of requests waited more than a second
+for one of the eight slots. Breaches were queue overload, which lifts the body more than the tail
+(median p95/p50 \res{TBBBreachPRatio} in breach windows against \res{TBBQuietPRatio} in
+injection-free ones).
+
+\paragraph{Production TTFT (FreeInference).} \res{FIRequests} requests in \res{FISessions}
+sessions of coding and assistant agents, sent to \res{FIModels} models through a gateway over 16
+weeks \citep{nixon2026requests}; TTFT is recorded at the gateway and includes network and provider
+queueing. Only completed requests are released (\cref{app:repro} reconciles our counts with the
+dataset card's). The original 15 s windows are infeasible, so we registered 300 s windows, with
+900 s as a sensitivity analysis. Four (model, provider) strata pass a traffic rule that requires at
+least 200 determined TEST windows, so which strata are analysed depends on TEST-period traffic,
+though not on its latencies; each has its own SLO by the original rule. Splits are by release week
+(TRAIN 1--10, CAL-A 11, CAL-B 12, TEST 13--16); runs are UTC days. The busiest stratum's traffic
+per day doubled between CAL-B and TEST.
+
+\paragraph{Production end-to-end latency (BurstGPT).} File 3 of BurstGPT v2.0: \res{BGRows}
+requests to ChatGPT and GPT-4 over 110 days, with end-to-end elapsed time in whole seconds
+\citep{wang2025burstgpt}; \res{BGZeroShare}\% of successful requests record 0~s, short responses
+truncated to the second. Two API-log strata pass the same traffic rule. Splits are by 24-hour
+periods counted from the file's first timestamp (TRAIN 0--54, CAL-A 55--65, CAL-B 66--76, TEST
+77--109).
+
+\paragraph{Production end-to-end call latency (coding agent).} A uniformly sampled week of
+sessions of a commercial coding agent, 2026-06-01 to 06-07: \res{GHCalls} LLM calls in
+\res{GHSessions} sessions, with end-to-end durations, anonymized model labels and token counts
+\citep{liu2026copilot}. The publisher's schema does not say whether a call's timestamp marks its
+start or its end; a probe of one development day found 99.95\% of consecutive call pairs in a turn
+consistent with ends and 71\% with starts, so the registered analysis reads it as the end, an
+inference (\cref{app:results} reads it as the start). The two busiest models fill
+\res{GHDevFillMin}--\res{GHDevFillMax}\% of development 15 s windows with at least 20 calls, so this
+trace tests SIT at its original window width; a registered secondary analysis uses 60 s windows on
+nine models. Splits are by UTC day: TRAIN Monday--Tuesday, CAL-A Wednesday,
+CAL-B Thursday, TEST Friday--Sunday. Weekend traffic was \res{GHWeekendTraffic}\% of a weekday's,
+so TEST is in effect one Friday (\res{GHWeekendEligible} of \res{GHEligible} eligible episodes fell
+on the weekend). These latencies grow with response length (in the development analysis, Spearman
+0.69--0.89 against output tokens), so a window's p95 mixes service speed with response mix.
+
+\paragraph{Production TTFT at scale (one-year trace, Study P4).} A public year of a serverless
+serving platform: 6.1 billion API invocations of 9{,}174 models, with request-level TTFT for
+streaming requests \citep{nixon2026year}. It was registered after the other studies had been
+evaluated, to test the question on another platform, over many days, and in larger windows.
+Timestamps are normalized, so a day is a 24-hour block counted from the
+first timestamp, and where TTFT is measured is not documented; requests without a TTFT are treated
+as errors and left out of the windows (3--18\% by stream on development days, up to
+\res{CUMissVTwoTest}\% on TEST days, \cref{sec:results-year}). Six (model, streaming endpoint) strata pass a
+traffic rule on the development days and on TEST-period request counts, read without latencies.
+Splits are by day: TRAIN 282--309, CAL-A 310--316, CAL-B 317--323 and TEST 324--366, the last 43
+days of the trace; windows are 300~s, as on FreeInference, with $H = 4$ and $n_{\min} = 20$.
+Before registration only the development days' latencies and the TEST days' request counts were
+read; the protocol records each read with its time (\cref{app:protocols}).
+
+\paragraph{Statistics.} Exact two-sided McNemar tests compare paired early detections, and
+Holm's method corrects within each registered family; significance claims outside a registered
+family are labelled exploratory. Every pooled test is repeated on each run's first eligible
+episode. The co-primary equivalence analysis bounds the spread's gain directly: the gain in
+early recall is at most $P(\text{only SIT-forecast detects})$, so a one-sided 95\%
+Clopper--Pearson bound on that probability below 10 points excludes a gain of 10 points or more,
+provided the episodes are independent. The margin can be reached from 29 eligible episodes
+onward. ``Equivalence shown'' means only this: a gain of 10 points or more is excluded under the
+stated assumption about dependence; smaller gains are never excluded, and a deficit of the same
+size is not tested. For the coding-agent trace the registered decision rule also requires the
+bound after the Kish design effect $1 + (\bar m_w - 1)\hat\rho$ with UTC-hour clusters, where
+$\hat\rho$ is the one-way ANOVA estimate of the intra-cluster correlation of the forecast-only
+indicator, truncated at zero, and $\bar m_w$ the size-weighted mean cluster size.
+For the one-year trace, HP4-3 bounds $\theta$, the expected share of a day's eligible episodes
+detected early only by SIT-forecast, with days as independent units and any dependence within a
+day. Its one-sided 95\% bound is a betting confidence sequence \citep{waudbysmith2024estimating}
+on the daily shares, $K_t(m) = \prod_{d \le t}(1 - \lambda_m (x_d - m))$ with the fixed bet
+$\lambda_m = 0.95/(1 - m)$ and $m$ excluded once $K_t(m) \ge 20$; by Ville's inequality it is valid
+when days are independent and share the mean $\theta$, as the estimand, a new day, presumes, with
+no assumption within a day. The bet was chosen on development data by a simulation fixed before it
+ran; with 43 days no valid bound can fall below 6.7 points.
+
+\paragraph{Inference under dependence (post hoc).} For the testbed and the three smaller
+production traces, and for each cluster unit (run, UTC day, UTC hour), we also report five bounds
+that allow for clustering in different ways (Kish, cluster bootstrap, cluster-robust $t$,
+beta-binomial, and Hoeffding's on cluster means), and a coverage simulation with each source's own
+cluster sizes shows how often each wrongly excludes a true 10-point gain (\cref{app:dependence}).
+The one-year trace is not in that simulation: its clustered values (Kish and bootstrap) rest on a
+correlation estimated from a rare outcome (\res{CUOnlyForecast} episodes detected only by
+SIT-forecast, \res{CUDiscordant} discordant in all, of \res{CUEligible}), and its day-level bound
+assumes identically distributed days, which its trending TEST days may not be. These analyses
+describe the strength of the registered conclusions; they do not replace them.
+
+\begin{table}[t]
+\centering
+\caption{When each analysis was fixed and when its held-out outcomes were first analysed, in UTC
+(2026-11-04, or the date marked). Each protocol was pushed to the project's repository host
+within seconds of its commit; the host's receive times and the commits are listed in the
+repository (\cref{app:repro}); for P4, the push time comes from the local record of the push. Before registration, FreeInference's TEST TTFT column was read for
+invalid-value and occupancy counts (P1) and BurstGPT's elapsed times were summarized over all days
+(Q2); neither computed an outcome statistic.}
+\label{tab:registration}
+\small
+\begin{tabular}{llll}
+\toprule
+Study & Protocol committed & Held-out outcomes first analysed & Held-out set \\
+\midrule
+Campaign A & 07:13\ifpreprint{} (\texttt{bda2f26})\fi & after its last run & 8 TEST runs \\
+Campaign B & 21:46\ifpreprint{} (\texttt{548f77d})\fi & after its last run & 14 TEST runs (first run 23:00) \\
+FreeInference (P) & 22:07:25\ifpreprint{} (\texttt{5241b58})\fi & 22:07:32 & weeks 13--16 \\
+BurstGPT (P2) & 22:49:28\ifpreprint{} (\texttt{29902ec})\fi & 22:49:45 & days 77--109 \\
+Coding agent (P3) & 11-05 00:35:29\ifpreprint{} (\texttt{df494d9})\fi & 11-05 \res{GHTestReadTimeUTC} & 2026-06-05 to 06-07 \\
+One-year trace (P4) & 11-06 17:03:19\ifpreprint{} (\texttt{e4c28b0})\fi & 11-06 \res{CUTestReadTimeUTC} & days 324--366 \\
+\bottomrule
+\end{tabular}
+\end{table}
