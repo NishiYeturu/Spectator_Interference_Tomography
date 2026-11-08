@@ -95,3 +95,15 @@ not code or tests.
 | `python3 scripts/ci/check_links.py` | **failed**: 4 broken links of 127 files, to `OWNERSHIP_REPORT.md` and `reviews/2026-11-07.md`, which had never been written. Both were then generated (`a0e0cf1`) and the check rerun: 0 broken links |
 | at `a0e0cf1`: `sit validate deploy/config/*.yaml deploy/compose/actions/actions.yaml`, `actionlint`, `terraform fmt -check -recursive` | passed (four files; both actions `dry_run`) |
 | `reproduce-smoke`, `test-slow`, `test-e2e`, dependency floors, authoring reproduction, `terraform init`/`validate`, the container job, bandit, pip-audit, trivy, SBOM | not run in this pass (the slow and end-to-end tests take longer than the time left before the pull request; the container and dependency scans are run 3's) |
+
+### Run 5: `a0e0cf1`, 2026-11-08 00:46-00:55 UTC
+
+The `test` job's remaining steps, on the same tools as run 4 (the commits after `5a1819e` change
+no code or test).
+
+| Step | Result |
+|---|---|
+| `make test-slow` | **53 passed**, none failed (48 exhaustive theory tests, the 4 reproductions of the production analyses from the raw traces the sandbox holds, 1 dependence test), 3 min 23 s |
+| `make test-e2e` | **2 passed**: the documented GPU workflow end to end on the CPU stand-in engine, 4 min 37 s; no GPU was used |
+| `make reproduce-smoke` | passed ("smoke ok") |
+| dependency floors (Python 3.10), `terraform init`/`validate`, the container job, bandit, pip-audit, trivy, SBOM | not run (run 3 has the container and dependency results) |

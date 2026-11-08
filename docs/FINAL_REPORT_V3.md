@@ -48,7 +48,7 @@ Statuses as Part 27 defines them.
 | 12 | Low-latency engineering | IMPLEMENTED AND TESTED | third benchmark harness; loop-lag and GC metrics |
 | 13 | Chaos engineering | IMPLEMENTED AND TESTED | drills C1-C8 (DRILLS.md has each result, the failures included) |
 | 14 | Security and supply chain | IMPLEMENTED, NOT FULLY TESTED; REQUIRES EXTERNAL VERIFICATION | threat model, scans, F1-F28; no professional audit |
-| 15 | CI/CD | IMPLEMENTED, NOT FULLY TESTED | workflows written; run locally (`CI_LOCAL_RUN.md`, runs 1-4); never on GitHub |
+| 15 | CI/CD | IMPLEMENTED, NOT FULLY TESTED | workflows written; run locally (`CI_LOCAL_RUN.md`, runs 1-5); never on GitHub |
 | 16 | Mathematical and statistical rigor | IMPLEMENTED (v0.2 and v0.3); REQUIRES EXTERNAL VERIFICATION | human proof and statistics review outstanding (I20) |
 | 17 | Scientific experiments | partly executed | E1 (a descriptive pilot whose SIT arm could not alarm, I56); the missing-TTFT readings and the guarantee study on the one-year trace (post hoc); the GPU study not executed |
 | 18 | Advanced systems experiments | partly executed | scaling, stall, sustained-ingest and knee measurements; no multi-node or GPU run |
@@ -60,8 +60,8 @@ Statuses as Part 27 defines them.
 
 ## 3. Tests
 
-Local runs only; CI has never run on GitHub (`docs/operations/CI_LOCAL_RUN.md`, runs 1-4).
-The latest, run 4 at `5a1819e` (the commits after it change only documents and records):
+Local runs only; CI has never run on GitHub (`docs/operations/CI_LOCAL_RUN.md`, runs 1-5).
+Run 4 at `5a1819e` (the commits after it change only documents and records):
 
 - `make lint` and `make typecheck` (mypy strict, 47 source files): passed.
 - `make test`: 677 passed, none failed, 55 deselected (slow and end-to-end); coverage 92.14%
@@ -71,9 +71,13 @@ The latest, run 4 at `5a1819e` (the commits after it change only documents and r
   passed. `sit validate`, actionlint and `terraform fmt`: passed.
 - The link check failed on four links to the ownership report and the first reliability review,
   which had never been written; both were generated, and the rerun found no broken link.
-- Not run in run 4: the slow and end-to-end tests, the smoke reproduction, the dependency floors,
-  `terraform validate`, the container job and the dependency scans (run 3 has the container and
-  dependency results). The drill harness has no unit tests.
+- Run 5, after the pull request opened (`a0e0cf1`): the slow tests (53 passed: the exhaustive
+  theory tests and the reproductions of the production analyses from raw traces), the end-to-end
+  test of the GPU workflow on the CPU stand-in engine (2 passed; no GPU) and the smoke
+  reproduction: passed.
+- Not run in runs 4 and 5: the dependency floors (Python 3.10), `terraform validate`, the
+  container job and the dependency scans (run 3 has the container and dependency results). The
+  drill harness has no unit tests.
 
 ## 4. Experiments, drills and benchmarks
 
