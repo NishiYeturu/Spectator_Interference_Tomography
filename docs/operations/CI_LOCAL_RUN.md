@@ -74,3 +74,24 @@ environment). The local cluster kept running its synthetic load during the run.
 | `python3 scripts/ci/check_links.py` | 4 broken links of 119 files, all to `OWNERSHIP_REPORT.md` and `reviews/2026-11-07.md`, which are written after the drills |
 | container job | image built from `f06a3f1` (`sit:1afef7aab1f9`); smoke test: `--help` passed, `validate /etc/sit/config/sit.yaml` failed because no configuration is baked into the image (the job allows this step to fail), the user is uid 10001: passed. trivy and the SBOM step need their actions and were not run |
 | `reproduce-smoke`, `test-slow`, `test-e2e`, dependency floors, authoring reproduction, trivy, SBOM | not run in this pass |
+
+### Run 4: `5a1819e`, 2026-11-08 00:33-00:42 UTC (and four checks at `a0e0cf1`, 00:47)
+
+Python 3.13.18, ruff 0.17.3, mypy 2.4.1, pytest 9.1.1, promtool and amtool from the same pinned
+images as run 3, kubeconform and gitleaks as in run 3, actionlint 1.7.7, Terraform 1.16.7. The
+local cluster was running (it had restarted with the sandbox at about 00:23) with its load
+generator; no drill ran. The commits after `5a1819e` change only documents and saved records,
+not code or tests.
+
+| Step | Result |
+|---|---|
+| `make lint` | passed (236 files) |
+| `make typecheck` | passed (mypy strict, 47 source files) |
+| `make test` | **677 passed, none failed**, 55 deselected (slow and end-to-end), coverage 92.14%, gate 90% passed |
+| `scripts/ci/check-generated.sh` | passed: generated files up to date |
+| `scripts/ci/check-prometheus.sh` | passed: 89 rules; the 17 rule unit-test scenarios; the Alertmanager configuration |
+| `scripts/ci/check-k8s.sh` | passed: 53 of 53 resources valid in each overlay, 14 add-on resources |
+| `gitleaks detect --redact -c .gitleaks.toml` | passed: 533 commits scanned, no leaks |
+| `python3 scripts/ci/check_links.py` | **failed**: 4 broken links of 127 files, to `OWNERSHIP_REPORT.md` and `reviews/2026-11-07.md`, which had never been written. Both were then generated (`a0e0cf1`) and the check rerun: 0 broken links |
+| at `a0e0cf1`: `sit validate deploy/config/*.yaml deploy/compose/actions/actions.yaml`, `actionlint`, `terraform fmt -check -recursive` | passed (four files; both actions `dry_run`) |
+| `reproduce-smoke`, `test-slow`, `test-e2e`, dependency floors, authoring reproduction, `terraform init`/`validate`, the container job, bandit, pip-audit, trivy, SBOM | not run in this pass (the slow and end-to-end tests take longer than the time left before the pull request; the container and dependency scans are run 3's) |
