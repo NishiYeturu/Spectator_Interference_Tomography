@@ -828,7 +828,36 @@ class ActionController:
 
     async def _execute(self, spec: ActionSpec, ex: Executor, base: Mapping[str, Any], key: str,
                        incident: str, current: Any, desired: Any) -> str:  # fmt: skip
+        # If the intent cannot be recorded, nothing has been changed: the error reaches the caller.
         self.audit.append({**base, "event": "intent", "previous": current, "desired": desired})
+        try:
+            return await self._apply(spec, ex, base, key, incident, current, desired)
+        except Exception as e:  # a record after the intent could not be written
+            return self._abandon(spec, key, incident, e)
+
+    def _abandon(self, spec: ActionSpec, key: str, incident: str, err: Exception) -> str:
+        """An execution whose audit record could not be completed after its intent (final review
+        05, round 3: a cleanly refused ``applied`` record left the change made but unverified,
+        uncounted and unpaged, and the same key could run again). The change may have been
+        made, so: the audit log stops (nothing more runs unrecorded, and ``StateWriteFailed``
+        pages), the key never runs again, and the outcome counts as failed
+        (``ActionFailedOrUndone``). After a restart the open intent is recorded as
+        ``interrupted`` for an operator to review."""
+        self.done_keys.add(key)
+        self.approvals.discard(key)
+        self.awaiting.discard(key)
+        why = f"{type(err).__name__}: {err}"[:300]
+        if self.audit.failed is None:
+            self.audit.failed = (
+                f"an action's record could not be completed after its intent ({why})"
+            )
+        self.counts["failed"] += 1
+        log.error("action %s abandoned after its intent, audit log stopped: %s", spec.name, why)
+        self.report(incident, "failed", {"action": spec.name, "step": "audit", "error": why})
+        return "failed"
+
+    async def _apply(self, spec: ActionSpec, ex: Executor, base: Mapping[str, Any], key: str,
+                     incident: str, current: Any, desired: Any) -> str:  # fmt: skip
         self.history.append((self.clock(), spec.name, ex.describe()))  # an attempt counts (05)
         self.report(incident, "started", {"action": spec.name, "previous": current,
                                           "desired": desired})  # fmt: skip
@@ -880,8 +909,8 @@ class ActionController:
         and is rolled back instead of being recorded as a success (AUDIT_V3 I55: in drill C5 a
         single matching read 0.54 s after the write was accepted although a second actor reset
         the target every two seconds). A read that fails during the hold is not a mismatch and
-        does not fail it. An undo after the hold is the drift check's to find
-        (``MitigationReverted``)."""
+        does not fail it, but a hold in which every read failed is not confirmed and fails. An
+        undo after the hold is the drift check's to find (``MitigationReverted``)."""
         deadline = self.clock() + spec.verify_timeout_s
         delay = 0.5
         while True:
@@ -907,6 +936,8 @@ class ActionController:
             if not ok:
                 after = self.clock() - first
                 return False, f"did not hold: {seen} {after:.1f} s after it first matched"[:200]
+        if reads == 0:  # nothing confirmed the hold (final review 05, round 3)
+            return False, f"hold not confirmed: all {failed} reads during it failed"
         note = f", {failed} read(s) failed" if failed else ""
         return True, f"{last}; held {spec.verify_hold_s:g} s ({reads} reads{note})"[:200]
 

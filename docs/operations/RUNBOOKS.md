@@ -395,6 +395,14 @@ objective ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
 **Mitigate.** Fix the cause (volume full: lower `--keep`; monitor unreachable: see MonitorDown) and
 run one by hand: `k create job --from=cronjob/monitor-backup backup-manual-$(date +%s)`.
 
+## BackupNeverSucceeded
+
+**Meaning.** No successful run of the backup CronJob is recorded at all for 75 minutes: on a new
+cluster none has succeeded yet, or kube-state-metrics does not report the CronJob, so
+`BackupStale`, which measures the age of the last success, cannot fire (final review 02).
+**Check and mitigate.** As for `BackupStale`; also check that kube-state-metrics is up and lists
+`monitor-backup` (`kube_cronjob_info`).
+
 ## AutoscalerNotScaling
 
 An autoscaler reports `ScalingActive=false` for 10 minutes: it cannot compute a recommendation,

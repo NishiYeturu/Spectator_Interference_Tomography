@@ -99,6 +99,7 @@ over the gateway's counters and histograms.
 | `AutoscalerNotScaling` | an autoscaler reports it cannot scale (usually: no resource metrics) | 10 min | ticket |
 | `ScheduledCheckFailing` | the scheduled health check has not passed for 15 minutes | none | ticket |
 | `BackupStale` | no successful hourly backup of the monitor's state for 75 minutes (the RPO is one hour) | none | ticket |
+| `BackupNeverSucceeded` | no successful backup is recorded at all (the success series is absent) | 75 min | ticket |
 | `VolumeNearFull` | a persistent volume above 90% full | 5 min | ticket |
 | `FaultInjectionActive` | a drill's fault hook is set on the gateway | none | info |
 

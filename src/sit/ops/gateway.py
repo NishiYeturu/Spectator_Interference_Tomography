@@ -14,9 +14,11 @@ deadline) or cancelled (the client went away). Each backend is its own stream
 
 Admission control is a **bulkhead per backend**: at most ``max_concurrency`` requests are
 forwarded to each backend at once; up to ``max_queue`` more wait at most ``queue_timeout``; the
-rest are rejected with HTTP 429 (load shedding protects the requests already admitted). One
-shared limit let a slow canary hold every slot and starve the stable version in the first live
-run, which is why each backend has its own. Routing picks a healthy backend at random in
+rest are rejected with HTTP 429. Shedding bounds the gateway's own queue; it does not protect the
+requests already forwarded, which wait in the model server's queue when they outnumber its slots
+(review 03, M3; the per-replica bound is not divided by the server's slots across gateway
+replicas, AUDIT_V3 I45). One shared limit let a slow canary hold every slot and starve the stable
+version in the first live run, which is why each backend has its own. Routing picks a healthy backend at random in
 proportion to its weight; active health checks eject a backend after two failed checks. Weights,
 limits and injected faults change at run time through the admin API (``GET``/``PUT``
 ``/admin/routing``, ``/admin/admission``, ``/admin/faults``; bearer token).

@@ -673,6 +673,16 @@ groups:
       summary: no successful backup of the monitor's state for 75 minutes (the recovery point objective
         is one hour)
       runbook_url: docs/operations/RUNBOOKS.md#backupstale
+  - alert: BackupNeverSucceeded
+    expr: absent(kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"})
+    for: 75m
+    labels:
+      severity: ticket
+      source: prometheus
+    annotations:
+      summary: no successful backup of the monitor's state is recorded for 75 minutes (none since the
+        CronJob was created, or kube-state-metrics does not report it)
+      runbook_url: docs/operations/RUNBOOKS.md#backupneversucceeded
   - alert: BackendEjected
     expr: sit_gateway_backend_healthy == 0
     for: 1m

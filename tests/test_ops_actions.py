@@ -810,3 +810,58 @@ def test_an_action_whose_audit_record_cannot_be_written_does_not_run(tmp_path) -
     with pytest.raises(AuditLogFailed):
         _run(c, "INC-1")
     assert ex.writes == []
+
+
+def test_an_audit_failure_after_the_change_stops_the_log_and_the_key(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Final review 05, round 3: a cleanly refused ``applied`` record left the change made but
+    unverified, uncounted and unpaged, and the same key could run again. Now the log stops
+    (StateWriteFailed), the outcome counts as failed, the key never runs again, and a restart
+    records the open intent as interrupted."""
+    import errno
+
+    from sit.ops import actions as am
+
+    clock, ex = Clock(), MemoryExecutor(2)
+    reports: list[str] = []
+    c = _controller(tmp_path, _policy(), ex, clock)
+    c.report = lambda inc, phase, detail: reports.append(phase)
+    real = c.audit.append
+
+    def refuse_applied(record):  # type: ignore[no-untyped-def]
+        if record.get("event") == "applied":
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real(record)
+
+    monkeypatch.setattr(c.audit, "append", refuse_applied)
+    assert _run(c, "INC-1") == "failed"
+    assert ex.writes == [4]  # the change was made before the record failed
+    assert c.audit.failed and "could not be completed after its intent" in c.audit.failed
+    assert "failed" in reports
+    assert _run(c, "INC-1") == "already_done" and ex.writes == [4]  # never twice
+    monkeypatch.setattr(c.audit, "append", real)
+    with pytest.raises(am.AuditLogFailed):
+        c.audit.append({"event": "noop"})  # nothing can hide the open intent
+    again = _controller(tmp_path, _policy(), ex, clock)  # a restart reads the file
+    assert [r["event"] for r in again.audit.records()][-2:] == ["intent", "interrupted"]
+
+
+def test_a_hold_in_which_every_read_fails_is_not_confirmed(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    class Blind(MemoryExecutor):
+        n = 0
+
+        async def read(self):  # type: ignore[no-untyped-def]
+            if self.writes:
+                self.n += 1
+                if self.n > 1:  # the first read matches; every read in the hold fails
+                    raise ConnectionError("API server unavailable")
+            return self.value
+
+    clock, ex = Clock(), Blind(2)
+    c = _controller(tmp_path, _policy(), ex, clock)
+    assert _run(c, "INC-1") in ("rolled_back", "rollback_failed")
+    assert (
+        "hold not confirmed"
+        in [r for r in c.audit.records() if r["event"] in ("rolled_back", "rollback_failed")][-1][
+            "last_read"
+        ]
+    )

@@ -233,6 +233,15 @@ def prometheus_rules(slo_path: str | Path, stream_prefix: str = "chat") -> dict[
          "annotations": {"summary": "no successful backup of the monitor's state for 75 minutes "
                                     "(the recovery point objective is one hour)",
                          "runbook_url": "docs/operations/RUNBOOKS.md#backupstale"}},
+        # the series exists only after a first success: a new cluster whose backups never succeed
+        # (or kube-state-metrics not reporting the CronJob) was silent (final review 02)
+        {"alert": "BackupNeverSucceeded",
+         "expr": 'absent(kube_cronjob_status_last_successful_time{namespace="sit",cronjob="monitor-backup"})',
+         "for": "75m", "labels": {"severity": "ticket", "source": "prometheus"},
+         "annotations": {"summary": "no successful backup of the monitor's state is recorded for 75 "
+                                    "minutes (none since the CronJob was created, or "
+                                    "kube-state-metrics does not report it)",
+                         "runbook_url": "docs/operations/RUNBOOKS.md#backupneversucceeded"}},
         {"alert": "BackendEjected", "expr": "sit_gateway_backend_healthy == 0", "for": "1m",
          "labels": {"severity": "ticket", "source": "prometheus"},
          "annotations": {"summary": "the gateway ejected backend {{ $labels.backend }} after "

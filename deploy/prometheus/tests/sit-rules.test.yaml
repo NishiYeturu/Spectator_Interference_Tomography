@@ -361,3 +361,22 @@ tests:
               summary: "the monitor's journal refuses appends after a write error: telemetry and actions are refused until it restarts"
               runbook_url: docs/operations/RUNBOOKS.md#statewritefailed
 
+  # 17. No backup has ever succeeded (final review 02): the success series does not exist, so
+  #     the age rule of scenario 11 sees nothing. Its absence is a ticket after 75 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'kube_cronjob_info{namespace="sit",cronjob="monitor-backup"}'
+        values: '1x90'
+    alert_rule_test:
+      - eval_time: 74m
+        alertname: BackupNeverSucceeded
+        exp_alerts: []
+      - eval_time: 76m
+        alertname: BackupNeverSucceeded
+        exp_alerts:
+          - exp_labels: {alertname: BackupNeverSucceeded, namespace: sit, cronjob: monitor-backup,
+                         severity: ticket, source: prometheus}
+            exp_annotations:
+              summary: no successful backup of the monitor's state is recorded for 75 minutes (none since the CronJob was created, or kube-state-metrics does not report it)
+              runbook_url: docs/operations/RUNBOOKS.md#backupneversucceeded
+
