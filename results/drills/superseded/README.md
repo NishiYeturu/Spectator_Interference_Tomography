@@ -133,12 +133,15 @@ Kept because they show what the drills found; not counted in the chaos matrix.
   without the platform settling after drill 16. Its record shows uncommitted changes in the tree
   at its start (paper, documents and table generators, committed 90 s later as `6dd2753`).
   AUDIT_V3 I60: the harness now cuts only the gateways, deletes the node's connection-tracking
-  entries to the monitor's port, checks that ingest stopped, and holds the fault for 12 minutes;
-  the drill was run again on the final image.
+  entries to the monitor's port, checks that ingest stopped, and holds the fault for 12 minutes.
+  [corrected 2026-11-08 00:35 UTC: this note first said the drill was run again on the final
+  image; it was not. Batch D was stopped by the session's two-hour limit before C7 started, so
+  C7 has no counted run.]
 - `controller-restart-1918/` (19:18:24 UTC, no fault): drill C6 on the image built from
   `cb77455` stopped at its set-up, before any sample: the monitor refused the action policy the
   harness pushed, which carried `verify_hold`, a key committed for the next image (`93b75e3`).
-  AUDIT_V3 I59; the drill was run on the final image.
+  AUDIT_V3 I59; the drill was run on the final image (batch D, 20:29; it failed: no incident
+  opened, so the kill never happened).
 - `fighting-controller-1811/` (18:11:50-18:16:53 UTC, fault window): drill C5 on the image built
   from `cb77455`. A second actor set the canary back to one replica every 2 s while
   `rollback-canary` ran. Verification accepted the target 0.54 s after the write, a single

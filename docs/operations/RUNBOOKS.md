@@ -38,7 +38,7 @@ timeouts at a slow or stuck backend.
 ejects it within two health intervals. If the stable version fails: check recent changes
 (`k rollout history deploy/llm-stable`) and undo the last one (`k rollout undo
 deploy/llm-stable`). If capacity: see QueueBuildup.
-**Verified by:** drill 4 (error rate), drill 10 (partial outage).
+**Verified by:** Fired in drills 4 (elevated error rate on the canary), 3 (inference queue overload), C4 (kubernetes API unavailable to the controller), C5 (partially applied mitigation), 16 (autoscaling under oscillating load), C8 (storage interruption) and C6 (controller restart in the middle of an action); promtool scenarios 1, 2 and 3 ([DRILLS.md](DRILLS.md)).
 
 ## TTFTBurnRate
 
@@ -52,13 +52,14 @@ neighbours (`k top pods`); the batch tier (`k get deploy batch-cpu`).
 the `pause-batch-tier` action). Canary-only: roll back the canary. Load above capacity: let the
 HPA add a replica (`k get hpa`), or reduce admission (`--max-concurrency`) to shed early instead of
 queueing.
-**Verified by:** drill 1 (CPU saturation), drill 9 (network latency).
+**Verified by:** Fired in drills 3 (inference queue overload), 13 (alert storm) and 16 (autoscaling under oscillating load); promtool scenario 4. It was one of the alerts drills 1 (sudden CPU saturation) and 9 (network latency spike) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## LatencyBurnRate
 
 **Meaning.** As TTFTBurnRate for end-to-end latency (10 s threshold). Usually accompanies it;
 alone, it points at generation speed (time per output token) rather than queueing.
 **Check / mitigate.** As TTFTBurnRate; look at `sit_gateway_tpot_seconds`.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it. It was one of the alerts drill 1 (sudden CPU saturation) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## TailLatencyBreach
 
@@ -66,7 +67,7 @@ alone, it points at generation speed (time per output token) rather than queuein
 least 20 requests each): the paper's breach event. Fast, but only on streams with enough traffic.
 **Check / mitigate.** As TTFTBurnRate. It fires minutes after the degradation starts, so it is
 the right trigger for cheap reversible mitigations.
-**Verified by:** drill 1.
+**Verified by:** Fired in drills 3 (inference queue overload), 14 (monitor process crash) and 16 (autoscaling under oscillating load). It was one of the alerts drills 1 (sudden CPU saturation) and 9 (network latency spike) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## SITEarlyWarning
 
@@ -76,6 +77,7 @@ its precision is limited ([../../paper](../../paper), section on the held-out ev
 quantiles, or is it a lone spike? Is anything else degrading (queue, CPU)?
 **Mitigate.** Nothing unless another signal confirms. Record the outcome in the incident
 (`classify` true or false positive): that is the data a future recalibration needs.
+**Verified by:** Fired in drill 3 (inference queue overload). It fired on a stream drill C4 (kubernetes API unavailable to the controller) did not touch ([DRILLS.md](DRILLS.md)).
 
 ## DetectorFailed
 
@@ -87,6 +89,7 @@ the configured detector is installed again on the stream with a fresh state, and
 clears (the reload's answer lists "detector re-attached after a failure"). If the same input
 makes it fail again, remove the stream from `detectors` and reload, and keep the window that
 failed (`/v1/streams`, the monitor's log) for the bug report.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## ServiceUnavailable
 
@@ -98,14 +101,14 @@ in Prometheus). A page.
 **Mitigate.** If the gateway still routes to a dead backend, its health checks are failing to
 eject it; set its weight to 0 through the admin API (`PUT /admin/routing`). Then restore the
 backend (`k rollout undo`, or fix the node).
-**Verified by:** drill 10.
+**Verified by:** Promtool scenarios 1 and 5 ([DRILLS.md](DRILLS.md)).
 
 ## HighErrorRate
 
 **Meaning.** More than 5% of valid requests failed over 5 minutes, with enough traffic. A
 ticket that usually precedes an availability page by minutes.
 **Check / mitigate.** As AvailabilityBurnRate.
-**Verified by:** drill 4.
+**Verified by:** Fired in drills 4 (elevated error rate on the canary), 3 (inference queue overload), 10 (partial service outage), C4 (kubernetes API unavailable to the controller), C5 (partially applied mitigation), 13 (alert storm), 16 (autoscaling under oscillating load) and C6 (controller restart in the middle of an action); promtool scenarios 2 and 3 ([DRILLS.md](DRILLS.md)).
 
 ## EmptyCompletions
 
@@ -119,7 +122,7 @@ generator's did before `--ignore-eos`), and the model server's logs (context ove
 template).
 **Mitigate.** Fix the cause on the server or the client; if the backend is broken, take it out of
 rotation (`rollback-canary` for the canary).
-**Verified by:** promtool scenario 14 only; no drill injects it.
+**Verified by:** Promtool scenario 14 ([DRILLS.md](DRILLS.md)).
 
 ## QueueBuildup
 
@@ -130,12 +133,13 @@ the gateway's waiting gauge above its threshold for 2 minutes). Also `AdmissionS
 **Mitigate.** If the HPA can add replicas it will; if not (node full: `k describe pod` shows
 Insufficient cpu), shed load earlier: lower `--max-queue` so excess requests get a fast 429
 instead of a slow timeout. Pausing the batch tier frees CPU.
-**Verified by:** drill 3 (queue overload), drill 16 (autoscaling).
+**Verified by:** No drill record shows it firing and no promtool scenario tests it. It was one of the alerts drill 3 (inference queue overload) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## HighConcurrency
 
 **Meaning.** More requests in flight than `alerts.max_inflight`. **Check / mitigate.** As
 QueueBuildup.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## TelemetryLoss
 
@@ -147,7 +151,7 @@ never counted as fast). Prometheus: the gateway is dropping telemetry for the mo
 refused), monitor health. A gateway fault hook may be set (`FaultInjectionActive`).
 **Mitigate.** Restore delivery (monitor up, network path, clocks). Nothing to do for the lost
 events themselves: they stay missing.
-**Verified by:** drill 8 (missing telemetry), C3 (clock skew), C7 (network partition).
+**Verified by:** Fired in drills 8 (missing request-completion events) and 16 (autoscaling under oscillating load). It was one of the alerts drill C3 (time synchronisation problem) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## TelemetryFromTheFuture
 
@@ -157,8 +161,7 @@ of their stream until the clock is fixed.
 **Check.** `sit_ingest_records_total{status="future"}`; which stream stopped advancing; the
 gateway's `FaultInjectionActive` (a drill's `clock_offset_s`); the nodes' time synchronisation.
 **Mitigate.** Fix the sender's clock (or clear the fault hook). The refused events stay missing.
-**Verified by:** promtool scenario 15; drill C3 (its first run, before this alert existed, is
-superseded: AUDIT_V3 I54).
+**Verified by:** Promtool scenario 15 ([DRILLS.md](DRILLS.md)).
 
 ## StreamSilent
 
@@ -167,6 +170,7 @@ windows: either no traffic or no telemetry.
 **Check.** Gateway request rate for the backend; monitor ingest counters; whether the monitor
 was down (after a restart the windows of the outage are empty).
 **Mitigate.** As TelemetryLoss, or confirm the stream is legitimately idle and resolve.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it. It was one of the alerts drill C3 (time synchronisation problem) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## BackendEjected
 
@@ -175,7 +179,7 @@ until one check succeeds.
 **Check.** `k get pods -l app.kubernetes.io/name=llm`, `k describe pod`, events.
 **Mitigate.** Usually nothing: ejection is the mitigation. Fix the backend; it rejoins
 automatically.
-**Verified by:** drill 2 (memory exhaustion), drill 10.
+**Verified by:** Fired in drills 4 (elevated error rate on the canary) and 10 (partial service outage). It was one of the alerts drill 2 (memory exhaustion) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## MonitorDown
 
@@ -188,7 +192,7 @@ Gateways buffer telemetry (bounded) and retry.
 automatically; a corrupt journal record stops recovery on purpose). Do not delete the journal to
 get it running: move it aside, start with `fresh` only if you accept losing the state, and
 record it in the incident.
-**Verified by:** drill 14 (monitor crash), drill 15 (checkpoint corruption).
+**Verified by:** Promtool scenario 6. Drills 14 and 15 killed the monitor's process; it was ready again within one 6 s sample, shorter than this alert's two minutes ([DRILLS.md](DRILLS.md)).
 
 ## MonitorBacklog
 
@@ -200,6 +204,7 @@ of streams.
 monitors is designed but not deployable as shipped (the gateway's jump-hash routing and the
 monitor's `shard` refusal exist; a per-pod shard index, per-shard URLs, one action controller and
 a resharding procedure do not: [CAPACITY.md](CAPACITY.md)).
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## WatermarkStalled
 
@@ -213,6 +218,7 @@ and a stuck engine loop stops them too.
 see MonitorBacklog), or restart the monitor if the loop is stuck (`k delete pod monitor-0`: it recovers from
 its checkpoint and journal). Prometheus's burn-rate alerts on the gateway's counters keep
 working meanwhile.
+**Verified by:** Promtool scenario 10 ([DRILLS.md](DRILLS.md)).
 
 ## CheckpointStale
 
@@ -221,7 +227,7 @@ working meanwhile.
 (`k exec monitor-0 -- df -h /var/lib/sit`).
 **Mitigate.** Fix the storage (permissions, space). Inputs keep being journaled, so nothing is
 lost while checkpoints fail.
-**Verified by:** C8 (storage interruption).
+**Verified by:** No drill record shows it firing and no promtool scenario tests it. Drill C8 made checkpoints fail for four minutes, shorter than this alert's fifteen ([DRILLS.md](DRILLS.md)).
 
 ## ConfigReloadFailed
 
@@ -229,7 +235,7 @@ lost while checkpoints fail.
 **Check.** The reload response or the monitor's log lists every problem; run
 `sit validate <file>` locally.
 **Mitigate.** Fix the file and reload again. Nothing is broken.
-**Verified by:** drill 12 (incorrect SLO configuration).
+**Verified by:** Fired in drill 12 (incorrect SLO configuration) ([DRILLS.md](DRILLS.md)).
 
 ## IncidentsRefused
 
@@ -242,6 +248,7 @@ Alertmanager's UI for what is firing; the monitor's log for the webhook's caller
 **Mitigate.** Resolve the incidents that are over (`POST /v1/incidents/<id>/resolve`); if the
 webhook is being abused, rotate the webhook token (`webhook-token` in the Secret, then restart
 Alertmanager and the monitor).
+**Verified by:** Promtool scenario 8 ([DRILLS.md](DRILLS.md)).
 
 ## MitigationReverted
 
@@ -256,6 +263,7 @@ in the last minutes (`docs/operations/RELEASE_PROCESS.md`).
 value in the audit record, or let the next alert group re-trigger the action) and stop whatever
 undid it (pause the deploy). If the change was deliberate (the operator restored the canary
 after a fix), resolve the incident: the drift watch ends with it.
+**Verified by:** Fired in drills 4 (elevated error rate on the canary) and 13 (alert storm); promtool scenario 9 ([DRILLS.md](DRILLS.md)).
 
 ## KillSwitch
 
@@ -268,11 +276,13 @@ monitor's volume (`/var/lib/sit/actions/kill-switch.json`) and survives restarts
 cannot be read, the switch counts as engaged. An engaged ConfigMap switch makes the next
 `kind-up` apply fail on the conflicting field instead of being reset; release it first.
 **Mitigate.** Release it when the reason is gone (`sit kill-switch off --reason "..."`).
+**Verified by:** No drill record shows it firing and no promtool scenario tests it. Unit tests (`test_kill_switch_file_and_api`, `test_api_kill_switch_survives_a_restart`); no drill engages it ([DRILLS.md](DRILLS.md)).
 
 ## Watchdog
 
 **Meaning.** Always firing; proves Prometheus, the rules and Alertmanager work end to end. If it
 stops, the alerting pipeline is broken. Route it to an external dead man's switch.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it. Drill C1 stopped Prometheus, and so the Watchdog: nothing outside the cluster noticed, because no external dead man's switch is configured ([DRILLS.md](DRILLS.md)).
 
 ## DeploymentRolloutStuck
 
@@ -281,7 +291,7 @@ stops, the alerting pipeline is broken. Route it to an external dead man's switc
 crash, unschedulable).
 **Mitigate.** `k rollout undo deploy/<name>`. The old pods keep serving meanwhile
 (`maxUnavailable: 0`).
-**Verified by:** drill 11 (failed deployment), drill 7 (crash loop).
+**Verified by:** Fired in drill 11 (failed deployment). It was one of the alerts drill 7 (pod crash loop) accepted and did not fire there ([DRILLS.md](DRILLS.md)).
 
 ## PodCrashLooping
 
@@ -289,7 +299,7 @@ crash, unschedulable).
 **Check.** `k logs <pod> --previous`, `k describe pod <pod>` (OOMKilled, exit code).
 **Mitigate.** Undo the change that caused it (`k rollout undo`); for OOMKilled, restore the
 memory limit.
-**Verified by:** drill 2, drill 7.
+**Verified by:** Fired in drills 2 (memory exhaustion) and 7 (pod crash loop) ([DRILLS.md](DRILLS.md)).
 
 ## ResourceExhaustion
 
@@ -301,6 +311,7 @@ segments are compacted, after each checkpoint), `keep_checkpoints` checkpoints, 
 `storage.outputs_max_bytes` each) and any `pre-restore-*` directory a forced restore moved aside;
 delete a `pre-restore-*` directory only after the restored state has been verified
 ([CAPACITY.md](CAPACITY.md), disk budget).
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## StateVolumeFillingUp
 
@@ -323,6 +334,7 @@ free space, then restart the monitor. Images built before this change (final rev
 2026-11-07) lack it: a failed write could leave their audit log unverifiable, and the monitor then
 refuses to start until the damaged tail is removed by hand (`sit audit verify` names the line).
 On kind the volume is a directory on the host, so its free space is the host disk's.
+**Verified by:** Promtool scenario 12 ([DRILLS.md](DRILLS.md)).
 
 ## StateWriteFailed
 
@@ -336,7 +348,7 @@ further appends"` for the error; `k exec monitor-0 -- df -h /var/lib/sit`; the n
 monitor (`k delete pod monitor-0`): recovery reads both files, and a record that was removed or
 never synced was never acknowledged. If the monitor does not become ready, see `MonitorDown` and,
 for a damaged audit log, `sit audit verify`.
-**Verified by:** promtool scenario 16 and unit tests only; no drill fills the volume.
+**Verified by:** Promtool scenario 16. Unit tests too (`tests/test_ops_storage.py`, `tests/test_ops_actions.py`); no drill fills the volume ([DRILLS.md](DRILLS.md)).
 
 ## MonitorAtCapacity
 
@@ -350,6 +362,7 @@ bounds; the request rate per stream. The bounds and the rates they allow are in
 pointed at production), stop it. Otherwise raise the bound together with the memory limit (the
 CAPACITY.md formula), or move streams to another monitor. Do not raise a bound alone: the bounds
 exist so that the monitor is not killed for memory, which loses more.
+**Verified by:** Promtool scenario 13 ([DRILLS.md](DRILLS.md)).
 
 ## MonitorLoopStalled
 
@@ -360,6 +373,7 @@ fails. **Check.** `sit_engine_apply_seconds{kind="tick"}` (window closes),
 `sit_checkpoint_seconds`, `sit_gc_pause_seconds`, `sit_streams`, the batch rate. **Mitigate.**
 Fewer streams per monitor (CAPACITY.md), a longer `checkpoint_interval`, or more CPU for the
 monitor.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## GatewayLoopLag
 
@@ -370,11 +384,13 @@ on TTFT can fire on the gateway's own delay. **Check.** The gateway's CPU use ag
 (`k top pods -l app.kubernetes.io/name=gateway`), CPU throttling, node load (`node_load1`).
 **Mitigate.** Give the gateway more CPU or replicas; move noisy work off its node. Treat TTFT
 alerts during the lag with suspicion and say so in the incident.
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## FaultInjectionActive
 
 **Meaning.** A gateway fault hook is set (a drill is running). Informational. If no drill is
 running, clear it: `PUT /admin/faults` with the backend and zeros.
+**Verified by:** Fired in drills 4 (elevated error rate on the canary), 9 (network latency spike), 8 (missing request-completion events), C4 (kubernetes API unavailable to the controller), C5 (partially applied mitigation) and C6 (controller restart in the middle of an action) ([DRILLS.md](DRILLS.md)).
 
 ## ScheduledCheckFailing
 
@@ -384,6 +400,7 @@ the gateway, the monitor's readiness and status) has not succeeded for 15 minute
 `k logs job/<name>` (one JSON line saying which check failed). A failed completion with the
 platform otherwise healthy points at the gateway or a backend; a failed readiness at the monitor.
 **Mitigate.** Follow the runbook of whatever the probe says failed.
+**Verified by:** Promtool scenario 7 ([DRILLS.md](DRILLS.md)).
 
 ## BackupStale
 
@@ -394,6 +411,7 @@ objective ([DISASTER_RECOVERY.md](DISASTER_RECOVERY.md)).
 (`k describe pvc monitor-backups`); the monitor's `sit_backups_total{result}`.
 **Mitigate.** Fix the cause (volume full: lower `--keep`; monitor unreachable: see MonitorDown) and
 run one by hand: `k create job --from=cronjob/monitor-backup backup-manual-$(date +%s)`.
+**Verified by:** Promtool scenario 11 ([DRILLS.md](DRILLS.md)).
 
 ## BackupNeverSucceeded
 
@@ -402,6 +420,7 @@ cluster none has succeeded yet, or kube-state-metrics does not report the CronJo
 `BackupStale`, which measures the age of the last success, cannot fire (final review 02).
 **Check and mitigate.** As for `BackupStale`; also check that kube-state-metrics is up and lists
 `monitor-backup` (`kube_cronjob_info`).
+**Verified by:** Promtool scenario 17 ([DRILLS.md](DRILLS.md)).
 
 ## AutoscalerNotScaling
 
@@ -416,6 +435,7 @@ the node), so the workload's replica count is frozen.
    autoscaler's bounds and note it in the incident.
 
 (On the kind cluster the stable model server's autoscaler is pinned at one replica: two vCPUs.)
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
 
 ## ActionFailed
 
@@ -431,3 +451,5 @@ in the last 30 minutes, so the mitigation did not hold.
 
 Found on the cluster: every scale-to-zero action was undone this way until the scale executor
 read a missing `spec.replicas` as 0 (I25).
+**Verified by:** No drill record shows it firing and no promtool scenario tests it ([DRILLS.md](DRILLS.md)).
+

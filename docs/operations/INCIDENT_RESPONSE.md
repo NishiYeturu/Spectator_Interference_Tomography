@@ -31,7 +31,7 @@ incident timeline is the scribe. If someone else is on call, the handoff uses
 
 | Severity | Examples | Acknowledge | Mitigate |
 |---|---|---|---|
-| page | ServiceUnavailable, a fast burn-rate page, MonitorDown | 15 min (the incident is marked escalated after that) | as fast as safely possible |
+| page | ServiceUnavailable, a fast burn-rate page, MonitorDown (delivered only through the monitor's webhook, so while the monitor is down it reaches nobody: no independent receiver is configured, final review 09) | 15 min (the incident is marked escalated after that) | as fast as safely possible |
 | ticket | HighErrorRate, TailLatencyBreach, slow burns, SITEarlyWarning, platform health | next working day | within the week |
 
 ## Commands

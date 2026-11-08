@@ -1,0 +1,168 @@
+{
+ "scenario": "fighting-controller",
+ "number": "C5",
+ "title": "Partially applied mitigation",
+ "scope": "while rollback-canary runs, a second actor keeps setting llm-canary back to 1 replica",
+ "duration_s": 300,
+ "expected_failure": "the action's verification fails",
+ "expected_monitoring": "the controller records verification failure and rolls back (compensates) instead of fighting; the incident stays open",
+ "safety_limits": "canary only",
+ "stop_conditions": "duration elapsed",
+ "recovery_procedure": "stop the second actor; clear the fault",
+ "fault_start": "2026-11-07T20:19:46Z",
+ "fault_end": "2026-11-07T20:24:49Z",
+ "seconds_from_fault_start": {
+  "degradation": 44.7,
+  "sit_alert": null,
+  "conventional_alert": 106.2,
+  "incident": 112.4,
+  "action_decision": 112.4,
+  "mitigation": 112.4,
+  "recovery": 379.6
+ },
+ "user_visible_impact": {
+  "requests": {
+   "ok": 428.55555555555554,
+   "error": 29.3761962962963,
+   "timeout": 0.0,
+   "rejected": 0.0,
+   "cancelled": 0.0,
+   "client_error": 0.0
+  },
+  "ttft_over_2s": 3.0611111111111313
+ },
+ "slo_bad_events": {
+  "availability|chat/canary": 29.04623888888889,
+  "latency|chat/canary": 0.0,
+  "ttft|chat/canary": 0.0,
+  "availability|chat/stable": 0.0,
+  "latency|chat/stable": 0.0,
+  "ttft|chat/stable": 3.061111111111111
+ },
+ "budget_consumed_after": {
+  "availability|chat/stable": 5.689402186775212,
+  "ttft|chat/stable": 1.951725927848428,
+  "latency|chat/stable": 0.029235491887150977,
+  "availability|chat/canary": 4.468850596477936,
+  "ttft|chat/canary": 2.6771653543307066,
+  "latency|chat/canary": 0.050348567002323735
+ },
+ "steady_state_before_fault": true,
+ "steady_state_wait_s": 24.7,
+ "pre_existing_alerts": [
+  "AvailabilityBurnRate|chat/canary|1d-2h",
+  "AvailabilityBurnRate|chat/canary|3d-6h",
+  "AvailabilityBurnRate|chat/stable|1d-2h",
+  "AvailabilityBurnRate|chat/stable|3d-6h",
+  "StateVolumeFillingUp|",
+  "TTFTBurnRate|chat/canary|3d-6h",
+  "TTFTBurnRate|chat/stable|3d-6h"
+ ],
+ "alerts_seen": [
+  "ActionFailedOrUndone|",
+  "AvailabilityBurnRate|chat/canary|1h-5m",
+  "AvailabilityBurnRate|chat/canary|6h-30m",
+  "FaultInjectionActive|canary",
+  "HighErrorRate|chat/canary"
+ ],
+ "false_positive_alerts": [],
+ "failed_actions": [],
+ "actions": [
+  {
+   "action": "rollback-canary",
+   "desired": 0,
+   "event": "intent",
+   "hash": "1b72a0668207bb11c8b46d14067f80724404b43f923709468bb52229059cf4d7",
+   "incident": "INC-00037",
+   "key": "08ea2d697642f62b3149822bb84c1db6",
+   "mode": "enforce",
+   "prev": "e358bb4bea8942f653963c11de5685a9ccf4c2b0691bd22d708d908b7b2b71b8",
+   "previous": 1,
+   "seq": 56,
+   "stream": "chat/canary",
+   "target": "deployment sit/llm-canary",
+   "trigger_streams": [
+    "chat/canary"
+   ],
+   "wall": 1794082895.6359422
+  },
+  {
+   "action": "rollback-canary",
+   "desired": 0,
+   "event": "applied",
+   "hash": "28a5c3fc77ea45e7b076744a82a4ae60a4bbe5376bc77f7fd196fba957867e9b",
+   "incident": "INC-00037",
+   "key": "08ea2d697642f62b3149822bb84c1db6",
+   "mode": "enforce",
+   "prev": "1b72a0668207bb11c8b46d14067f80724404b43f923709468bb52229059cf4d7",
+   "seq": 57,
+   "stream": "chat/canary",
+   "target": "deployment sit/llm-canary",
+   "trigger_streams": [
+    "chat/canary"
+   ],
+   "wall": 1794082895.6480918
+  },
+  {
+   "action": "rollback-canary",
+   "event": "rolled_back",
+   "hash": "d854e93d2f660cb00b2f3008df1e05a6bc13aa30a0090e8836654b687c185bb1",
+   "incident": "INC-00037",
+   "key": "08ea2d697642f62b3149822bb84c1db6",
+   "last_read": "did not hold: read 1 1.0 s after it first matched",
+   "mode": "enforce",
+   "prev": "28a5c3fc77ea45e7b076744a82a4ae60a4bbe5376bc77f7fd196fba957867e9b",
+   "reason": "verification failed",
+   "restored": 1,
+   "seq": 58,
+   "stream": "chat/canary",
+   "target": "deployment sit/llm-canary",
+   "trigger_streams": [
+    "chat/canary"
+   ],
+   "wall": 1794082897.2498724
+  },
+  {
+   "authorizations": {
+    "pause-batch-tier": null,
+    "rollback-canary": null
+   },
+   "changes": [
+    "rollback-canary: mode enforce -> dry_run",
+    "rollback-canary: authorization changed"
+   ],
+   "event": "policy_reloaded",
+   "hash": "bef4082dbad6391c52203f561a5643dd3840d40978ccf6be905cb60d5c7b40d8",
+   "modes": {
+    "pause-batch-tier": "dry_run",
+    "rollback-canary": "dry_run"
+   },
+   "prev": "d854e93d2f660cb00b2f3008df1e05a6bc13aa30a0090e8836654b687c185bb1",
+   "seq": 59,
+   "wall": 1794083153.0501094
+  }
+ ],
+ "llm_stable_replicas_in_fault": {
+  "ups": 0,
+  "downs": 0,
+  "max": 1
+ },
+ "verdict": "pass",
+ "unmet_expectations": [],
+ "samples": 83,
+ "instrument_delay_s": {
+  "gateway_loop_lag_max_s": 0.43178840300097365,
+  "monitor_loop_lag_max_s": 1.6288260360001003
+ },
+ "build": {
+  "commit": "7ad4cf8a3311cb35a8eef108d9eaa0074fd76ed7",
+  "uncommitted_changes": false,
+  "images": {
+   "gateway-5dc568fb76-d5gp9/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "gateway-5dc568fb76-fg8nw/gateway": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0",
+   "llm-canary-ccc5cfbc-zvprn/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "llm-stable-54869c44cd-j92kg/llm": "sha256:f50c984968fd485e5677f4218f66a70f27c881e2cb6594dce488134805f07589",
+   "monitor-0/monitor": "sha256:e208535fb6b5c3a5559fc6f8138b7b0a4a5183b02b7c0980ea6f613e2aaa9ff0"
+  }
+ }
+}

@@ -12,7 +12,7 @@ Two independent sources evaluate alerts and one router delivers them:
   applies inhibition, and calls the monitor's webhook, which opens incidents
   ([SEMANTICS.md](SEMANTICS.md) section 9).
 
-If the monitor is down, the conventional path still pages; if Prometheus is down, the engine
+If the monitor is down, Prometheus and Alertmanager still evaluate and group the conventional alerts, but **nothing pages anyone**: every Alertmanager receiver is the monitor's own webhook (`deploy/alertmanager/alertmanager.yml`), so `MonitorDown` is visible only in the Alertmanager and Prometheus UIs until a receiver independent of the monitor (a pager or e-mail integration) is configured, which a real deployment needs (final review 09; open). If Prometheus is down, the engine
 still alerts. The `Watchdog` alert is always firing to prove the pipeline end to end; route it
 to an external dead man's switch (not configured in this sandbox).
 

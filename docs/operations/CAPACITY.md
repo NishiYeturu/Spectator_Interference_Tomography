@@ -93,7 +93,7 @@ for its window 398 (123), a deduplication id 260 (50); a stream's own state
   journal) and parsed (to apply): about 409 bytes each, 78 MiB when full.
 
 At the bounds (1,000 streams, 500,000 held records, 1,000,000 deduplication ids, a full queue)
-the steady state is about 547 MiB and a checkpoint adds 168 MiB: about 714 MiB at the checkpoint, within the 1 GiB limit, so the bounds are consistent with the limit
+this formula gives about 547 MiB steady and 714 MiB at a checkpoint. **It underestimates** (final review 02): it leaves out the ~99 MiB a fresh process holds, takes 31 KiB per stream where the 3,000-stream load measured ~89 KiB, and adds one checkpoint payload where measured saves peaked at 1.3-2.1 payloads; corrected for those alone the bounds need 0.85-1.02 GiB, and the three sustained runs' measured peaks exceeded the formula by a further 143-214 MiB. So the deployed bounds may not fit the 1 GiB limit: the monitor could be killed at a checkpoint at the bounds. No run came near them (largest: 857,149 ids, 641 MiB). Open: lower the bounds to a measured point or raise the limit, and measure at the bounds
 
 ### The monitor's disk budget
 

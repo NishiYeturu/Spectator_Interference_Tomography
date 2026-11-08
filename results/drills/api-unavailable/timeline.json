@@ -1,0 +1,671 @@
+[
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "prom_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "StateVolumeFillingUp|"
+  ]
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "HighErrorRate|chat/canary",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "incidents",
+  "value": []
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "audit",
+  "value": [
+   "64|policy_reloaded|"
+  ]
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901400-5gc88|Succeeded|probe:N:0",
+   "health-check-29901405-54wrm|Succeeded|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901415-ltw8h|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "monitor_up",
+  "value": true
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "prom_up",
+  "value": true
+ },
+ {
+  "t": 1794084981.1380062,
+  "at": "2026-11-07T20:56:21Z",
+  "what": "kill_switch",
+  "value": false
+ },
+ {
+  "t": 1794084987.2641528,
+  "at": "2026-11-07T20:56:27Z",
+  "what": "audit",
+  "value": []
+ },
+ {
+  "t": 1794084993.428809,
+  "at": "2026-11-07T20:56:33Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794085202.689878,
+  "at": "2026-11-07T21:00:02Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901400-5gc88|Succeeded|probe:N:0",
+   "health-check-29901405-54wrm|Succeeded|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901415-ltw8h|Succeeded|probe:N:0",
+   "health-check-29901420-fn6l8|Running|probe:R:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794085208.8957047,
+  "at": "2026-11-07T21:00:08Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901405-54wrm|Succeeded|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901415-ltw8h|Succeeded|probe:N:0",
+   "health-check-29901420-fn6l8|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794085504.7638628,
+  "at": "2026-11-07T21:05:04Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901405-54wrm|Succeeded|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901415-ltw8h|Succeeded|probe:N:0",
+   "health-check-29901420-fn6l8|Succeeded|probe:N:0",
+   "health-check-29901425-ltshb|Running|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794085510.9150515,
+  "at": "2026-11-07T21:05:10Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901415-ltw8h|Succeeded|probe:N:0",
+   "health-check-29901420-fn6l8|Succeeded|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794085801.2300084,
+  "at": "2026-11-07T21:10:01Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901415-ltw8h|Succeeded|probe:N:0",
+   "health-check-29901420-fn6l8|Succeeded|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "health-check-29901430-9qzbr|Pending|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794085807.385556,
+  "at": "2026-11-07T21:10:07Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901420-fn6l8|Succeeded|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "health-check-29901430-9qzbr|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794085886.2342212,
+  "at": "2026-11-07T21:11:26Z",
+  "what": "fault_start",
+  "value": "the monitor's RoleBinding is deleted while a page-level incident needs an action"
+ },
+ {
+  "t": 1794085913.1048331,
+  "at": "2026-11-07T21:11:53Z",
+  "what": "prom_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "FaultInjectionActive|canary",
+   "StateVolumeFillingUp|"
+  ]
+ },
+ {
+  "t": 1794085943.8085763,
+  "at": "2026-11-07T21:12:23Z",
+  "what": "incidents",
+  "value": [
+   "INC-00042|open|info|{}"
+  ]
+ },
+ {
+  "t": 1794086005.3124006,
+  "at": "2026-11-07T21:13:25Z",
+  "what": "prom_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "FaultInjectionActive|canary",
+   "StateVolumeFillingUp|"
+  ]
+ },
+ {
+  "t": 1794086011.4285834,
+  "at": "2026-11-07T21:13:31Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794086066.6957328,
+  "at": "2026-11-07T21:14:26Z",
+  "what": "prom_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "FaultInjectionActive|canary",
+   "HighErrorRate|chat/canary",
+   "StateVolumeFillingUp|"
+  ]
+ },
+ {
+  "t": 1794086103.6013882,
+  "at": "2026-11-07T21:15:03Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901420-fn6l8|Succeeded|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "health-check-29901430-9qzbr|Succeeded|probe:N:0",
+   "health-check-29901435-vkf99|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794086109.734377,
+  "at": "2026-11-07T21:15:09Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "health-check-29901430-9qzbr|Succeeded|probe:N:0",
+   "health-check-29901435-vkf99|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901257-vhjd2|Succeeded|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794086134.3277361,
+  "at": "2026-11-07T21:15:34Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "HighErrorRate|chat/canary",
+   "SITEarlyWarning|chat/stable",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794086188.821517,
+  "at": "2026-11-07T21:16:28Z",
+  "what": "fault_end_recovery_started",
+  "value": "re-apply the RoleBinding; clear the fault; scale llm-canary to 1"
+ },
+ {
+  "t": 1794086241.4207053,
+  "at": "2026-11-07T21:17:21Z",
+  "what": "prom_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "HighErrorRate|chat/canary",
+   "StateVolumeFillingUp|"
+  ]
+ },
+ {
+  "t": 1794086241.4207053,
+  "at": "2026-11-07T21:17:21Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "HighErrorRate|chat/canary",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794086241.4207053,
+  "at": "2026-11-07T21:17:21Z",
+  "what": "audit",
+  "value": [
+   "65|policy_reloaded|"
+  ]
+ },
+ {
+  "t": 1794086241.4207053,
+  "at": "2026-11-07T21:17:21Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "health-check-29901430-9qzbr|Succeeded|probe:N:0",
+   "health-check-29901435-vkf99|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "monitor-backup-29901437-gv96w|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794086315.250513,
+  "at": "2026-11-07T21:18:35Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "HighErrorRate|chat/canary",
+   "SITEarlyWarning|chat/stable",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794086370.5790315,
+  "at": "2026-11-07T21:19:30Z",
+  "what": "engine_alerts",
+  "value": [
+   "AvailabilityBurnRate|chat/canary|1d-2h",
+   "AvailabilityBurnRate|chat/canary|1h-5m",
+   "AvailabilityBurnRate|chat/canary|3d-6h",
+   "AvailabilityBurnRate|chat/canary|6h-30m",
+   "AvailabilityBurnRate|chat/stable|3d-6h",
+   "HighErrorRate|chat/canary",
+   "TTFTBurnRate|chat/canary|3d-6h",
+   "TTFTBurnRate|chat/stable|3d-6h"
+  ]
+ },
+ {
+  "t": 1794086401.555853,
+  "at": "2026-11-07T21:20:01Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901425-ltshb|Succeeded|probe:N:0",
+   "health-check-29901430-9qzbr|Succeeded|probe:N:0",
+   "health-check-29901435-vkf99|Succeeded|probe:N:0",
+   "health-check-29901440-mlm9j|Running|probe:R:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "monitor-backup-29901437-gv96w|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794086407.706564,
+  "at": "2026-11-07T21:20:07Z",
+  "what": "pods",
+  "value": [
+   "alertmanager-84d6d7bcd6-grhtp|Running|alertmanager:R:0",
+   "backup-before-e1-1794041909-8ptvv|Failed|backup:N:0",
+   "backup-before-e1-1794041909-fm9w9|Failed|backup:N:0",
+   "backup-before-e1-1794042267-tfhkv|Failed|backup:N:0",
+   "backup-before-e1-1794042267-xn9kz|Failed|backup:N:0",
+   "gateway-5dc568fb76-d5gp9|Running|gateway:R:0",
+   "gateway-5dc568fb76-fg8nw|Running|gateway:R:0",
+   "grafana-85786cd46b-htdcm|Running|grafana:R:0",
+   "health-check-29900870-t2dqm|Failed|probe:N:0",
+   "health-check-29901305-8dklc|Failed|probe:N:0",
+   "health-check-29901410-4b59p|Failed|probe:N:0",
+   "health-check-29901430-9qzbr|Succeeded|probe:N:0",
+   "health-check-29901435-vkf99|Succeeded|probe:N:0",
+   "health-check-29901440-mlm9j|Succeeded|probe:N:0",
+   "kube-state-metrics-5cb7875b45-jc7rm|Running|kube-state-metrics:R:0",
+   "llm-canary-ccc5cfbc-pk5kz|Running|llm:R:0",
+   "llm-stable-54869c44cd-j92kg|Running|llm:R:0",
+   "loadgen-69494b484b-t9l47|Running|loadgen:R:0",
+   "monitor-0|Running|monitor:R:0",
+   "monitor-backup-29900777-55pht|Failed|backup:N:0",
+   "monitor-backup-29900777-9z679|Failed|backup:N:0",
+   "monitor-backup-29901317-7jkkw|Succeeded|backup:N:0",
+   "monitor-backup-29901377-k8sm9|Succeeded|backup:N:0",
+   "monitor-backup-29901437-gv96w|Succeeded|backup:N:0",
+   "otel-collector-688665755b-kdxrw|Running|otel-collector:R:0",
+   "prometheus-0|Running|prometheus:R:0"
+  ]
+ },
+ {
+  "t": 1794086425.2204795,
+  "at": "2026-11-07T21:20:25Z",
+  "what": "silence",
+  "value": "chat/canary 1d-2h 3de1bea2-f1de-465e-a0e8-c1df0768509a"
+ },
+ {
+  "t": 1794086425.2239866,
+  "at": "2026-11-07T21:20:25Z",
+  "what": "silence",
+  "value": "chat/canary 3d-6h 4b6e5f6a-f1fd-47c3-9e34-e46438c6b189"
+ },
+ {
+  "t": 1794086425.2327318,
+  "at": "2026-11-07T21:20:25Z",
+  "what": "incident_resolved",
+  "value": "INC-00040"
+ },
+ {
+  "t": 1794086425.236829,
+  "at": "2026-11-07T21:20:25Z",
+  "what": "incident_resolved",
+  "value": "INC-00041"
+ },
+ {
+  "t": 1794086425.2396185,
+  "at": "2026-11-07T21:20:25Z",
+  "what": "incident_resolved",
+  "value": "INC-00042"
+ }
+]
