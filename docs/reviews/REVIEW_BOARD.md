@@ -256,4 +256,27 @@ report).
 
 ## Final review matrix
 
-Completed after the second wave and the final acceptance review.
+Final acceptance review, 2026-11-07, internal AI review only (`docs/reviews/final/`). Each role
+pair was one agent told to try to reject the work against five acceptance conditions. **There is
+no unanimous approval:** of the twelve roles, one accepted (06), seven rejected in their latest
+round, and four (01, 10, 11, 12) were never given a final acceptance review, because the session's
+time ran out after drill batch D; roles 01 and 11 also never had their second-wave role review.
+
+| Roles | Rounds | Latest verdict | Latest strongest objection | Remediated after it |
+|---|---|---|---|---|
+| 05 correctness | 3 | reject | an audit failure after an action's write abandoned the execution unpaged, and its key could run again | yes (`acd9c20`), not re-reviewed; the image deployed during batch D predates it |
+| 06 streaming | 3 | **accept** | the one-interval sync bound rests on two tests and a reproduction, not on a crash on the cluster | - |
+| 07 statistics | 2 | reject | decisions counted as windows in Section 7 | yes (`be72d7a`), not re-reviewed |
+| 08 systems research | 2 | reject | C5 set aside before its rerun moved appendix F's counts; rerun claims without records | yes (`be72d7a`; C5 rerun passed in batch D; the C7 note corrected), not re-reviewed |
+| 02 infrastructure | 1 | reject | the memory formula underestimates; the bounds may not fit 1 GiB | stated as open in CAPACITY.md (`5a1819e`); `BackupNeverSucceeded` added (`acd9c20`); bounds not lowered, no run at them |
+| 09 Kubernetes and cloud | 1 | reject | nothing pages while the monitor is down (every receiver is its webhook), and the documents said otherwise | documents corrected (`5a1819e`); no independent receiver configured; the cloud rollback's bare `rollout undo` (I51 again) is not fixed |
+| 03 serving | 1 | reject | runbook "Verified by" lines cited drills whose records show no such alert | lines regenerated from the records (`5a1819e`); gateway docstring corrected (`acd9c20`); the CAPACITY queue-wait and I45 wording, Compose settings: open |
+| 04 low latency | 1 | reject | the 1 ms instrument error comes from a quiet host; the drills' gateway loop lags (29-1,028 ms, 147 ms in drill 1) are not reported beside it | not remediated (the drill matrix in DRILLS.md now shows each drill's gateway loop lag) |
+| 01, 10, 11, 12 | 0 | not reviewed | - | - |
+
+Open items from these reviews that were not fixed, besides those in the table: the engine's
+catch-up after a long outage closes every missed window in one step (review 04); the sustained
+runs' loop-lag samples over 1 s (review 04); the cloud overlay's memory values and the rollback
+script (review 09); the resource table without a saved record (review 02); the Compose gateway's
+older defaults (review 03); a hold whose reads all fail now fails, but nothing on the cluster has
+exercised it.
