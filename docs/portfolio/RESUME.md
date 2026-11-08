@@ -24,8 +24,8 @@ only for a part you have since rebuilt or rerun yourself and recorded (`VERIFICA
 
 - Directed the design and build of a streaming SLO monitor for LLM serving: per-request lifecycle
   telemetry from an OpenAI-compatible gateway, event-time windows with a lateness bound and
-  deduplication, multiwindow burn-rate alerting (88 generated Prometheus rules checked by
-  16 promtool scenarios, a runbook for every alert), and a write-ahead journal with
+  deduplication, multiwindow burn-rate alerting (89 generated Prometheus rules checked by
+  17 promtool scenarios, a runbook for every alert), and a write-ahead journal with
   authenticated checkpoints, so a process crash loses no acknowledged event (a machine crash
   the last 200 ms, plus any event-loop delay, synced on a timer).
 - Directed its operation on a local Kubernetes cluster with CPU-served llama.cpp model servers
@@ -44,7 +44,7 @@ only for a part you have since rebuilt or rerun yourself and recorded (`VERIFICA
 
 | Claim | Source |
 |---|---|
-| 86 rules, 14 scenarios | `deploy/prometheus/rules/sit-rules.yaml`, `deploy/prometheus/tests/sit-rules.test.yaml` (`scripts/ci/check-prometheus.sh`) |
+| 89 rules, 17 scenarios | `deploy/prometheus/rules/sit-rules.yaml`, `deploy/prometheus/tests/sit-rules.test.yaml` (`scripts/ci/check-prometheus.sh`) |
 | crash and machine-crash loss | `docs/platform/SEMANTICS.md` (recovery), `tests/test_ops_storage.py`; drills 14 and 15 |
 | drills | `docs/operations/DRILLS.md` (matrix generated from `results/drills/*/summary.json`; superseded runs in `results/drills/superseded/README.md`) |
 | replica-count defect; counters; OOM kills | `docs/AUDIT_V3.md` I25, I50 and I11 (`tests/test_ci_manifests.py` checks the cache bound); `docs/operations/OPERATING_RECORD.md` |
