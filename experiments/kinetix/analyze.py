@@ -108,7 +108,11 @@ def main() -> None:
             d, dlo, dhi = paired_diff_ci(a_cat, f_cat, rng, 4000)
             row.update(diff=d, diff_lo=dlo, diff_hi=dhi, p=mcnemar_exact(a_cat, f_cat))
         pooled.append(row)
-    with_p = [r for r in pooled if "p" in r]
+    # Holm over the protocol's primary contrasts only; every other p-value is descriptive
+    primary = {("split", "a0.2"), ("lsplit", "a0.2"), ("rate", "p0.2"), ("lrate", "p0.2")}
+    with_p = [r for r in pooled if "p" in r and (r["arm"], r["par"]) in primary and r["regime"] in ("d1", "burst")]
+    for r in pooled:
+        r["primary"] = int(r in with_p)
     for r, adj in zip(with_p, holm([r["p"] for r in with_p]), strict=True):
         r["p_holm"] = adj
 
