@@ -46,6 +46,9 @@ DEFAULTS: dict[str, float] = {
     "w_oracle": 0.0,  # 1 enables "request when the step is not normal" (uses the label)
     "min_prefix": 1.0,  # steps after a request before the next one may be issued
     "use_age": 0.0,  # 1: score is the age of the executing chunk; 0: observation drift
+    "use_learned": 0.0,  # 1: score is a learned linear model of per-dimension drift and age
+    "w_age": 0.0,
+    "bias": 0.0,
     # threshold and calibration
     "tau": jnp.inf,
     "eps": jnp.inf,
@@ -55,6 +58,8 @@ DEFAULTS: dict[str, float] = {
     "cal_full": 0.0,  # 1: update from every eligible normal step (simulation only)
     "cal_ipw": 0.0,  # 1: update from request-time labels with audit refreshes, weighted
     "cal_naive": 0.0,  # 1: update from request-time labels, unweighted
+    "cal_all": 0.0,  # 1: the calibrator treats every eligible step as normal, so `alpha` becomes
+    # a target trigger rate and no label is needed
     "audit": 0.0,  # probability of an audit request at an eligible step
     # delay: two-state Markov chain per environment (p_enter = 0 gives a fixed delay d_lo)
     "d_lo": 0.0,
@@ -70,10 +75,14 @@ LOG_KEYS = (
 
 def settings(**overrides: float) -> dict[str, Array]:
     """The traced settings with ``overrides`` applied."""
+    w_drift = overrides.pop("w_drift", None)
     unknown = set(overrides) - set(DEFAULTS)
     if unknown:
         raise KeyError(f"unknown settings: {sorted(unknown)}")
-    return {k: jnp.asarray(overrides.get(k, v), dtype=jnp.float32) for k, v in DEFAULTS.items()}
+    out = {k: jnp.asarray(overrides.get(k, v), dtype=jnp.float32) for k, v in DEFAULTS.items()}
+    # weights of the learned score over observation dimensions ([1] broadcasts when unused)
+    out["w_drift"] = jnp.zeros(1, jnp.float32) if w_drift is None else jnp.asarray(w_drift, jnp.float32)
+    return out
 
 
 def _shift_left(chunk: Array, by: Array) -> Array:
@@ -93,13 +102,24 @@ def rollout(
     p: dict[str, Array],
     num_steps: int,
     info_keys: tuple[str, ...] = (),
-) -> tuple[dict[str, Array], Array]:
+    log_features: bool = False,
+    carry: dict[str, Any] | None = None,
+    return_carry: bool = False,
+) -> tuple[dict[str, Array], Any]:
     """Run ``num_steps`` control steps for a batch of environments.
 
     ``policy_fn(key, obs) -> [B, H, A]`` samples one chunk per environment.
     ``env_step(key, state, action) -> (obs, state, done, info)``.
     Returns per-step logs (each ``[T, B]``, ``tau`` is ``[T]``) and the final threshold.
+
+    To run in blocks (and stop once every environment has finished its episode), pass
+    ``return_carry=True`` and feed the returned state back as ``carry``; ``rng``, ``obs0`` and
+    ``env_state0`` are then ignored.
     """
+    if carry is not None:
+        b, h, a = carry["chunk"].shape
+        final, logs = jax.lax.scan(_make_step(policy_fn, env_step, p, info_keys, log_features, b, h, a), carry, None, length=num_steps)  # fmt: skip
+        return logs, (final if return_carry else final["tau"])
     b = obs0.shape[0]
     rng, key = jax.random.split(rng)
     chunk0 = policy_fn(key, obs0)
@@ -113,7 +133,11 @@ def rollout(
         "p_delay": zi, "p_gain": jnp.zeros(b), "burst": jnp.zeros(b, dtype=bool),
         "last_action": jnp.zeros((b, a)), "tau": p["tau"],
     }  # fmt: skip
+    final, logs = jax.lax.scan(_make_step(policy_fn, env_step, p, info_keys, log_features, b, h, a), carry0, None, length=num_steps)  # fmt: skip
+    return logs, (final if return_carry else final["tau"])
 
+
+def _make_step(policy_fn, env_step, p, info_keys, log_features, b: int, h: int, a: int):  # noqa: ANN001, ANN202
     def arrive(c: dict[str, Any]) -> dict[str, Any]:
         now = c["pending"] & (c["countdown"] <= 0)
         c = dict(c)
@@ -144,8 +168,11 @@ def rollout(
         label = jnp.where(c["left"] > 0, label, jnp.inf)
         normal = label < p["eps"]
 
-        drift = jnp.sqrt(jnp.mean((obs - c["obs_ref"]) ** 2, axis=-1))
-        score = jnp.where(p["use_age"] > 0, c["age"].astype(jnp.float32), drift)
+        absdiff = jnp.abs(obs - c["obs_ref"])
+        drift = jnp.sqrt(jnp.mean(absdiff**2, axis=-1))
+        age_f = c["age"].astype(jnp.float32)
+        learned = jnp.sum(absdiff * p["w_drift"], axis=-1) + p["w_age"] * age_f + p["bias"]
+        score = jnp.where(p["use_learned"] > 0, learned, jnp.where(p["use_age"] > 0, age_f, drift))
         tau = c["tau"]
         alarm = score > tau
 
@@ -161,7 +188,7 @@ def rollout(
         request = (eligible & (rule | audit)) | forced
 
         # calibrator feedback for this step, in units of (alarm - alpha) over eligible normal steps
-        en = eligible & normal
+        en = eligible & (normal | (p["cal_all"] > 0))
         al = alarm.astype(jnp.float32)
         gain_full = jnp.where(en, al - p["alpha"], 0.0)
         # deployable: an alarm always issues a request, so its label is seen; a non-alarm step is
@@ -194,6 +221,8 @@ def rollout(
         }  # fmt: skip
         for k in info_keys:
             log[k] = info[k]
+        if log_features:
+            log["absdiff"] = absdiff.astype(jnp.float16)
 
         c.update(
             rng=rng, obs=next_obs, env_state=env_state, last_action=action, burst=burst,
@@ -203,5 +232,4 @@ def rollout(
         )  # fmt: skip
         return c, log
 
-    final, logs = jax.lax.scan(step, carry0, None, length=num_steps)
-    return logs, final["tau"]
+    return step

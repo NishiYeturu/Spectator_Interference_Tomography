@@ -104,3 +104,18 @@ def test_request_time_labels_are_applied_when_the_chunk_arrives() -> None:
     lo = eta * ((logs["alarm"] & delivered).sum() - alpha * delivered.sum())
     hi = eta * ((logs["alarm"] & seen).sum() - alpha * seen.sum())
     assert min(lo, hi) - 1e-4 <= tau <= max(lo, hi) + 1e-4
+
+
+def test_rate_tracking_needs_no_labels() -> None:
+    """With cal_all the tracker drives the trigger rate over eligible steps to alpha."""
+    alpha, eta = 0.25, 0.05
+    logs, tau = _run(w_trig=1, tau=0.0, eps=0.0, alpha=alpha, eta=eta, cal_full=1, cal_all=1, d_lo=1)
+    assert not logs["normal"].any()  # eps = 0: no step is labelled normal, yet tau still moves
+    el = logs["eligible"]
+    assert tau == pytest.approx(eta * ((logs["alarm"] & el).sum() - alpha * el.sum()), abs=1e-4)
+
+
+def test_learned_score_is_a_linear_model_of_drift_and_age() -> None:
+    logs, _ = _run(w_fixed=1, horizon=4, d_lo=1, use_learned=1, w_drift=[2.0], w_age=0.5, bias=1.0)
+    # toy observation is the step index, so per-dimension drift equals the chunk age
+    assert np.allclose(logs["score"], 2.0 * logs["age"] + 0.5 * logs["age"] + 1.0)

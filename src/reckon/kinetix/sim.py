@@ -23,6 +23,7 @@ LEVELS = (
     "mjc_walker", "h17_unicycle", "chain_lander", "catcher_v3", "trampoline", "car_launch",
 )  # fmt: skip
 NUM_FLOW_STEPS = 5  # upstream evaluation default
+BLOCK = 32  # control steps simulated per compiled block
 INFO_KEYS = ("returned_episode_solved", "returned_episode_lengths", "returned_episode_returns")
 
 
@@ -48,7 +49,7 @@ def load_state_dict(path: str | Path) -> Any:
         return _ArraysOnly(f).load()
 
 
-def make(level: str, batch: int):
+def make(level: str, batch: int, log_features: bool = False):
     """Return ``run(settings, seed) -> (logs, final_tau)`` for one level, compiled once."""
     import flax.nnx as nnx
     import jax
@@ -78,30 +79,47 @@ def make(level: str, batch: int):
     action_dim = env.action_space(env_params).shape[0]
     num_steps = int(env_params.max_timesteps)
 
-    def run(p, rng):
+    def build():
         policy = _model.FlowPolicy(
-            obs_dim=obs_dim, action_dim=action_dim, config=_model.ModelConfig(), rngs=nnx.Rngs(rng)
+            obs_dim=obs_dim, action_dim=action_dim, config=_model.ModelConfig(), rngs=nnx.Rngs(0)
         )
         graphdef, state = nnx.split(policy)
         state.replace_by_pure_dict(state_dict)
         policy = nnx.merge(graphdef, state)
-        rng, key = jax.random.split(rng)
-        obs0, env_state0 = env.reset_to_level(key, lvl, env_params)
 
         def env_step(key, state, action):
             obs, state, _reward, done, info = env.step(key, state, action, env_params)
             return obs, state, done, {k: info[k] for k in INFO_KEYS}
 
-        return rollout(
-            lambda key, obs: policy.action(key, obs, NUM_FLOW_STEPS),
-            env_step, rng, obs0, env_state0, p, num_steps, INFO_KEYS,
-        )  # fmt: skip
+        return (lambda key, obs: policy.action(key, obs, NUM_FLOW_STEPS)), env_step
 
-    run_jit = jax.jit(run)
+    def first_block(p, rng):
+        policy_fn, env_step = build()
+        rng, key = jax.random.split(rng)
+        obs0, env_state0 = env.reset_to_level(key, lvl, env_params)
+        return rollout(policy_fn, env_step, rng, obs0, env_state0, p, BLOCK, INFO_KEYS, log_features,
+                       return_carry=True)  # fmt: skip
+
+    def next_block(p, carry):
+        policy_fn, env_step = build()
+        return rollout(policy_fn, env_step, None, None, None, p, BLOCK, INFO_KEYS, log_features,
+                       carry=carry, return_carry=True)  # fmt: skip
+
+    first_jit, next_jit = jax.jit(first_block), jax.jit(next_block)
 
     def call(p, seed: int):
-        logs, tau = run_jit(p, jax.random.key(seed))
-        return {k: np.asarray(v) for k, v in logs.items()}, float(tau)
+        """Simulate in blocks and stop once every environment has finished its first episode
+        (only the first episode is reported, as upstream does) or the time limit is reached."""
+        logs, carry = first_jit(p, jax.random.key(seed))
+        parts = [{k: np.asarray(v) for k, v in logs.items()}]
+        finished = parts[0]["done"].any(axis=0)
+        for _ in range(num_steps // BLOCK - 1):
+            if finished.all():
+                break
+            logs, carry = next_jit(p, carry)
+            parts.append({k: np.asarray(v) for k, v in logs.items()})
+            finished |= parts[-1]["done"].any(axis=0)
+        return {k: np.concatenate([q[k] for q in parts]) for k in parts[0]}, float(carry["tau"])
 
     return call
 
