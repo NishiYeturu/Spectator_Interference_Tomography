@@ -74,6 +74,11 @@ def fit_staleness_score(absdiff: np.ndarray, age: np.ndarray, stale: np.ndarray,
     return w_full[:-1].astype(np.float32), float(w_full[-1]), float(res.x[-1])
 
 
+def done_marker(regimes: str) -> str:
+    """``DONE`` for the primary regimes; ``DONE_d2`` etc. for a secondary study."""
+    return "DONE" if regimes == "d1,burst" else "DONE_" + regimes.replace(",", "_")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", required=True, choices=sim.LEVELS)
@@ -189,7 +194,7 @@ def main() -> None:
                 for r in (0.2,):
                     execute(f"{regime}_lrate_p{r}", seed, w_trig=1, tau=float(np.median(lscores)), alpha=r,
                             eta=leta, cal_full=1, cal_all=1, **lbase)  # fmt: skip
-        (out / "DONE").write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        (out / done_marker(a.regimes)).write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
         print("level complete", flush=True)
     except TimeoutError:
         print("time budget reached; rerun the same command to continue", flush=True)
