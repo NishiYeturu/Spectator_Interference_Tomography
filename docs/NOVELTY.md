@@ -72,3 +72,20 @@ Threshold-Breaking: Post-Training Silently Decalibrates Inherited Safety Monitor
 Policies"), and several adaptive-horizon preprints seen only as abstracts (2606.11408,
 2608.03483, 2511.19433, 2610.19656, 2609.00908, 2608.04246, 2503.16809, 2604.17984). An
 independent second search has not been run.
+
+## G10 venue check (2026-11-11)
+
+Every entry that was marked UNVERIFIED above was checked against the publisher's listing:
+
+| Key | Venue | Source |
+|---|---|---|
+| BID | ICLR 2025 | https://iclr.cc/virtual/2025/poster/28245 |
+| IQT | ICLR 2025 | https://iclr.cc/virtual/2025/poster/29247 |
+| SemiBandit | ICML 2025, PMLR 267 | https://proceedings.mlr.press/v267/ge25a.html |
+| ACI | NeurIPS 2021 | https://proceedings.neurips.cc/paper/2021/hash/0d441de75945e5acbc865406fc9a2559-Abstract.html |
+| Lei | JASA 113(523):1094–1111, 2018 | https://ideas.repec.org/a/taf/jnlasa/v113y2018i523p1094-1111.html |
+| ACT | RSS 2023 | https://roboticsproceedings.org/rss19/p016.html |
+| Diffusion Policy | RSS 2023 | https://roboticsproceedings.org/rss19/p026.html |
+
+Titles and author lists were checked on the arXiv abstract pages. The 2026 preprints keep their
+arXiv identifiers, which were fetched when NOVELTY.md was written.
