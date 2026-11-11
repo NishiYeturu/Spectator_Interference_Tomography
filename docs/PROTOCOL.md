@@ -98,3 +98,15 @@ does the rate hold once the trigger itself decides which states are visited?
   If the pooled 95% interval half-width of any primary contrast exceeds 4 points, one more block
   of 128 episodes per arm is run on the next test seed for every arm, level and regime, at most
   twice. The decision depends only on interval width, never on the direction of an effect.
+- 2026-11-11, before any test-seed run, after the development pilot on two levels (seeds 502 and
+  1000, guided chunks): the run budget was cut to fit about 13 hours of CPU time. Changes:
+  - Regimes: `d1` and `burst` are primary. `d2` moves to a secondary study, run after the primary
+    campaign with the same arms, and reported separately.
+  - Primary contrasts: 8 (`split_a0.2`, `lsplit_a0.2`, `rate_p0.2`, `lrate_p0.2`, in `d1` and
+    `burst`), Holm-corrected over these 8.
+  - `trackfull`, `trackipw`, `tracknaive` run at `alpha = 0.2` only; `lrate` at 0.2 only.
+  - Precision rule (G5): at most one extra block (seed 2001), run for every fixed schedule and the
+    four primary trigger arms on every level and regime, since those are the arms the primary
+    contrasts use.
+  Reason: the pilot measured about 150 s per run of 128 episodes on 2 CPU cores. None of these
+  choices depends on which arm did better in the pilot.
