@@ -94,3 +94,7 @@ does the rate hold once the trigger itself decides which states are visited?
   confounds "when to re-query" with switching between unrelated samples. The text above was
   updated to match; the earlier wording is in commit `bd51ed0`. Development runs continue on
   seeds 502 and 1000 only.
+- 2026-11-11, before any test-seed run: a precision rule was added (`docs/QUALITY_GATES.md`, G5).
+  If the pooled 95% interval half-width of any primary contrast exceeds 4 points, one more block
+  of 128 episodes per arm is run on the next test seed for every arm, level and regime, at most
+  twice. The decision depends only on interval width, never on the direction of an effect.
