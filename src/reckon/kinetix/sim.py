@@ -50,7 +50,12 @@ def load_state_dict(path: str | Path) -> Any:
         return _ArraysOnly(f).load()
 
 
-def make(level: str, batch: int, log_features: bool = False, guided: bool = True):
+def _policy_for_tests(level: str, batch: int = 4) -> dict:
+    """The policy object, the executor's ``policy_fn`` and a batch of reset observations."""
+    return make(level, batch, _probe=True)
+
+
+def make(level: str, batch: int, log_features: bool = False, guided: bool = True, _probe: bool = False):
     """Return ``run(settings, seed) -> (logs, final_tau)`` for one level, compiled once."""
     import flax.nnx as nnx
     import jax
@@ -128,6 +133,7 @@ def make(level: str, batch: int, log_features: bool = False, guided: bool = True
                 return policy.action(key, obs, NUM_FLOW_STEPS)
             return guided_action(key, obs, prev, start, end)
 
+        build.policy = policy  # kept for the parity test
         return policy_fn, env_step
 
     def first_block(p, rng):
@@ -141,6 +147,11 @@ def make(level: str, batch: int, log_features: bool = False, guided: bool = True
         policy_fn, env_step = build()
         return rollout(policy_fn, env_step, None, None, None, p, BLOCK, INFO_KEYS, log_features,
                        carry=carry, return_carry=True)  # fmt: skip
+
+    if _probe:
+        policy_fn, _ = build()
+        obs0, _ = env.reset_to_level(jax.random.key(0), lvl, env_params)
+        return {"policy": build.policy, "policy_fn": policy_fn, "obs": obs0}
 
     first_jit, next_jit = jax.jit(first_block), jax.jit(next_block)
 
