@@ -41,6 +41,102 @@
    "r_predicted_audit_only": 0.01234567901234568,
    "eligible_normal_steps": 8199,
    "rerun_identical": true
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d1",
+   "q": 0.04798255179934569,
+   "r_measured": 0.07373737373737374,
+   "r_predicted": 0.011853448275862068,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 2970,
+   "rerun_identical": true
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "burst",
+   "q": 0.04876957494407159,
+   "r_measured": 0.04731457800511509,
+   "r_predicted": 0.012045529892805835,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 2346,
+   "rerun_identical": true
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d1",
+   "q": 0.05043793415886439,
+   "r_measured": 0.04992826398852224,
+   "r_predicted": 0.012452464394899708,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 3485,
+   "rerun_identical": true
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "burst",
+   "q": 0.049268668206312545,
+   "r_measured": 0.058354476259514315,
+   "r_predicted": 0.012167300380228136,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 2759,
+   "rerun_identical": true
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d1",
+   "q": 0.047383444338725024,
+   "r_measured": 0.04245626822157434,
+   "r_predicted": 0.011707179463068314,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 5488,
+   "rerun_identical": true
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "burst",
+   "q": 0.04965219477092828,
+   "r_measured": 0.04204963235294118,
+   "r_predicted": 0.012260854113605403,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 4352,
+   "rerun_identical": true
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d1",
+   "q": 0.05196094654972696,
+   "r_measured": 0.02657860824742268,
+   "r_predicted": 0.012823654333088297,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 12416,
+   "rerun_identical": true
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "burst",
+   "q": 0.05049146404552509,
+   "r_measured": 0.03417607674627761,
+   "r_predicted": 0.012465515479717994,
+   "r_predicted_audit_only": 0.01234567901234568,
+   "eligible_normal_steps": 10007,
+   "rerun_identical": true
   }
- ]
+ ],
+ "pooled": {
+  "d1": {
+   "levels": 6,
+   "q": 0.04967099904194429,
+   "r_predicted": 0.012265440588555285,
+   "r_measured": 0.0383670233848593,
+   "all_reruns_identical": true
+  },
+  "burst": {
+   "levels": 6,
+   "q": 0.0505215933884551,
+   "r_predicted": 0.012472861142357563,
+   "r_measured": 0.037307591964518654,
+   "all_reruns_identical": true
+  }
+ }
 }
