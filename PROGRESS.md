@@ -18,7 +18,7 @@ Read this first, and don't redo finished work.
 - **Prior work.** Checked in `docs/NOVELTY.md`: this is an evaluation study, not a new method.
 - **Protocol.** Frozen in `docs/PROTOCOL.md` (tag `t2-protocol-frozen`). Deviations were dated before the first test-seed run.
 - **Venue rules.** Checked on 2026-11-11 and recorded in `docs/VENUE_RULES.md`. RA-L is double-anonymous, 6 pages including references, and requires an AI disclosure in the Acknowledgments.
-- **Test campaign.** `grasp_easy` is complete (2026-11-11 11:05Z, 56 runs).
+- **Test campaign.** Five of six levels complete (`grasp_easy`, `catapult`, `cartpole_thrust`, `hard_lunar_lander`, `mjc_half_cheetah`; 60 result files each, checked). `mjc_swimmer` is running.
 - **G10.** Venues of the seven formerly unverified citations were checked (docs/NOVELTY.md).
 - **Pipeline from results to paper.** All of it is written and tested on partial data:
   - `analyze.py` writes the tables.
