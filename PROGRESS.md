@@ -19,6 +19,7 @@ Read this first, and don't redo finished work.
 - **Protocol.** Frozen in `docs/PROTOCOL.md` (tag `t2-protocol-frozen`). Deviations were dated before the first test-seed run.
 - **Venue rules.** Checked on 2026-11-11 and recorded in `docs/VENUE_RULES.md`. RA-L is double-anonymous, 6 pages including references, and requires an AI disclosure in the Acknowledgments.
 - **Test campaign.** `grasp_easy` is complete (2026-11-11 11:05Z, 56 runs).
+- **G10.** Venues of the seven formerly unverified citations were checked (docs/NOVELTY.md).
 - **Pipeline from results to paper.** All of it is written and tested on partial data:
   - `analyze.py` writes the tables.
   - `figures.py` draws the three figures.
@@ -36,6 +37,7 @@ Read this first, and don't redo finished work.
 1. Finish the six primary levels. Then run the secondary d2 study: `--regimes d2` through `campaign.py`, one level at a time.
 2. Generate the report and figures:
    - `python experiments/kinetix/naive_q.py --phase test --out results/kinetix/test_report/naive_prediction.json`
+   - `python experiments/kinetix/split_shift.py --phase test --out results/kinetix/test_report/split_shift.json` (exploratory: why split thresholds under-fire; also a second G7 rerun check)
    - `python experiments/kinetix/analyze.py --phase test --out results/kinetix/test_report`
    - `python experiments/kinetix/figures.py --report results/kinetix/test_report`
    - `python experiments/kinetix/make_tex.py --report results/kinetix/test_report --paper paper/track2_ieee`
