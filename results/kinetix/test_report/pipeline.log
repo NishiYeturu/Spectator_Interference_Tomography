@@ -1,0 +1,4 @@
+{"level": "cartpole_thrust", "regime": "d1", "q": 0.050852193350097795, "r_measured": 0.05317460317460317, "r_predicted": 0.012553455649055042, "r_predicted_audit_only": 0.01234567901234568, "eligible_normal_steps": 3780, "rerun_identical": true}
+{"level": "cartpole_thrust", "regime": "burst", "q": 0.046267087276550996, "r_measured": 0.04931689436854382, "r_predicted": 0.011434511434511433, "r_predicted_audit_only": 0.01234567901234568, "eligible_normal_steps": 3001, "rerun_identical": true}
+{"level": "catapult", "regime": "d1", "q": 0.047816385081287854, "r_measured": 0.03039357098701834, "r_predicted": 0.01181288391872736, "r_predicted_audit_only": 0.01234567901234568, "eligible_normal_steps": 9706, "rerun_identical": true}
+{"level": "catapult", "regime": "burst", "q": 0.0535, "r_measured": 0.024271252591779487, "r_predicted": 0.01319847045762921, "r_predicted_audit_only": 0.01234567901234568, "eligible_normal_steps": 8199, "rerun_identical": true}
