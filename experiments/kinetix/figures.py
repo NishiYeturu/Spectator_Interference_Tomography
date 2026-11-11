@@ -145,7 +145,14 @@ def frontier(rows: list[dict], out: Path) -> None:
         ax.set_xlabel("Inference cost (requests per control step)")
         lo_y = min((100 * r["solved"] for r in sub), default=0)
         ax.set_ylim(lo_y - 3, 101.5)
-        ax.set_xlim(0, max(1.02, max((r["rate"] for r in sub), default=1) + 0.02))
+        # log scale: the triggers live between 0.15 and 0.5, the fixed schedules reach 1.0
+        ax.set_xscale("log")
+        rates = [r["rate"] for r in sub if r["rate"] > 0]
+        ax.set_xlim(0.9 * min(rates, default=0.1), 1.1 * max(rates, default=1.0))
+        ticks = [0.15, 0.2, 0.3, 0.5, 0.7, 1.0]
+        ax.xaxis.set_major_locator(matplotlib.ticker.FixedLocator(ticks))
+        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
     axes[0][0].set_ylabel("Solve rate (%)")
     axes[0][0].yaxis.set_major_formatter(matplotlib.ticker.FormatStrFormatter("%d"))
     handles = [
@@ -191,6 +198,9 @@ def calibration(rows: list[dict], out: Path, predicted: dict | None) -> None:
             ax.plot(v, y, marker=marker, ms=4.8, color=INK, mec=SURFACE, mew=0.6, zorder=3)
             if predicted and arm == "tracknaive" and g in predicted:
                 ax.plot(100 * predicted[g], y, marker="D", ms=5, mfc=SURFACE, mec=ORANGE, mew=1.1, ls="none", zorder=4)
+                if g == regs[0]:  # direct label instead of a floating legend
+                    ax.annotate("open: Proposition 1 prediction", (hi, y), xytext=(6, 0), textcoords="offset points",
+                                fontsize=6.5, color=ORANGE, va="center", ha="left")  # fmt: skip
         ax.axvline(20, color=BLUE, lw=0.9, zorder=1)
         ax.annotate("nominal $\\alpha$ = 20%", (20, n - 0.55), xytext=(-3, 0), textcoords="offset points",
                     fontsize=6.5, color=BLUE, va="center", ha="right")  # fmt: skip
@@ -202,10 +212,6 @@ def calibration(rows: list[dict], out: Path, predicted: dict | None) -> None:
     axes[0][0].set_yticklabels([lab for _a, lab, _m in reversed(CAL_ROWS)])
     axes[0][0].tick_params(axis="y", length=0)
     fig.supxlabel("Empirical false-trigger rate on eligible normal steps (%); bars are 95% episode-bootstrap intervals", fontsize=8, y=0.02)
-    if predicted:
-        fig.legend(handles=[Line2D([], [], marker="D", mfc=SURFACE, mec=ORANGE, mew=1.1, ls="none", ms=5,
-                                   label="Proposition 1 prediction")],
-                   loc="upper right", frameon=False, bbox_to_anchor=(1.0, 1.08))  # fmt: skip
     fig.tight_layout(w_pad=0.8)
     save(fig, out, "calibration")
 
