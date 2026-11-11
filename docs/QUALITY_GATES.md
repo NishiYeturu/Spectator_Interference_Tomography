@@ -16,3 +16,6 @@ effect would turn the study into a search for a favourable result, so there are 
 | G8 Claims | Every claim in the manuscript traces to a table row or a cited, verified source; no "first", "novel" or "state of the art" without a verified basis | Rewrite the claim |
 | G9 Independent review | A reviewer that has not seen the reasoning checks statistics, claims and code; every blocking or major finding is fixed or rebutted with evidence | Fix, then review again |
 | G10 Citations | Every bibliography entry checked against the fetched source; no field marked UNVERIFIED | Verify or remove |
+
+G5 was narrowed before any test-seed run: one extra block at most, for the fixed schedules and
+the four primary trigger arms (see the protocol's deviations for the reason).

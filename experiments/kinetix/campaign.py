@@ -21,7 +21,7 @@ from reckon.kinetix.executor import settings
 
 H = 8  # chunk length of the released policies
 ALPHAS = (0.1, 0.2, 0.4)
-ONLINE_ALPHAS = (0.1, 0.2, 0.4)
+ONLINE_ALPHAS = (0.2,)
 RANDOM_P = (0.1, 0.25, 0.5)
 RATE_TARGETS = (0.1, 0.2, 0.4)  # target trigger rate over eligible steps, label-free tracking
 FEATURE_BATCH = 64
@@ -80,7 +80,7 @@ def main() -> None:
     ap.add_argument("--phase", required=True, choices=sorted(SEEDS))
     ap.add_argument("--out", default="results/kinetix")
     ap.add_argument("--batch", type=int, default=128)
-    ap.add_argument("--regimes", default="d1,d2,burst")
+    ap.add_argument("--regimes", default="d1,burst")
     ap.add_argument("--max-minutes", type=float, default=1e9, help="stop cleanly after this long")
     a = ap.parse_args()
 
@@ -186,7 +186,7 @@ def main() -> None:
             for seed in seeds["eval"]:
                 for al in ALPHAS:
                     execute(f"{regime}_lsplit_a{al}", seed, w_trig=1, tau=ltaus[al], alpha=al, **lbase)
-                for r in RATE_TARGETS:
+                for r in (0.2,):
                     execute(f"{regime}_lrate_p{r}", seed, w_trig=1, tau=float(np.median(lscores)), alpha=r,
                             eta=leta, cal_full=1, cal_all=1, **lbase)  # fmt: skip
         (out / "DONE").write_text(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
