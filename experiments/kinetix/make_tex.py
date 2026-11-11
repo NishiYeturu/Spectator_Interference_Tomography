@@ -132,6 +132,16 @@ def main() -> None:
                 lines.append(f"\\expandafter\\def\\csname rk@{g}@{tag}@-@{name}\\endcsname{{{v[k]:.2f}}}")
         ident = all(v.get("all_reruns_identical") for v in sh.get("pooled", {}).values())
         lines.append(f"\\newcommand{{\\SplitRerunIdentical}}{{{'identical' if ident else 'NOT identical'}}}")
+    rel_path = rep / "label_relevance.json"  # exploratory, written by label_relevance.py
+    if rel_path.exists():
+        rel = json.loads(rel_path.read_text())
+        for g, v in rel.get("summary", {}).items():
+            for k, name in (("median_rho_stale_solved", "rhostale"), ("median_rho_rate_solved", "rhorate"),
+                            ("median_partial_stale_solved_given_rate", "partial")):  # fmt: skip
+                val = f"{v[k]:+.2f}".replace("-", "$-$")
+                lines.append(f"\\expandafter\\def\\csname rk@{g}@relev@-@{name}\\endcsname{{{val}}}")
+            lines.append(f"\\expandafter\\def\\csname rk@{g}@relev@-@negpartial\\endcsname{{{v['levels_negative_partial']}}}")
+            lines.append(f"\\expandafter\\def\\csname rk@{g}@relev@-@levels\\endcsname{{{v['levels']}}}")
     lines.append("\\makeatother")
     (paper / "numbers.tex").write_text("\n".join(lines) + "\n")
 
