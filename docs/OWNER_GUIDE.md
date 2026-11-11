@@ -93,6 +93,25 @@ measured rate [experiments/kinetix/naive_q.py].
 - Why do forced refreshes make the bias smaller? (They raise q.)
 - What does the measured rate being near the prediction tell you, and what would a large gap mean? (A gap means the fixed-point assumption fails, for example a non-stationary score.)
 
+## 6b. Why split-conformal thresholds under-fire once deployed (exploratory)
+
+Split conformal gives a threshold whose exceedance rate is α *on the calibration distribution*:
+one score per episode from a run under the longest fixed schedule. Once the trigger is live, it
+refreshes earlier than that schedule, so the chunk being executed at a normal step is *younger*
+on average. Drift and the learned score both grow with chunk age, so younger chunks exceed τ less
+often, and the deployed false-trigger rate falls below α. This is a feedback-induced covariate
+shift: the act of triggering changes the distribution the threshold was calibrated on.
+
+`experiments/kinetix/split_shift.py` measures three numbers per level:
+the exceedance on every calibration step, the same exceedance reweighted by chunk age to the
+deployed age mix, and the deployed rate. If age reweighting closes most of the gap, age is the
+mechanism. It is labelled exploratory in the paper because it was not in the frozen protocol.
+
+**Questions**
+- Why is a split-conformal guarantee not violated here, even though the deployed rate is not α? (The guarantee is for exchangeable data. Deployment breaks exchangeability, because the trigger changes which states occur.)
+- Why do online calibrators not have this problem in the same way? (They update τ on the deployed distribution itself.)
+- What would you check on hardware to see if the same shift happens? (Log chunk age and score at every step, with and without the trigger.)
+
 ## 7. What the results say
 
 Read `paper/track2_ieee/main.pdf`, section Results, and the tables `tab_primary.tex` and
@@ -121,7 +140,7 @@ Never round in your favour. If a CI includes zero, say "no detectable difference
 - `src/reckon/kinetix/sim.py`: Kinetix environment and policy loading, guided sampling, episode summaries.
 - `src/reckon/calibration.py`, `src/reckon/stats.py`: conformal threshold and statistics.
 - `experiments/kinetix/campaign.py`: every run in the protocol (resumable).
-- `experiments/kinetix/analyze.py`, `figures.py`, `make_tex.py`, `naive_q.py`: from saved runs to the PDF.
+- `experiments/kinetix/analyze.py`, `figures.py`, `make_tex.py`, `naive_q.py`, `split_shift.py`: from saved runs to the PDF.
 - `docs/PROTOCOL.md`, `docs/QUALITY_GATES.md`, `docs/NOVELTY.md`, `docs/VENUE_RULES.md`.
 
 ## 10. Reproduce one number yourself
