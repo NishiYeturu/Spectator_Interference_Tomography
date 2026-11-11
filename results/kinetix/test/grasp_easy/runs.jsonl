@@ -1,0 +1,2 @@
+{"name": "eps_sync", "seed": 3002, "settings": {"w_fixed": 1.0, "horizon": 1.0, "d_lo": 0.0}, "batch": 128, "seconds": 121.7, "final_tau": Infinity, "solved": 0.9609375, "requests_per_step": 1.0}
+{"name": "d1_fixed_s1", "seed": 2000, "settings": {"w_fixed": 1.0, "horizon": 1.0, "d_lo": 1.0, "eps": 0.2545343548059464}, "batch": 128, "seconds": 59.3, "final_tau": Infinity, "solved": 0.984375, "requests_per_step": 1.0}

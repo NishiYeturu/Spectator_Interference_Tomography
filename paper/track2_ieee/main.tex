@@ -1,0 +1,191 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newcommand{\pending}[1]{\textcolor{red}{[[RESULT PENDING: #1]]}}
+\InputIfFileExists{results.tex}{}{}
+
+\begin{document}
+
+\title{When Should an Asynchronous Chunking Policy Re-Query?\\
+Calibrated Refresh Triggers Under Inference Delay}
+
+\author{Ayaan~Khan%
+\thanks{A.~Khan is with the School for Engineering of Matter, Transport and Energy,
+Ira A. Fulton Schools of Engineering, Arizona State University, Tempe, AZ, USA
+(e-mail: askhan21@asu.edu).}}
+
+\markboth{Preprint}{Khan: When Should an Asynchronous Chunking Policy Re-Query?}
+\maketitle
+
+\begin{abstract}
+Robot policies that predict chunks of future actions are executed asynchronously: while a new
+chunk is computed, the old one keeps running, and the new one arrives conditioned on an
+observation several control steps old. Prior work fixes how often the policy is re-queried or
+picks the execution horizon from model internals. We ask whether choosing \emph{when} to re-query
+from an online score helps at equal inference cost, and whether a trigger threshold calibrated to
+a nominal false-trigger rate keeps that rate once the trigger itself decides which states are
+visited. In simulation only, on six dynamic Kinetix tasks with the released real-time-chunking
+flow policies and guided chunk generation, we compare fixed schedules, a rate-matched random
+trigger, an oracle trigger and calibrated triggers built on observation drift and on a learned
+staleness score, under constant and bursty inference delay. \AbstractResults{}
+We also show, and confirm in simulation, that an online calibrator fed only the labels a deployed
+system observes is biased toward under-triggering by a predictable amount, and that rare random
+audit queries with inverse-probability weights remove the bias.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Imitation learning, action chunking, asynchronous inference, conformal prediction, robot learning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Action chunking~\cite{zhao2023act,chi2023diffusion} lets a policy predict $H$ future actions per
+query. Large chunking policies such as flow-based vision-language-action
+models~\cite{black2025pi0} need several control periods per query, so deployments execute them
+asynchronously: the robot keeps executing the current chunk while the next is computed, and the
+next chunk is conditioned on an observation that is $d$ steps old when it arrives. Real-time
+chunking (RTC)~\cite{black2025rtc} makes the new chunk continue the old one through guided
+sampling, and recent studies compare asynchronous methods across delays~\cite{agouzoul2026async}.
+In all of them the policy is re-queried on a fixed schedule.
+
+Re-querying is the main inference cost. A fixed schedule spends it uniformly, whether or not the
+plan being executed has gone stale. A trigger that re-queries when an online score indicates
+staleness could spend the same budget where it matters. Several recent methods adapt the execution
+horizon~\cite{nie2026pace,wang2026autohorizon,liang2026aac,feng2026dvac,pan2026corrector} or
+calibrate an intervention trigger with conformal
+prediction~\cite{liu2026checkvla,zheng2026rewind,romer2025fiper}. Two questions remain open for
+asynchronous execution. First, at a matched inference budget, how much does timing buy over a tuned
+fixed schedule, and how much of what an oracle could buy does a deployable trigger recover? Second,
+a conformal threshold is calibrated on rollouts collected under some schedule, but once deployed
+the trigger changes which states are visited; CheckVLA~\cite{liu2026checkvla} notes that its
+guarantee does not cover repeated interventions. Does the nominal false-trigger rate survive?
+
+\textbf{Contributions.} (i) A budget-matched comparison of refresh rules under constant and bursty
+delay on six dynamic tasks, with a rate-matched random trigger that separates the effect of timing
+from the effect of spending, and an oracle trigger that bounds what timing can buy. (ii) A
+measurement of nominal against empirical false-trigger rates under the feedback the trigger
+creates, for split-conformal thresholds and for an online quantile-tracking
+calibrator~\cite{gibbs2021aci}. (iii) A closed-form account of the bias of an online calibrator
+that sees only request-time labels, and a confirmation that audit queries with inverse-probability
+weights, as in online conformal probing~\cite{talli2026ocsp,zhao2024iqt}, remove it. All results are
+in simulation; no real robot is used.
+
+\section{Related Work}
+\textbf{Asynchronous chunk execution.} RTC~\cite{black2025rtc} inpaints the new chunk so that it
+continues the actions that will run during inference; bidirectional decoding~\cite{liu2024bid}
+selects among samples for coherence; A2C2~\cite{sendai2025a2c2} adds a per-step correction head.
+A recent study compares these methods on Kinetix and LIBERO across delays~\cite{agouzoul2026async}.
+Serving work schedules chunk requests across robots to avoid starvation~\cite{bansal2026chunksched}.
+These works fix the re-query schedule; we vary it.
+
+\textbf{Adaptive execution horizons.} PACE chooses the horizon from the speed profile of the
+predicted chunk~\cite{nie2026pace}; AutoHorizon from action attention~\cite{wang2026autohorizon};
+others from sample entropy~\cite{liang2026aac} or denoising variance~\cite{feng2026dvac};
+VLA-Corrector detects drift with a latent dynamics monitor and compares against call-matched
+baselines~\cite{pan2026corrector}; TempoWAM adapts the horizon of world-action models with a
+calibrated rate~\cite{ye2026tempowam}. Most are evaluated synchronously, and none reports a
+rate-matched random trigger.
+
+\textbf{Calibrated runtime monitors.} Split conformal prediction~\cite{vovk2005alrw,lei2016distfree}
+calibrates failure and intervention monitors for generative
+policies~\cite{romer2025fiper,xu2025faildetect,agia2024sentinel,zheng2026rewind}. CheckVLA calibrates
+an episode-level intervention trigger, uses a latency-aware prefix and compares against
+invocation-matched periodic replanning~\cite{liu2026checkvla}. Feedback between a calibrated
+decision and the data it later sees is studied for design~\cite{fannjiang2022feedback}; online
+calibration without exchangeability~\cite{gibbs2021aci} and with intermittent or selectively
+observed feedback~\cite{talli2026ocsp,zhao2024iqt,wang2025imocp,ge2024semibandit} supplies the
+calibrators we evaluate. Our contribution is the measurement in asynchronous chunk execution, not
+a new calibrator.
+
+\section{Setting}
+\textbf{Execution.} A policy maps observation $o_t$ to a chunk $A_t=(a_t,\dots,a_{t+H-1})$. A
+request issued at step $t$ returns at $t+d$; on arrival its first $d$ actions are in the past and
+are dropped. Until then the previous chunk keeps running; one request is in flight at a time; if
+the actions run out, the last action is held and the step is \emph{starved}. A request is forced
+when the actions left would not cover the delay. New chunks are generated with RTC's guided
+sampling, conditioned on the chunk being executed.
+
+\textbf{Staleness label.} At step $t$ the policy is also sampled at the current state. Let $D_t$ be
+the root-mean-square difference between the executing chunk and the fresh one over the first two
+actions the fresh chunk would supply (those after the delay). Step $t$ is \emph{normal} when
+$D_t<\epsilon$, with $\epsilon$ the $0.9$ quantile of $D$ when the policy is re-queried every step
+without delay. A step is \emph{eligible} when no request is in flight and at least one step has
+passed since the last request. A \emph{false trigger} is a trigger at an eligible normal step.
+
+\textbf{Triggers.} A trigger requests a chunk at an eligible step when a score $s_t$ exceeds a
+threshold $\tau$. We use observation drift, $\lVert o_t-o_{\mathrm{ref}}\rVert_{\mathrm{rms}}$ with
+$o_{\mathrm{ref}}$ the observation the executing chunk was computed from, and a learned score: a
+logistic regression of the label on per-dimension drift and chunk age, fit on separate rollouts.
+
+\textbf{Calibrators.} \emph{Split}: $\tau=S_{(k)}$, $k=\lceil (n+1)(1-\alpha)\rceil$, from one
+random eligible normal step per episode of a calibration run under the longest fixed schedule, so
+the calibration scores are exchangeable across episodes~\cite{vovk2005alrw}. \emph{Tracking}:
+$\tau\leftarrow\tau+\eta(\mathbb{1}[s>\tau]-\alpha)$ at each labelled eligible normal
+step~\cite{gibbs2021aci}, which bounds the long-run false-trigger frequency for any score
+sequence. Labels arrive with the requested chunk. We compare three label sources: every step
+(possible only in simulation); request-time labels only (\emph{naive}); and request-time labels with
+random audit requests of probability $a$, weighted by $1/a$ (\emph{IPW})~\cite{talli2026ocsp,zhao2024iqt}.
+\emph{Rate tracking} uses no label: the same update over all eligible steps drives the trigger rate
+to a target.
+
+\begin{proposition}\label{prop:naive}
+Consider the naive calibrator at a fixed point where every alarm issues a request and a non-alarm
+eligible normal step is requested with probability $q$ (audits and forced requests). If its updates
+average to zero, the false-trigger rate $r$ satisfies $r(1-\alpha)=\alpha q (1-r)$, that is
+\[ r=\frac{\alpha q}{1-\alpha+\alpha q} < \alpha \quad\text{for } q<1. \]
+With IPW, the expected update is $r(1-\alpha)-(1-r)\alpha$, which vanishes at $r=\alpha$.
+\end{proposition}
+\begin{proof}
+Every alarm at an eligible normal step is labelled and contributes $1-\alpha$; a non-alarm
+contributes $-\alpha$ only when labelled, with probability $q$. A zero mean update gives
+$r(1-\alpha)=\alpha q(1-r)$. Under IPW a non-alarm is labelled by an audit with probability $a$ and
+weighted by $1/a$, so its expected contribution is $-\alpha$.
+\end{proof}
+\noindent With $a=0.05$, $\alpha=0.2$ and no forced requests, the naive calibrator settles near a
+$1.2\%$ false-trigger rate instead of $20\%$: it under-triggers. Forced requests raise $q$ and
+shrink the bias; we compare the prediction with the measured $q$ in Section~\ref{sec:results}.
+
+\section{Experimental Protocol}
+The protocol was frozen before any held-out run, with dated deviations recorded before that run
+(repository \texttt{docs/PROTOCOL.md}). \textbf{Tasks and policies:} the first six Kinetix
+levels~\cite{matthews2025kinetix} in the order of the RTC release, with its released flow
+policies (chunk length $8$, five flow steps)~\cite{black2025rtc}. \textbf{Delay:} constant $d=1$,
+and bursty delay that switches between $1$ and $3$ steps by a two-state Markov chain.
+\textbf{Arms:} fixed schedules over every feasible period; a random trigger with probability $0.1$,
+$0.25$, $0.5$; an oracle that requests exactly when the step is not normal; split-calibrated
+drift and learned triggers at $\alpha\in\{0.1,0.2,0.4\}$; tracking, naive and IPW calibrators at
+$\alpha=0.2$ with audit probability $0.05$; rate tracking at targets $0.1$, $0.2$, $0.4$.
+\textbf{Episodes:} $128$ per arm per level and regime on held-out seeds, the first episode per
+environment, paired across arms by environment index.
+\textbf{Cost and matching:} cost is requests per control step, forced and audit requests included;
+each arm is compared with the cheapest fixed schedule that costs at least as much.
+\textbf{Primary endpoint:} pooled paired difference in solve rate against the matched fixed schedule,
+for the drift and learned triggers with split and rate calibration at $0.2$ in both regimes
+(eight contrasts, exact McNemar tests, Holm correction, paired bootstrap intervals).
+
+\section{Results}\label{sec:results}
+\ResultsText{}
+
+\section{Limitations}
+All results are in simulation, on two-dimensional physics tasks with small flow policies. Delay is
+measured in control steps and simulated, not measured on hardware. The label requires an extra
+policy query per step and exists only in simulation; the deployable calibrators use it only where a
+deployed system would observe it. The drift score is deliberately simple. The protocol fixes $128$
+episodes per arm per level, so effects of a few points are near the resolution of the study.
+
+\section{Conclusion}
+\ConclusionText{}
+
+\section*{Reproducibility}
+Code, protocol, raw per-episode outcomes and the scripts that produce every number and figure are
+in the accompanying repository. Upstream code and policies are pinned by commit and checksum.
+
+\section*{Use of AI tools}
+\AIDisclosure{}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}
