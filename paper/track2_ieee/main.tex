@@ -175,7 +175,8 @@ $0.25$, $0.5$; an oracle that requests exactly when the step is not normal; spli
 drift and learned triggers at $\alpha\in\{0.1,0.2,0.4\}$; tracking, naive and IPW calibrators at
 $\alpha=0.2$ with audit probability $0.05$; rate tracking at targets $0.1$, $0.2$, $0.4$.
 \textbf{Episodes:} $128$ per arm per level and regime on held-out seeds, the first episode per
-environment, paired across arms by environment index.
+environment. Arms share random numbers: every arm starts from the same initial states and draws the
+same action-noise and delay sequences, so outcomes are paired by environment.
 \textbf{Cost and matching:} cost is requests per control step, forced and audit requests included;
 each arm is compared with the cheapest fixed schedule that costs at least as much.
 \textbf{Primary endpoint:} pooled paired difference in solve rate against the matched fixed schedule,
