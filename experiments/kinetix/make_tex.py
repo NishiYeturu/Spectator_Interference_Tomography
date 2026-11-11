@@ -120,6 +120,18 @@ def main() -> None:
             lines.append(f"\\expandafter\\def\\csname rk@{g}@naive@-@meas\\endcsname{{{pct(v['r_measured'])}}}")
         ident = all(v.get("all_reruns_identical") for v in pred.get("pooled", {}).values())
         lines.append(f"\\newcommand{{\\RerunIdentical}}{{{'identical' if ident else 'NOT identical'}}}")
+    shift_path = rep / "split_shift.json"  # exploratory, written by split_shift.py
+    if shift_path.exists():
+        sh = json.loads(shift_path.read_text())
+        for key, v in sh.get("pooled", {}).items():
+            g, _, arm = key.partition("@")  # "d1" (drift) or "d1@lsplit" (learned)
+            tag = "lshift" if arm == "lsplit" else "shift"
+            for k, name in (("r_cal_step", "calstep"), ("r_age_reweighted", "agerw"), ("r_deployed", "dep")):
+                lines.append(f"\\expandafter\\def\\csname rk@{g}@{tag}@-@{name}\\endcsname{{{pct(v[k])}}}")
+            for k, name in (("mean_age_cal", "agecal"), ("mean_age_deployed", "agedep")):
+                lines.append(f"\\expandafter\\def\\csname rk@{g}@{tag}@-@{name}\\endcsname{{{v[k]:.2f}}}")
+        ident = all(v.get("all_reruns_identical") for v in sh.get("pooled", {}).values())
+        lines.append(f"\\newcommand{{\\SplitRerunIdentical}}{{{'identical' if ident else 'NOT identical'}}}")
     lines.append("\\makeatother")
     (paper / "numbers.tex").write_text("\n".join(lines) + "\n")
 

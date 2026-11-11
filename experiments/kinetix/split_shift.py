@@ -1,7 +1,8 @@
 """Exploratory: why do deployed split-conformal thresholds fire less often than nominal?
 
 Not a pre-registered analysis. It decomposes the gap between the nominal rate alpha and the
-deployed false-trigger rate of the ``split_a0.2`` drift trigger into three parts:
+deployed false-trigger rate of the ``split_a0.2`` (drift) and ``lsplit_a0.2`` (learned) triggers
+into three parts:
 
 1. ``r_cal_step``: the exceedance rate of the threshold on every eligible normal step of the
    calibration run itself (no feedback). The split threshold is calibrated on one random step per
@@ -11,7 +12,7 @@ deployed false-trigger rate of the ``split_a0.2`` drift trigger into three parts
    longest fixed schedule, so deployed normal steps are younger, and drift grows with age.
 3. ``r_deployed``: the measured deployed rate.
 
-The script also re-runs ``split_a0.2`` and checks that the summary is byte-identical to the saved
+The script also re-runs each arm and checks that the summary is byte-identical to the saved
 one (a second G7 check, on a different arm from ``naive_q.py``).
 
     python experiments/kinetix/split_shift.py --phase test --out results/kinetix/test_report/split_shift.json
@@ -52,29 +53,37 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--regimes", default="d1,burst")
     ap.add_argument("--batch", type=int, default=128)
+    ap.add_argument("--arms", default="split,lsplit", help="split (drift score) and/or lsplit (learned score)")
     a = ap.parse_args()
     seeds = SEEDS[a.phase]
     out_path = Path(a.out)
     result = json.loads(out_path.read_text()) if out_path.exists() else {"alpha": ALPHA, "rows": []}
-    have = {(r["level"], r["regime"]) for r in result["rows"]}
+    have = {(r["level"], r["regime"], r.get("arm", "split")) for r in result["rows"]}
     for lvl_dir in sorted(p for p in (Path(a.root) / a.phase).iterdir() if (p / "DONE").exists()):
         level = lvl_dir.name
         run = None
         eps = json.loads((lvl_dir / "eps.json").read_text())["eps"]
-        for regime in a.regimes.split(","):
-            if (level, regime) in have:
+        for regime, arm in [(g, m) for g in a.regimes.split(",") for m in a.arms.split(",")]:
+            if (level, regime, arm) in have:
                 continue
-            cal = json.loads((lvl_dir / f"{regime}_cal.json").read_text())
+            kw = dict(REGIMES[regime], eps=eps, w_trig=1, alpha=ALPHA)
+            if arm == "split":
+                cal = json.loads((lvl_dir / f"{regime}_cal.json").read_text())
+                cs = dict(np.load(lvl_dir / f"{regime}_cal__s{seeds['cal']}.steps.npz"))
+            else:  # learned score: same settings the campaign used (campaign.py, lbase)
+                cal = json.loads((lvl_dir / f"{regime}_callearned.json").read_text())
+                cs = dict(np.load(lvl_dir / f"{regime}_callearned__s{seeds['cal2']}.steps.npz"))
+                z = np.load(lvl_dir / f"{regime}_learned.npz")
+                kw.update(use_learned=1, w_drift=z["w"], w_age=float(z["w_age"]), bias=float(z["bias"]))
             tau = cal["taus"][str(ALPHA)]
-            cs = dict(np.load(lvl_dir / f"{regime}_cal__s{seeds['cal']}.steps.npz"))
+            kw["tau"] = tau
             cm = cs["eligible"] & cs["normal"] & live_mask(cs)
             cal_tab = age_table(cs["score"][cm], cs["age"][cm], tau)
 
-            kw = dict(REGIMES[regime], eps=eps, w_trig=1, tau=tau, alpha=ALPHA)
             run = run or sim.make(level, a.batch)
             logs, ftau = run(settings(**kw), seeds["eval"][0])
             summ = sim.summarize(logs)
-            saved = np.load(lvl_dir / f"{regime}_split_a{ALPHA}__s{seeds['eval'][0]}.npz")
+            saved = np.load(lvl_dir / f"{regime}_{arm}_a{ALPHA}__s{seeds['eval'][0]}.npz")
             identical = npz_digest(summ) == npz_digest({k: saved[k] for k in saved.files if k != "final_tau"})
 
             dm = logs["eligible"] & logs["normal"] & live_mask(logs)
@@ -88,7 +97,7 @@ def main() -> None:
                     rw += n * cal_tab[age][1] / cal_tab[age][0]
                     covered += n
             row = {
-                "level": level, "regime": regime, "tau": tau,
+                "level": level, "regime": regime, "arm": arm, "tau": tau,
                 "r_cal_step": sum(k for _, k in cal_tab.values()) / max(sum(n for n, _ in cal_tab.values()), 1),
                 "r_age_reweighted": rw / max(covered, 1),
                 "r_deployed": sum(k for _, k in dep_tab.values()) / max(n_dep, 1),
@@ -106,13 +115,13 @@ def main() -> None:
         del run
 
     pooled = {}
-    for regime in a.regimes.split(","):
-        rs = [r for r in result["rows"] if r["regime"] == regime]
+    for regime, arm in [(g, m) for g in a.regimes.split(",") for m in a.arms.split(",")]:
+        rs = [r for r in result["rows"] if r["regime"] == regime and r.get("arm", "split") == arm]
         if not rs:
             continue
         wc = np.array([r["cal_steps"] for r in rs], float)
         wd = np.array([r["deployed_steps"] for r in rs], float)
-        pooled[regime] = {
+        pooled[regime if arm == "split" else f"{regime}@{arm}"] = {
             "levels": len(rs),
             "r_cal_step": float(np.average([r["r_cal_step"] for r in rs], weights=wc)),
             "r_age_reweighted": float(np.average([r["r_age_reweighted"] for r in rs], weights=wd)),
