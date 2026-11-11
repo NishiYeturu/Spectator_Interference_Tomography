@@ -23,12 +23,12 @@ from pathlib import Path
 
 REG_NAME = {"d1": "Constant $d{=}1$", "burst": "Bursty $d{\\in}\\{1,3\\}$", "d2": "Constant $d{=}2$"}
 ARM_NAME = {
-    ("split", "a0.2"): "Drift, split conformal",
-    ("rate", "p0.2"): "Drift, rate tracking",
-    ("lsplit", "a0.2"): "Learned, split conformal",
-    ("lrate", "p0.2"): "Learned, rate tracking",
-    ("random", "p0.25"): "Random, $p{=}0.25$",
-    ("oracle", ""): "Oracle (uses label)",
+    ("split", "a0.2"): "Drift, split",
+    ("rate", "p0.2"): "Drift, rate",
+    ("lsplit", "a0.2"): "Learned, split",
+    ("lrate", "p0.2"): "Learned, rate",
+    ("random", "p0.25"): "Random 0.25",
+    ("oracle", ""): "Oracle",
 }
 
 
@@ -153,14 +153,15 @@ def main() -> None:
         "\\caption{Primary contrasts at $\\alpha$ or target rate $0.2$, pooled over levels. Cost is requests per"
         " control step; ``Fixed'' is the solve rate of the matched fixed schedule (the cheapest costing at least"
         " as much), paired by level and episode. $\\Delta$ in percentage points with paired-bootstrap 95\\% CI;"
-        " $p_{\\mathrm{Holm}}$ is exact McNemar, Holm-adjusted over the eight primary contrasts."
-        " $^\\dagger$Reference rows, not tested.}",
+        " $p_{\\mathrm{H}}$: exact McNemar, Holm-adjusted over the eight primary contrasts."
+        " Split: split-conformal threshold; rate: label-free rate tracking. $^\\dagger$Reference rows, not tested;"
+        " the oracle uses the simulation-only label.}",
         "\\label{tab:primary}",
         "\\setlength{\\tabcolsep}{2.6pt}",
         "\\footnotesize",
         "\\begin{tabular}{@{}llrrrlr@{}}",
         "\\toprule",
-        "Delay & Trigger & Cost & Solve & Fixed & $\\Delta$ [95\\% CI] & $p_{\\mathrm{Holm}}$ \\\\",
+        "Delay & Trigger & Cost & Solve & Fixed & $\\Delta$ [95\\% CI] & $p_{\\mathrm{H}}$ \\\\",
         "\\midrule",
         *body,
         "\\bottomrule",

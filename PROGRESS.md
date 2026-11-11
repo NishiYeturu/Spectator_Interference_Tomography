@@ -1,46 +1,56 @@
 # Progress
 
-Read this first. Do not redo finished work.
+Read this first, and don't redo finished work.
 
 ## Where things are
 
-- Code, tests (23 passing) and the frozen protocol are on branch `reckon/main` of the private
-  repository `ayaan-kk/SIT-2` (a new repository could not be created from the cloud session).
-- Local working copy in the cloud session: `/home/claude/reckon`; upstream code in
-  `/home/claude/third_party/rtc`; policies in `/home/claude/assets/rtc/bc/31/policies`;
-  Python environment `/home/claude/envs/kinetix`. If the cloud workspace was reset, rebuild from
-  `environments/kinetix/PINS.md`.
+- **Repository.** Code, tests (26 passing), the frozen protocol and results live on branch `reckon/main` of the private repository `ayaan-kk/SIT-2`. A separate repository couldn't be created from the cloud session.
+- **Cloud session paths.**
+  - Working copy: `/home/claude/reckon`
+  - Upstream code: `/home/claude/third_party/rtc`
+  - Policies: `/home/claude/assets/rtc/bc/31/policies`
+  - Python environment: `/home/claude/envs/kinetix`
+- **If the workspace was reset,** rebuild from `environments/kinetix/PINS.md`.
 
 ## Done
 
-- Executor with fake-environment tests; parity with upstream on `grasp_easy` (0.95 solved with no
-  delay, 0.50 at delay 4 and horizon 4, 64 episodes each, both implementations).
-- Prior-work check: `docs/NOVELTY.md`. Verdict: an evaluation study, not a new method.
-- Protocol frozen: `docs/PROTOCOL.md`.
+- **Executor and parity.** The executor has fake-environment tests and matches upstream (G2).
+- **Prior work.** Checked in `docs/NOVELTY.md`: this is an evaluation study, not a new method.
+- **Protocol.** Frozen in `docs/PROTOCOL.md` (tag `t2-protocol-frozen`). Deviations were dated before the first test-seed run.
+- **Venue rules.** Checked on 2026-11-11 and recorded in `docs/VENUE_RULES.md`. RA-L is double-anonymous, 6 pages including references, and requires an AI disclosure in the Acknowledgments.
+- **Test campaign.** `grasp_easy` is complete (2026-11-11 11:05Z, 56 runs).
+- **Pipeline from results to paper.** All of it is written and tested on partial data:
+  - `analyze.py` writes the tables.
+  - `figures.py` draws the three figures.
+  - `naive_q.py` checks Proposition 1 and reruns the naive arm, which is also the G7 byte-identical rerun check.
+  - `make_tex.py` writes `numbers.tex`, `tab_primary.tex`, `tab_calibration.tex` and copies the figures.
 
 ## In flight
 
-- Development pilot (seeds 502, 1000): `/home/claude/logs/pilot1.log`.
-- Test campaign: `tools/run_campaign.sh test 110`, repeated until six levels have a `DONE` file
-  under `results/kinetix/test/`. Each call runs at most 110 minutes. After each call: commit
-  `results/kinetix` (step logs are git-ignored) and push to `store reckon/main`.
+- **Test campaign.** Run `tools/run_campaign.sh test 112` repeatedly until all six levels have a `DONE` file under `results/kinetix/test/`.
+  - Each call runs at most 112 minutes and needs these environment variables: `RECKON_RTC_DIR`, `RECKON_RTC_POLICIES`, `PYTHON`.
+  - After each call, commit `results/kinetix` and push to `store reckon/main`. Step logs are git-ignored.
 
 ## Next actions
 
-1. Keep relaunching the campaign until six levels are done (about 17 hours of simulation).
-2. `python experiments/kinetix/analyze.py --phase test --out results/kinetix/test_report`.
-   Before reporting, restrict the Holm correction to the 12 primary contrasts in the protocol.
-3. Figures (cost against solve rate per regime; nominal against empirical false-trigger rate),
-   then the manuscript in `paper/track2_ieee/` with the IEEEtran class. Cite only entries in
-   `docs/NOVELTY.md`; fields marked UNVERIFIED must be checked first.
-4. Independent review of statistics and claims before calling the draft done.
+1. Finish the six primary levels. Then run the secondary d2 study: `--regimes d2` through `campaign.py`, one level at a time.
+2. Generate the report and figures:
+   - `python experiments/kinetix/naive_q.py --phase test --out results/kinetix/test_report/naive_prediction.json`
+   - `python experiments/kinetix/analyze.py --phase test --out results/kinetix/test_report`
+   - `python experiments/kinetix/figures.py --report results/kinetix/test_report`
+   - `python experiments/kinetix/make_tex.py --report results/kinetix/test_report --paper paper/track2_ieee`
+3. Gate G5: check that every primary contrast's pooled half-width is at most 4 points. If not, run one more block on seed 2001 for the fixed schedules and the four primary arms.
+4. Write the results prose, using only `\Num{...}` macros. Build the review PDF, which must be 6 pages or fewer and anonymous.
+5. Gate G9: independent review. Fix what it finds.
+6. Write the owner documents (`OWNERSHIP.md`, `docs/OWNER_GUIDE.md`, `PORTFOLIO_SUMMARY.md`) and the submission package.
 
 ## Owner actions at the end
 
-- Submit the manuscript and post to arXiv (needs an endorsement).
-- Decide whether to move this branch into its own repository.
+- **Anonymous mirror.** Create one on anonymous.4open.science; it needs a GitHub login. Put its URL in `main.tex` before submitting.
+- **Submission.** Submit to RA-L through PaperPlaza. Posting to arXiv is optional and needs an endorsement; the arXiv version must match the submitted one.
+- **Repository.** Decide whether to move this branch into its own repository.
 
 ## Not in this run
 
-- Anything needing a graphics card: the model speed-up track and the second simulator.
+- Anything that needs a graphics card: the model speed-up track and the second simulator.
 - The unpushed work in the three recovery files of the original study.

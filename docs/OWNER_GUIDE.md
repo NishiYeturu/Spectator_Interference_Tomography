@@ -1,0 +1,135 @@
+# Owner guide: understand and defend Reckon
+
+Work through this guide before you submit or talk about the project. Each section ends with
+questions to answer **out loud, without looking**. If you get stuck, the file named in brackets
+has the answer.
+
+---
+
+## 1. The problem in one paragraph
+
+Large robot policies predict a *chunk* of future actions per call (here H = 8). A call takes time,
+so on a real robot the old chunk keeps running while the next is computed. When the new chunk
+arrives, it was computed from an observation that is now d steps old, so its first d actions are
+already in the past and are dropped. Every call costs compute, so a policy can call on a
+fixed schedule (every s steps) or only when its plan looks stale. **The question:** at the same
+number of calls, does deciding *when* to call help? And if you set a threshold to get a target
+false-alarm rate, does that rate hold once the trigger starts changing what the robot sees?
+
+**Questions**
+- What is an action chunk, and why does inference delay make execution asynchronous?
+- Why are the first d actions of a new chunk dropped? [src/reckon/kinetix/executor.py, `arrive`]
+- What is "cost" in this paper? (Requests per control step, forced and audit requests included.)
+
+## 2. The simulator and the policies
+
+- **Simulator:** Kinetix, a 2-D physics simulator in JAX, with six levels.
+- **Policies:** the flow-matching policies released with the real-time chunking (RTC) paper. Five flow steps, chunk length 8. We do not train them.
+- **New chunks:** generated with RTC's guided sampling, so a new chunk continues the one being executed. Our per-environment version matches upstream to 1e-4 [tests/test_guided_parity.py].
+- **Parity:** our executor reproduces upstream's own evaluation (G2) [PROGRESS.md, docs/QUALITY_GATES.md].
+
+**Questions**
+- Why switch from unguided to guided chunks, and when was that decided? (Before any test-seed run; protocol deviation 1. Unguided resampling made frequent re-querying *worse*, which would have confounded the question.)
+- What does "first episode per environment" mean, and why use it? (It matches how upstream reports results, and each environment then contributes one independent episode.)
+
+## 3. The staleness label (simulation only)
+
+At every step we also sample a fresh chunk at the current state. D is the RMS difference between
+the executing chunk and the fresh one over the two actions after the delay. A step is *normal* if
+D < ε, where ε is the 0.9 quantile of D when the policy is re-queried every step with no delay.
+A *false trigger* is a trigger at an eligible normal step.
+
+**Questions**
+- Why is the label unavailable on a real robot? (It needs an extra policy call at every step.)
+- Which calibrators may use it, and which may not? (Only `trackfull` and the oracle use it at every step. The deployable ones see it only when a request was made, which is when a real robot would see the new chunk.)
+
+## 4. The arms
+
+| Arm | What it does |
+|---|---|
+| Fixed s | Request every s steps |
+| Random p | Request with probability p at each eligible step: the **control** that spends without timing |
+| Oracle | Request exactly when the step is not normal (uses the label): an upper bound on what timing can buy |
+| Split (drift / learned) | Fixed threshold from split conformal on one score per episode of a calibration run |
+| Track full / IPW / naive | Online quantile tracking, fed by every label, by request labels plus weighted audits, or by request labels alone |
+| Rate (drift / learned) | Label-free tracking that drives the trigger rate to a target |
+
+The drift score is the RMS distance between the current observation and the one the executing chunk
+was computed from. The learned score is a logistic regression of "stale" on per-dimension drift and
+chunk age, fit on separate rollouts.
+
+**Questions**
+- Why is the random trigger the most important baseline? (Without it, a gain could come from *spending differently* rather than from *timing*.)
+- How is each arm matched to a fixed schedule? (The cheapest fixed schedule that costs at least as much. That is conservative for the trigger.)
+
+## 5. Statistics
+
+- **Episodes:** 128 per arm per level and regime, on held-out seeds, paired across arms by environment index (same initial states).
+- **Effect size:** paired difference in solve rate against the matched fixed schedule, with a paired-bootstrap 95% CI.
+- **Test:** exact McNemar, the right test for paired binary outcomes.
+- **Multiplicity:** Holm correction over the **eight pre-registered primary contrasts**: {drift, learned} × {split, rate} × {constant, bursty}. Every other p-value is descriptive.
+- **Rates:** episode bootstrap for ratio rates such as false triggers per eligible normal step. Episodes are the independent unit, not steps.
+
+**Questions**
+- Why McNemar and not a two-proportion z-test? (The samples are paired.)
+- Why bootstrap over episodes and not over steps? (Steps within an episode are correlated.)
+- What is the gate G5, and why is it not a p-hacking rule? (It is about precision only: it adds a block if an interval is too *wide*, whatever the direction, for every arm, never selectively.)
+
+## 6. Proposition 1 (the theory contribution)
+
+The naive calibrator updates τ only at labelled steps. Every alarm triggers a request, so every
+alarm is labelled. A non-alarm step is labelled only with probability q (audits and forced
+refreshes). At equilibrium the expected update is zero:
+
+    r(1 − α) = α q (1 − r)  ⇒  r = α q / (1 − α + α q) < α  when q < 1.
+
+So it **under-triggers**: too few false alarms, and too few refreshes. With inverse-probability
+weights (each audited non-alarm weighted 1/a), the expected update is r(1 − α) − (1 − r)α, which
+is zero at r = α, so the bias disappears. We measure q directly and compare the prediction with the
+measured rate [experiments/kinetix/naive_q.py].
+
+**Questions**
+- Derive the formula on a whiteboard.
+- Why do forced refreshes make the bias smaller? (They raise q.)
+- What does the measured rate being near the prediction tell you, and what would a large gap mean? (A gap means the fixed-point assumption fails, for example a non-stationary score.)
+
+## 7. What the results say
+
+Read `paper/track2_ieee/main.pdf`, section Results, and the tables `tab_primary.tex` and
+`tab_calibration.tex`. Be ready to state:
+- the pooled difference of each primary contrast, with its CI and adjusted p-value;
+- whether triggers beat the random control at a similar cost;
+- how much of the oracle's gain the deployable triggers recover;
+- how far split-conformal thresholds drift from their nominal rate once deployed, and in which direction.
+
+Never round in your favour. If a CI includes zero, say "no detectable difference at this sample size".
+
+## 8. Reviewer objections and honest answers
+
+| Objection | Answer |
+|---|---|
+| "Simulation only, 2-D tasks." | True and stated. The question is about execution timing and calibration under feedback, which the simulator isolates cleanly: delay, label, budget. Hardware is future work. |
+| "The label needs an extra call per step." | Yes. It defines the ground truth only. Deployable calibrators see it only at requests, and the rate-tracking triggers use no label. |
+| "Drift is a weak score." | Deliberately simple. The learned score is the stronger variant, and the oracle bounds both. |
+| "Why not compare with PACE / AutoHorizon?" | Those choose horizons from model internals and are mostly evaluated synchronously. Our question is budget-matched timing under delay. They are cited, not reimplemented, because their code and models differ. |
+| "Holm over 8 contrasts is arbitrary." | It was frozen before any test-seed run (docs/PROTOCOL.md, tag `t2-protocol-frozen`). |
+| "Small effects." | Effects are reported with intervals whatever their size. G5 fixes precision, not significance. |
+
+## 9. Code map
+
+- `src/reckon/kinetix/executor.py`: asynchronous execution, triggers, calibrators, logs (JAX `lax.scan`).
+- `src/reckon/kinetix/sim.py`: Kinetix environment and policy loading, guided sampling, episode summaries.
+- `src/reckon/calibration.py`, `src/reckon/stats.py`: conformal threshold and statistics.
+- `experiments/kinetix/campaign.py`: every run in the protocol (resumable).
+- `experiments/kinetix/analyze.py`, `figures.py`, `make_tex.py`, `naive_q.py`: from saved runs to the PDF.
+- `docs/PROTOCOL.md`, `docs/QUALITY_GATES.md`, `docs/NOVELTY.md`, `docs/VENUE_RULES.md`.
+
+## 10. Reproduce one number yourself
+
+```bash
+# environment: environments/kinetix/PINS.md
+python experiments/kinetix/analyze.py --phase test --out /tmp/report
+grep '^d1,split,a0.2' /tmp/report/pooled.csv
+```
+The tables' SHA-256 hashes are in `results/kinetix/test_report/provenance.json`. Yours should
+match.

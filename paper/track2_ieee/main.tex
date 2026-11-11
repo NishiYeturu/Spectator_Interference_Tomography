@@ -2,10 +2,12 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 \newtheorem{proposition}{Proposition}
 \newcommand{\pending}[1]{\textcolor{red}{[[RESULT PENDING: #1]]}}
+\InputIfFileExists{numbers.tex}{}{\newcommand{\Num}[4]{\pending{#1/#2/#3/#4}}}
 \InputIfFileExists{results.tex}{}{}
 % Review mode: anonymous build for double-anonymous review (RA-L). Camera-ready: \reviewfalse.
 \newif\ifreview
@@ -142,7 +144,8 @@ sequence. Labels arrive with the requested chunk. We compare three label sources
 (possible only in simulation); request-time labels only (\emph{naive}); and request-time labels with
 random audit requests of probability $a$, weighted by $1/a$ (\emph{IPW})~\cite{talli2026ocsp,zhao2024iqt}.
 \emph{Rate tracking} uses no label: the same update over all eligible steps drives the trigger rate
-to a target.
+to a target. Online calibrators keep one threshold for all parallel environments of a run and
+update it with their summed feedback, as a fleet sharing a threshold would.
 
 \begin{proposition}\label{prop:naive}
 Consider the naive calibrator at a fixed point where every alarm issues a request and a non-alarm
@@ -180,6 +183,34 @@ for the drift and learned triggers with split and rate calibration at $0.2$ in b
 (eight contrasts, exact McNemar tests, Holm correction, paired bootstrap intervals).
 
 \section{Results}\label{sec:results}
+\InputIfFileExists{tab_primary.tex}{}{}
+\IfFileExists{figures/effects.pdf}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/effects.pdf}
+\caption{Paired difference in solve rate against the matched fixed schedule, pooled over levels,
+with 95\% paired-bootstrap intervals. Filled markers: split-conformal thresholds; hollow: rate
+tracking. The oracle uses the simulation-only label and bounds what timing alone can buy.}
+\label{fig:effects}
+\end{figure*}}{}
+\IfFileExists{figures/frontier.pdf}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/frontier.pdf}
+\caption{Solve rate against inference cost, pooled over levels. The black line joins the fixed
+schedules; points above it buy more success per request.}
+\label{fig:frontier}
+\end{figure*}}{}
+\InputIfFileExists{tab_calibration.tex}{}{}
+\IfFileExists{figures/calibration.pdf}{%
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/calibration.pdf}
+\caption{Empirical false-trigger rate of each calibrator at nominal $\alpha=0.2$, pooled over levels,
+with the rate Proposition~\ref{prop:naive} predicts for the request-label calibrator from its
+measured labelling probability $q$.}
+\label{fig:calibration}
+\end{figure*}}{}
 \ResultsText{}
 
 \section{Limitations}
