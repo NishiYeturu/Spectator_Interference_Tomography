@@ -70,8 +70,8 @@ EFFECT_ROWS = [  # (arm, par, label, colour, marker, filled)
     ("rate", "p0.2", "Drift, rate tracking", BLUE, "o", False),
     ("lsplit", "a0.2", "Learned, split conformal", ORANGE, "s", True),
     ("lrate", "p0.2", "Learned, rate tracking", ORANGE, "s", False),
-    ("random", "p0.25", "Random (rate control)", MUTED, "D", False),
-    ("oracle", "", "Oracle (uses the label)", INK, "*", True),
+    ("random", "p0.1", "Random trigger, $p=0.1$", MUTED, "D", False),
+    ("oracle", "", "Label-based reference", INK, "*", True),
 ]
 
 
@@ -138,7 +138,7 @@ def frontier(rows: list[dict], out: Path) -> None:
             ax.annotate("fixed schedules", (fx[-1]["rate"], 100 * fx[-1]["solved"]), xytext=(-2, -9),
                         textcoords="offset points", ha="right", va="top", fontsize=6.5, color=INK2)  # fmt: skip
         if orc:
-            ax.annotate("oracle", (orc[0]["rate"], 100 * orc[0]["solved"]), xytext=(14, -14), textcoords="offset points",
+            ax.annotate("label-based", (orc[0]["rate"], 100 * orc[0]["solved"]), xytext=(14, -14), textcoords="offset points",
                         ha="left", va="top", fontsize=6.5, color=INK2,
                         arrowprops={"arrowstyle": "-", "color": MUTED, "lw": 0.5, "shrinkA": 0, "shrinkB": 4})  # fmt: skip
         ax.set_title(REGIMES[g], pad=6, loc="left")
@@ -162,7 +162,7 @@ def frontier(rows: list[dict], out: Path) -> None:
         Line2D([], [], color=BLUE, marker="o", mfc=SURFACE, ls="none", ms=4.2, label="Drift, rate tracking"),
         Line2D([], [], color=ORANGE, marker="s", ls="none", ms=4.2, label="Learned, split conformal"),
         Line2D([], [], color=ORANGE, marker="s", mfc=SURFACE, ls="none", ms=4.2, label="Learned, rate tracking"),
-        Line2D([], [], color=INK, marker="*", ls="none", ms=7, label="Oracle (uses the label)"),
+        Line2D([], [], color=INK, marker="*", ls="none", ms=7, label="Label-based reference"),
     ]
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.17),
                handletextpad=0.4, columnspacing=1.2)  # fmt: skip

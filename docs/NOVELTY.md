@@ -66,12 +66,9 @@ Consequences for the manuscript:
 | Kinetix | Kinetix: Investigating the Training of General Agents through Open-Ended Physics-Based Control Tasks | Matthews, Beukman, Lu, et al. | 2024 | ICLR 2025 | 2410.23208 |
 | pi0 | π0: A Vision-Language-Action Flow Model for General Robot Control | Black, Brown, Driess, et al. | 2024 | RSS 2025 | 2410.24164 |
 
-Not read, and possibly relevant: two NeurIPS 2026 papers seen only as titles ("When Delay Meets
-Distribution Shift: Evaluating Asynchronous Vision-Language-Action Policies"; "Rank-Preserving,
-Threshold-Breaking: Post-Training Silently Decalibrates Inherited Safety Monitors in VLA
-Policies"), and several adaptive-horizon preprints seen only as abstracts (2606.11408,
-2608.03483, 2511.19433, 2610.19656, 2609.00908, 2608.04246, 2503.16809, 2604.17984). An
-independent second search has not been run.
+Read on 2026-11-11 (abstracts on the NeurIPS 2026 virtual site) and now cited:
+- Kurapati, Raju, Saini, Gouru, "When Delay Meets Distribution Shift: Evaluating Asynchronous Vision-Language-Action Policies" (https://neurips.cc/virtual/2026/162917). Fixed pi0.5 checkpoint on LIBERO and LIBERO-Plus, naive async against RTC with +200 ms delay; action coverage, not distribution shift, drives the failures. No re-query trigger. Does not overlap C1 or C2.
+- Bysani, "Rank-Preserving, Threshold-Breaking: Post-Training Silently Decalibrates Inherited Safety Monitors in VLA Policies" (https://neurips.cc/virtual/2026/162893). Conformal failure-probe thresholds lose coverage (0.77 to 0.41 against 0.90) after 4-bit quantization while AUC is unchanged; a label-free realignment restores it. Same kind of shift as C1 but caused by a model change, not by the trigger's own feedback. Supports, does not pre-empt, C1.
 
 ## G10 venue check (2026-11-11)
 

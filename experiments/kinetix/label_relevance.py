@@ -25,9 +25,10 @@ from analyze import load  # noqa: E402
 
 
 def spearman(x: np.ndarray, y: np.ndarray) -> float:
-    rx = np.argsort(np.argsort(x)).astype(float)
-    ry = np.argsort(np.argsort(y)).astype(float)
-    return float(np.corrcoef(rx, ry)[0, 1])
+    """Spearman correlation with average ranks for ties (solve rates on 128 episodes tie often)."""
+    from scipy.stats import rankdata
+
+    return float(np.corrcoef(rankdata(x), rankdata(y))[0, 1])
 
 
 def partial(r_xy: float, r_xz: float, r_yz: float) -> float:

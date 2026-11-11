@@ -4,8 +4,8 @@
    "level": "cartpole_thrust",
    "regime": "burst",
    "arms": 24,
-   "rho_stale_solved": -0.8991304347826086,
-   "rho_rate_solved": 0.8304347826086955,
+   "rho_stale_solved": -0.915791402988841,
+   "rho_rate_solved": 0.8390000778699874,
    "rho_rate_stale": -0.9365217391304346,
    "points": [
     {
@@ -201,14 +201,14 @@
      "request_rate": 0.1839871194379391
     }
    ],
-   "partial_stale_solved_given_rate": -0.6215641952411071
+   "partial_stale_solved_given_rate": -0.6816816216514765
   },
   {
    "level": "cartpole_thrust",
    "regime": "d1",
    "arms": 24,
-   "rho_stale_solved": -0.7399999999999999,
-   "rho_rate_solved": 0.7095652173913043,
+   "rho_stale_solved": -0.755057039417831,
+   "rho_rate_solved": 0.7197327334801545,
    "rho_rate_stale": -0.96,
    "points": [
     {
@@ -404,14 +404,14 @@
      "request_rate": 0.1839976026370992
     }
    ],
-   "partial_stale_solved_given_rate": -0.2981127682838117
+   "partial_stale_solved_given_rate": -0.3298189218786011
   },
   {
    "level": "catapult",
    "regime": "burst",
    "arms": 24,
-   "rho_stale_solved": -0.3460869565217391,
-   "rho_rate_solved": 0.32260869565217387,
+   "rho_stale_solved": -0.3661382378833447,
+   "rho_rate_solved": 0.3443183190583539,
    "rho_rate_stale": -0.9130434782608695,
    "points": [
     {
@@ -607,14 +607,14 @@
      "request_rate": 0.1814920333438852
     }
    ],
-   "partial_stale_solved_given_rate": -0.13348153242478486
+   "partial_stale_solved_given_rate": -0.13517257052883608
   },
   {
    "level": "catapult",
    "regime": "d1",
    "arms": 24,
-   "rho_stale_solved": -0.2573913043478261,
-   "rho_rate_solved": 0.22869565217391302,
+   "rho_stale_solved": -0.2623672824093593,
+   "rho_rate_solved": 0.24537006643931772,
    "rho_rate_stale": -0.9069565217391303,
    "points": [
     {
@@ -810,14 +810,14 @@
      "request_rate": 0.1774918881994649
     }
    ],
-   "partial_stale_solved_given_rate": -0.12187039747257666
+   "partial_stale_solved_given_rate": -0.097532932012162
   },
   {
    "level": "grasp_easy",
    "regime": "burst",
    "arms": 24,
-   "rho_stale_solved": -0.3478260869565217,
-   "rho_rate_solved": 0.1826086956521739,
+   "rho_stale_solved": -0.36466079658426254,
+   "rho_rate_solved": 0.19134794513166972,
    "rho_rate_stale": -0.9243478260869564,
    "points": [
     {
@@ -1013,14 +1013,14 @@
      "request_rate": 0.17812625653397668
     }
    ],
-   "partial_stale_solved_given_rate": -0.47724672836865284
+   "partial_stale_solved_given_rate": -0.5014376004837595
   },
   {
    "level": "grasp_easy",
    "regime": "d1",
    "arms": 24,
-   "rho_stale_solved": -0.49304347826086947,
-   "rho_rate_solved": 0.47391304347826085,
+   "rho_stale_solved": -0.49683787495681847,
+   "rho_rate_solved": 0.46488266361598335,
    "rho_rate_stale": -0.9278260869565217,
    "points": [
     {
@@ -1216,14 +1216,14 @@
      "request_rate": 0.18217293078660915
     }
    ],
-   "partial_stale_solved_given_rate": -0.16237540202002268
+   "partial_stale_solved_given_rate": -0.19835437652336413
   },
   {
    "level": "hard_lunar_lander",
    "regime": "burst",
    "arms": 24,
-   "rho_stale_solved": -0.2208695652173913,
-   "rho_rate_solved": 0.2078260869565217,
+   "rho_stale_solved": -0.23846821042310784,
+   "rho_rate_solved": 0.2301086237108587,
    "rho_rate_stale": -0.9478260869565217,
    "points": [
     {
@@ -1419,14 +1419,14 @@
      "request_rate": 0.1873212583412774
     }
    ],
-   "partial_stale_solved_given_rate": -0.07660192440682867
+   "partial_stale_solved_given_rate": -0.06564498882833325
   },
   {
    "level": "hard_lunar_lander",
    "regime": "d1",
    "arms": 24,
-   "rho_stale_solved": 0.017391304347826087,
-   "rho_rate_solved": 0.08347826086956521,
+   "rho_stale_solved": 0.06198176449920397,
+   "rho_rate_solved": 0.021979349113192895,
    "rho_rate_stale": -0.9591304347826086,
    "points": [
     {
@@ -1622,14 +1622,14 @@
      "request_rate": 0.1806981519507187
     }
    ],
-   "partial_stale_solved_given_rate": 0.345623793971612
+   "partial_stale_solved_given_rate": 0.2936161581669502
   },
   {
    "level": "mjc_half_cheetah",
    "regime": "burst",
    "arms": 24,
-   "rho_stale_solved": -0.48869565217391303,
-   "rho_rate_solved": 0.4321739130434783,
+   "rho_stale_solved": -0.49224778660845886,
+   "rho_rate_solved": 0.4327933470180944,
    "rho_rate_stale": -0.9513043478260867,
    "points": [
     {
@@ -1825,14 +1825,14 @@
      "request_rate": 0.1810947204968944
     }
    ],
-   "partial_stale_solved_given_rate": -0.2790373456660497
+   "partial_stale_solved_given_rate": -0.2897913868196716
   },
   {
    "level": "mjc_half_cheetah",
    "regime": "d1",
    "arms": 24,
-   "rho_stale_solved": 0.1973913043478261,
-   "rho_rate_solved": -0.15217391304347824,
+   "rho_stale_solved": 0.18479898838144682,
+   "rho_rate_solved": -0.14154816131344863,
    "rho_rate_stale": -0.9591304347826086,
    "points": [
     {
@@ -2028,14 +2028,14 @@
      "request_rate": 0.17703820401732967
     }
    ],
-   "partial_stale_solved_given_rate": 0.18391992393041334
+   "partial_stale_solved_given_rate": 0.17505593437417816
   },
   {
    "level": "mjc_swimmer",
    "regime": "burst",
    "arms": 24,
-   "rho_stale_solved": -0.9286956521739129,
-   "rho_rate_solved": 0.9356521739130433,
+   "rho_stale_solved": -0.9242174304321584,
+   "rho_rate_solved": 0.934234867237031,
    "rho_rate_stale": -0.9695652173913042,
    "points": [
     {
@@ -2231,14 +2231,14 @@
      "request_rate": 0.18481083736927073
     }
    ],
-   "partial_stale_solved_given_rate": -0.24905102331955953
+   "partial_stale_solved_given_rate": -0.21089574125052563
   },
   {
    "level": "mjc_swimmer",
    "regime": "d1",
    "arms": 24,
-   "rho_stale_solved": -0.88,
-   "rho_rate_solved": 0.8947826086956522,
+   "rho_stale_solved": -0.8837067124121251,
+   "rho_rate_solved": 0.8976714604601193,
    "rho_rate_stale": -0.9556521739130434,
    "points": [
     {
@@ -2434,24 +2434,24 @@
      "request_rate": 0.17822980074861053
     }
    ],
-   "partial_stale_solved_given_rate": -0.18935528284118763
+   "partial_stale_solved_given_rate": -0.1991526823610638
   }
  ],
  "summary": {
   "burst": {
    "levels": 6,
-   "median_rho_stale_solved": -0.41826086956521735,
-   "median_rho_rate_solved": 0.3773913043478261,
+   "median_rho_stale_solved": -0.4291930122459018,
+   "median_rho_rate_solved": 0.38855583303822416,
    "levels_negative_stale_solved": 6,
-   "median_partial_stale_solved_given_rate": -0.26404418449280465,
+   "median_partial_stale_solved_given_rate": -0.2503435640350986,
    "levels_negative_partial": 6
   },
   "d1": {
    "levels": 6,
-   "median_rho_stale_solved": -0.3752173913043478,
-   "median_rho_rate_solved": 0.35130434782608694,
+   "median_rho_stale_solved": -0.3796025786830889,
+   "median_rho_rate_solved": 0.35512636502765055,
    "levels_negative_stale_solved": 4,
-   "median_partial_stale_solved_given_rate": -0.14212289974629966,
+   "median_partial_stale_solved_given_rate": -0.14794365426776307,
    "levels_negative_partial": 4
   }
  }
