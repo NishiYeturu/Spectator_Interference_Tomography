@@ -24,6 +24,7 @@ LEVELS = (
 )  # fmt: skip
 NUM_FLOW_STEPS = 5  # upstream evaluation default
 BLOCK = 32  # control steps simulated per compiled block
+MAX_GUIDANCE = 5.0  # upstream default
 INFO_KEYS = ("returned_episode_solved", "returned_episode_lengths", "returned_episode_returns")
 
 
@@ -49,10 +50,11 @@ def load_state_dict(path: str | Path) -> Any:
         return _ArraysOnly(f).load()
 
 
-def make(level: str, batch: int, log_features: bool = False):
+def make(level: str, batch: int, log_features: bool = False, guided: bool = True):
     """Return ``run(settings, seed) -> (logs, final_tau)`` for one level, compiled once."""
     import flax.nnx as nnx
     import jax
+    import jax.numpy as jnp
 
     rtc = Path(os.environ["RECKON_RTC_DIR"]).resolve()
     sys.path.insert(0, str(rtc / "src"))
@@ -91,7 +93,42 @@ def make(level: str, batch: int, log_features: bool = False):
             obs, state, _reward, done, info = env.step(key, state, action, env_params)
             return obs, state, done, {k: info[k] for k in INFO_KEYS}
 
-        return (lambda key, obs: policy.action(key, obs, NUM_FLOW_STEPS)), env_step
+        h = policy.action_chunk_size
+        dt = 1.0 / NUM_FLOW_STEPS
+
+        def guided_action(key, obs, prev, start, end):
+            """Real-time chunking's guided sampling (upstream ``FlowPolicy.realtime_action``,
+            "exp" schedule, guidance weight capped at 5), with the delay ``start`` and the prefix
+            horizon ``end`` given per environment instead of once for the batch."""
+
+            def flow_step(carry, _):
+                x_t, time = carry
+
+                def one(obs_i, x_i, y_i, s_i, e_i):
+                    def denoiser(x):
+                        v = policy(obs_i[None], x[None], time)[0]
+                        return x + v * (1 - time), v
+
+                    x_1, vjp_fun, v_t = jax.vjp(denoiser, x_i, has_aux=True)
+                    w = _model.get_prefix_weights(s_i, e_i, h, "exp")
+                    correction = vjp_fun((y_i - x_1) * w[:, None])[0]
+                    inv_r2 = (time**2 + (1 - time) ** 2) / ((1 - time) ** 2)
+                    c = jnp.nan_to_num((1 - time) / time, posinf=MAX_GUIDANCE)
+                    return v_t + jnp.minimum(c * inv_r2, MAX_GUIDANCE) * correction
+
+                v = jax.vmap(one)(obs, x_t, prev, start, end)
+                return (x_t + dt * v, time + dt), None
+
+            noise = jax.random.normal(key, (obs.shape[0], h, action_dim))
+            (x_1, _), _ = jax.lax.scan(flow_step, (noise, jnp.float32(0.0)), None, length=NUM_FLOW_STEPS)
+            return x_1
+
+        def policy_fn(key, obs, prev, start, end):
+            if prev is None or not guided:
+                return policy.action(key, obs, NUM_FLOW_STEPS)
+            return guided_action(key, obs, prev, start, end)
+
+        return policy_fn, env_step
 
     def first_block(p, rng):
         policy_fn, env_step = build()

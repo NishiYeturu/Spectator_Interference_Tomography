@@ -19,8 +19,9 @@ does the rate hold once the trigger itself decides which states are visited?
 - Simulator and policies: Kinetix levels with the released real-time-chunking imitation policies
   (pins in `environments/kinetix/PINS.md`), the same wrapper stack and 5 flow steps as upstream's
   evaluation. Simulation only.
-- Execution: `src/reckon/kinetix/executor.py`. New chunks are sampled without conditioning on the
-  old chunk ("naive" in upstream's terms); inpainting methods are out of scope.
+- Execution: `src/reckon/kinetix/executor.py`. New chunks are sampled with upstream's guided
+  real-time chunking ("exp" schedule, guidance weight capped at 5), conditioned on the chunk
+  being executed, with the delay and the number of actions left taken per environment.
 - Delay regimes: `d1` (1 step), `d2` (2 steps), `burst` (1 step, 3 steps while in a burst; a
   two-state Markov chain per environment, enter 0.1, exit 0.3).
 - Levels: the first six in upstream's order: `grasp_easy`, `catapult`, `cartpole_thrust`,
@@ -32,8 +33,9 @@ does the rate hold once the trigger itself decides which states are visited?
 
 ## Definitions
 
-- **Staleness label.** At every step one fresh chunk is sampled. `D` is the root-mean-square
-  difference between the next two actions about to be executed and the fresh chunk's first two.
+- **Staleness label.** At every step one fresh chunk is sampled (guided, as above). `D` is the
+  root-mean-square difference between the old chunk and the fresh one over the first two actions
+  the fresh chunk would supply if requested now (those after the delay).
   A step is *normal* when `D < eps`. `eps` is the 0.9 quantile of `D` when the policy is
   re-queried at every step with no delay (seed 3002), per level.
 - **Eligible step.** No request is in flight and at least one step has passed since the last one.
@@ -85,4 +87,10 @@ does the rate hold once the trigger itself decides which states are visited?
 
 ## Deviations
 
-None yet.
+- 2026-11-11, before any test-seed run: chunk generation changed from unconditioned sampling to
+  upstream's guided real-time chunking, and the label was moved to the actions after the delay.
+  Reason: on the development pilot (one level, 128 episodes per arm, seeds 502 and 1000),
+  unconditioned re-sampling made more frequent re-querying no better and sometimes worse, which
+  confounds "when to re-query" with switching between unrelated samples. The text above was
+  updated to match; the earlier wording is in commit `bd51ed0`. Development runs continue on
+  seeds 502 and 1000 only.

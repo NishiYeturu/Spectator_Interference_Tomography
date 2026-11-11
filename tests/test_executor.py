@@ -16,7 +16,7 @@ from reckon.kinetix.executor import rollout, settings
 H, B, T = 8, 3, 40
 
 
-def _policy(key, obs):  # obs: [B, 1] holding the step index
+def _policy(key, obs, prev, start, end):  # obs: [B, 1] holding the step index
     i = jnp.arange(H, dtype=jnp.float32)[None, :, None]
     return 1000.0 * obs[:, :, None] + i
 

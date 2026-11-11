@@ -18,10 +18,12 @@ Timeline for one environment (control step ``t``, delay ``d`` steps, chunk lengt
 Every numeric setting is a traced value, so one compiled function serves every rule, threshold
 and delay regime for a given environment and batch size.
 
-One fresh chunk is sampled at every step. It serves two purposes: it is the chunk delivered if a
-request is issued at that step, and it gives the staleness label ``D`` (the distance between the
-actions about to be executed and what the policy would do now). A step is *normal* when
-``D < eps``. Labels exist at every step only in simulation; the ``ipw`` and ``naive`` calibrators
+One fresh chunk is sampled at every step, conditioned on the chunk being executed in the way
+real-time chunking does (``policy_fn`` receives the executing chunk, the delay and the number of
+actions left, and may ignore them). It serves two purposes: it is the chunk delivered if a
+request is issued at that step, and it gives the staleness label ``D``: the distance between the
+old chunk and the fresh one over the first actions the fresh chunk would actually supply (those
+after the delay). A step is *normal* when ``D < eps``. Labels exist at every step only in simulation; the ``ipw`` and ``naive`` calibrators
 use only the labels a deployed system would see (at steps where a request was issued).
 """
 
@@ -108,7 +110,9 @@ def rollout(
 ) -> tuple[dict[str, Array], Any]:
     """Run ``num_steps`` control steps for a batch of environments.
 
-    ``policy_fn(key, obs) -> [B, H, A]`` samples one chunk per environment.
+    ``policy_fn(key, obs, prev, start, end) -> [B, H, A]`` samples one chunk per environment;
+    ``prev`` is the executing chunk aligned to the current step, ``start`` the delay in steps and
+    ``end`` the number of valid actions left in ``prev`` (0 means there is nothing to continue).
     ``env_step(key, state, action) -> (obs, state, done, info)``.
     Returns per-step logs (each ``[T, B]``, ``tau`` is ``[T]``) and the final threshold.
 
@@ -122,9 +126,9 @@ def rollout(
         return logs, (final if return_carry else final["tau"])
     b = obs0.shape[0]
     rng, key = jax.random.split(rng)
-    chunk0 = policy_fn(key, obs0)
-    h, a = chunk0.shape[1], chunk0.shape[2]
     zi = jnp.zeros(b, dtype=jnp.int32)
+    chunk0 = policy_fn(key, obs0, None, zi, zi)
+    h, a = chunk0.shape[1], chunk0.shape[2]
     carry0 = {
         "rng": rng, "obs": obs0, "env_state": env_state0,
         "chunk": chunk0, "left": zi + h, "obs_ref": obs0, "age": zi,
@@ -154,18 +158,18 @@ def _make_step(policy_fn, env_step, p, info_keys, log_features, b: int, h: int, 
         rng, k_pol, k_rand, k_aud, k_env, k_del = jax.random.split(c["rng"], 6)
         obs = c["obs"]
         c = arrive(c)
-        fresh = policy_fn(k_pol, obs)
-
         u = jax.random.uniform(k_del, (b,))
         burst = jnp.where(c["burst"], u >= p["p_exit"], u < p["p_enter"])
         d_now = jnp.where(burst, p["d_hi"], p["d_lo"]).astype(jnp.int32)
+        fresh = policy_fn(k_pol, obs, c["chunk"], d_now, c["left"])
 
-        # staleness label: what is about to be executed against what the policy would do now
+        # staleness label: the old plan against the fresh one, over the first actions the fresh
+        # chunk would supply if requested now (indices d .. d + window - 1)
         idx = jnp.arange(h)[None, :]
-        m = (idx < p["label_window"]) & (idx < c["left"][:, None])
+        m = (idx >= d_now[:, None]) & (idx < d_now[:, None] + p["label_window"]) & (idx < c["left"][:, None])
         dist = jnp.sqrt(jnp.mean((c["chunk"] - fresh) ** 2, axis=-1))
         label = jnp.sum(dist * m, axis=1) / jnp.maximum(jnp.sum(m, axis=1), 1)
-        label = jnp.where(c["left"] > 0, label, jnp.inf)
+        label = jnp.where(jnp.sum(m, axis=1) > 0, label, jnp.inf)  # nothing left to compare: stale
         normal = label < p["eps"]
 
         absdiff = jnp.abs(obs - c["obs_ref"])
