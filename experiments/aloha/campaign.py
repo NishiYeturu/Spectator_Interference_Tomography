@@ -65,6 +65,7 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=100)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--regimes", default="d1,burst")
+    ap.add_argument("--feature-batch", type=int, default=FEATURE_BATCH, help="smoke tests only")
     ap.add_argument("--only", default="", help="comma list of run-name prefixes to run (pilot timing only)")
     ap.add_argument("--max-minutes", type=float, default=1e9)
     a = ap.parse_args()
@@ -78,7 +79,7 @@ def main() -> None:
     def get_run(features: bool = False):
         key = "feat_run" if features else "run"
         if state[key] is None:
-            state[key] = sim.make(a.task, FEATURE_BATCH if features else a.batch, a.policy_dir, a.workers)
+            state[key] = sim.make(a.task, a.feature_batch if features else a.batch, a.policy_dir, a.workers)
         return state[key]
 
     def execute(name: str, seed: int, keep_steps: bool = False, **kw):

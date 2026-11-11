@@ -31,6 +31,8 @@ Read this first, and don't redo finished work.
 - **Test campaign.** Run `tools/run_campaign.sh test 112` repeatedly until all six levels have a `DONE` file under `results/kinetix/test/`.
   - Each call runs at most 112 minutes and needs these environment variables: `RECKON_RTC_DIR`, `RECKON_RTC_POLICIES`, `PYTHON`.
   - After each call, commit `results/kinetix` and push to `store reckon/main`. Step logs are git-ignored.
+  - Incident, 2026-11-11 about 16:13 UTC: a 3-D smoke test run in the same container ran out of memory, and the kernel stopped the `hard_lunar_lander` process mid-level. Every saved run file and log line was checked and is intact; the runner moved on to `mjc_half_cheetah` and `hard_lunar_lander` resumes from its saved runs in the next block (runs are seeded and independent, so resuming changes no number). Memory-heavy jobs no longer run next to the campaign.
+- **3-D ALOHA study (secondary benchmark).** Code: `src/reckon/executor_np.py`, `src/reckon/aloha/sim.py`, `experiments/aloha/campaign.py`; plan: `docs/PROTOCOL_3D.md` (draft). Runs on the owner's laptop GPU (WSL2), set up with `tools/laptop_setup.sh`. The full pipeline passed a smoke test with 6-step episodes in the cloud.
 
 ## Next actions
 
