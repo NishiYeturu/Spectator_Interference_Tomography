@@ -38,6 +38,7 @@ Read this first, and don't redo finished work.
 2. Generate the report and figures:
    - `python experiments/kinetix/naive_q.py --phase test --out results/kinetix/test_report/naive_prediction.json`
    - `python experiments/kinetix/split_shift.py --phase test --out results/kinetix/test_report/split_shift.json` (exploratory: why split thresholds under-fire; also a second G7 rerun check)
+   - `python experiments/kinetix/label_relevance.py --phase test --out results/kinetix/test_report/label_relevance.json` (exploratory: does a lower stale fraction at equal cost go with a higher solve rate?)
    - `python experiments/kinetix/analyze.py --phase test --out results/kinetix/test_report`
    - `python experiments/kinetix/figures.py --report results/kinetix/test_report`
    - `python experiments/kinetix/make_tex.py --report results/kinetix/test_report --paper paper/track2_ieee`
