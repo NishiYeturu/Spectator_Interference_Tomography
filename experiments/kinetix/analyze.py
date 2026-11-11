@@ -17,8 +17,7 @@ import numpy as np
 from reckon.stats import holm, mcnemar_exact, paired_diff_ci, ratio_ci, wilson
 
 ARM = re.compile(r"^(?P<regime>[a-z0-9]+)_(?P<arm>[a-z]+)(?:_(?P<par>[asp][0-9.]+))?__s(?P<seed>\d+)\.npz$")
-FAMILY = {"fixed": "fixed", "split": "split", "recal": "recal", "trackfull": "trackfull",
-          "trackipw": "trackipw", "tracknaive": "tracknaive", "random": "random", "oracle": "oracle"}  # fmt: skip
+FAMILY = {"fixed", "split", "trackfull", "trackipw", "tracknaive", "random", "oracle", "rate", "lsplit", "lrate"}
 
 
 def load(root: Path) -> dict:
