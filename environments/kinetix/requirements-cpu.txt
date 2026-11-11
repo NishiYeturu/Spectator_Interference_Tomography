@@ -1,0 +1,356 @@
+absl-py==2.1.0
+    # via
+    #   chex
+    #   distrax
+    #   optax
+    #   orbax-checkpoint
+    #   tensorflow-probability
+annotated-types==0.7.0
+    # via pydantic
+antlr4-python3-runtime==4.9.3
+    # via
+    #   hydra-core
+    #   omegaconf
+argparse==1.4.0
+black==25.1.0
+certifi==2025.1.31
+    # via
+    #   requests
+    #   sentry-sdk
+cfgv==3.4.0
+    # via pre-commit
+charset-normalizer==3.4.1
+    # via requests
+chex==0.1.88
+    # via
+    #   distrax
+    #   gymnax
+    #   jaxued
+    #   optax
+click==8.1.8
+    # via
+    #   black
+    #   wandb
+cloudpickle==3.1.1
+    # via
+    #   gym
+    #   gymnasium
+    #   tensorflow-probability
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via
+    #   click
+    #   tqdm
+    #   tyro
+contourpy==1.3.1
+    # via matplotlib
+cycler==0.12.1
+    # via matplotlib
+decorator==4.4.2
+    # via
+    #   moviepy
+    #   tensorflow-probability
+distlib==0.3.9
+    # via virtualenv
+distrax==0.1.5
+    # via
+    #   jaxued
+dm-tree==0.1.8
+    # via tensorflow-probability
+docker-pycreds==0.4.0
+    # via wandb
+docstring-parser==0.16
+    # via tyro
+einops==0.8.0
+etils==1.11.0
+    # via
+    #   optax
+    #   orbax-checkpoint
+farama-notifications==0.0.4
+    # via gymnasium
+filelock==3.17.0
+    # via virtualenv
+flax==0.10.2
+    # via
+    #   gymnax
+    #   jax2d
+    #   jaxgl
+    #   jaxued
+fonttools==4.55.8
+    # via matplotlib
+fsspec==2025.2.0
+    # via etils
+gast==0.6.0
+    # via tensorflow-probability
+gitdb==4.0.12
+    # via gitpython
+gitpython==3.1.44
+    # via wandb
+gym==0.26.2
+    # via gymnax
+gym-notices==0.0.8
+    # via gym
+gymnasium==1.0.0
+    # via gymnax
+gymnax==0.0.8
+    # via
+    #   jaxued
+hydra-core==1.3.2
+identify==2.6.6
+    # via pre-commit
+idna==3.10
+    # via requests
+imageio==2.37.0
+    # via
+    #   jaxgl
+    #   jaxued
+    #   moviepy
+imageio-ffmpeg==0.6.0
+    # via moviepy
+importlib-resources==6.5.2
+    # via etils
+jax==0.4.35
+    # via
+    #   chex
+    #   distrax
+    #   flax
+    #   gymnax
+    #   jax2d
+    #   jaxgl
+    #   jaxued
+    #   optax
+    #   orbax-checkpoint
+    # via jax-cuda12-plugin
+    # via jax
+jax2d==1.0.0
+jaxgl==1.0.1
+jaxlib==0.4.34
+    # via
+    #   chex
+    #   distrax
+    #   gymnax
+    #   jax
+    #   optax
+    #   orbax-checkpoint
+jaxued @ git+https://github.com/DramaCow/jaxued.git@62d155ae772aa2a0ecac9541d498df7ae88e6def
+kiwisolver==1.4.8
+    # via matplotlib
+markdown-it-py==3.0.0
+    # via rich
+matplotlib==3.10.0
+    # via
+    #   gymnax
+    #   jaxgl
+    #   seaborn
+mdurl==0.1.2
+    # via markdown-it-py
+ml-dtypes==0.4.1 ; python_full_version != '3.12.*' or sys_platform != 'linux'
+    # via
+    #   jax
+    #   jaxlib
+    #   tensorstore
+ml-dtypes==0.5.1 ; python_full_version == '3.12.*' and sys_platform == 'linux'
+    # via
+    #   jax
+    #   jaxlib
+    #   tensorstore
+moviepy==1.0.3
+    # via
+    #   jaxued
+msgpack==1.1.0
+    # via
+    #   flax
+    #   orbax-checkpoint
+mypy-extensions==1.0.0
+    # via black
+nest-asyncio==1.6.0
+    # via orbax-checkpoint
+nodeenv==1.9.1
+    # via pre-commit
+numpy==1.26.4
+    # via
+    #   chex
+    #   contourpy
+    #   distrax
+    #   flax
+    #   gym
+    #   gymnasium
+    #   imageio
+    #   jax
+    #   jaxgl
+    #   jaxlib
+    #   jaxued
+    #   matplotlib
+    #   ml-dtypes
+    #   moviepy
+    #   optax
+    #   orbax-checkpoint
+    #   pandas
+    #   scipy
+    #   seaborn
+    #   tensorflow-probability
+    #   tensorstore
+    # via
+    #   jax-cuda12-plugin
+    #   nvidia-cudnn-cu12
+    #   nvidia-cusolver-cu12
+    # via jax-cuda12-plugin
+    # via jax-cuda12-plugin
+    # via jax-cuda12-plugin
+    # via jax-cuda12-plugin
+    # via jax-cuda12-plugin
+    # via jax-cuda12-plugin
+    # via
+    #   jax-cuda12-plugin
+    #   nvidia-cusolver-cu12
+    # via jax-cuda12-plugin
+    # via
+    #   jax-cuda12-plugin
+    #   nvidia-cufft-cu12
+    #   nvidia-cusolver-cu12
+    #   nvidia-cusparse-cu12
+omegaconf==2.3.0
+    # via hydra-core
+opt-einsum==3.4.0
+    # via jax
+optax==0.2.4
+    # via
+    #   flax
+    #   jaxued
+orbax==0.1.9
+    # via jaxued
+orbax-checkpoint==0.5.3
+    # via
+    #   flax
+    #   jaxued
+    #   orbax
+packaging==24.2
+    # via
+    #   black
+    #   hydra-core
+    #   matplotlib
+pandas==2.2.3
+    # via
+    #   seaborn
+pathspec==0.12.1
+    # via black
+pillow==11.1.0
+    # via
+    #   imageio
+    #   jaxued
+    #   matplotlib
+platformdirs==4.3.6
+    # via
+    #   black
+    #   virtualenv
+    #   wandb
+pre-commit==4.1.0
+proglog==0.1.10
+    # via moviepy
+protobuf==5.29.3
+    # via
+    #   orbax-checkpoint
+    #   wandb
+psutil==6.1.1
+    # via wandb
+pydantic==2.10.6
+    # via wandb
+pydantic-core==2.27.2
+    # via pydantic
+pygame==2.6.1
+    # via
+    #   pygame-widgets
+pygame-widgets==1.1.6
+pygments==2.19.1
+    # via rich
+pyparsing==3.2.1
+    # via matplotlib
+python-dateutil==2.9.0.post0
+    # via
+    #   matplotlib
+    #   pandas
+pytz==2025.1
+    # via pandas
+pyyaml==6.0.2
+    # via
+    #   flax
+    #   gymnax
+    #   omegaconf
+    #   orbax-checkpoint
+    #   pre-commit
+    #   wandb
+requests==2.32.3
+    # via
+    #   moviepy
+    #   wandb
+rich==13.9.4
+    # via
+    #   flax
+    #   tyro
+safetensors==0.5.2
+scipy==1.15.1
+    # via
+    #   jax
+    #   jaxlib
+seaborn==0.13.2
+    # via
+    #   gymnax
+sentry-sdk==2.20.0
+    # via wandb
+setproctitle==1.3.4
+    # via wandb
+setuptools==75.8.0
+    # via
+    #   chex
+    #   distrax
+    #   wandb
+shtab==1.7.1
+    # via tyro
+six==1.17.0
+    # via
+    #   docker-pycreds
+    #   python-dateutil
+    #   tensorflow-probability
+smmap==5.0.2
+    # via gitdb
+tensorflow-probability==0.25.0
+    # via distrax
+tensorstore==0.1.71
+    # via
+    #   flax
+    #   orbax-checkpoint
+toolz==1.0.0
+    # via chex
+tqdm==4.67.1
+    # via
+    #   moviepy
+    #   proglog
+    #   tqdm-loggable
+tqdm-loggable==0.2
+typeguard==4.4.1
+    # via tyro
+typing-extensions==4.12.2
+    # via
+    #   chex
+    #   etils
+    #   flax
+    #   gymnasium
+    #   orbax-checkpoint
+    #   pydantic
+    #   pydantic-core
+    #   typeguard
+    #   tyro
+    #   wandb
+tyro==0.9.13
+tzdata==2025.1
+    # via pandas
+urllib3==2.3.0
+    # via
+    #   requests
+    #   sentry-sdk
+virtualenv==20.29.1
+    # via pre-commit
+wandb==0.19.6
+    # via
+    #   jaxued
+zipp==3.21.0
+    # via etils
