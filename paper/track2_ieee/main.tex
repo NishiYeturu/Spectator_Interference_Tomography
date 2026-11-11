@@ -7,18 +7,31 @@
 \newtheorem{proposition}{Proposition}
 \newcommand{\pending}[1]{\textcolor{red}{[[RESULT PENDING: #1]]}}
 \InputIfFileExists{results.tex}{}{}
+% Review mode: anonymous build for double-anonymous review (RA-L). Camera-ready: \reviewfalse.
+\newif\ifreview
+\reviewtrue
+\InputIfFileExists{mode.tex}{}{}
+\ifreview
+\hypersetup{pdfauthor={},pdftitle={When Should an Asynchronous Chunking Policy Re-Query?}}
+\else
+\hypersetup{pdfauthor={Ayaan Khan},pdftitle={When Should an Asynchronous Chunking Policy Re-Query?}}
+\fi
 
 \begin{document}
 
 \title{When Should an Asynchronous Chunking Policy Re-Query?\\
 Calibrated Refresh Triggers Under Inference Delay}
 
+\ifreview
+\author{Anonymous submission}
+\markboth{Under review}{When Should an Asynchronous Chunking Policy Re-Query?}
+\else
 \author{Ayaan~Khan%
 \thanks{A.~Khan is with the School for Engineering of Matter, Transport and Energy,
 Ira A. Fulton Schools of Engineering, Arizona State University, Tempe, AZ, USA
 (e-mail: askhan21@asu.edu).}}
-
 \markboth{Preprint}{Khan: When Should an Asynchronous Chunking Policy Re-Query?}
+\fi
 \maketitle
 
 \begin{abstract}
@@ -181,9 +194,10 @@ episodes per arm per level, so effects of a few points are near the resolution o
 
 \section*{Reproducibility}
 Code, protocol, raw per-episode outcomes and the scripts that produce every number and figure are
-in the accompanying repository. Upstream code and policies are pinned by commit and checksum.
+in the accompanying repository\ifreview{} (anonymized for review: \url{https://anonymous.4open.science/r/reckon})\fi.
+Upstream code and policies are pinned by commit and checksum.
 
-\section*{Use of AI tools}
+\section*{Acknowledgment}
 \AIDisclosure{}
 
 \bibliographystyle{IEEEtran}

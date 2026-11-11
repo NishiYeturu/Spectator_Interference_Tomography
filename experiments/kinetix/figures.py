@@ -217,7 +217,10 @@ def main() -> None:
     rep = Path(a.report)
     rows = read(rep / "pooled.csv")
     pred_path = rep / "naive_prediction.json"
-    predicted = json.loads(pred_path.read_text()) if pred_path.exists() else None
+    predicted = None
+    if pred_path.exists():  # written by naive_q.py: pooled Proposition 1 prediction per regime
+        pooled = json.loads(pred_path.read_text()).get("pooled", {})
+        predicted = {g: v["r_predicted"] for g, v in pooled.items()} or None
     effects(rows, rep)
     frontier(rows, rep)
     calibration(rows, rep, predicted)
