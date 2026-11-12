@@ -839,6 +839,426 @@
    "solved": 0.90625,
    "interp_fixed": 0.8706107636267779,
    "diff_interp": 0.03563923637322208
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "split",
+   "par": "a0.2",
+   "cost": 0.184515,
+   "solved": 0.84375,
+   "interp_fixed": 0.8173920932009168,
+   "diff_interp": 0.02635790679908323
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "split",
+   "par": "a0.2",
+   "cost": 0.207673,
+   "solved": 0.484375,
+   "interp_fixed": 0.48112229806003937,
+   "diff_interp": 0.003252701939960634
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "split",
+   "par": "a0.2",
+   "cost": 0.176004,
+   "solved": 0.929688,
+   "interp_fixed": 0.929688,
+   "diff_interp": 0.0
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "split",
+   "par": "a0.2",
+   "cost": 0.179455,
+   "solved": 0.90625,
+   "interp_fixed": 0.9362420955888701,
+   "diff_interp": -0.02999209558887006
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "split",
+   "par": "a0.2",
+   "cost": 0.197482,
+   "solved": 0.890625,
+   "interp_fixed": 0.8808143492466872,
+   "diff_interp": 0.009810650753312777
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "split",
+   "par": "a0.2",
+   "cost": 0.215962,
+   "solved": 0.664062,
+   "interp_fixed": 0.6092331377823199,
+   "diff_interp": 0.05482886221768013
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "rate",
+   "par": "p0.2",
+   "cost": 0.228804,
+   "solved": 0.875,
+   "interp_fixed": 0.8823172595265072,
+   "diff_interp": -0.007317259526507192
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "rate",
+   "par": "p0.2",
+   "cost": 0.210717,
+   "solved": 0.484375,
+   "interp_fixed": 0.4786067430028137,
+   "diff_interp": 0.005768256997186305
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "rate",
+   "par": "p0.2",
+   "cost": 0.228149,
+   "solved": 0.929688,
+   "interp_fixed": 0.8879343661122705,
+   "diff_interp": 0.04175363388772946
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "rate",
+   "par": "p0.2",
+   "cost": 0.205132,
+   "solved": 0.890625,
+   "interp_fixed": 0.930470256495842,
+   "diff_interp": -0.03984525649584203
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "rate",
+   "par": "p0.2",
+   "cost": 0.210813,
+   "solved": 0.828125,
+   "interp_fixed": 0.8817035416575985,
+   "diff_interp": -0.053578541657598455
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "rate",
+   "par": "p0.2",
+   "cost": 0.22577,
+   "solved": 0.679688,
+   "interp_fixed": 0.6374244470924885,
+   "diff_interp": 0.04226355290751149
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "lsplit",
+   "par": "a0.2",
+   "cost": 0.186246,
+   "solved": 0.8125,
+   "interp_fixed": 0.8182185828877006,
+   "diff_interp": -0.005718582887700552
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "lsplit",
+   "par": "a0.2",
+   "cost": 0.199694,
+   "solved": 0.515625,
+   "interp_fixed": 0.4825546422499496,
+   "diff_interp": 0.033070357750050405
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "lsplit",
+   "par": "a0.2",
+   "cost": 0.18746,
+   "solved": 0.945312,
+   "interp_fixed": 0.9178231087738064,
+   "diff_interp": 0.02748889122619369
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "lsplit",
+   "par": "a0.2",
+   "cost": 0.208125,
+   "solved": 0.875,
+   "interp_fixed": 0.9297974709521479,
+   "diff_interp": -0.05479747095214793
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "lsplit",
+   "par": "a0.2",
+   "cost": 0.207383,
+   "solved": 0.875,
+   "interp_fixed": 0.8864751933205389,
+   "diff_interp": -0.011475193320538923
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "lsplit",
+   "par": "a0.2",
+   "cost": 0.243816,
+   "solved": 0.671875,
+   "interp_fixed": 0.6892943867143587,
+   "diff_interp": -0.01741938671435872
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "lrate",
+   "par": "p0.2",
+   "cost": 0.1892,
+   "solved": 0.835938,
+   "interp_fixed": 0.8196290106951871,
+   "diff_interp": 0.016308989304812838
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "lrate",
+   "par": "p0.2",
+   "cost": 0.181565,
+   "solved": 0.554688,
+   "interp_fixed": 0.47439207345186296,
+   "diff_interp": 0.080295926548137
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "lrate",
+   "par": "p0.2",
+   "cost": 0.212506,
+   "solved": 0.945312,
+   "interp_fixed": 0.88294013358291,
+   "diff_interp": 0.06237186641709003
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "lrate",
+   "par": "p0.2",
+   "cost": 0.200506,
+   "solved": 0.921875,
+   "interp_fixed": 0.9315101181480735,
+   "diff_interp": -0.009635118148073496
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "lrate",
+   "par": "p0.2",
+   "cost": 0.193344,
+   "solved": 0.851562,
+   "interp_fixed": 0.874946110909421,
+   "diff_interp": -0.02338411090942094
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "lrate",
+   "par": "p0.2",
+   "cost": 0.179637,
+   "solved": 0.53125,
+   "interp_fixed": 0.5912716702973212,
+   "diff_interp": -0.060021670297321195
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.1",
+   "cost": 0.189018,
+   "solved": 0.898438,
+   "interp_fixed": 0.8195421122994653,
+   "diff_interp": 0.07889588770053468
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.1",
+   "cost": 0.194528,
+   "solved": 0.351562,
+   "interp_fixed": 0.48022865458317726,
+   "diff_interp": -0.12866665458317728
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.1",
+   "cost": 0.184807,
+   "solved": 0.882812,
+   "interp_fixed": 0.921518091333155,
+   "diff_interp": -0.038706091333154946
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.1",
+   "cost": 0.188472,
+   "solved": 0.90625,
+   "interp_fixed": 0.9342151970765114,
+   "diff_interp": -0.02796519707651135
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.1",
+   "cost": 0.190167,
+   "solved": 0.859375,
+   "interp_fixed": 0.8704406993102196,
+   "diff_interp": -0.011065699310219612
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.1",
+   "cost": 0.193648,
+   "solved": 0.65625,
+   "interp_fixed": 0.578382540182514,
+   "diff_interp": 0.077867459817486
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.25",
+   "cost": 0.245193,
+   "solved": 0.945312,
+   "interp_fixed": 0.9230397235971137,
+   "diff_interp": 0.022272276402886315
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.25",
+   "cost": 0.246146,
+   "solved": 0.4375,
+   "interp_fixed": 0.4493282935539148,
+   "diff_interp": -0.011828293553914793
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.25",
+   "cost": 0.240749,
+   "solved": 0.929688,
+   "interp_fixed": 0.8920846981175825,
+   "diff_interp": 0.03760330188241745
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.25",
+   "cost": 0.245661,
+   "solved": 0.945312,
+   "interp_fixed": 0.9236983081714155,
+   "diff_interp": 0.021613691828584525
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.25",
+   "cost": 0.244159,
+   "solved": 0.84375,
+   "interp_fixed": 0.8353141841204519,
+   "diff_interp": 0.008435815879548114
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "random",
+   "par": "p0.25",
+   "cost": 0.246741,
+   "solved": 0.648438,
+   "interp_fixed": 0.6977017663771077,
+   "diff_interp": -0.04926376637710772
+  },
+  {
+   "level": "cartpole_thrust",
+   "regime": "d2",
+   "arm": "oracle",
+   "par": "",
+   "cost": 0.307964,
+   "solved": 0.984375,
+   "interp_fixed": 0.9724795158372147,
+   "diff_interp": 0.011895484162785297
+  },
+  {
+   "level": "catapult",
+   "regime": "d2",
+   "arm": "oracle",
+   "par": "",
+   "cost": 0.301155,
+   "solved": 0.476562,
+   "interp_fixed": 0.48643876569315825,
+   "diff_interp": -0.009876765693158263
+  },
+  {
+   "level": "grasp_easy",
+   "regime": "d2",
+   "arm": "oracle",
+   "par": "",
+   "cost": 0.280641,
+   "solved": 0.9375,
+   "interp_fixed": 0.9061070130779675,
+   "diff_interp": 0.03139298692203252
+  },
+  {
+   "level": "hard_lunar_lander",
+   "regime": "d2",
+   "arm": "oracle",
+   "par": "",
+   "cost": 0.308748,
+   "solved": 0.929688,
+   "interp_fixed": 0.9411230591815869,
+   "diff_interp": -0.011435059181586937
+  },
+  {
+   "level": "mjc_half_cheetah",
+   "regime": "d2",
+   "arm": "oracle",
+   "par": "",
+   "cost": 0.29118,
+   "solved": 0.851562,
+   "interp_fixed": 0.8339798203302274,
+   "diff_interp": 0.017582179669772602
+  },
+  {
+   "level": "mjc_swimmer",
+   "regime": "d2",
+   "arm": "oracle",
+   "par": "",
+   "cost": 0.339903,
+   "solved": 0.828125,
+   "interp_fixed": 0.8290493214623081,
+   "diff_interp": -0.0009243214623081419
   }
  ],
  "pooled": {
@@ -911,6 +1331,41 @@
    "levels": 6,
    "diff_interp": 0.009563883572658805,
    "matched_cost_ratio": 1.139510700026785
+  },
+  "d2@split@a0.2": {
+   "levels": 6,
+   "diff_interp": 0.010709671020194452,
+   "matched_cost_ratio": 1.1180873891270784
+  },
+  "d2@rate@p0.2": {
+   "levels": 6,
+   "diff_interp": -0.0018259356479200701,
+   "matched_cost_ratio": 1.1325160143006765
+  },
+  "d2@lsplit@a0.2": {
+   "levels": 6,
+   "diff_interp": -0.004808564149750338,
+   "matched_cost_ratio": 1.0880504972069855
+  },
+  "d2@lrate@p0.2": {
+   "levels": 6,
+   "diff_interp": 0.010989313819204038,
+   "matched_cost_ratio": 1.0735069883286028
+  },
+  "d2@random@p0.1": {
+   "levels": 6,
+   "diff_interp": -0.00827338246417375,
+   "matched_cost_ratio": 1.086638125292717
+  },
+  "d2@random@p0.25": {
+   "levels": 6,
+   "diff_interp": 0.004805504343735649,
+   "matched_cost_ratio": 1.0429970917407987
+  },
+  "d2@oracle@-": {
+   "levels": 6,
+   "diff_interp": 0.006439084069589512,
+   "matched_cost_ratio": 1.197377145229042
   }
  }
 }

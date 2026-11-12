@@ -46,6 +46,16 @@ under constant delay and \Num{burst}{split}{a0.2}{interp}, \Num{burst}{rate}{p0.
 split, drift rate, learned split, learned rate), and the label-based trigger's become
 \Num{d1}{oracle}{-}{interp} and \Num{burst}{oracle}{-}{interp}. The conclusions do not change.
 
+\textbf{Secondary study at $d=2$.} Under constant two-step delay (Fig.~\ref{fig:frontier}, right)
+the picture repeats. The four contrasts are \Num{d2}{split}{a0.2}{diff}, \Num{d2}{rate}{p0.2}{diff},
+\Num{d2}{lsplit}{a0.2}{diff} and \Num{d2}{lrate}{p0.2}{diff}~points (drift split, drift rate, learned
+split, learned rate), none significant ($p_{\mathrm{H}}=\Num{d2}{split}{a0.2}{pholm}$ for each,
+Holm within $d=2$), with upper limits of at most \Num{d2}{lrate}{p0.2}{diffhi}~points; the
+label-based reference is \Num{d2}{oracle}{-}{diff}~points from its matched schedule. Split thresholds
+again under-fire (\Num{d2}{split}{a0.2}{ft}\% and \Num{d2}{lsplit}{a0.2}{ft}\% at a nominal 20\%),
+tracking with weighted audits reaches \Num{d2}{trackipw}{a0.2}{ft}\%, and the naive calibrator falls
+to \Num{d2}{tracknaive}{a0.2}{ft}\%.
+
 \textbf{Staleness and success (exploratory).} Across the $24$ arms of each level, arms with fewer
 stale steps solve more often, but stale fraction and cost are nearly collinear, so we report the
 partial rank correlation given cost: median \Num{burst}{relev}{-}{partial}, negative in
@@ -83,7 +93,8 @@ fixed point. We have not isolated the cause; candidates are the finite run start
 threshold, the noise of a constant-step update summed over $128$ environments, and labels arriving
 $d$ steps late. Rerunning the naive and split arms reproduced every saved summary byte for byte.}
 
-\newcommand{\ConclusionText}{On six dynamic simulated tasks with asynchronous real-time chunking,
+\newcommand{\ConclusionText}{On six dynamic simulated tasks with asynchronous real-time chunking, under constant delays of one
+and two steps and bursty delay,
 choosing when to re-query from a calibrated score showed no difference from a fixed schedule of
 matched cost, with intervals that allow gains of a few points, and a trigger that fires on the
 staleness label itself gained no more. Re-query timing is therefore unlikely to be where large gains

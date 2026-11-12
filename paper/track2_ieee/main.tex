@@ -190,7 +190,8 @@ $4$ points) was not triggered: the largest half-width is $\MaxHalfWidth$ points.
 levels~\cite{matthews2025kinetix} in the order of the RTC release, with its released flow
 policies (chunk length $8$, five flow steps)~\cite{black2025rtc}. \textbf{Delay:} constant $d=1$,
 and bursty delay that switches between $1$ and $3$ steps by a two-state Markov chain per environment
-(enter $0.1$, exit $0.3$). RTC guidance uses the released ``exp'' schedule with weight capped at $5$.
+(enter $0.1$, exit $0.3$); in a secondary study, constant $d=2$ with the same arms and the same four
+contrasts, Holm-corrected within $d=2$ (fixed before its results were analyzed). RTC guidance uses the released ``exp'' schedule with weight capped at $5$.
 \textbf{Arms:} fixed schedules over every feasible period; a random trigger with probability $0.1$,
 $0.25$, $0.5$; a label-based reference that requests exactly when the step is not normal (not
 deployable); split-calibrated
@@ -224,7 +225,7 @@ bound.}
 \centering
 \includegraphics[width=\textwidth]{figures/frontier.pdf}
 \caption{Solve rate against inference cost (log scale), pooled over levels. The black line joins the
-fixed schedules; points above it have a higher solve rate at equal cost.}
+fixed schedules; points above it have a higher solve rate at equal cost. Right: secondary study at $d=2$.}
 \label{fig:frontier}
 \end{figure*}}{}
 \InputIfFileExists{tab_calibration.tex}{}{}

@@ -1,6 +1,6 @@
 {
  "phase": "test",
- "commit": "e52c36e8b2701fffa4d5574edb306938aed4d650",
+ "commit": "9a0c3bfc8059b1296741fbb540cdd9e9331e9ab2",
  "levels": [
   "cartpole_thrust",
   "catapult",
@@ -10,8 +10,8 @@
   "mjc_swimmer"
  ],
  "sha256": {
-  "per_level.csv": "144eab56e5698cd1c45740e255b4169158ce2ed22f977d564a31fdeaf81d34d7",
-  "pooled.csv": "6dd6f174b29ffcaf9cc0aa6ceb173a42c1a1dd658535cf311888d68039214d6d"
+  "per_level.csv": "17d6b1c49e8b27dba476d88668571eee5515bb1e069879e1a9ebe80ab5c2daab",
+  "pooled.csv": "1e76dd57f5a547bcb9b8436e2aca5d07071ff3044e28cdd8397baa21c3693cdb"
  },
  "figures": [
   "effects.pdf",

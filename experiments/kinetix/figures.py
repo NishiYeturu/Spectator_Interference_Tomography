@@ -135,10 +135,10 @@ def frontier(rows: list[dict], out: Path) -> None:
         ax.plot([r["rate"] for r in orc], [100 * r["solved"] for r in orc], "*", color=INK, ms=8, mec=SURFACE, mew=0.5, zorder=5)
         # direct labels for the two references, placed clear of the data
         if fx:
-            ax.annotate("fixed schedules", (fx[-1]["rate"], 100 * fx[-1]["solved"]), xytext=(-2, -9),
-                        textcoords="offset points", ha="right", va="top", fontsize=6.5, color=INK2)  # fmt: skip
+            ax.annotate("fixed schedules", (fx[-1]["rate"], 100 * fx[-1]["solved"]), xytext=(0, 5),
+                        textcoords="offset points", ha="right", va="bottom", fontsize=6.5, color=INK2)  # fmt: skip
         if orc:
-            ax.annotate("label-based", (orc[0]["rate"], 100 * orc[0]["solved"]), xytext=(14, -14), textcoords="offset points",
+            ax.annotate("label-based", (orc[0]["rate"], 100 * orc[0]["solved"]), xytext=(16, -22), textcoords="offset points",
                         ha="left", va="top", fontsize=6.5, color=INK2,
                         arrowprops={"arrowstyle": "-", "color": MUTED, "lw": 0.5, "shrinkA": 0, "shrinkB": 4})  # fmt: skip
         ax.set_title(REGIMES[g], pad=6, loc="left")

@@ -17,6 +17,7 @@ import numpy as np
 from reckon.stats import holm, mcnemar_exact, paired_diff_ci, ratio_ci, wilson
 
 ARM = re.compile(r"^(?P<regime>[a-z0-9]+)_(?P<arm>[a-z]+)(?:_(?P<par>[asp][0-9.]+))?__s(?P<seed>\d+)\.npz$")
+PRIMARY_REGIMES = ("d1", "burst")
 FAMILY = {"fixed", "split", "trackfull", "trackipw", "tracknaive", "random", "oracle", "rate", "lsplit", "lrate"}
 
 
@@ -50,19 +51,13 @@ def matched_fixed(arms: dict, r: float) -> tuple[str, dict]:
     return pick[1], pick[2]
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--phase", required=True)
-    ap.add_argument("--root", default="results/kinetix")
-    ap.add_argument("--out", required=True)
-    a = ap.parse_args()
-    root, out = Path(a.root) / a.phase, Path(a.out)
-    out.mkdir(parents=True, exist_ok=True)
-    data = load(root)
-    rng = np.random.default_rng(0)
+def summarize(data: dict, rng: np.random.Generator, keep) -> tuple[list[dict], list[dict]]:
+    """Per-level and pooled rows for the regimes ``keep`` accepts, drawing from ``rng`` in a fixed order."""
     rows = []
     for level, regimes in data.items():
         for regime, arms in regimes.items():
+            if not keep(regime):
+                continue
             for (arm, par), s in sorted(arms.items()):
                 n = len(s["solved"])
                 lo, hi = wilson(float(s["solved"].sum()), n)
@@ -108,6 +103,25 @@ def main() -> None:
             d, dlo, dhi = paired_diff_ci(a_cat, f_cat, rng, 4000)
             row.update(diff=d, diff_lo=dlo, diff_hi=dhi, p=mcnemar_exact(a_cat, f_cat))
         pooled.append(row)
+    return rows, pooled
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--phase", required=True)
+    ap.add_argument("--root", default="results/kinetix")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    root, out = Path(a.root) / a.phase, Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    data = load(root)
+    # The secondary study (d2) gets its own random stream, so adding it leaves every bootstrap
+    # interval of the primary regimes exactly as it was.
+    rows, pooled = [], []
+    for regs, rng in ((PRIMARY_REGIMES, np.random.default_rng(0)), (None, np.random.default_rng(1))):
+        r_, p_ = summarize(data, rng, lambda g, regs=regs: (g in regs) if regs else (g not in PRIMARY_REGIMES))
+        rows += r_
+        pooled += p_
     # Holm over the protocol's primary contrasts only; every other p-value is descriptive
     primary = {("split", "a0.2"), ("lsplit", "a0.2"), ("rate", "p0.2"), ("lrate", "p0.2")}
     with_p = [r for r in pooled if "p" in r and (r["arm"], r["par"]) in primary and r["regime"] in ("d1", "burst")]
