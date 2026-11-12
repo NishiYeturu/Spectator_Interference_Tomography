@@ -106,6 +106,8 @@ def main() -> None:
             put(g, arm, par, "fixed", pct(f(r, "solved") - f(r, "diff")))
         if f(r, "p_holm") is not None:
             put(g, arm, par, "pholm", pval(f(r, "p_holm")))
+        if f(r, "p_holm_sec") is not None:  # d2 secondary study: Holm within d2
+            put(g, arm, par, "pholm", pval(f(r, "p_holm_sec")))
     levels = sorted({int(float(r["levels"])) for r in pooled})
     lines.append(f"\\newcommand{{\\NumLevels}}{{{levels[-1] if levels else 0}}}")
     half = [(f(r, "diff_hi") - f(r, "diff_lo")) / 2 for r in pooled if r.get("primary") == "1"]

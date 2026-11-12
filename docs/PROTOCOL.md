@@ -110,3 +110,7 @@ does the rate hold once the trigger itself decides which states are visited?
     contrasts use.
   Reason: the pilot measured about 150 s per run of 128 episodes on 2 CPU cores. None of these
   choices depends on which arm did better in the pilot.
+- 2026-11-11, after the primary analysis and before any `d2` result was analyzed (the `d2` files were
+  only checked to load): the secondary `d2` study tests the same four contrasts as the primary family
+  (`split_a0.2`, `lsplit_a0.2`, `rate_p0.2`, `lrate_p0.2`), exact McNemar, Holm-corrected within `d2`
+  only. These results are reported separately and do not change the primary family.

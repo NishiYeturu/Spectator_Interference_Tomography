@@ -115,6 +115,11 @@ def main() -> None:
         r["primary"] = int(r in with_p)
     for r, adj in zip(with_p, holm([r["p"] for r in with_p]), strict=True):
         r["p_holm"] = adj
+    # Secondary study (d2): the same four contrasts, Holm-corrected within d2 only, reported separately
+    sec = [r for r in pooled if "p" in r and (r["arm"], r["par"]) in primary and r["regime"] == "d2"]
+    if len(sec) == len(primary):
+        for r, adj in zip(sec, holm([r["p"] for r in sec]), strict=True):
+            r["p_holm_sec"] = adj
 
     def write_csv(name: str, table: list[dict]) -> str:
         cols = list(dict.fromkeys(k for r in table for k in r))
