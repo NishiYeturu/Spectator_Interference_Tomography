@@ -33,7 +33,7 @@ Read this first, and don't redo finished work.
 
 ## In flight
 
-- **Secondary d2 study (constant 2-step delay).** Run `REGIMES=d2 tools/run_campaign.sh test 112` repeatedly until all six levels have a `DONE_d2` file. `grasp_easy` and `catapult` are done.
+- **Secondary d2 study (constant 2-step delay).** Run `REGIMES=d2 tools/run_campaign.sh test 112` repeatedly until all six levels have a `DONE_d2` file. Five levels are done; `mjc_swimmer` is running. Test plan fixed before analysis (PROTOCOL.md, last deviation): Holm within d2 over the four primary contrasts.
   - Each call runs at most 112 minutes and needs these environment variables: `RECKON_RTC_DIR`, `RECKON_RTC_POLICIES`, `PYTHON`.
   - After each call, commit `results/kinetix` and push to `store reckon/main`. Step logs are git-ignored.
   - Incident, 2026-11-11 about 16:13 UTC: a 3-D smoke test run in the same container ran out of memory, and the kernel stopped the `hard_lunar_lander` process mid-level. Every saved run file and log line was checked and is intact; the runner moved on to `mjc_half_cheetah` and `hard_lunar_lander` resumes from its saved runs in the next block (runs are seeded and independent, so resuming changes no number). Memory-heavy jobs no longer run next to the campaign.
@@ -43,7 +43,7 @@ Read this first, and don't redo finished work.
 
 1. Finish the d2 study, then analyze it as a secondary result (same pipeline with the d2 regime).
 2. Run the 3-D study on the laptop: dev pilot, freeze `docs/PROTOCOL_3D.md` (tag `t3d-protocol-frozen`), test campaign, copy results back.
-3. Fit d2 and 3-D results into the 6-page paper (move the full calibration table to the repository if needed).
+3. Fit d2 and 3-D results into the 6-page paper (page 6 currently holds only one reference, so there is close to a page of room).
 4. Write the owner documents (`OWNERSHIP.md`, `docs/OWNER_GUIDE.md`, `PORTFOLIO_SUMMARY.md`) and the submission package.
 
 Commands used for the primary report (already run; rerun after any change to results):
