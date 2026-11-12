@@ -165,6 +165,7 @@ Never round in your favour. If a CI includes zero, say "no detectable difference
 - `experiments/kinetix/analyze.py`, `figures.py`, `make_tex.py`, `naive_q.py`, `split_shift.py`, `label_relevance.py`, `sensitivity_interp.py`: from saved runs to the PDF.
 - `src/reckon/executor_np.py`, `src/reckon/aloha/sim.py`, `experiments/aloha/campaign.py`, `docs/PROTOCOL_3D.md`: the 3-D ALOHA study (PyTorch, run on a GPU).
 - `docs/PROTOCOL.md`, `docs/QUALITY_GATES.md`, `docs/NOVELTY.md`, `docs/VENUE_RULES.md`.
+- `experiments/kinetix/naive_dynamics.py`: exploratory; Proposition 1 gap by quarter of the run.
 
 ## 10. Reproduce one number yourself
 
