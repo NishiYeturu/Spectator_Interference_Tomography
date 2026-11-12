@@ -27,7 +27,8 @@ a threshold calibrated for a 20% false-alarm rate keep that rate once the trigge
 ## Status
 
 - Paper: 6-page IEEE RA-L draft (double-anonymous), independently reviewed, every finding fixed.
-- In progress: a secondary study at a 2-step delay; a 3-D bimanual benchmark (MuJoCo ALOHA with ACT policies) on a laptop GPU.
+- Done: a secondary study at a 2-step delay, test plan fixed before analysis. It repeats both findings: no contrast significant (largest estimate +0.9, upper limit +4.7), split thresholds at 13.8% and 15.5% for a nominal 20%.
+- In progress: a 3-D bimanual benchmark (MuJoCo ALOHA with ACT policies) on a laptop GPU.
 - Target venue: IEEE Robotics and Automation Letters; backups IEEE Transactions on Robot Learning and IEEE T-ASE.
 
 ## Skills it shows
