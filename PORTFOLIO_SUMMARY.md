@@ -22,7 +22,7 @@ a threshold calibrated for a 20% false-alarm rate keep that rate once the trigge
 
 1. **Timing at matched cost: no difference was shown.** None of the 8 primary contrasts is significant after correction. The largest estimate is +3.1 points (95% CI up to +6.4). A trigger that fires on the staleness label itself also gains nothing measurable. Tuning the period of a fixed schedule is a strong baseline at these delays.
 2. **Calibration breaks under feedback.** Split-conformal thresholds calibrated offline fire on 10–14% of normal steps instead of the nominal 20% once deployed, because the trigger keeps the executed chunk younger than during calibration. Reweighting the calibration data by chunk age (weighted conformal prediction) accounts for most of the gap.
-3. **A calibrator that learns only from its own requests drifts toward silence.** A short derivation (Proposition 1) predicts the bias; simulation agrees in direction and order of magnitude. Weighting 5% random audits by inverse probability brings the rate back to about 18% (the naive calibrator falls to about 4%).
+3. **A calibrator that learns only from its own requests drifts toward silence.** A short derivation (Proposition 1) predicts the bias. Over a whole run the measured rate is about 3x the prediction; splitting runs into quarters shows this is mostly a start-up transient, and in the last quarter the pooled rate (1.2%) matches the prediction (1.2%). Weighting 5% random audits by inverse probability brings the rate back to about 18% (the naive calibrator falls to about 4%).
 
 ## Status
 

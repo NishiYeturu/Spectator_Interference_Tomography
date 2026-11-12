@@ -89,9 +89,15 @@ the labels its own requests produce, falls to \Num{d1}{naive}{-}{meas}\% and
 \Num{burst}{naive}{-}{meas}\%. With the measured labelling probability
 $q=\Num{d1}{naive}{-}{q}\%$, Proposition~\ref{prop:naive} predicts \Num{d1}{naive}{-}{pred}\%: the
 direction and order of magnitude agree, but the measured rate is about three times the predicted
-fixed point. We have not isolated the cause; candidates are the finite run starting from the split
-threshold, the noise of a constant-step update summed over $128$ environments, and labels arriving
-$d$ steps late. Rerunning the naive and split arms reproduced every saved summary byte for byte.}
+fixed point. An exploratory rerun that splits each run into quarters of its live steps points to the
+finite run that starts from the split threshold. The threshold rises during the first quarter on
+\Num{d1}{ndyn}{-}{risefirst} of \Num{d1}{ndyn}{-}{levels} levels in both regimes, and the pooled
+rate falls from \Num{d1}{ndyn}{-}{rone}\% in the first quarter to \Num{d1}{ndyn}{-}{rlast}\% in the
+last (bursty: \Num{burst}{ndyn}{-}{rone}\% to \Num{burst}{ndyn}{-}{rlast}\%), where the prediction
+from that quarter's own $q$ is \Num{d1}{ndyn}{-}{predlast}\% (\Num{burst}{ndyn}{-}{predlast}\%). The
+fall is not uniform: the rate drops on \Num{d1}{ndyn}{-}{fall} levels, while on the two with the
+shortest episodes the threshold is still rising at the end, and later quarters pool fewer, longer
+episodes. Rerunning the naive and split arms reproduced every saved summary byte for byte.}
 
 \newcommand{\ConclusionText}{On six dynamic simulated tasks with asynchronous real-time chunking, under constant delays of one
 and two steps and bursty delay,
@@ -103,7 +109,7 @@ calibrated offline describes the states seen during calibration, and the trigger
 states: at a nominal 20\% the deployed rate fell by about a third to a half. Online calibrators fed audited,
 inverse-probability weighted labels came within about two to three points of nominal, while one that
 learns only from its own requests drifted toward silence, in the direction
-Proposition~\ref{prop:naive} predicts. Longer chunks, larger delays, other policy classes and real
+Proposition~\ref{prop:naive} predicts and, pooled over the last quarter of each run, close to its value. Longer chunks, larger delays, other policy classes and real
 hardware are needed to see whether timing matters more there.}
 
 \newcommand{\AIDisclosure}{The authors used Claude models (Anthropic), an AI system, to help write

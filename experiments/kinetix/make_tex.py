@@ -153,6 +153,20 @@ def main() -> None:
             lines.append(f"\\expandafter\\def\\csname rk@{g}@{arm}@{par}@interp\\endcsname{{{pp(v['diff_interp'])}}}")
             if v.get("matched_cost_ratio"):
                 lines.append(f"\\expandafter\\def\\csname rk@{g}@{arm}@{par}@costratio\\endcsname{{{v['matched_cost_ratio']:.2f}}}")
+    dyn_path = rep / "naive_dynamics.json"  # exploratory, written by naive_dynamics.py
+    if dyn_path.exists():
+        dyn = json.loads(dyn_path.read_text())
+        for g, v in dyn.get("pooled", {}).items():
+            first, last = v["parts"][0], v["parts"][-1]
+            for name, val in (("rone", first["r"]), ("rlast", last["r"]), ("predlast", last["pred"])):
+                lines.append(f"\\expandafter\\def\\csname rk@{g}@ndyn@-@{name}\\endcsname{{{pct(val)}}}")
+            lines.append(f"\\expandafter\\def\\csname rk@{g}@ndyn@-@risefirst\\endcsname{{{first['levels_tau_rising']}}}")
+            rows = [r for r in dyn["rows"] if r["regime"] == g]
+            fall = sum(r["parts"][-1]["r"] < r["parts"][0]["r"] for r in rows)
+            lines.append(f"\\expandafter\\def\\csname rk@{g}@ndyn@-@fall\\endcsname{{{fall}}}")
+            lines.append(f"\\expandafter\\def\\csname rk@{g}@ndyn@-@levels\\endcsname{{{len(rows)}}}")
+        same = all(r["final_tau_matches_saved"] for r in dyn["rows"])
+        lines.append(f"\\newcommand{{\\DynRerunIdentical}}{{{'identical' if same else 'NOT identical'}}}")
     lines.append("\\makeatother")
     (paper / "numbers.tex").write_text("\n".join(lines) + "\n")
 

@@ -41,7 +41,7 @@ Read this first, and don't redo finished work.
 
 ## Next actions
 
-1. ~~d2 study~~ done. Run `naive_dynamics.py` (in flight) and report it only if it supports a clear explanation.
+1. ~~d2 study~~ done. ~~naive_dynamics~~ done: the Proposition 1 gap is mostly a start-up transient (pooled last-quarter rate 1.2% vs predicted 1.2%); in the paper with its caveats.
 2. Run the 3-D study on the laptop: dev pilot, freeze `docs/PROTOCOL_3D.md` (tag `t3d-protocol-frozen`), test campaign, copy results back.
 3. Fit d2 and 3-D results into the 6-page paper (page 6 currently holds only one reference, so there is close to a page of room).
 4. Write the owner documents (`OWNERSHIP.md`, `docs/OWNER_GUIDE.md`, `PORTFOLIO_SUMMARY.md`) and the submission package.
