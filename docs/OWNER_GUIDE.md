@@ -49,7 +49,7 @@ A *false trigger* is a trigger at an eligible normal step.
 |---|---|
 | Fixed s | Request every s steps |
 | Random p | Request with probability p at each eligible step: the **control** that spends without timing |
-| Oracle | Request exactly when the step is not normal (uses the label): an upper bound on what timing can buy |
+| Label-based reference ("oracle" in the code) | Request exactly when the step is labelled stale (uses the label). **Not an upper bound**: the label is a proxy that also fires on sampling noise, and this arm's cost is not controlled |
 | Split (drift / learned) | Fixed threshold from split conformal on one score per episode of a calibration run |
 | Track full / IPW / naive | Online quantile tracking, fed by every label, by request labels plus weighted audits, or by request labels alone |
 | Rate (drift / learned) | Label-free tracking that drives the trigger rate to a target |
@@ -60,7 +60,8 @@ chunk age, fit on separate rollouts.
 
 **Questions**
 - Why is the random trigger the most important baseline? (Without it, a gain could come from *spending differently* rather than from *timing*.)
-- How is each arm matched to a fixed schedule? (The cheapest fixed schedule that costs at least as much. That is conservative for the trigger.)
+- How is each arm matched to a fixed schedule? (Per level, the cheapest fixed schedule that costs at least as much. That is conservative for the trigger: the baseline spends up to about 1.2× more. `experiments/kinetix/sensitivity_interp.py` also compares each arm with the fixed curve interpolated at exactly its cost; the conclusions do not change.)
+- Is the random trigger rate-matched? (No. Its probability is fixed, and the paper reports the setting closest in cost, p = 0.1, and says so.)
 
 ## 5. Statistics
 
@@ -91,7 +92,7 @@ measured rate [experiments/kinetix/naive_q.py].
 **Questions**
 - Derive the formula on a whiteboard.
 - Why do forced refreshes make the bias smaller? (They raise q.)
-- What does the measured rate being near the prediction tell you, and what would a large gap mean? (A gap means the fixed-point assumption fails, for example a non-stationary score.)
+- The measured rate is about three times the predicted fixed point. What does that mean? (The direction and order of magnitude agree, which supports the mechanism, but the formula is only an expected-update condition at a stationary threshold. Candidate causes of the gap: a short run that starts from the split threshold, noise from a constant step summed over 128 environments, and labels arriving d steps late. None is tested yet, and the paper says so.)
 
 ## 6b. Why split-conformal thresholds under-fire once deployed (exploratory)
 
@@ -111,15 +112,31 @@ mechanism. It is labelled exploratory in the paper because it was not in the fro
 - Why is a split-conformal guarantee not violated here, even though the deployed rate is not α? (The guarantee is for exchangeable data. Deployment breaks exchangeability, because the trigger changes which states occur.)
 - Why do online calibrators not have this problem in the same way? (They update τ on the deployed distribution itself.)
 - What would you check on hardware to see if the same shift happens? (Log chunk age and score at every step, with and without the trigger.)
+- Which published method is this related to? (Weighted conformal prediction under covariate shift, Tibshirani et al. 2019: reweighting by the likelihood ratio of a covariate, here chunk age.)
+
+## 6c. Does staleness matter for success? (exploratory)
+
+`experiments/kinetix/label_relevance.py` asks whether arms with fewer stale steps solve more often
+*at equal cost*. Stale fraction and cost are almost collinear, so it reports the partial rank
+correlation given cost, per level, with average ranks for ties. The association is weak: negative
+in every level under bursty delay, less consistent under constant delay. This fits the
+label-based reference gaining nothing.
+
+**Questions**
+- Why a partial correlation and not a plain one? (A plain correlation mostly measures cost.)
+- Why does a weak association make the null results less surprising? (If the label barely predicts success at equal cost, timing requests by the label cannot buy much.)
 
 ## 7. What the results say
 
 Read `paper/track2_ieee/main.pdf`, section Results, and the tables `tab_primary.tex` and
 `tab_calibration.tex`. Be ready to state:
-- the pooled difference of each primary contrast, with its CI and adjusted p-value;
+- the pooled difference of each primary contrast, with its CI and adjusted p-value (none is significant after Holm; the intervals allow gains of up to about 6 points);
 - whether triggers beat the random control at a similar cost;
-- how much of the oracle's gain the deployable triggers recover;
-- how far split-conformal thresholds drift from their nominal rate once deployed, and in which direction.
+- what the label-based reference shows (it also gains nothing measurable, so knowing the label perfectly buys little at these delays);
+- how far split-conformal thresholds drift from their nominal rate once deployed, and in which direction (they fire less often than nominal; chunk age explains most of it);
+- how close the weighted-audit tracker gets to nominal, and why the naive one falls far below it.
+
+The main results are **null**. That is a finding, not a failure: "no difference was shown, and here is how large a gain the data still allow" is the honest sentence. Never say "the triggers are equivalent to fixed schedules"; the study was not designed as an equivalence test.
 
 Never round in your favour. If a CI includes zero, say "no detectable difference at this sample size".
 
@@ -129,7 +146,9 @@ Never round in your favour. If a CI includes zero, say "no detectable difference
 |---|---|
 | "Simulation only, 2-D tasks." | True and stated. The question is about execution timing and calibration under feedback, which the simulator isolates cleanly: delay, label, budget. Hardware is future work. |
 | "The label needs an extra call per step." | Yes. It defines the ground truth only. Deployable calibrators see it only at requests, and the rate-tracking triggers use no label. |
-| "Drift is a weak score." | Deliberately simple. The learned score is the stronger variant, and the oracle bounds both. |
+| "Drift is a weak score." | Deliberately simple. The learned score is the stronger variant, and even a trigger that fires on the label itself gains nothing measurable. |
+| "Your baseline gets more budget." | Yes, by the frozen matching rule, which favours the baseline. The interpolated equal-cost sensitivity analysis gives the same conclusions. |
+| "A null result is not publishable." | It answers a practical question with a pre-registered design and tight intervals, and the calibration findings (feedback-induced shift, Proposition 1, weighted audits) are positive results. |
 | "Why not compare with PACE / AutoHorizon?" | Those choose horizons from model internals and are mostly evaluated synchronously. Our question is budget-matched timing under delay. They are cited, not reimplemented, because their code and models differ. |
 | "Holm over 8 contrasts is arbitrary." | It was frozen before any test-seed run (docs/PROTOCOL.md, tag `t2-protocol-frozen`). |
 | "Small effects." | Effects are reported with intervals whatever their size. G5 fixes precision, not significance. |
@@ -140,7 +159,8 @@ Never round in your favour. If a CI includes zero, say "no detectable difference
 - `src/reckon/kinetix/sim.py`: Kinetix environment and policy loading, guided sampling, episode summaries.
 - `src/reckon/calibration.py`, `src/reckon/stats.py`: conformal threshold and statistics.
 - `experiments/kinetix/campaign.py`: every run in the protocol (resumable).
-- `experiments/kinetix/analyze.py`, `figures.py`, `make_tex.py`, `naive_q.py`, `split_shift.py`: from saved runs to the PDF.
+- `experiments/kinetix/analyze.py`, `figures.py`, `make_tex.py`, `naive_q.py`, `split_shift.py`, `label_relevance.py`, `sensitivity_interp.py`: from saved runs to the PDF.
+- `src/reckon/executor_np.py`, `src/reckon/aloha/sim.py`, `experiments/aloha/campaign.py`, `docs/PROTOCOL_3D.md`: the 3-D ALOHA study (PyTorch, run on a GPU).
 - `docs/PROTOCOL.md`, `docs/QUALITY_GATES.md`, `docs/NOVELTY.md`, `docs/VENUE_RULES.md`.
 
 ## 10. Reproduce one number yourself
